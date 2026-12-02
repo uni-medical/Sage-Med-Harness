@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { extname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
-import { COMPATIBILITY_TARGET, SOURCE_BASELINE } from './compatibility.js';
+import { COMPATIBILITY_RANGE, COMPATIBILITY_TARGET, SOURCE_BASELINE } from './compatibility.js';
 import { resolveSkillImports } from './skill-imports.js';
 import { resolveMcpImports, verifyMcpArtifacts, publicMcpName } from './mcp-imports.js';
 import {connectConfiguredMcp} from './mcp-credentials-runtime.js';
@@ -348,11 +348,11 @@ export async function apply(ctx) {
     const subpath = row.name.slice(8);
     exports['./' + subpath] = './' + subpath + (sources[subpath + '.mjs'] !== undefined ? '.mjs' : '.js');
   }
-  const manifest = {name, version: '1.0.0', private: true, type: 'module', engines: {dsh: COMPATIBILITY_TARGET},
+  const manifest = {name, version: '1.0.0', private: true, type: 'module', engines: {dsh: COMPATIBILITY_RANGE},
     ...(Object.keys(exports).length ? {exports} : {}),
     files: [...Object.keys(sources), 'cordis.patch.yml', 'creator-evidence.json'].sort(),
     ...(Object.keys(spec.dependencies).length ? {dependencies: spec.dependencies} : {}),
-    ...(skillImports.length||mcpImports.length ? {peerDependencies: {...(skillImports.length?{'@deepseek-ai/dsh-skill-filesystem':COMPATIBILITY_TARGET}:{}),...(mcpImports.length?{'@deepseek-ai/dsh-mcp-client':COMPATIBILITY_TARGET}:{})}} : {}),
+    ...(skillImports.length||mcpImports.length ? {peerDependencies: {...(skillImports.length?{'@deepseek-ai/dsh-skill-filesystem':COMPATIBILITY_RANGE}:{}),...(mcpImports.length?{'@deepseek-ai/dsh-mcp-client':COMPATIBILITY_RANGE}:{})}} : {}),
     dsh: {bundle: {patch: './cordis.patch.yml'}, ...(sources['client.js'] !== undefined ? {client: {platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation']}} : {})}};
   const contents = {...sources, 'package.json': json(manifest), 'cordis.patch.yml': json(patch), 'creator-evidence.json': json({schemaVersion: 1, sourceBaseline: SOURCE_BASELINE, compatibilityTarget: COMPATIBILITY_TARGET, actualHostRuntimeVersion: null, experimentId, versionId, presetId, specDigest: sha256(JSON.stringify(spec)), entries: spec.entries, entriesRole: 'source-evidence-only', ...(skillImports.length ? {skills: skillImports.map(({contents, ...receipt}) => ({...receipt, status: 'packaged-native-skill', dependenciesVerified: false, runtimeVerified: false}))} : {}), ...(mcpImports.length?{mcps:mcpImports}:{}),...activationEvidence, executable: false, runtimeVerified: false})};
   assert(Object.values(contents).reduce((sum, content) => sum + Buffer.byteLength(content), 0) <= MAX_BYTES, 'generated bundle exceeds 16 MiB');

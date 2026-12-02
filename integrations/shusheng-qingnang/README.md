@@ -18,14 +18,14 @@ SageMed Harness 的 DSH 插件工作台。从任务出发，在「我的智能�
 ## 运行要求
 
 - Node.js >= 24.9
-- DSH Harness `0.2.2-alpha.2`
+- DSH Harness `0.2.2-alpha.2` 及以上（已实测 `0.2.2-alpha.2`、`0.2.2-rc.5` 与 `0.2.3-alpha.3`）
 - standalone 发行包已内置 CLI 与组件目录，安装后无需额外配置即可搜索。
 - 使用外部 CLI 目录时，在插件 `config` 中设置 `catalogDir`（目录查询）和 `ecosystemDir`（`med_cli`）；只填一个时两者共用。目录须包含已构建的 `dist/dsh-med.js` 及同版本数据，修改配置后重新加载插件。缺少配置时返回 `DSH_MED_CLI_UNAVAILABLE`，不会自动克隆仓库或安装依赖。
 - `ecosystemInstallTimeoutMs` 设置单次实际安装的时限（毫秒，默认 1800000，范围 1000–3600000）；检索、安装预检和 dry-run 使用 `ecosystemTimeoutMs`（默认 300000）。
 
 ## 安装
 
-使用隔离 Profile 的原生 `plugin_manager` 安装本地 `.tgz`，然后打开「书生·青囊 · 医学创造」的「工作台」。实际安装结果和原生服务缺项都会显示。在另一台电脑上安装及 `config` 示例见 [安装说明](docs/install.md)；同仓库构建与发行目录见 [生态发行说明](docs/ecosystem-release.md)。
+DSH Desktop：打开 **Plugins → Add plugin**，输入包名 `sagemed-harness` 并安装；DSH Web / CLI：`dsh plugin --profile web add sagemed-harness`。也可以在同一位置输入本地 `.tgz` 的绝对路径安装。装好后打开「书生·青囊 · 医学创造」的「工作台」。实际安装结果和原生服务缺项都会显示。在另一台电脑上安装及 `config` 示例见 [安装说明](docs/install.md)；同仓库构建与发行目录见 [生态发行说明](docs/ecosystem-release.md)。
 
 ```sh
 # 在本目录安装锁定的依赖并打包

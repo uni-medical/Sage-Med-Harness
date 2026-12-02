@@ -51,7 +51,7 @@ sagemed-harness
 dsh plugin --profile web add sagemed-harness
 ```
 
-The package bundles the CLI and the component catalog, so search works immediately after install with no extra configuration. Requires DSH `0.2.2-alpha.2`.
+The package bundles the CLI and the component catalog, so search works immediately after install with no extra configuration. Requires DSH `0.2.2-alpha.2` or later (tested on `0.2.2-alpha.2`, `0.2.2-rc.5` and `0.2.3-alpha.3`).
 
 > **Workbench status: not yet on npm.** `sagemed-harness` is the planned package name for the first public release. Until then, install the standalone `.tgz` (below) or use the CLI alone.
 

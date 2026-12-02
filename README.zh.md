@@ -51,7 +51,7 @@ sagemed-harness
 dsh plugin --profile web add sagemed-harness
 ```
 
-安装包自带 CLI 和组件目录，装完即可检索，无需额外配置。要求 DSH `0.2.2-alpha.2`。
+安装包自带 CLI 和组件目录，装完即可检索，无需额外配置。要求 DSH `0.2.2-alpha.2` 及以上（已实测 `0.2.2-alpha.2`、`0.2.2-rc.5` 与 `0.2.3-alpha.3`）。
 
 > **工作台状态：尚未发布到 npm。** 首次公开发布计划使用 `sagemed-harness` 包名。发布前请用下方独立 `.tgz` 安装，或先单独使用 CLI。
 

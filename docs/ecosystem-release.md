@@ -106,7 +106,7 @@ Run `node <extracted-folder>/verify.mjs` to check file integrity. Use a long-pat
 
 | Use | Runtime |
 | --- | --- |
-| Workbench plugin | DSH Desktop's Harness; this version targets **0.2.2-alpha.2** |
+| Workbench plugin | DSH Desktop's Harness; this version supports **0.2.2-alpha.2 or later** (tested on 0.2.2-alpha.2, 0.2.2-rc.5 and 0.2.3-alpha.3) |
 | Standalone CLI tasks | Separately installed **DSH CLI / SDK 0.2.2-rc.2**; see [setup (中文)](metaharness-reference.zh.md#3-安装固定版本的-dsh) |
 
 These environments are configured independently. CLI `--runtime` points to the DSH installation, not the component catalog. Workbench installation may fetch js-yaml from npm. Creation and execution use your configured model; external components connect to their services as needed.

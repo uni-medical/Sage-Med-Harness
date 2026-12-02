@@ -1,6 +1,8 @@
 // This is an authored/test target, not a measurement of the active remote Host.
 import { inspectSourceContract } from './source-contract.js'
 export const COMPATIBILITY_TARGET = '0.2.2-alpha.2'
+// Range written into generated bundles so DSH accepts them on 0.2.2-alpha.2 and every later release (tested: alpha.2, 0.2.2-rc.5, 0.2.3-alpha.3).
+export const COMPATIBILITY_RANGE = '>=0.2.2-alpha.2'
 export const SOURCE_BASELINE = 'DSH Desktop app.asar / @deepseek-ai packages 0.2.2-alpha.2'
 export const COMPATIBILITY_EVIDENCE = 'Installed package source audit; live Host activation and real-model trials are separate verification levels.'
 

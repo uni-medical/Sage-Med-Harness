@@ -106,7 +106,7 @@ node "/path/to/ecosystem/dsh-med/dist/dsh-med.js" search "PubMed" --limit 5
 
 | 用法 | 运行时 |
 | --- | --- |
-| 工作台插件 | DSH Desktop 自带的 Harness；本版适配 **0.2.2-alpha.2** |
+| 工作台插件 | DSH Desktop 自带的 Harness；本版支持 **0.2.2-alpha.2 及以上**（已实测 0.2.2-alpha.2、0.2.2-rc.5 与 0.2.3-alpha.3） |
 | 独立 CLI 执行任务 | 独立安装的 **DSH CLI / SDK 0.2.2-rc.2**，按[配置指南](metaharness-reference.zh.md#3-安装固定版本的-dsh)准备 |
 
 两者独立配置。CLI 的 `--runtime` 是 DSH 安装目录，不是组件目录。工作台安装可能从 npm 获取 js-yaml；创造和执行使用用户已配置的模型，外部组件按需连接服务。

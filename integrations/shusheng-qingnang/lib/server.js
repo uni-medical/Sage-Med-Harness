@@ -72,9 +72,12 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
   // it here before the host's own authenticated bridge. Handler routes own their
   // request policy: reuse the host's Host/Origin fence and browser-session check
   // instead of a second authentication scheme. Static page assets stay public.
+  // DSH 0.2.2 exposes connection.requestRejection and ignores `route.auth`. DSH 0.2.3+ removed
+  // requestRejection and admits each request at the route (`route.auth` below, default required).
   const connection = typeof ctx.get === 'function' ? ctx.get('connection') : ctx.connection
-  if (typeof connection?.requestRejection !== 'function') throw new Error('qingnang-creator: host connection service with requestRejection is required; declare "connection" in the plugin inject list')
+  const handlerAdmission = typeof connection?.requestRejection === 'function'
   const rejected = req => {
+    if (!handlerAdmission) return false
     // Host/Origin fence (403) then browser/API session (401), exactly as the host's own /api bridge.
     const rejection = connection.requestRejection(req)
     if (rejection === undefined) return false
@@ -92,6 +95,8 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
   const route = {
     kind: 'prefix',
     path: '/api/qingnang-creator',
+    // Route admission (DSH 0.2.3+): static page assets are public, every other path needs a live session.
+    auth: request => TASK_ASSETS.has(request.url.pathname.replace(/^\/api\/qingnang-creator/, '') || '/') ? 'anonymous' : 'required',
     handler: async (req, res) => {
       try {
         const url = new URL(req.url, 'http://localhost')

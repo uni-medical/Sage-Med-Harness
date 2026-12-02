@@ -2,7 +2,7 @@
 
 ## 一份生态发行包
 
-当前插件适配 Harness **0.2.2-alpha.2**、Node **>=24.9.0**。Desktop 外壳版本不能代替 Harness 版本；其他 Harness 版本需要单独验证，不使用版本豁免强装。
+当前插件支持 Harness **0.2.2-alpha.2 及以上**（已实测 0.2.2-alpha.2、0.2.2-rc.5 与 0.2.3-alpha.3）、Node **>=24.9.0**。Desktop 外壳版本不能代替 Harness 版本；其他 Harness 版本需要单独验证，不使用版本豁免强装。
 
 解压同一份 DSH-Med 生态发行包，其中 `dsh-med/` 是已构建的原生 CLI 和目录，插件 tgz 位于发行包的插件目录。使用 DSH 原生插件管理器安装 `sagemed-harness-*.tgz`。按原生回执区分 `applied`、`restart-required` 等状态；需要重启时先结束任务。
 
