@@ -130,7 +130,7 @@
 
 ## 安装、恢复和卸载
 
-开发包为 `@local/qingnang-dsh-medical-creator`，当前精确面向 `0.2.2-alpha.2` 公共 API。用隔离 Profile 的原生 plugin_manager 安装打包文件；不要用 version exemption 绕过未知 Host 版本。桌面镜像的依赖版本不等于正在运行的 Host。
+开发包为 `sagemed-harness`，当前精确面向 `0.2.2-alpha.2` 公共 API。用隔离 Profile 的原生 plugin_manager 安装打包文件；不要用 version exemption 绕过未知 Host 版本。桌面镜像的依赖版本不等于正在运行的 Host。
 
 安装调度者后进入“书生·青囊 · 医学创造”的「工作台」，或在「我的智能体」选择创造/使用。创造、保存的智能体和旧 Profile 的对话都留在插件内，不调用主工作区的 startSession 导航；每个 preset 有独立恢复记录，可返回原创造会话。缺原生会话/工厂/子代理能力会显示缺项。数据隔离优先读取 Host `profileContext.dir`。
 

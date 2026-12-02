@@ -2,7 +2,7 @@
  * Registers: sidebar panel icon + main keyed panel 'qingnang'.
  * Data comes from the host web API (/api/qingnang-creator/*) — real CLI/catalog data. */
 window.__ModuleLoader__.load({
-  id: '@local/qingnang-dsh-medical-creator',
+  id: 'sagemed-harness',
   factory(require) {
     const React = require('react')
     const { useState, useEffect, useMemo, useRef, useCallback } = React

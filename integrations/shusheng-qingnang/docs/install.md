@@ -4,7 +4,7 @@
 
 当前插件适配 Harness **0.2.2-alpha.2**、Node **>=24.9.0**。Desktop 外壳版本不能代替 Harness 版本；其他 Harness 版本需要单独验证，不使用版本豁免强装。
 
-解压同一份 DSH-Med 生态发行包，其中 `dsh-med/` 是已构建的原生 CLI 和目录，插件 tgz 位于发行包的插件目录。使用 DSH 原生插件管理器安装 `local-qingnang-dsh-medical-creator-*.tgz`。按原生回执区分 `applied`、`restart-required` 等状态；需要重启时先结束任务。
+解压同一份 DSH-Med 生态发行包，其中 `dsh-med/` 是已构建的原生 CLI 和目录，插件 tgz 位于发行包的插件目录。使用 DSH 原生插件管理器安装 `sagemed-harness-*.tgz`。按原生回执区分 `applied`、`restart-required` 等状态；需要重启时先结束任务。
 
 **不需要另外克隆 DSH-Med 仓库。** 安装包和 CLI 来自同一源码发行。初次解析插件的 npm 依赖可能访问 npm 注册表；第三方 MCP、Python 环境、模型和医学服务按组件分别配置，并不是本发行包的完整镜像。
 

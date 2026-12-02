@@ -103,7 +103,7 @@ export function unmanagedMcpDeclarations(spec) {
   return result
 }
 
-export function normalizeSpec(input, selfName = '@local/qingnang-dsh-medical-creator') {
+export function normalizeSpec(input, selfName = 'sagemed-harness') {
   plain(input, 'spec', ['name', 'instructions', 'tools', 'toolConfigs', 'entries', 'bindings', 'skills', 'mcps', 'files', 'dependencies', 'customPlugins', 'artifactChecks', 'composition', 'runtime', 'externalServices']);
   safeJson(input, 'spec');
   assert(Buffer.byteLength(JSON.stringify(input)) <= MAX_BYTES, 'spec exceeds 16 MiB');
@@ -252,7 +252,7 @@ async function inventory(directory) {
  * Config checks cannot prove arbitrary source code respects Host permissions.
  * Installation and execution require the caller's normal approval/runtime path.
  */
-export async function createBundle(root, {experimentId, versionId, spec: input, selfName = '@local/qingnang-dsh-medical-creator', parseYaml} = {}) {
+export async function createBundle(root, {experimentId, versionId, spec: input, selfName = 'sagemed-harness', parseYaml} = {}) {
   identifier(experimentId, 'experimentId'); identifier(versionId, 'versionId');
   text(root, 'root', 4000);
   if (selfName !== undefined) packageName(selfName);

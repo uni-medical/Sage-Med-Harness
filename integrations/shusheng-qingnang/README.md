@@ -1,6 +1,6 @@
 # 书生·青囊
 
-`@local/qingnang-dsh-medical-creator` · 版本以安装包内 `package.json` 为准
+`sagemed-harness` · 版本以安装包内 `package.json` 为准
 
 SageMed Harness 的 DSH 插件工作台。从任务出发，在「我的智能体」中搜索、使用或创造医学智能体：提出需求 → 生成 Preset/bundle → 安装 → 在当前对话试用 → 确认保存。只有明确选择优化时才进入同批任务比较；未评测不妨碍保存，但不能宣称效果已验证。
 
