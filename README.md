@@ -6,14 +6,14 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/sagemed-cli"><img src="https://img.shields.io/npm/v/sagemed-cli?style=flat-square&amp;logo=npm&amp;label=npm&amp;color=2f6f5e" alt="sagemed-cli on npm" /></a>
-  <img src="https://img.shields.io/badge/Stars-pending-7b858d?style=flat-square&amp;logo=github" alt="GitHub Stars: pending" title="Star count will be linked when the repository is public" />
+  <a href="https://github.com/uni-medical/Sage-Med-Harness"><img src="https://img.shields.io/github/stars/uni-medical/Sage-Med-Harness?style=flat-square&amp;logo=github&amp;color=2f6f5e" alt="GitHub Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/CLI_%26_catalog-CC0--1.0-426f9b?style=flat-square" alt="CLI and catalog license: CC0-1.0" /></a>
   <a href="docs/ecosystem-licenses.md"><img src="https://img.shields.io/badge/Workbench-MIT-426f9b?style=flat-square" alt="Workbench code license: MIT" /></a>
   <a href="docs/ecosystem-release.md#install-the-cli"><img src="https://img.shields.io/badge/Node.js-24.9%2B-43853d?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Getting started: Node.js 24.9+" /></a>
   <a href="https://uni-medical.github.io/sage-med-harness-homepage/"><img src="https://img.shields.io/badge/Website-SageMed_Harness-2f6f5e?style=flat-square" alt="SageMed Harness website" /></a>
 </p>
 
-<!-- Add confirmed paper / Hugging Face URLs here; replace the Stars placeholder with a live GitHub badge once public. Keep plugin versions in package metadata, not these badges. -->
+<!-- Add confirmed paper / Hugging Face URLs here. Keep plugin versions in package metadata, not these badges. -->
 <p align="center">
   <img src="https://img.shields.io/badge/arXiv-coming_soon-7b858d?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="Paper: link pending" title="Paper link to be added" />
   <img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-coming_soon-7b858d?style=flat-square" alt="Hugging Face: link pending" title="Hugging Face link to be added" />
