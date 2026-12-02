@@ -1,0 +1,86 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "bbbp",
+        "delaney",
+        "tox21"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "csv",
+          "type": "molecular-property-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "ml-ready",
+          "type": "molecular-features"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-featurization"
+    },
+    {
+      "database": [
+        "bbbp",
+        "delaney",
+        "tox21"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "csv",
+          "type": "molecular-property-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "predicted-molecular-properties"
+        },
+        {
+          "type": "model-evaluation-metrics"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-property-prediction"
+    }
+  ],
+  "description": "Use DeepChem to load molecular data, generate fingerprints, graph representations, or descriptors, and train or apply machine-learning models for molecular property prediction such as solubility, toxicity, binding affinity, and ADMET properties. It supports Delaney, Tox21, and BBBP MoleculeNet benchmark datasets, custom CSV data, and model families including graph neural networks.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-deepchem",
+  "license": "MIT",
+  "name": "DeepChem",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/deepchem",
+  "source_ref": "https://github.com/K-Dense-AI/drug-discovery-agent-skills/blob/f67572246d9bccc1514d3ece453da18987d77c91/skills/deepchem/SKILL.md#evidence-004024c819392ebc",
+  "tags": [
+    "admet",
+    "deepchem",
+    "molecular-featurization",
+    "molecular-machine-learning",
+    "molecular-property-prediction",
+    "moleculenet"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

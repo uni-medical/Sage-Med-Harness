@@ -1,0 +1,31 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:appsilon/tealflowmcp
+name: tealflow-mcp (tealflow-mcp)
+description:
+  en: MCP server for discovering, understanding, and generating Teal R Shiny applications for clinical trial data analysis
+  zh: MCP server for discovering, understanding, and generating Teal R Shiny applications for clinical trial data analysis
+source:
+  repository: https://github.com/Appsilon/TealFlowMCP
+  revision: 1e2b752559c844f5fac29d4c7a0a97969e551239
+install:
+  kind: mcp
+  selector: mcp-7b4c9f7bba32
+  specifier: pypi:tealflow-mcp@0.2.0?entrypoint=tealflow-mcp
+  integrities:
+    win32-x64: sha256:2144b34c07a7fa2ba160ab24e4ed12154e4bd38ef6d7ff0da41768d656280a4a
+  server_name: tealflow-7b4c9f7b
+  args: []
+  python_requirements:
+    - mcp==1.24.0
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-09
+  runtime_tested: true
+  tested_platforms: [win32-x64]
+  evidence:
+    - The registry package links back to https://github.com/Appsilon/TealFlowMCP.
+    - The package name, version, and selected executable match pyproject.toml at source revision 1e2b752559c844f5fac29d4c7a0a97969e551239.
+    - The win32-x64 top-level wheel hash and console script are fixed; the compatibility requirement mcp==1.24.0 is pinned for the reviewed FastMCP API.
+    - Windows x64 isolated installation completed, MCP initialize and tools/list succeeded, and 14 tools were discovered; uninstall completed successfully. See docs/pypi-mcp-runtime-verification-2026-09-09.zh.md.
+    - MCP runtime behavior and scientific or clinical validity are not claimed by this record.

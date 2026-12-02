@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pgs-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq.gz",
+          "type": "paired-end-whole-genome-reads"
+        },
+        {
+          "format": "vcf.gz",
+          "type": "pre-existing-variant-call-file"
+        },
+        {
+          "type": "sample-identifier"
+        },
+        {
+          "type": "biological-sex"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "pipeline-summary-report"
+        },
+        {
+          "format": "json",
+          "type": "pipeline-status-and-qc-metrics"
+        },
+        {
+          "format": "json",
+          "type": "vcf-qc-metrics"
+        },
+        {
+          "format": "vcf.gz",
+          "type": "normalised-filtered-variant-call-file"
+        },
+        {
+          "format": "markdown",
+          "type": "polygenic-risk-score-report"
+        },
+        {
+          "format": "csv",
+          "type": "per-trait-polygenic-risk-scores"
+        }
+      ],
+      "subdomain": "germline-variant-analysis",
+      "task": "whole-genome-sequencing-to-polygenic-risk-scoring"
+    }
+  ],
+  "description": "Process paired-end whole-genome FASTQ reads, or a pre-existing VCF, through nf-core/sarek germline variant calling, VCF quality control, and polygenic risk scoring using the PGS Catalog. Produces QC metrics, a normalised and filtered VCF, pipeline reports, and per-trait PRS scores with percentiles and risk categories.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-wgs-prs",
+  "license": "MIT",
+  "name": "WGS to polygenic risk scores",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/wgs-prs",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/wgs-prs/SKILL.md#evidence-55d72d617437a2e1",
+  "tags": [
+    "nf-core-sarek",
+    "polygenic-risk-scores",
+    "variant-calling",
+    "vcf-qc",
+    "wgs",
+    "whole-genome-sequencing"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

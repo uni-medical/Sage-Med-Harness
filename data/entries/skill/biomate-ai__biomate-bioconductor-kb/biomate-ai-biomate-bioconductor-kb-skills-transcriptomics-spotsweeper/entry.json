@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "stexampledata-visium_humandlpfc"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "spatialexperiment-with-qc-metrics"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "local-outlier-annotated-spatialexperiment"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "spatial-quality-control"
+    },
+    {
+      "database": [
+        "dlpfc_artifact"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "spatialexperiment-with-mitochondrial-metrics"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "artifact-annotated-spatialexperiment"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "technical-artifact-detection"
+    }
+  ],
+  "description": "Use SpotSweeper with SpatialExperiment objects containing spatial coordinates, count data, and calculated QC metrics to detect spatially local outlier spots and larger technical artifacts in spot-based spatial transcriptomics data. The workflow annotates detected outliers or artifacts in colData and can visualize them with plotQCmetrics().",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-spotsweeper",
+  "license": null,
+  "name": "Bioconductor SpotSweeper",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/spotsweeper",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/spotsweeper/SKILL.md#evidence-97a5b094b2bddc60",
+  "tags": [
+    "local-outlier-detection",
+    "quality-control",
+    "spatial-transcriptomics",
+    "spatialexperiment",
+    "spotsweeper",
+    "technical-artifact-detection"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

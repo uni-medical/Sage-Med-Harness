@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: causal-genomics-fine-mapping
+description:
+  en: Resolves GWAS associations to candidate causal variants and credible sets
+    via SuSiE, susie_rss, FINEMAP, CAVIAR, DAP-G, PAINTOR, PolyFun, SuSiEx,
+    MultiSuSiE, and FOCUS. Use when narrowing a GWAS lead SNP to a 95 percent
+    credible set, choosing between in-sample and reference LD, calibrating
+    non-sparse loci with SuSiE-inf or FINEMAP-inf, integrating functional priors
+    via PolyFun, fine-mapping across ancestries with SuSiEx, diagnosing LD
+    mismatch via estimate_s_rss and kriging_rss, handling HLA or long-range LD,
+    or feeding credible sets into coloc.susie for colocalization.
+  zh: Resolves GWAS associations to candidate causal variants and credible sets
+    via SuSiE, susie_rss, FINEMAP, CAVIAR, DAP-G, PAINTOR, PolyFun, SuSiEx,
+    MultiSuSiE, and FOCUS. Use when narrowing a GWAS lead SNP to a 95 percent
+    credible set, choosing between in-sample and reference LD, calibrating
+    non-sparse loci with SuSiE-inf or FINEMAP-inf, integrating functional priors
+    via PolyFun, fine-mapping across ancestries with SuSiEx, diagnosing LD
+    mismatch via estimate_s_rss and kriging_rss, handling HLA or long-range LD,
+    or feeding credible sets into coloc.susie for colocalization.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcausal-genomics-fine-mapping#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/causal-genomics-fine-mapping.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

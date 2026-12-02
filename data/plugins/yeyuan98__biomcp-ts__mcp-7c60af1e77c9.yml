@@ -1,0 +1,36 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:yeyuan98/biomcp-ts
+name: article_get
+description:
+  en: 'Get article by PMID/PMCID/DOI. Preprint DOIs (bioRxiv/medRxiv, e.g. "10.1101/2025.03.05.641768" or new prefix "10.64898/...") return the preprint record: all versions, license, category, funders, JATS full-text URL, published-version mapping, and (with sections=["citation"]) Europe PMC preprint citations. Journal-article citation: fast mode (~4s, 4 providers, auto-fallback to PubMed) or full mode (~15-30s, all 5 providers incl. PubMed). Forward citation lists come from Europe PMC, Semantic Scholar, and OpenCitations; Crossref provides counts and references only.'
+  zh: 'Get article by PMID/PMCID/DOI. Preprint DOIs (bioRxiv/medRxiv, e.g. "10.1101/2025.03.05.641768" or new prefix "10.64898/...") return the preprint record: all versions, license, category, funders, JATS full-text URL, published-version mapping, and (with sections=["citation"]) Europe PMC preprint citations. Journal-article citation: fast mode (~4s, 4 providers, auto-fallback to PubMed) or full mode (~15-30s, all 5 providers incl. PubMed). Forward citation lists come from Europe PMC, Semantic Scholar, and OpenCitations; Crossref provides counts and references only.'
+source:
+  repository: https://github.com/yeyuan98/biomcp-ts
+  revision: 624443b36a37bbb0d717b73347334e0b4fedb6d5
+install:
+  kind: mcp
+  selector: mcp-7c60af1e77c9
+  specifier: npm:biomcp@1.5.0?bin=biomcp
+  integrity: sha512-4WeV7VzRg7qMszPEwF4QNKkY7KdBT7+5ee6WGq5QBbI5XDDe1mjWcrpfcYzU9gTsAICzQU5YgUcw5/2mvc8H2w==
+  server_name: biomcp-7c60af1e
+  args: []
+  env_refs:
+    - ANALYSIS_BIOWASM
+    - ANALYSIS_R
+    - DB_TYPE
+    - DEFAULT_TOP_N
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:yeyuan98/biomcp-ts:mcp:npm:biomcp:article_get.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/7c60af1e77c96373/cordis.patch.yml."
+    - Landed source npm:biomcp@1.5.0?bin=biomcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

@@ -1,0 +1,31 @@
+schema_version: 1
+type: skill
+name: pubmed-pico-search
+description:
+  en: "Agent-guided PICO clinical question search using validate_pico_plan handoff
+    and unified_search. Triggers: PICO, 臨床問題, A比B好嗎, treatment comparison,
+    clinical question, 療效比較"
+  zh: "Agent-guided PICO clinical question search using validate_pico_plan handoff
+    and unified_search. Triggers: PICO, 臨床問題, A比B好嗎, treatment comparison,
+    clinical question, 療效比較"
+source:
+  repository: https://github.com/u9401066/pubmed-search-mcp
+  revision: d7a4060f6009a1f08a28c30795a5b1680cdadef9
+install:
+  kind: skill
+  specifier: github:u9401066/pubmed-search-mcp?path=.claude%2Fskills%2Fpubmed-pico-search#d7a4060f6009a1f08a28c30795a5b1680cdadef9
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:u9401066/pubmed-search-mcp:skill:.claude/skills/pubmed-pico-search.
+    - Landed source
+      github:u9401066/pubmed-search-mcp#d7a4060f6009a1f08a28c30795a5b1680cdadef9.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

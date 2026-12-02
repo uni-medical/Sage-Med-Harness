@@ -1,0 +1,142 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "heart-cell-atlas-subsampled"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "single-cell-rna-seq-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "latent-representations"
+        },
+        {
+          "type": "normalized-expression"
+        },
+        {
+          "format": "results",
+          "type": "batch-correction"
+        },
+        {
+          "format": "results",
+          "type": "differential-expression"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "probabilistic-single-cell-modeling"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "single-cell-atac-seq-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "results",
+          "type": "chromatin-accessibility-modeling"
+        },
+        {
+          "format": "results",
+          "type": "motif-analysis"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "single-cell-atac-seq-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "paired-or-unpaired-multimodal-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "results",
+          "type": "multimodal-integration"
+        },
+        {
+          "format": "results",
+          "type": "joint-rna-protein-modeling"
+        }
+      ],
+      "subdomain": "single-cell-multi-omics",
+      "task": "multimodal-integration"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "spatial-transcriptomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "results",
+          "type": "spatial-deconvolution"
+        },
+        {
+          "format": "results",
+          "type": "spatial-mapping"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "spatial-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "specialized-single-cell-omics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "results",
+          "type": "cell-type-annotations"
+        },
+        {
+          "format": "results",
+          "type": "modality-specific-analysis"
+        }
+      ],
+      "subdomain": "specialized-single-cell-omics",
+      "task": "single-cell-annotation-and-modeling"
+    }
+  ],
+  "description": "Use scvi-tools to analyze single-cell omics data in AnnData format with probabilistic deep generative models. It supports single-cell RNA-seq, chromatin accessibility, multimodal, spatial, and specialized modalities, producing latent representations, normalized expression, batch-correction and integration results, differential-expression analyses, deconvolution, spatial mappings, and cell-type annotations.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-scvi-tools",
+  "license": "BSD-3-Clause license",
+  "name": "scvi-tools",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/scvi-tools",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/scvi-tools/SKILL.md#evidence-1e6141f7dc067e6e",
+  "tags": [
+    "batch-correction",
+    "multimodal-integration",
+    "scvi-tools",
+    "single-cell",
+    "single-cell-rna-seq",
+    "variational-inference"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

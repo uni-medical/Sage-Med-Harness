@@ -1,0 +1,38 @@
+schema_version: 1
+type: skill
+name: rfdiffusion-nim
+description:
+  en: Run RFDiffusion protein backbone design via NVIDIA NIM. Use for de novo
+    protein backbones, motif scaffolding, binder design, hotspot residues,
+    contigs syntax, diffusion steps, hosted NVIDIA API calls, local Docker
+    deployment, and PDB backbone outputs for ProteinMPNN sequence design.
+  zh: Run RFDiffusion protein backbone design via NVIDIA NIM. Use for de novo
+    protein backbones, motif scaffolding, binder design, hotspot residues,
+    contigs syntax, diffusion steps, hosted NVIDIA API calls, local Docker
+    deployment, and PDB backbone outputs for ProteinMPNN sequence design.
+source:
+  repository: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+  revision: 0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+install:
+  kind: skill
+  specifier: github:NVIDIA-BioNeMo/bionemo-agent-toolkit?path=nim-skills%2Frfdiffusion-nim#0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-30
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:NVIDIA-BioNeMo/bionemo-agent-toolkit:skill:skills/bionemo-agent-toolkit/skills/rfdiffusion-nim.
+    - Existing QA receipt reused; no new installation time is asserted by this
+      Formal review.
+    - "QA installation receipt:
+      /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-late\
+      st/install/qa-home/groups/95f6a2bd1465f074/skills/rfdiffusion-nim."
+    - Landed source
+      github:NVIDIA-BioNeMo/bionemo-agent-toolkit#0e67a612e4045f007e38fa77adc8f3ebfc5616b6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

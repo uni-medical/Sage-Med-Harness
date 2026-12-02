@@ -1,0 +1,27 @@
+schema_version: 1
+type: cli
+provider_ref: cli:wso2/fhir-mcp-server
+name: fhir-mcp-server
+description:
+  en: fhir-mcp-server
+  zh: fhir-mcp-server
+source:
+  repository: https://github.com/wso2/fhir-mcp-server
+  revision: 5bdbeebaad55c144a218a8515d6ae6bac7f1588f
+install:
+  kind: cli
+  selector: cli-5aa61bdea482
+  specifier: pypi:fhir-mcp-server@0.10.0?kind=cli&entrypoint=fhir-mcp-server
+  integrities:
+    linux-x64: sha256:a0c110da8c255ce7214a52624c38d108da6376f3beaf33c6d92f17eecb0f2224
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:wso2/fhir-mcp-server:cli:.:fhir-mcp-server.
+    - Landed source pypi:fhir-mcp-server@0.10.0?kind=cli&entrypoint=fhir-mcp-server.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

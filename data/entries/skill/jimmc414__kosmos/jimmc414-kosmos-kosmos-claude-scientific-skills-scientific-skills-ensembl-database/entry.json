@@ -1,0 +1,132 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-symbol-or-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-annotations"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "gene-information-retrieval"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-genomic-region"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "genomic-transcript-or-protein-sequences"
+        },
+        {
+          "format": "json",
+          "type": "sequence-data"
+        },
+        {
+          "format": "text",
+          "type": "sequence-data"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-retrieval"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "variant-identifier-coordinate-or-hgvs-notation"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-annotations-and-effect-predictions"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-effect-prediction"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifier-or-symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "orthologs-paralogs-and-gene-trees"
+        }
+      ],
+      "subdomain": "comparative-genomics",
+      "task": "gene-homology-analysis"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "genomic-region"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "regional-genomic-features"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "genomic-region-analysis"
+    }
+  ],
+  "description": "Query the Ensembl genome database through its REST API for gene annotations, genomic features, sequences, variants, and comparative genomics data across more than 250 species. The Skill accepts gene identifiers, genomic regions, or variant notation and returns annotations, sequences, variant effect predictions, and cross-species relationships in documented formats including JSON and FASTA.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-ensembl-database",
+  "license": "MIT",
+  "name": "Ensembl Database",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/ensembl-database",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/ensembl-database/SKILL.md#evidence-de18dea63cd3f5a4",
+  "tags": [
+    "comparative-genomics",
+    "ensembl",
+    "gene-lookup",
+    "genomics",
+    "sequence-retrieval",
+    "variant-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

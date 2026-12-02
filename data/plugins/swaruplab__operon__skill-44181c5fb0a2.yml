@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: genome-intervals-gtf-gff-handling
+description:
+  en: Parses, queries, converts, and extracts from GTF and GFF3 gene-model
+    annotation files - walking the gene/transcript/exon/CDS hierarchy with
+    gffutils (queryable SQLite DB), converting formats and extracting
+    transcript/CDS/protein FASTA with gffread, slurping to dataframes with
+    gtfparse/pyranges, and sanitizing malformed files with AGAT. Covers the
+    1-based-inclusive vs 0-based BED coordinate conversion (start-1 only),
+    deriving implicit features (introns/UTRs/TSS), phase-not-frame, the
+    stop-codon-in-or-out-of-CDS convention, and the chr1-vs-1 seqid and
+    gene-ID-version mismatches that silently produce all-zero count matrices and
+    dropped joins. Use when extracting features or sequences from an annotation,
+    converting GTF<->GFF3 or GTF->BED, traversing the gene tree, or diagnosing a
+    coordinate/provenance mismatch upstream of counting or DE.
+  zh: Parses, queries, converts, and extracts from GTF and GFF3 gene-model
+    annotation files - walking the gene/transcript/exon/CDS hierarchy with
+    gffutils (queryable SQLite DB), converting formats and extracting
+    transcript/CDS/protein FASTA with gffread, slurping to dataframes with
+    gtfparse/pyranges, and sanitizing malformed files with AGAT. Covers the
+    1-based-inclusive vs 0-based BED coordinate conversion (start-1 only),
+    deriving implicit features (introns/UTRs/TSS), phase-not-frame, the
+    stop-codon-in-or-out-of-CDS convention, and the chr1-vs-1 seqid and
+    gene-ID-version mismatches that silently produce all-zero count matrices and
+    dropped joins. Use when extracting features or sequences from an annotation,
+    converting GTF<->GFF3 or GTF->BED, traversing the gene tree, or diagnosing a
+    coordinate/provenance mismatch upstream of counting or DE.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-intervals-gtf-gff-handling#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-intervals-gtf-gff-handling.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

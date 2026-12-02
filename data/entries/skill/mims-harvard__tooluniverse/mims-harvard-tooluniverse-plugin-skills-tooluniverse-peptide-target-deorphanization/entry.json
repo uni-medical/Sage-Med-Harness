@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alliance",
+        "blast",
+        "elm",
+        "ensemblcompara",
+        "gpcrdb",
+        "gtopdb",
+        "hgnc",
+        "interpro",
+        "opentargets",
+        "prosite"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "peptide-sequence"
+        },
+        {
+          "format": "text",
+          "type": "observed-phenotype"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ranked-candidate-protein-targets"
+        },
+        {
+          "type": "target-evidence-and-accessions"
+        }
+      ],
+      "subdomain": "peptide-target-identification",
+      "task": "peptide-target-deorphanization"
+    }
+  ],
+  "description": "Identify candidate real protein targets for a peptide from its sequence and observed phenotype, including cases where a hypothesized target is not bound. The workflow combines peptide characterization, motif and homology searches, target-family and phenotype enumeration, and cross-species reconciliation using ToolUniverse services; optional NVIDIA NIM co-folding can provide structural confirmation for a narrowed shortlist.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-peptide-target-deorphanization",
+  "license": "Apache-2.0",
+  "name": "Peptide target deorphanization",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-peptide-target-deorphanization",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-peptide-target-deorphanization/SKILL.md#evidence-759c4fd048fe697b",
+  "tags": [
+    "blast",
+    "co-folding",
+    "opentargets",
+    "peptide",
+    "protein-target-identification",
+    "target-deorphanization"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

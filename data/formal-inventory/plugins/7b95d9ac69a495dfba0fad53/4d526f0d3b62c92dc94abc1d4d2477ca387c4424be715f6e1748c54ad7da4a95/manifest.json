@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7b95d9ac69a495dfba0fad53",
+  "entryVersion": "4d526f0d3b62c92dc94abc1d4d2477ca387c4424be715f6e1748c54ad7da4a95",
+  "description": "公共卫生数据采集的来源分级沙箱策略适配器：以 @deepseek-ai/dsh-sandbox-policy 契约实现 permissions 角色，把论文的五类来源角色（collection/supporting/context/reserved-external/excluded）与采集/上下文/只读权限、sandbox 模式确定性绑定；模型只提交建议角色与置信度，策略端只允许降级、拒绝升级，reserved-external 一律禁止采集，显式 danger-full-access 不被授予。模式裁决：携带 access+role 的来源判定决定本次操作模式（collection/supporting 采集才放宽到 workspace-write），显式请求 mode 只能收紧；无来源判定时按 显式 mode > sandbox/mode 会话事件 > 部署最小权限 read-only 取值。提供基于 sandbox/mode 会话投影的 overrideOf、绝对路径校验的 registerWritableRoot 与审计日志。局限：只做权限适配与来源裁决，不解析采集编排/数据治理全流程，不替代 AgentFactory；未携带来源判定的默认 bash/fs 调用在 read-only 下不可写工作区，不构成真实数据集采集或临床验证。",
+  "harness": {
+    "role": "permissions",
+    "replaces": [
+      "@deepseek-ai/dsh-sandbox-policy"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ee9880781b0fb08734f35d626ec3e9305fc4fad95825adf0474c5c5962310b26"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "cacebcab527ea6167d1fbd04aa31ea2cb2ee022951ad19cc72c304b943f374ea"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c25e3f7dd376f41fa555a9ee1de246a0124c6b9d5719ed361002098451df601e"
+    }
+  ]
+}

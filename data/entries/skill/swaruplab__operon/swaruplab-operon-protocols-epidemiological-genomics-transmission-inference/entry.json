@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "pathogen-genome-sequences"
+        },
+        {
+          "format": "csv",
+          "type": "contact-tracing-data"
+        },
+        {
+          "format": "csv",
+          "type": "epidemiological-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "network",
+          "type": "transmission-network"
+        },
+        {
+          "format": "table",
+          "type": "source-attribution-results"
+        },
+        {
+          "format": "table",
+          "type": "outbreak-cluster-definitions"
+        }
+      ],
+      "subdomain": "transmission-inference",
+      "task": "person-to-person-transmission-inference"
+    }
+  ],
+  "description": "Infers person-to-person transmission from pathogen genomes using outbreaker2, TransPhylo, phybreak, BadTrIP, SCOTTI, BEASTLIER, and SNP-distance/cluster-picker approaches. Integrates contact-tracing data and epidemiological metadata to define outbreak clusters using pathogen-specific SNP thresholds, model within-host diversity and transmission bottlenecks, and attribute sources via Bayesian methods.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-epidemiological-genomics-transmission-inference",
+  "license": "MIT",
+  "name": "Epidemiological genomics transmission inference",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/epidemiological-genomics-transmission-inference",
+  "source_ref": "protocols/epidemiological-genomics-transmission-inference/SKILL.md",
+  "tags": [
+    "contact-tracing",
+    "genomics",
+    "outbreaker2",
+    "snp-distance",
+    "transmission-inference",
+    "transphylo"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

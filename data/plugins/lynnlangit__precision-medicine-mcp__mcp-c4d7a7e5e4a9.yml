@@ -1,0 +1,28 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: get_patient_conditions
+description:
+  en: 'Retrieve patient conditions/diagnoses from Epic FHIR API. Fetches all active and historical conditions for the patient. All data is automatically de-identified. Args: patient_id: Patient identifier (e.g., "RESEARCH-PAT001") category: Optional category filter (e.g., "encounter-diagnosis") Returns: De-identified list of Condition resources including: - Diagnosis codes (ICD-10) and descriptions - Clinical status (active, resolved, etc.) - Verification status - Severity - Stage information (for cancer diagnoses) - Year of diagnosis (dates reduced to year)'
+  zh: 'Retrieve patient conditions/diagnoses from Epic FHIR API. Fetches all active and historical conditions for the patient. All data is automatically de-identified. Args: patient_id: Patient identifier (e.g., "RESEARCH-PAT001") category: Optional category filter (e.g., "encounter-diagnosis") Returns: De-identified list of Condition resources including: - Diagnosis codes (ICD-10) and descriptions - Clinical status (active, resolved, etc.) - Verification status - Severity - Stage information (for cancer diagnoses) - Year of diagnosis (dates reduced to year)'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-c4d7a7e5e4a9
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-epic&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-c4d7a7e5
+  args: []
+  env_refs:
+    - DEIDENTIFY_ENABLED
+    - EPIC_FHIR_ENDPOINT
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-epic:get_patient_conditions.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-epic#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence-prompt"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "generated-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-design",
+      "task": "protein-sequence-generation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        },
+        {
+          "format": "3d-coordinates",
+          "type": "protein-structure-coordinates"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "protein-structure-prediction"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "target-protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "structure-conditioned-protein-sequence"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "inverse-protein-folding"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tensor",
+          "type": "protein-embedding"
+        }
+      ],
+      "subdomain": "representation-learning",
+      "task": "protein-embedding-generation"
+    }
+  ],
+  "description": "Use ESM3 and ESM C protein language models to generate and design protein sequences, predict structures, perform inverse folding, and compute protein embeddings. Inputs include protein sequences, partial sequence prompts, and PDB structures; outputs include generated sequences, predicted 3D coordinates or PDB structures, and embedding tensors, with local models or the Forge API supported for inference.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-esm",
+  "license": "MIT",
+  "name": "ESM",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/esm",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/esm/SKILL.md#evidence-a1114566bdddb424",
+  "tags": [
+    "esm-c",
+    "esm3",
+    "inverse-folding",
+    "protein-design",
+    "protein-embeddings",
+    "protein-language-models"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

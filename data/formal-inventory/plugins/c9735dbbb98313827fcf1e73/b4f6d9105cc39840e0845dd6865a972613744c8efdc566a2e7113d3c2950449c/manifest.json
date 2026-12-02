@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c9735dbbb98313827fcf1e73",
+  "entryVersion": "b4f6d9105cc39840e0845dd6865a972613744c8efdc566a2e7113d3c2950449c",
+  "description": "确定性气隙权限策略装饰器，用于 DSH 的 sandbox-policy 槽位：不重复注册 sandboxPolicy，而是在宿主原生 @deepseek-ai/dsh-sandbox-policy 服务实例上原地装饰气隙网络策略（默认 allowNetwork=false、allowedHosts=[]，并声明本地文献源与本地推理端点），额外提供带插件前缀的网络查询；三档模式解析、会话 cwd 边界与按会话注册/撤销额外可写根仍由原生服务与宿主真实沙箱执行，因此可与 dsh-bash-sandbox、dsh-fs-sandbox 和 permission presets 组合。改编自论文的容器隔离与完全气隙描述；论文未定义细粒度策略语言、审批流或主机白名单语义，这些是本任务改编，不是论文复现，也未做真实外联实验。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b43ca4004f91131920f161a386b5d9efb9d91387a0e287d4a59f6964504c4357"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "b60826c9dbdbb2c1d4be7a0727610dbb9ceaa836620d6b1d0bbb3eab16ad4004"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3fcb75c28a7b1064dfaa3afdd77bf28419bbd52f0bbacc7119c112ae39395179"
+    }
+  ]
+}

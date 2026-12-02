@@ -1,0 +1,131 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "bbbp",
+        "hiv",
+        "qm9",
+        "tox21"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "dataset",
+          "type": "drug-discovery-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "molecular-property-predictions"
+        }
+      ],
+      "subdomain": "molecular-property-prediction",
+      "task": "property-prediction"
+    },
+    {
+      "database": [
+        "enzymecommission",
+        "geneontology",
+        "pdbbind"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "pdb",
+          "type": "protein-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "protein-function-structure-property-predictions"
+        }
+      ],
+      "subdomain": "protein-modeling",
+      "task": "protein-prediction"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "knowledge-graph",
+          "type": "biomedical-knowledge-graphs"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "missing-knowledge-graph-links"
+        }
+      ],
+      "subdomain": "biomedical-knowledge-graphs",
+      "task": "link-prediction"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "molecules"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecular-structure",
+          "type": "generated-molecular-structures"
+        }
+      ],
+      "subdomain": "molecular-generation",
+      "task": "molecule-generation"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "reaction-data",
+          "type": "chemical-reactions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "route-data",
+          "type": "chemical-synthesis-routes"
+        }
+      ],
+      "subdomain": "chemical-synthesis",
+      "task": "retrosynthesis-planning"
+    }
+  ],
+  "description": "Use TorchDrug, a PyTorch-based graph neural network toolbox, to model molecules, proteins, and biomedical knowledge graphs. It accepts molecular structures, protein sequences or PDB structures, chemical reactions, and knowledge graphs to produce molecular and protein property predictions, missing-link predictions, generated molecules, and retrosynthesis routes.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-torchdrug",
+  "license": "Apache-2.0 license",
+  "name": "TorchDrug",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/torchdrug",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/torchdrug/SKILL.md#evidence-f2b88e56136870de",
+  "tags": [
+    "drug-discovery",
+    "graph-neural-networks",
+    "molecular-property-prediction",
+    "protein-modeling",
+    "retrosynthesis",
+    "torchdrug"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

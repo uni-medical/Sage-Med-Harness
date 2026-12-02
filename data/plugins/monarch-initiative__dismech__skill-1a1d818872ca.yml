@@ -1,0 +1,37 @@
+schema_version: 1
+type: skill
+name: claim-disease
+description:
+  en: Use when claiming the next disease to curate in dismech. Two-phase pick —
+    open `claim`-labelled issues for what is already taken, then the `stubs/`
+    queue for what is left — then files a `Curate <label> (MONDO:NNNNNNN)` claim
+    issue assigned to the current GitHub user. Accepts an optional integer 1–8
+    to claim N diseases at once. The skill should also start the curation
+    process.
+  zh: Use when claiming the next disease to curate in dismech. Two-phase pick —
+    open `claim`-labelled issues for what is already taken, then the `stubs/`
+    queue for what is left — then files a `Curate <label> (MONDO:NNNNNNN)` claim
+    issue assigned to the current GitHub user. Accepts an optional integer 1–8
+    to claim N diseases at once. The skill should also start the curation
+    process.
+source:
+  repository: https://github.com/monarch-initiative/dismech
+  revision: d5f9baddec88d0020275614c6f2ae4570ecfb5da
+install:
+  kind: skill
+  specifier: github:monarch-initiative/dismech?path=.claude%2Fskills%2Fclaim-disease#d5f9baddec88d0020275614c6f2ae4570ecfb5da
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:monarch-initiative/dismech:skill:.claude/skills/claim-disease.
+    - Landed source
+      github:monarch-initiative/dismech#d5f9baddec88d0020275614c6f2ae4570ecfb5da.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

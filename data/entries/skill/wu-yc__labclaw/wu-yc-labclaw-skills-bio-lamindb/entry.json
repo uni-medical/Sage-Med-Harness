@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "dataframe-ann-data-parquet-zarr",
+          "type": "biological-datasets"
+        },
+        {
+          "format": "structured-metadata",
+          "type": "dataset-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "lamindb-artifact",
+          "type": "versioned-queryable-datasets"
+        }
+      ],
+      "subdomain": "biological-data-management",
+      "task": "dataset-management-and-querying"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "notebook-script-pipeline",
+          "type": "computational-workflows"
+        },
+        {
+          "format": "biological-datasets",
+          "type": "workflow-inputs"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "lineage-graph",
+          "type": "data-lineage-records"
+        },
+        {
+          "format": "lamindb-artifact",
+          "type": "versioned-workflow-outputs"
+        }
+      ],
+      "subdomain": "workflow-provenance",
+      "task": "workflow-lineage-tracking"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "biological-datasets",
+          "type": "biological-data"
+        },
+        {
+          "format": "ontology-terms",
+          "type": "biological-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "annotated-dataset",
+          "type": "standardized-biological-annotations"
+        },
+        {
+          "format": "validation-report",
+          "type": "schema-validation-results"
+        }
+      ],
+      "subdomain": "biological-ontologies",
+      "task": "data-curation-and-validation"
+    }
+  ],
+  "description": "Use LaminDB's Python API to manage, query, version, annotate, and validate biological datasets while tracking computational workflow lineage. It produces queryable versioned artifacts, standardized ontology-based annotations, schema validation results, and provenance records for biological research data.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-lamindb",
+  "license": "Apache-2.0 license",
+  "name": "LaminDB",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/lamindb",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/lamindb/SKILL.md#evidence-96dbb4f98d69289d",
+  "tags": [
+    "biological-data-management",
+    "data-lineage",
+    "dataset-querying",
+    "lamindb",
+    "ontology-annotation",
+    "reproducibility"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

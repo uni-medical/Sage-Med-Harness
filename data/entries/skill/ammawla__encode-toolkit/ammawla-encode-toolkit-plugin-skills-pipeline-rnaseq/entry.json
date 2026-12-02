@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "raw-rna-seq-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "results-tsv",
+          "type": "gene-and-transcript-quantification"
+        },
+        {
+          "format": "bigwig",
+          "type": "strand-specific-signal-tracks"
+        },
+        {
+          "format": "html",
+          "type": "multiqc-quality-control-report"
+        }
+      ],
+      "subdomain": "rna-seq-processing",
+      "task": "gene-expression-quantification"
+    }
+  ],
+  "description": "Process raw RNA-seq FASTQ files through quality control, trimming, ENCODE-standard two-pass STAR alignment, and gene or transcript quantification with RSEM, with optional Kallisto quantification. The pipeline produces gene and isoform results, strand-specific bigWig signal tracks, and a MultiQC HTML quality-control report using a Nextflow DSL2 implementation.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-pipeline-rnaseq",
+  "license": null,
+  "name": "ENCODE RNA-seq Pipeline",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/pipeline-rnaseq",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/pipeline-rnaseq/SKILL.md#evidence-5d8a8f3449d4057f",
+  "tags": [
+    "bigwig",
+    "fastq",
+    "kallisto",
+    "rna-seq",
+    "rsem",
+    "star"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

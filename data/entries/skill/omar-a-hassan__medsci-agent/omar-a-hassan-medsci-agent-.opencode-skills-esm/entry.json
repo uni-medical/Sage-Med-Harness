@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tensor",
+          "type": "protein-sequence-embeddings"
+        },
+        {
+          "format": "tensor",
+          "type": "predicted-contact-map"
+        }
+      ],
+      "subdomain": "protein-language-models",
+      "task": "sequence-embedding"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "structure-prediction"
+    }
+  ],
+  "description": "Use ESM-2 protein language models to generate per-residue and per-sequence embeddings plus predicted contact maps from amino-acid sequences, or use ESMFold to predict a 3D protein structure from a single sequence and return it as a PDB-format string. The documented Python usage depends on the fair-esm package.",
+  "id": "skill:omar-a-hassan/medsci-agent/omar-a-hassan-medsci-agent-.opencode-skills-esm",
+  "license": "MIT",
+  "name": "ESM protein language models",
+  "provider": "skill:omar-a-hassan/medsci-agent",
+  "schema_version": 1,
+  "source_name": "omar-a-hassan/medsci-agent:.opencode/skills/esm",
+  "source_ref": "https://github.com/omar-A-hassan/medsci-agent/blob/c8b5d02b892db85e7a5e2a63c76d7d5dfd0a425a/.opencode/skills/esm/SKILL.md#evidence-6dbea07947fe51df",
+  "tags": [
+    "esm",
+    "esm-2",
+    "esmfold",
+    "protein-language-model",
+    "sequence-embedding",
+    "structure-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

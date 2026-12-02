@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "sam",
+          "type": "aligned-sequence-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "alignment-statistics-table"
+        },
+        {
+          "format": "markdown",
+          "type": "alignment-qc-report"
+        },
+        {
+          "format": "json",
+          "type": "alignment-qc-results"
+        }
+      ],
+      "subdomain": "alignment-quality-control",
+      "task": "alignment-qc"
+    }
+  ],
+  "description": "Compute standard alignment quality-control metrics from an already aligned text SAM file, including mapped-read counts, mapping rate, MAPQ distribution, proper-pair rate, duplicate rate, and paired insert-size statistics. The skill parses the file in pure Python and produces an alignment statistics CSV, Markdown report, and standardized JSON result.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-genomics-genomics-alignment",
+  "license": "MIT",
+  "name": "Genomics alignment",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/genomics/genomics-alignment",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/genomics/genomics-alignment/SKILL.md#evidence-e50a9db6f5ed9ce9",
+  "tags": [
+    "alignment",
+    "alignment-qc",
+    "genomics",
+    "mapping-rate",
+    "mapq",
+    "sam"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

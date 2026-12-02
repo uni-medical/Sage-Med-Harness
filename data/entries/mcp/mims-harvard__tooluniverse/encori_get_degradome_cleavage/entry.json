@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encori",
+        "starbase"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "gene-symbol"
+        },
+        {
+          "type": "mirna-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "mirna-cleavage-records"
+        }
+      ],
+      "subdomain": "degradome-seq",
+      "task": "mirna-cleavage-site-retrieval"
+    }
+  ],
+  "description": "Retrieves experimentally confirmed miRNA cleavage sites from ENCORI (starBase) degradomeRNA data. Accepts either a gene symbol to find miRNAs that cleave it or a miRNA identifier to find its cleavage targets, returning cleavage-event counts, degradome experiment counts, sites, reads, and confidence categories.",
+  "id": "mcp:mims-harvard/tooluniverse/encori_get_degradome_cleavage",
+  "license": "Apache-2.0",
+  "name": "ENCORI degradome cleavage",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "ENCORI_get_degradome_cleavage",
+  "source_ref": "src/tooluniverse/data/encori_tools.json",
+  "tags": [
+    "cleavage-sites",
+    "degradome-seq",
+    "encori",
+    "mirna",
+    "pare",
+    "starbase"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

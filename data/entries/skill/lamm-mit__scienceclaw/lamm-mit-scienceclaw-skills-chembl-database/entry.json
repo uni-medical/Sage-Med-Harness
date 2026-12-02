@@ -1,0 +1,99 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text-or-chembl-id",
+          "type": "compound-or-target-query"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "molecule-or-target-data"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "compound-and-target-search"
+    },
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "bioactivity-query"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "bioactivity-measurements"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "bioactivity-query"
+    },
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "similar-or-substructure-molecules"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "structure-search"
+    },
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "chembl-id",
+          "type": "drug-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-mechanism-and-indication-data"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "drug-information-retrieval"
+    }
+  ],
+  "description": "Query the ChEMBL database for bioactive molecules, biological targets, activity measurements, structure-based matches, and drug information such as mechanisms and indications. The skill uses the ChEMBL Python client and accepts names, ChEMBL identifiers, molecular properties, query parameters, and SMILES structures.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-chembl-database",
+  "license": null,
+  "name": "ChEMBL Database",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/chembl-database",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/chembl-database/SKILL.md#evidence-b754f78baeca1262",
+  "tags": [
+    "bioactivity",
+    "chembl",
+    "chembl-webresource-client",
+    "cheminformatics",
+    "drug-discovery",
+    "pharmacology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

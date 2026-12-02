@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/283c8722f74b320f7f05dd23",
+  "entryVersion": "d8d1c032e577857e717c799614f8dc06f2f353d9164e6a0d7a652d12585a0403",
+  "description": "服务端权限策略层（permissions 机制扩展，不替换原生 sandbox-policy）：提供带唯一前缀的 toxmcpGuard 服务，实现 ToxMCP 论文所述的 guardrailed orchestrator 权限治理子集——(1) 严格 schema 校验：工具调用请求缺少必填字段或字段类型不符时 fail-closed 拒绝；(2) 关键操作确认：对 set_parameter_value、run_simulation、run_population_simulation、generate_pdf_report 等标记为 critical 的工具，必须携带与请求绑定的显式确认令牌（由 confirm() 签发，一次性、可过期、绑定工具名与参数摘要），否则拒绝；(3) RBAC：按角色（viewer/analyst/modeler/admin）限制写操作与关键操作，未授权角色拒绝；(4) 适用域 fail-closed：QSAR 适用域检查未通过或缺失适用域证据时拒绝返回预测；(5) 拒绝审计：每次拒绝记录决策、原因码、工具名、角色与时间戳，并可通过 drainRefusals() 取出回传用户。所有判定为纯函数式确定性逻辑，供宿主在工具执行前调用。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "895436d6e07a045acb803575b360cae51402d65d856ed39ebed46197b475e10a"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "af08e8e075cf755b2d9fd74931dd4e7b9cd995eecf5e3be81cea5e9ae3f4b627"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b0c069e22a50213b361ba5a71d22da5a7ea98031ae37a59635d83c7b0dcb9f17"
+    }
+  ]
+}

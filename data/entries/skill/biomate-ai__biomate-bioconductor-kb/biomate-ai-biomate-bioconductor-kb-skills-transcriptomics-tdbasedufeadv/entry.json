@@ -1,0 +1,87 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "acc.rnaseq",
+        "blca.rnaseq",
+        "brca.rnaseq",
+        "cesc.rnaseq"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "expression-matrix",
+          "type": "two-feature-shared-expression-matrices"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "summarizedexperiment",
+          "type": "expression-tensor"
+        },
+        {
+          "type": "svd-results"
+        }
+      ],
+      "subdomain": "multi-omics-integration",
+      "task": "tensor-decomposition"
+    },
+    {
+      "database": [
+        "blca.clinical",
+        "blca.rnaseq",
+        "brca.clinical",
+        "brca.rnaseq",
+        "cesc.clinical",
+        "cesc.rnaseq",
+        "coad.clinical",
+        "coad.rnaseq"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "matrix-list",
+          "type": "feature-shared-omics-matrices"
+        },
+        {
+          "format": "clinical-metadata",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "matrix-list",
+          "type": "sample-shared-multi-omics-matrices"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "selected-features-with-p-values"
+        },
+        {
+          "type": "selected-features"
+        }
+      ],
+      "subdomain": "multi-omics-integration",
+      "task": "feature-selection"
+    }
+  ],
+  "description": "TDbasedUFEadv integrates feature- or sample-shared transcriptomics and other omics matrices using tensor decomposition methods including SVD and HOSVD. It produces SummarizedExperiment-like expression tensors, decomposition results, and tables of selected features, including p-values when clinical metadata and feature-shared matrices are used.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-tdbasedufeadv",
+  "license": null,
+  "name": "TDbasedUFEadv",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/tdbasedufeadv",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/tdbasedufeadv/SKILL.md#evidence-937cf21af3d3549b",
+  "tags": [
+    "hosvd",
+    "multi-omics",
+    "svd",
+    "tensor-decomposition",
+    "transcriptomics",
+    "unsupervised-feature-extraction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

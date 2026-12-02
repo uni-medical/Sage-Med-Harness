@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "tsv",
+          "type": "raw-featurecounts-matrix"
+        },
+        {
+          "format": "lists",
+          "type": "treatment-control-group-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "differential-expression-visualizations"
+        },
+        {
+          "format": "ranked-gene-list",
+          "type": "gsea-ranking"
+        },
+        {
+          "type": "gene-set-enrichment-visualizations"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze raw featureCounts bulk RNA-seq matrices by mapping Ensembl identifiers, running PyDESeq2 differential expression between treatment and control groups, and applying fold-change and p-value thresholds. The workflow produces differential-expression results, volcano and gene boxplots, and optionally ranked gene lists and GSEA enrichment visualizations.",
+  "id": "skill:omicverse/omicverse/omicverse-omicverse-.claude-skills-bulk-deseq2-analysis",
+  "license": null,
+  "name": "Bulk RNA-seq DESeq2 analysis with omicverse",
+  "provider": "skill:omicverse/omicverse",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse:.claude/skills/bulk-deseq2-analysis",
+  "source_ref": "https://github.com/omicverse/omicverse/blob/f23beefa76f633bbc41f77bb493b810ffb960208/.claude/skills/bulk-deseq2-analysis/SKILL.md#evidence-6df08de4c0f8b180",
+  "tags": [
+    "bulk-rna-seq",
+    "deseq2",
+    "differential-expression",
+    "gsea",
+    "omicverse",
+    "pydeseq2"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

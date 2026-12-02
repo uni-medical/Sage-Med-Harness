@@ -1,0 +1,84 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "pathway-or-entity-stable-id"
+        },
+        {
+          "format": "text",
+          "type": "keyword-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pathway-and-entity-records"
+        },
+        {
+          "format": "json",
+          "type": "pathway-search-results"
+        },
+        {
+          "format": "json",
+          "type": "pathway-hierarchy-and-cross-reference-records"
+        }
+      ],
+      "subdomain": "biological-pathways",
+      "task": "pathway-and-entity-querying"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-protein-identifier-list"
+        },
+        {
+          "format": "text",
+          "type": "expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pathway-enrichment-results"
+        },
+        {
+          "format": "json",
+          "type": "expression-overlay-results"
+        }
+      ],
+      "subdomain": "biological-pathways",
+      "task": "pathway-enrichment-analysis"
+    }
+  ],
+  "description": "Query the Reactome biological pathway database through its Content and Analysis REST services to retrieve pathway, entity, hierarchy, and cross-reference data, search by keyword, and analyze gene or protein lists for pathway enrichment. Inputs can include Reactome stable IDs, keywords, supported gene or protein identifiers, and expression data; results are returned as JSON by default.",
+  "id": "skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-systems-biology-multiomics-reactome-database",
+  "license": "CC-BY-4.0",
+  "name": "Reactome database",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "jaechang-hits/sciagent-skills:skills/systems-biology-multiomics/reactome-database",
+  "source_ref": "https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/systems-biology-multiomics/reactome-database/SKILL.md#evidence-0b3b607c780f2d81",
+  "tags": [
+    "biological-pathways",
+    "multi-omics",
+    "pathway-enrichment",
+    "pathway-querying",
+    "reactome",
+    "rest-api"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

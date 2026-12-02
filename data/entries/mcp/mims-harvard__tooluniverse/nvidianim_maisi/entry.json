@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nvidia-nim"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "type": "body-region"
+        },
+        {
+          "type": "anatomy-list"
+        },
+        {
+          "type": "anatomy-size"
+        },
+        {
+          "type": "output-size"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "synthetic-ct-images"
+        },
+        {
+          "type": "segmentation-masks"
+        }
+      ],
+      "subdomain": "medical-image-generation",
+      "task": "synthetic-ct-image-generation"
+    }
+  ],
+  "description": "Generate synthetic CT images with segmentation masks using MAISI via NVIDIA NIM, a 3D Latent Diffusion Model for medical imaging data augmentation. Inputs include body region, anatomy list, controllable anatomy size, and output size; returns a ZIP archive of NIfTI/NRRD images and labels.",
+  "id": "mcp:mims-harvard/tooluniverse/nvidianim_maisi",
+  "license": "Apache-2.0",
+  "name": "NvidiaNIM MAISI",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "NvidiaNIM_maisi",
+  "source_ref": "src/tooluniverse/data/nvidia_nim_tools.json",
+  "tags": [
+    "data-augmentation",
+    "latent-diffusion-model",
+    "medical-imaging",
+    "nvidia-nim",
+    "segmentation-masks",
+    "synthetic-ct-images"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

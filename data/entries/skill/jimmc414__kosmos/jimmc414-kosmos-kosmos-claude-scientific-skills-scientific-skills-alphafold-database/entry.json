@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-database",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-id-or-protein-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "prediction-metadata"
+        },
+        {
+          "format": "pdb-or-mmcif",
+          "type": "predicted-protein-structure-coordinates"
+        },
+        {
+          "format": "json",
+          "type": "confidence-metrics-plddt-pae"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "protein-structure-retrieval"
+    }
+  ],
+  "description": "Retrieve AI-predicted protein structures from AlphaFold DB using a UniProt accession or protein name, with UniProt lookup available for resolving accessions. The Skill produces prediction metadata, PDB/mmCIF coordinate files, and JSON confidence data including pLDDT and predicted aligned error (PAE), using Biopython or the AlphaFold DB REST and file APIs.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-alphafold-database",
+  "license": "MIT",
+  "name": "AlphaFold Database",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/alphafold-database",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/alphafold-database/SKILL.md#evidence-b8fd46be4ec927f5",
+  "tags": [
+    "alphafold",
+    "mmcif",
+    "pae",
+    "plddt",
+    "protein-structures",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

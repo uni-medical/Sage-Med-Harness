@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: copy-number-allele-specific-copy-number
+description:
+  en: Infer integer allele-specific copy number, tumor purity, and ploidy from
+    tumor sequencing by jointly modeling read depth (logR) and B-allele
+    frequency (BAF) with ASCAT, Sequenza, FACETS, PURPLE, and PureCN
+    (tumor-only). Covers the purity-ploidy identifiability problem, the
+    diploid-baseline (dipLogR) anchor, major/minor copy number, loss of
+    heterozygosity, sunrise/contour fit diagnostics, and reconciliation of
+    conflicting fits. Use when tumor analysis needs absolute copy number rather
+    than relative log2, when estimating purity and ploidy, calling LOH or
+    copy-neutral LOH, resolving whole-genome doubling, running tumor-only
+    allele-specific calling, or choosing among ASCAT, Sequenza, FACETS, and
+    PureCN.
+  zh: Infer integer allele-specific copy number, tumor purity, and ploidy from
+    tumor sequencing by jointly modeling read depth (logR) and B-allele
+    frequency (BAF) with ASCAT, Sequenza, FACETS, PURPLE, and PureCN
+    (tumor-only). Covers the purity-ploidy identifiability problem, the
+    diploid-baseline (dipLogR) anchor, major/minor copy number, loss of
+    heterozygosity, sunrise/contour fit diagnostics, and reconciliation of
+    conflicting fits. Use when tumor analysis needs absolute copy number rather
+    than relative log2, when estimating purity and ploidy, calling LOH or
+    copy-neutral LOH, resolving whole-genome doubling, running tumor-only
+    allele-specific calling, or choosing among ASCAT, Sequenza, FACETS, and
+    PureCN.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcopy-number-allele-specific-copy-number#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/copy-number-allele-specific-copy-number.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

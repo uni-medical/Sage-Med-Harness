@@ -1,0 +1,247 @@
+// LOCKED: false
+import { spawn } from 'node:child_process'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { access } from 'node:fs/promises'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
+
+/** Result of one shell-free child process call made by the Forge. */
+export interface ProcessResult {
+  exitCode: number
+  stdout: string
+  stderr: string
+}
+
+const inheritedLocks = new AsyncLocalStorage<readonly number[]>()
+
+/** 数据：当前操作持有的本地锁描述符；算法：子进程保留它，防止主 CLI 先退出时并发写入。 */
+export function withProcessLock<T>(descriptor: number, operation: () => T): T {
+  return inheritedLocks.run([...(inheritedLocks.getStore() ?? []), descriptor], operation)
+}
+
+function isFile(path: string): boolean {
+  try { return statSync(path).isFile() } catch { return false }
+}
+
+/** Resolve standard npm/Corepack Node shims without interpreting batch syntax. */
+function windowsNodeShim(argv: readonly string[], cwd: string, env: NodeJS.ProcessEnv, seen = new Set<string>()): readonly string[] {
+  const command = argv[0]!
+  if (!/\.(?:cmd|bat)$/i.test(command)) return argv
+  // Match Node's case-insensitive Windows environment lookup, including an
+  // explicit env supplied by the caller. Do not fall back to the host PATH.
+  const pathKey = Object.keys(env).sort().find(key => key.toLowerCase() === 'path')
+  const candidates = /[\\/]/.test(command) || isAbsolute(command)
+    ? [resolve(cwd, command)]
+    : [resolve(cwd, command), ...(env[pathKey ?? 'PATH'] ?? '').split(';').filter(Boolean).map(directory => resolve(cwd, directory.replace(/^"|"$/g, ''), command))]
+  const shim = candidates.find(isFile)
+  if (shim === undefined) throw new Error(`Windows command shim was not found: ${command}`)
+  const key = shim.toLowerCase()
+  if (seen.has(key) || seen.size >= 8) throw new Error(`Windows command shim forwarding cycle or depth limit: ${shim}`)
+  seen.add(key)
+  const source = readFileSync(shim, 'utf8')
+  // DSH activation and provider launchers have a deliberately small template:
+  // one quoted argv, optional batch forwarding, and exit-code propagation.
+  // Decode that template into argv rather than invoking cmd.exe, including the
+  // second provider shim used by npm installations.
+  const managed = /^@echo off\r?\n(?:(rem dsh-med owner: [^\r\n]+)\r?\n)?(?:call )?((?:"[^"\r\n]*"[ \t]*)+) %\*\r?\nexit \/b %errorlevel%\r?\n?$/i.exec(source)
+  if (managed !== null) {
+    const prefix = [...managed[2]!.matchAll(/"([^"\r\n]*)"/g)].map(match => {
+      const value = match[1]!.replaceAll('%%', '%')
+      return managed[1] === undefined ? value : value.replaceAll('^^', '^')
+    })
+    if (prefix[0] === undefined || !isAbsolute(prefix[0])) throw new Error(`Windows launcher must contain an absolute executable path: ${shim}`)
+    return windowsNodeShim([...prefix, ...argv.slice(1)], cwd, env, seen)
+  }
+  const targets = new Set<string>()
+  // npm cmd-shim and Corepack both directly forward %* to a JS entrypoint.
+  // Only these literal, shim-relative forms are supported; never expand a
+  // batch variable or send caller arguments through cmd.exe.
+  const direct = /(?:"(?:%_prog%|%~dp0[\\/]node\.exe|%dp0%[\\/]node\.exe)"|\bnode)\s+"%(?:~dp0|dp0%)[\\/]([^"%\r\n]+\.(?:[cm]?js))"\s+%\*\s*$/gim
+  for (const match of source.matchAll(direct)) targets.add(match[1]!)
+  // Recent npm/npx shims put the same literal entrypoint in a variable before
+  // launching it. npmArgv remains the preferred explicit npm invocation.
+  for (const name of ['NPM_CLI_JS', 'NPX_CLI_JS']) {
+    if (!new RegExp(`^"%NODE_EXE%"\\s+"%${name}%"\\s+%\\*\\s*$`, 'im').test(source)) continue
+    const assignment = new RegExp(`^SET "${name}=%~dp0[\\\\/]([^"%\\r\\n]+\\.(?:[cm]?js))"\\s*$`, 'im').exec(source)
+    if (assignment !== null) targets.add(assignment[1]!)
+  }
+  if (targets.size !== 1) throw new Error(`Unsupported Windows command shim: ${shim}; invoke its executable or JavaScript entrypoint directly`)
+  const entry = resolve(dirname(shim), [...targets][0]!)
+  if (!isFile(entry)) throw new Error(`Windows command shim entrypoint was not found: ${entry}`)
+  const localNode = join(dirname(shim), 'node.exe')
+  return [isFile(localNode) ? localNode : process.execPath, entry, ...argv.slice(1)]
+}
+
+/** Execute argv without a shell and collect UTF-8 output. timeoutMs=0 disables the deadline. */
+export async function run(argv: readonly string[], options: { cwd: string; env?: NodeJS.ProcessEnv; timeoutMs?: number; maxOutputBytes?: number; stream?: boolean; signal?: AbortSignal }): Promise<ProcessResult> {
+  if (argv.length === 0) throw new Error('process argv must not be empty')
+  const timeoutMs = options.timeoutMs ?? 120_000, maxOutputBytes = options.maxOutputBytes ?? 8 * 1024 * 1024
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 0 || timeoutMs > 2_147_483_647) throw new Error('invalid process timeout')
+  if (!Number.isSafeInteger(maxOutputBytes) || maxOutputBytes <= 0) throw new Error('invalid process output limit')
+  if (options.signal?.aborted) return {exitCode: 130, stdout: '', stderr: 'process cancelled before launch'}
+  const env = options.env ?? process.env
+  const executableArgv = process.platform === 'win32' ? windowsNodeShim(argv, options.cwd, env) : argv
+  return await new Promise((resolve, reject) => {
+    const child = spawn(executableArgv[0]!, executableArgv.slice(1), {
+      cwd: options.cwd,
+      env,
+      shell: false,
+      windowsHide: true,
+      detached: process.platform !== 'win32',
+      stdio: ['ignore', 'pipe', 'pipe', ...(inheritedLocks.getStore() ?? [])],
+    })
+    const stdout: Buffer[] = []
+    const stderr: Buffer[] = []
+    let outputBytes = 0
+    let outputExceeded = false
+    let timedOut = false
+    let cancelled = false
+    let streamError = ''
+    let forceTimer: NodeJS.Timeout | undefined
+    let termination: Promise<void> | undefined
+    let terminationError = ''
+    const terminate = (): void => {
+      if (child.pid === undefined || termination !== undefined) return
+      if (process.platform === 'win32') {
+        // Use an absolute system utility, so an isolated provider PATH cannot
+        // hide or replace taskkill. Await it before reporting the timeout.
+        const taskkill = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe')
+        termination = new Promise(done => {
+          const killer = spawn(taskkill, ['/pid', String(child.pid), '/T', '/F'], { shell: false, windowsHide: true, stdio: 'ignore' })
+          killer.once('error', error => {
+            terminationError = `process tree cleanup failed: ${error.message}`
+            child.kill()
+            done()
+          })
+          killer.once('close', code => {
+            if (code !== 0 && child.exitCode === null && child.signalCode === null) {
+              terminationError ||= `process tree cleanup failed with exit code ${code}`
+              child.kill()
+            }
+            done()
+          })
+        })
+        return
+      }
+      try { process.kill(-child.pid, 'SIGTERM') } catch { child.kill('SIGTERM') }
+      termination = new Promise(done => {
+        forceTimer = setTimeout(() => {
+          try { process.kill(-child.pid!, 'SIGKILL') } catch { child.kill('SIGKILL') }
+          // Pipes inherited by a separately detached descendant can outlive the killed group.
+          child.stdout!.destroy()
+          child.stderr!.destroy()
+          done()
+        }, 2_000)
+      })
+    }
+    const onStreamError = (error: Error): void => {streamError = `process output stream failed: ${(error as NodeJS.ErrnoException).code ?? error.message}`; terminate()}
+    const resumeOutput = (): void => {child.stdout!.resume()}, resumeError = (): void => {child.stderr!.resume()}
+    if (options.stream) {process.stdout.on('error', onStreamError); process.stderr.on('error', onStreamError)}
+    const removeStreamHandlers = (): void => {
+      if (options.stream) {
+        process.stdout.removeListener('error', onStreamError); process.stderr.removeListener('error', onStreamError)
+        process.stdout.removeListener('drain', resumeOutput); process.stderr.removeListener('drain', resumeError)
+      }
+    }
+    const collect = (target: Buffer[], chunk: unknown): void => {
+      if (outputExceeded || streamError) return
+      const buffer = Buffer.from(chunk as Uint8Array)
+      const remaining = maxOutputBytes - outputBytes
+      if (buffer.byteLength > remaining) {
+        if (remaining > 0) target.push(buffer.subarray(0, remaining))
+        outputExceeded = true
+        terminate()
+        return
+      }
+      outputBytes += buffer.byteLength
+      if (options.stream) {
+        const destination = target === stdout ? process.stdout : process.stderr
+        const source = (target === stdout ? child.stdout : child.stderr)!
+        if (!destination.write(buffer)) {source.pause(); destination.once('drain', target === stdout ? resumeOutput : resumeError)}
+      } else target.push(buffer)
+    }
+    child.stdout!.on('data', chunk => collect(stdout, chunk))
+    child.stderr!.on('data', chunk => collect(stderr, chunk))
+    const abort = (): void => {cancelled = true; terminate()}
+    options.signal?.addEventListener('abort', abort, {once: true})
+    if (options.signal?.aborted) abort()
+    const timer = timeoutMs === 0 ? undefined : setTimeout(() => {
+      timedOut = true
+      terminate()
+    }, timeoutMs)
+    child.on('error', error => {
+      clearTimeout(timer)
+      options.signal?.removeEventListener('abort', abort)
+      removeStreamHandlers()
+      reject(error)
+    })
+    child.on('close', async (code, signal) => {
+      clearTimeout(timer)
+      options.signal?.removeEventListener('abort', abort)
+      await termination
+      if (forceTimer !== undefined) clearTimeout(forceTimer)
+      removeStreamHandlers()
+      const outputError = outputExceeded ? `process output exceeded ${maxOutputBytes} bytes` : timedOut ? `process timed out after ${options.timeoutMs ?? 120_000} ms` : ''
+      const stderrText = Buffer.concat(stderr).toString('utf8')
+      resolve({ exitCode: cancelled ? 130 : outputExceeded || timedOut || streamError ? 1 : code ?? 1, stdout: Buffer.concat(stdout).toString('utf8'), stderr: [stderrText, outputError, terminationError, streamError].filter(Boolean).join('\n') })
+    })
+  })
+}
+
+function npmCliBeside(nodePath: string): string {
+  return join(dirname(nodePath), 'node_modules', 'npm', 'bin', 'npm-cli.js')
+}
+
+/** Resolve a real npm-cli.js. Cursor Agent's node.exe does not bundle npm. */
+export function resolveNpmCli(): string {
+  const override = process.env.DSH_MED_NPM_CLI
+  if (override !== undefined && override.trim() !== '') {
+    if (!existsSync(override)) throw new Error(`DSH_MED_NPM_CLI does not exist: ${override}`)
+    return override
+  }
+  const bundled = npmCliBeside(process.execPath)
+  if (existsSync(bundled) && !/[\\/]cursor-agent[\\/]/i.test(process.execPath)) return bundled
+  const seen = new Set<string>()
+  const nodeCandidates = [
+    process.execPath,
+    ...(process.env.PATH ?? '').split(';').flatMap(dir => {
+      const trimmed = dir.trim()
+      if (trimmed === '') return []
+      return [join(trimmed, 'node.exe'), join(trimmed, 'node')]
+    }),
+    join(process.env.ProgramFiles ?? 'C:\\Program Files', 'nodejs', 'node.exe'),
+    join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'nodejs', 'node.exe'),
+  ]
+  for (const nodePath of nodeCandidates) {
+    if (!isAbsolute(nodePath) || seen.has(nodePath.toLowerCase()) || !existsSync(nodePath)) continue
+    seen.add(nodePath.toLowerCase())
+    const cli = npmCliBeside(nodePath)
+    if (existsSync(cli)) return cli
+  }
+  throw new Error('could not locate npm-cli.js; set DSH_MED_NPM_CLI to a real npm/bin/npm-cli.js')
+}
+
+/** Platform-specific npm executable name. */
+export function npmArgv(...args: string[]): string[] {
+  if (process.platform !== 'win32') return ['npm', ...args]
+  return [process.execPath, resolveNpmCli(), ...args]
+}
+
+/** Resolve a shell-free DSH CLI argv prefix for fresh-profile verification. */
+export async function dshArgv(cwd: string): Promise<string[]> {
+  const override = process.env.DSH_FORGE_DSH_ENTRY
+  if (override !== undefined) {
+    await access(override)
+    return [process.execPath, override]
+  }
+  if (process.platform !== 'win32') return ['dsh']
+  const root = await run(npmArgv('root', '--global'), { cwd })
+  if (root.exitCode !== 0) throw new Error(`could not locate global npm packages: ${root.stderr.trim()}`)
+  const entry = join(root.stdout.trim(), '@deepseek-ai', 'dsh', 'lib', 'bin.js')
+  try {
+    await access(entry)
+  } catch {
+    throw new Error('fresh-profile verification requires a global dsh install or DSH_FORGE_DSH_ENTRY pointing to its JavaScript entry')
+  }
+  return [process.execPath, entry]
+}

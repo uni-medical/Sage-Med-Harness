@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "jpg-or-png",
+          "type": "medical-image"
+        },
+        {
+          "format": "text",
+          "type": "clinical-question-or-instruction"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "imaging-findings-with-confidence-and-reasoning"
+        }
+      ],
+      "subdomain": "multimodal-imaging",
+      "task": "anomaly-detection"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "jpg-or-png",
+          "type": "medical-image"
+        },
+        {
+          "format": "text",
+          "type": "report-generation-instruction"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "structured-medical-imaging-report"
+        }
+      ],
+      "subdomain": "multimodal-imaging",
+      "task": "report-generation"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "jpg-or-png",
+          "type": "medical-image"
+        },
+        {
+          "format": "text",
+          "type": "clinical-question"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "visual-question-answer-with-findings"
+        }
+      ],
+      "subdomain": "multimodal-imaging",
+      "task": "visual-question-answering"
+    }
+  ],
+  "description": "Analyze X-ray, MRI, and CT images together with clinical questions or instructions using multimodal vision-language models such as Gemini 1.5 Pro and GPT-4o. The skill returns JSON containing imaging findings, confidence scores, and reasoning, and can generate structured radiology-style reports or answer image-specific questions.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-multimodal-medical-imaging",
+  "license": null,
+  "name": "Multimodal Medical Imaging Analysis",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/multimodal-medical-imaging",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/multimodal-medical-imaging/SKILL.md#evidence-f55bdf6591942434",
+  "tags": [
+    "ct",
+    "medical-imaging",
+    "mri",
+    "multimodal-imaging",
+    "radiology-report",
+    "x-ray"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

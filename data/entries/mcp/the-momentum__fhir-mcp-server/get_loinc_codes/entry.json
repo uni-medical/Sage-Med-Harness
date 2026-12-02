@@ -1,0 +1,41 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "loinc"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "observation-name"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "loinc-code-records"
+        }
+      ],
+      "subdomain": "clinical-terminology",
+      "task": "loinc-code-search"
+    }
+  ],
+  "description": "Get the most relevant LOINC codes for a given observation name by filtering for active codes and sorting by common test rank.",
+  "id": "mcp:the-momentum/fhir-mcp-server/get_loinc_codes",
+  "license": "MIT",
+  "name": "Get LOINC codes",
+  "provider": "mcp:the-momentum/fhir-mcp-server",
+  "schema_version": 1,
+  "source_name": "get_loinc_codes",
+  "source_ref": "app/mcp/v1/tools/observation.py",
+  "tags": [
+    "code-search",
+    "health-data",
+    "loinc",
+    "observation-codes",
+    "terminology"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

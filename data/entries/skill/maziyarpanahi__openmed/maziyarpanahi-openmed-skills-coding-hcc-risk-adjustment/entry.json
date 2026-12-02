@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cms-risk-adjustment-files"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "chronic-condition-documentation"
+        },
+        {
+          "format": "code",
+          "type": "icd-10-cm-codes"
+        },
+        {
+          "type": "demographic-factor"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "candidate-hcc-categories"
+        },
+        {
+          "format": "json",
+          "type": "estimated-raf-score"
+        },
+        {
+          "format": "json",
+          "type": "documentation-support-assessment"
+        }
+      ],
+      "subdomain": "terminology-coding",
+      "task": "hcc-risk-adjustment"
+    }
+  ],
+  "description": "Map chronic conditions and ICD-10-CM codes to CMS-HCC V28 categories, apply the HCC hierarchy, and estimate a RAF score for human review. The output includes candidate HCCs, estimated RAF values, and documentation support or gaps, using public CMS crosswalks, coefficients, and hierarchy files.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-coding-hcc-risk-adjustment",
+  "license": "Apache-2.0",
+  "name": "Coding HCC risk adjustment",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/coding-hcc-risk-adjustment",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/coding-hcc-risk-adjustment/SKILL.md#evidence-189167c939fe640e",
+  "tags": [
+    "cms-hcc",
+    "icd-10-cm",
+    "meat",
+    "raf",
+    "risk-adjustment",
+    "v28"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pgs-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "query",
+          "type": "trait-publication-ancestry-variant-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "polygenic-score-records"
+        }
+      ],
+      "subdomain": "polygenic-risk-scoring",
+      "task": "polygenic-score-search"
+    },
+    {
+      "database": [
+        "pgs-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "23andme-genotype-data"
+        },
+        {
+          "format": "txt-csv",
+          "type": "ancestrydna-genotype-data"
+        },
+        {
+          "format": "harmonised-scoring-file",
+          "type": "polygenic-score-variants"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "polygenic-risk-score-table"
+        },
+        {
+          "format": "markdown",
+          "type": "polygenic-risk-score-report"
+        },
+        {
+          "format": "figure",
+          "type": "population-distribution-plot"
+        }
+      ],
+      "subdomain": "polygenic-risk-scoring",
+      "task": "polygenic-risk-score-calculation"
+    },
+    {
+      "database": [
+        "curated-scores-json"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "score-and-reference-distribution",
+          "type": "polygenic-risk-score"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "percentile-and-risk-category"
+        }
+      ],
+      "subdomain": "population-genetics",
+      "task": "polygenic-score-percentile-estimation"
+    }
+  ],
+  "description": "Calculate polygenic risk scores from 23andMe or AncestryDNA genotype files by matching variants to published scoring files from the PGS Catalog and applying dosage-weighted effect weights. The Skill reports matched-variant coverage, percentile estimates and risk categories, and writes Markdown, CSV and optional figure outputs.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-gwas-prs",
+  "license": "MIT",
+  "name": "GWAS PRS",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/gwas-prs",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/gwas-prs/SKILL.md#evidence-f46809a40fc091fb",
+  "tags": [
+    "23andme",
+    "ancestrydna",
+    "genomics",
+    "genotype-data",
+    "pgs-catalog",
+    "polygenic-risk-scoring"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

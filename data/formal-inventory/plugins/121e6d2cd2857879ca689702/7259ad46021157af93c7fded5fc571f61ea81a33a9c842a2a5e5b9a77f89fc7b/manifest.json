@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/121e6d2cd2857879ca689702",
+  "entryVersion": "7259ad46021157af93c7fded5fc571f61ea81a33a9c842a2a5e5b9a77f89fc7b",
+  "description": "MA-RAG evaluationFeedback 机制插件（修复版）：从真实会话 assistant/message 抽取候选答案文本，在 step/end 计算 Qint（-mean token logprob）与一致性多数门控 epsilon，按 qext-qint 排序生成本轮历史文本，并通过 ctx.provide('maragEvalFeedback') 暴露 scoreCandidates/rankHistory/consistencyGate/getRoundReport/reset。限制：宿主不提供 token logprobs 时 Qint 为 null（用负平均对数概率作熵代理，非论文序列熵）；Qext 仅在宿主调用 setVerifier 注入验证器时可用，否则为 null；不读取模型/网络/环境，不替代原生 Agent 循环。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b8248338825a11df423914c985fd700b2cf783b1aa841b4309cb63f0c2c54fc5"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "2b7b3cc596b617fcc06a254192004b7e2cb86509ccf1d75d31a475f896fae5fe"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "10d7d43971522476cdc1db6a76443b8bf092cd554bf83d1c17b6a11ef7e71988"
+    }
+  ]
+}

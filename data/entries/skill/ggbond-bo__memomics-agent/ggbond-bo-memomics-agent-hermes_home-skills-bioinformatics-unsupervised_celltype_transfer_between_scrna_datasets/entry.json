@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-reference-scrna-expression-dataset"
+        },
+        {
+          "format": "h5ad",
+          "type": "unannotated-query-scrna-expression-dataset"
+        },
+        {
+          "format": "obs-column",
+          "type": "reference-cell-type-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "cell-type-predictions"
+        }
+      ],
+      "subdomain": "single-cell-rna-sequencing",
+      "task": "cell-type-label-transfer"
+    }
+  ],
+  "description": "Transfer cell type labels from an annotated reference scRNA-seq AnnData dataset to an unannotated query AnnData dataset using popV. The workflow prepares count layers for scVI, applies selected annotation methods such as the default SCANVI_POPV, and saves cell type predictions to output_folder/popv_output/predictions.csv.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-unsupervised_celltype_transfer_between_scrna_datasets",
+  "license": "MIT",
+  "name": "Unsupervised Celltype Transfer Between Scrna Datasets",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/unsupervised_celltype_transfer_between_scRNA_datasets",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/unsupervised_celltype_transfer_between_scRNA_datasets/SKILL.md#evidence-9532f5dc5790726d",
+  "tags": [
+    "cell-type-predictions",
+    "cell-type-transfer",
+    "h5ad",
+    "popv",
+    "scrna-seq",
+    "scvi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

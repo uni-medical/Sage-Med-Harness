@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/17442cac46d19d48cab17487",
+  "entryVersion": "bde37e07f414ccbc229a062d12e16f9ad42ca95eb34eb4bbee8bc5b478404184",
+  "description": "MedSkillAudit 两层动态 rubric 上下文管理器（contextMemory 扩展）：维护 Layer-1 通用基础 rubric（4×10=40 分）与五类 Layer-2 专用 rubric（2×30=60 分），类别 2 Protocol Design 与类别 3 Data Analysis 携带 Scene Override 覆盖硬停/模糊纠错/机读错误码三条基础判据，类别 5 Other 在 agent-first 执行模式 B/D 下追加 Execution Mode Awareness；按 skill 类别与执行模式实时组合 rubric 并注入 system prompt section（order 40），审计记录以结构化 JSON 追加进只增历史并作为 prompt context（order 41）注入最新一条。仅做提示贡献与服务扩展，不替换 agent-loop；不证明评分正确性或临床有效性。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "95d987c39c454da4aae0535baef65e5db6e31c9ca4455a4c68626f4cc778a833"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "263055e4e0c70ef31015165083206d582bd2842e10fb512a7720d93a3a5dff03"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "82aa2a92340bc6c670c346fe793cfc7b70908fe264682b68c991e96c66cc9d51"
+    }
+  ]
+}

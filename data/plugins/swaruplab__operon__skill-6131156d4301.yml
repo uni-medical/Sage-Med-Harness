@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: ecological-genomics-landscape-genomics
+description:
+  en: Tests genotype-environment associations and identifies adaptive loci while
+    correcting for the four-confound landscape (structure, demography,
+    background selection, sampling design) using LFMM2 with mandatory K via sNMF
+    cross-entropy elbow (LEA 3), BayPass Core/AUX/C2/IS with Omega covariance
+    matrix, RDA / pRDA for polygenic adaptation (Forester 2018; requires imputed
+    genotypes), OutFLANK with trimmed FST null, pcadapt, gradient forests
+    (Ellis-Smith-Pitcher 2012, NOT mis-cited Ellis-Manel), Capblancq & Forester
+    2021 RDA Swiss-army-knife, genomic-offset prediction with Lind & Lotterhos
+    2025 three-regime caveat, Lotterhos-Whitlock sampling optima, Wang &
+    Bradburd 2014 IBD vs IBE, and Circuitscape + ResistanceGA. Use when
+    identifying adaptive loci across gradients, choosing K for LFMM2, deciding
+    among GEA methods, predicting maladaptation with the novel-environment
+    caveat, distinguishing IBD vs IBE, or optimizing sampling design.
+  zh: Tests genotype-environment associations and identifies adaptive loci while
+    correcting for the four-confound landscape (structure, demography,
+    background selection, sampling design) using LFMM2 with mandatory K via sNMF
+    cross-entropy elbow (LEA 3), BayPass Core/AUX/C2/IS with Omega covariance
+    matrix, RDA / pRDA for polygenic adaptation (Forester 2018; requires imputed
+    genotypes), OutFLANK with trimmed FST null, pcadapt, gradient forests
+    (Ellis-Smith-Pitcher 2012, NOT mis-cited Ellis-Manel), Capblancq & Forester
+    2021 RDA Swiss-army-knife, genomic-offset prediction with Lind & Lotterhos
+    2025 three-regime caveat, Lotterhos-Whitlock sampling optima, Wang &
+    Bradburd 2014 IBD vs IBE, and Circuitscape + ResistanceGA. Use when
+    identifying adaptive loci across gradients, choosing K for LFMM2, deciding
+    among GEA methods, predicting maladaptation with the novel-environment
+    caveat, distinguishing IBD vs IBE, or optimizing sampling design.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fecological-genomics-landscape-genomics#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/ecological-genomics-landscape-genomics.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

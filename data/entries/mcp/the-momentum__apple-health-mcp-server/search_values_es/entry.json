@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "elasticsearch"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "health-record-type"
+        },
+        {
+          "type": "search-value"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "health-records"
+        }
+      ],
+      "subdomain": "health-records",
+      "task": "value-search"
+    }
+  ],
+  "description": "Searches health records using Elasticsearch for records with exactly matching values, including text values, optionally filtered by date range.",
+  "id": "mcp:the-momentum/apple-health-mcp-server/search_values_es",
+  "license": "MIT",
+  "name": "Search values ES",
+  "provider": "mcp:the-momentum/apple-health-mcp-server",
+  "schema_version": 1,
+  "source_name": "search_values_es",
+  "source_ref": "app/mcp/v1/tools/es_reader.py",
+  "tags": [
+    "elasticsearch",
+    "exact-match",
+    "health-data",
+    "health-records",
+    "search",
+    "value-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "progress-note"
+        }
+      ],
+      "subdomain": "inpatient-care",
+      "task": "progress-note-generation"
+    }
+  ],
+  "description": "Generates daily inpatient progress notes from FHIR data, including overnight events, current vitals, labs, I/O, medication changes, and updated assessment/plan. The skill retrieves patient demographics, observations, and medication requests from FHIR resources to produce a structured progress note.",
+  "id": "skill:langcare/langcare-mcp-fhir/progress-notes",
+  "license": "MIT",
+  "name": "Progress Note Writer",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "progress-notes",
+  "source_ref": "cma/skills/documentation/progress-notes/SKILL.md",
+  "tags": [
+    "clinical-documentation",
+    "fhir",
+    "inpatient",
+    "patient-data",
+    "progress-notes"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

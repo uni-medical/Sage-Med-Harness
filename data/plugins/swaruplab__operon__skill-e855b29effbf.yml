@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: comparative-genomics-positive-selection
+description:
+  en: Detect positive (diversifying / episodic / pervasive) selection using codon
+    dN/dS frameworks. Implements PAML codeml site models (M0/M1a/M2a/M7/M8/M8a),
+    branch models, branch-site model A (Zhang 2005), and HyPhy methods (BUSTED,
+    BUSTED-S, BUSTED-MH, BUSTED-PH, MEME, FEL, FUBAR, aBSREL, SLAC, RELAX, GARD,
+    FUBAR-MH). Includes McDonald-Kreitman framework (asymptotic alpha, impMKT,
+    polyDFE, DFE-alpha, GRAPES) for within-species + divergence inference,
+    RERconverge for trait-correlated rate shifts, CSUBST for convergent
+    substitution, and PhyloAcc for accelerated noncoding evolution. Use when
+    testing adaptive evolution at codons, branches, or full gene; running GARD
+    recombination pre-screen; controlling alignment-error and gBGC false
+    positives; reconciling PAML vs HyPhy results; or performing genome-scale
+    selection scans.
+  zh: Detect positive (diversifying / episodic / pervasive) selection using codon
+    dN/dS frameworks. Implements PAML codeml site models (M0/M1a/M2a/M7/M8/M8a),
+    branch models, branch-site model A (Zhang 2005), and HyPhy methods (BUSTED,
+    BUSTED-S, BUSTED-MH, BUSTED-PH, MEME, FEL, FUBAR, aBSREL, SLAC, RELAX, GARD,
+    FUBAR-MH). Includes McDonald-Kreitman framework (asymptotic alpha, impMKT,
+    polyDFE, DFE-alpha, GRAPES) for within-species + divergence inference,
+    RERconverge for trait-correlated rate shifts, CSUBST for convergent
+    substitution, and PhyloAcc for accelerated noncoding evolution. Use when
+    testing adaptive evolution at codons, branches, or full gene; running GARD
+    recombination pre-screen; controlling alignment-error and gBGC false
+    positives; reconciling PAML vs HyPhy results; or performing genome-scale
+    selection scans.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcomparative-genomics-positive-selection#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/comparative-genomics-positive-selection.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

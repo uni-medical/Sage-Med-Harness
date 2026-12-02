@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir-observation"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-observation",
+          "type": "vital-signs"
+        },
+        {
+          "format": "fhir-observation",
+          "type": "laboratory-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "score",
+          "type": "sepsis-risk-score"
+        },
+        {
+          "format": "assessment",
+          "type": "bundle-compliance"
+        }
+      ],
+      "subdomain": "sepsis-screening",
+      "task": "sepsis-risk-assessment"
+    }
+  ],
+  "description": "Screens patients for sepsis by calculating qSOFA, SOFA, and SIRS scores from FHIR Observation vital signs and laboratory data, and evaluates Surviving Sepsis Campaign hour-1 bundle compliance.",
+  "id": "skill:langcare/langcare-mcp-fhir/sepsis-qsofa",
+  "license": "MIT",
+  "name": "Sepsis Screening (qSOFA/SOFA/SIRS)",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "sepsis-qsofa",
+  "source_ref": "cma/skills/clinical-decision-support/sepsis-qsofa/SKILL.md",
+  "tags": [
+    "clinical-decision-support",
+    "fhir",
+    "qsofa",
+    "sepsis",
+    "sirs",
+    "sofa"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cbioportal"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "study-id"
+        },
+        {
+          "type": "gene-list"
+        },
+        {
+          "type": "alteration-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "copy-number-alteration-calls"
+        }
+      ],
+      "subdomain": "cancer-genomics",
+      "task": "copy-number-alteration-lookup"
+    }
+  ],
+  "description": "Retrieves discrete copy-number alteration calls per sample from GISTIC profiles for a gene in a specified cBioPortal cancer study, returning per-sample alteration values (-2 to 2) and category counts, with optional filtering by alteration type.",
+  "id": "mcp:mims-harvard/tooluniverse/cbioportal_get_copy_number_alterations",
+  "license": "Apache-2.0",
+  "name": "Get Copy Number Alterations",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "cBioPortal_get_copy_number_alterations",
+  "source_ref": "src/tooluniverse/data/cbioportal_tools.json",
+  "tags": [
+    "cancer-genomics",
+    "cbioportal",
+    "cna",
+    "copy-number-alteration",
+    "gene-copy-number",
+    "gistic"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

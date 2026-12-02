@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "mcp-epic"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "patient-id"
+        },
+        {
+          "type": "tissue-type"
+        },
+        {
+          "type": "conditions"
+        },
+        {
+          "type": "medications"
+        },
+        {
+          "type": "biomarkers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "spatial-transcriptomics-data"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "patient-spatial-transcriptomics-retrieval"
+    }
+  ],
+  "description": "Retrieves spatial transcriptomics data for a patient and tissue type, enriched with clinical FHIR context from mcp-epic such as conditions, medications, and biomarkers. Returns genes of interest, suggested analyses, and condition/medication gene mappings.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-spatialtools/get_spatial_data_for_patient",
+  "license": "Apache-2.0",
+  "name": "Get spatial data for patient",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-spatialtools",
+  "schema_version": 1,
+  "source_name": "get_spatial_data_for_patient",
+  "source_ref": "servers/mcp-spatialtools/src/mcp_spatialtools/server.py",
+  "tags": [
+    "clinical-context",
+    "fhirdata",
+    "gene-analysis",
+    "patient-data",
+    "precision-medicine",
+    "spatial-transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

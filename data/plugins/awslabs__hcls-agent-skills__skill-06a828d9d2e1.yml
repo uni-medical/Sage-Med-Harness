@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: ehr-data-parsing
+description:
+  en: Parse and extract clinical data from HL7v2 messages and FHIR R4 resources
+    using Python. Use when the user mentions HL7v2, HL7, FHIR, PID segment, OBX
+    segment, MSH segment, Patient resource, Observation resource, Condition
+    resource, MedicationRequest, EHR data extraction, clinical message parsing,
+    FHIR bundle, HL7 to FHIR conversion, ADT message, ORU message, lab result
+    extraction, or clinical data quality checks. Triggers include "parse HL7",
+    "extract FHIR", "HL7v2 message", "FHIR resource", "PID segment", "OBX
+    segment", "Patient resource", "Observation resource", "EHR parsing",
+    "clinical data extraction", "HL7 to CSV", "FHIR to DataFrame".
+  zh: Parse and extract clinical data from HL7v2 messages and FHIR R4 resources
+    using Python. Use when the user mentions HL7v2, HL7, FHIR, PID segment, OBX
+    segment, MSH segment, Patient resource, Observation resource, Condition
+    resource, MedicationRequest, EHR data extraction, clinical message parsing,
+    FHIR bundle, HL7 to FHIR conversion, ADT message, ORU message, lab result
+    extraction, or clinical data quality checks. Triggers include "parse HL7",
+    "extract FHIR", "HL7v2 message", "FHIR resource", "PID segment", "OBX
+    segment", "Patient resource", "Observation resource", "EHR parsing",
+    "clinical data extraction", "HL7 to CSV", "FHIR to DataFrame".
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fehr-data-parsing#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/ehr-data-parsing.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

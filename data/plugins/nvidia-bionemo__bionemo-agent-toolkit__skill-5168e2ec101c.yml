@@ -1,0 +1,52 @@
+schema_version: 1
+type: skill
+name: complexa-evaluate-pdbs
+description:
+  en: Standalone evaluation of an existing PDB directory with Proteina-Complexa.
+    Use when the user wants to "evaluate PDB files", "re-fold these designs",
+    "compute interface pAE", "compute i_pLDDT for a folder", "run AF2 / RF3 /
+    ESMFold on my designs", "score binder candidates", "designability of this
+    folder", "scRMSD for designs", "motif RMSD for these PDBs", "complexa
+    analysis", "complexa evaluate from a PDB directory", "evaluate from pdb
+    dir", or to score third-party outputs (BindCraft, AlphaProteo, RFdiffusion,
+    hand-curated decoys). Picks the correct evaluate_*.yaml config, wires
+    ++dataset.pdb_dir and the folding backend, runs the evaluate → analyze
+    chain, parses the result CSV, and reports pass-rates against the right
+    result_type thresholds.
+  zh: Standalone evaluation of an existing PDB directory with Proteina-Complexa.
+    Use when the user wants to "evaluate PDB files", "re-fold these designs",
+    "compute interface pAE", "compute i_pLDDT for a folder", "run AF2 / RF3 /
+    ESMFold on my designs", "score binder candidates", "designability of this
+    folder", "scRMSD for designs", "motif RMSD for these PDBs", "complexa
+    analysis", "complexa evaluate from a PDB directory", "evaluate from pdb
+    dir", or to score third-party outputs (BindCraft, AlphaProteo, RFdiffusion,
+    hand-curated decoys). Picks the correct evaluate_*.yaml config, wires
+    ++dataset.pdb_dir and the folding backend, runs the evaluate → analyze
+    chain, parses the result CSV, and reports pass-rates against the right
+    result_type thresholds.
+source:
+  repository: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+  revision: 0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+install:
+  kind: skill
+  specifier: github:NVIDIA-BioNeMo/bionemo-agent-toolkit?path=open-models-skills%2Fproteina-complexa%2Fcomplexa-evaluate-pdbs#0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-30
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:NVIDIA-BioNeMo/bionemo-agent-toolkit:skill:skills/bionemo-agent-toolkit/skills/complexa-evaluate-pdbs.
+    - Existing QA receipt reused; no new installation time is asserted by this
+      Formal review.
+    - "QA installation receipt:
+      /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-late\
+      st/install/qa-home/groups/5168e2ec101c3875/skills/complexa-evaluate-pdbs."
+    - Landed source
+      github:NVIDIA-BioNeMo/bionemo-agent-toolkit#0e67a612e4045f007e38fa77adc8f3ebfc5616b6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

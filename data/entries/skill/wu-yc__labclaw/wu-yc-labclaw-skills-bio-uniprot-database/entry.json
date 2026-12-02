@@ -1,0 +1,103 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-entries"
+        },
+        {
+          "format": "tsv",
+          "type": "protein-entries"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        }
+      ],
+      "subdomain": "protein-database",
+      "task": "protein-search"
+    },
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "json",
+          "type": "protein-entry"
+        }
+      ],
+      "subdomain": "protein-sequence-analysis",
+      "task": "protein-entry-retrieval"
+    },
+    {
+      "database": [
+        "alphafolddb",
+        "embl",
+        "ensembl",
+        "go",
+        "kegg",
+        "pdb",
+        "refseq",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "mapped-identifiers"
+        }
+      ],
+      "subdomain": "protein-database-integration",
+      "task": "identifier-mapping"
+    }
+  ],
+  "description": "Access UniProt through its REST API to search protein entries, retrieve individual protein sequences and annotations, and map identifiers across databases including Ensembl, RefSeq, PDB, and AlphaFoldDB. Queries and accessions can return protein records, FASTA sequences, and other documented formats such as JSON, TSV, Excel, XML, RDF, and TXT.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-uniprot-database",
+  "license": null,
+  "name": "UniProt database",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/uniprot-database",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/uniprot-database/SKILL.md#evidence-27dc13745fafed46",
+  "tags": [
+    "fasta",
+    "id-mapping",
+    "protein-search",
+    "protein-sequences",
+    "rest-api",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

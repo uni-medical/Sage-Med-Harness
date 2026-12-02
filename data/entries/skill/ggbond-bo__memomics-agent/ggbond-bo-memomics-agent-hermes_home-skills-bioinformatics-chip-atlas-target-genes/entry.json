@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chip-atlas",
+        "string"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "transcription-factor-name"
+        },
+        {
+          "format": "coordinates",
+          "type": "chip-seq-peak-coordinates"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "transcription-factor-target-gene-regulation-table"
+        }
+      ],
+      "subdomain": "chip-seq",
+      "task": "target-gene-retrieval"
+    }
+  ],
+  "description": "Retrieve transcription-factor target genes from ChIP-Atlas public ChIP-seq data using a transcription-factor name or ChIP-seq peak coordinates. The skill ranks genes by MACS2 binding scores with cell-type-specific filtering and integrates STRING protein interactions into a transcription-factor-to-target regulation table.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-chip-atlas-target-genes",
+  "license": "MIT",
+  "name": "ChIP-Atlas Target Genes",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/chip-atlas-target-genes",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/chip-atlas-target-genes/SKILL.md#evidence-fee3a8644557d5bb",
+  "tags": [
+    "chip-atlas",
+    "chip-seq",
+    "macs2",
+    "string",
+    "target-genes",
+    "transcription-factor"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

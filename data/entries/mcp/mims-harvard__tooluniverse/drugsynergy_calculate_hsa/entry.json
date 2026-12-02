@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "drug-a-effects"
+        },
+        {
+          "type": "drug-b-effects"
+        },
+        {
+          "type": "combination-effects"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "hsa-synergy-scores"
+        }
+      ],
+      "subdomain": "drug-synergy",
+      "task": "hsa-synergy-calculation"
+    }
+  ],
+  "description": "Calculates Highest Single Agent (HSA) synergy scores for drug combinations across dose points by taking the maximum single-agent effect and subtracting it from the observed combination effect. Accepts matching arrays of effects for drug A, drug B, and the combination, and returns synergy scores indicating synergistic dose ranges.",
+  "id": "mcp:mims-harvard/tooluniverse/drugsynergy_calculate_hsa",
+  "license": "Apache-2.0",
+  "name": "Drug synergy calculate HSA",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "DrugSynergy_calculate_hsa",
+  "source_ref": "src/tooluniverse/data/drug_synergy_tools.json",
+  "tags": [
+    "dose-response",
+    "drug-synergy",
+    "highest-single-agent",
+    "hsa",
+    "pharmacology",
+    "synergy-score"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

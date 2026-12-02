@@ -1,0 +1,19 @@
+description:
+  en: Checks active medications for drug-drug interactions by pulling all MedicationRequests and cross-referencing known interaction pairs with severity classification and CYP450 pathways. Use when user asks to "check drug interactions", "check for interactions", "are these medications safe together", mentions "drug-drug interaction", "CYP450", or needs interaction screening. Do NOT use for medication reconciliation, adherence, or single drug information lookups.
+  zh: Checks active medications for drug-drug interactions by pulling all MedicationRequests and cross-referencing known interaction pairs with severity classification and CYP450 pathways. Use when user asks to "check drug interactions", "check for interactions", "are these medications safe together", mentions "drug-drug interaction", "CYP450", or needs interaction screening. Do NOT use for medication reconciliation, adherence, or single drug information lookups.
+install:
+  kind: skill
+  specifier: github:langcare/langcare-mcp-fhir?path=skills%2Fcore%2Fmedication-management%2Fdrug-interaction-checker#430598bb5a76619ef55fa34fb1fd90c65f3d4783
+name: drug-interaction-checker
+schema_version: 1
+source:
+  repository: https://github.com/langcare/langcare-mcp-fhir
+  revision: 430598bb5a76619ef55fa34fb1fd90c65f3d4783
+type: skill
+verification:
+  checked_at: 2026-09-08
+  evidence:
+    - Complete selected Skill directory passed the lightweight static audit (3 files, 36406 bytes).
+    - "Reviewed content digest: sha256:6d3384cb5d388d489908876a9c10cb06e71a1350d43f25c9db5f98cff706bda8"
+  runtime_tested: false
+  status: source-reviewed

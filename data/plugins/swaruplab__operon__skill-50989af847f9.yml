@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: crispr-screens-hit-calling
+description:
+  en: Cross-method decision tree for calling hits in pooled CRISPR screens.
+    Catalogs statistical models (MAGeCK RRA, MAGeCK MLE, BAGEL2, drugZ, JACKS,
+    Chronos, CERES), experimental designs each is built for, failure modes
+    outside design domain, reconciliation when methods disagree,
+    multiple-testing and effect-size thresholds, the order of operations (count
+    -> QC -> CN-correct -> hit-call -> validate), the second-best-sgRNA
+    conservative rule, and consensus-hit strategy. Use when choosing among
+    MAGeCK / BAGEL2 / drugZ / JACKS / Chronos for a given design, reconciling
+    disagreement across two or three methods on the same screen, deciding
+    whether to require consensus, gating downstream validation by hit-confidence
+    tier, or interpreting unstable hit lists across reruns.
+  zh: Cross-method decision tree for calling hits in pooled CRISPR screens.
+    Catalogs statistical models (MAGeCK RRA, MAGeCK MLE, BAGEL2, drugZ, JACKS,
+    Chronos, CERES), experimental designs each is built for, failure modes
+    outside design domain, reconciliation when methods disagree,
+    multiple-testing and effect-size thresholds, the order of operations (count
+    -> QC -> CN-correct -> hit-call -> validate), the second-best-sgRNA
+    conservative rule, and consensus-hit strategy. Use when choosing among
+    MAGeCK / BAGEL2 / drugZ / JACKS / Chronos for a given design, reconciling
+    disagreement across two or three methods on the same screen, deciding
+    whether to require consensus, gating downstream validation by hit-confidence
+    tier, or interpreting unstable hit lists across reruns.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcrispr-screens-hit-calling#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/crispr-screens-hit-calling.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

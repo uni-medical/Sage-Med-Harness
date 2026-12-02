@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c12ef7f930669d74c3acefbb",
+  "entryVersion": "05f550d553774a16ef2760c4a0e72b48bb3dc30e05f23c20b4164588ab836be2",
+  "description": "结构化评价反馈扩展（evaluationFeedback）：通过 ctx.on('session/event') 从真实 user/message 的 data.content 与 assistant/message 的 data.message.content 解析 DVH metrics JSON；按论文 Table 1 风格的非空默认可配置约束表逐项判定 pass/fail/missing 并生成改进建议；独立复核入口比较候选报告 value/status 与原始记录，不一致标记 disputed 并降级为 continue；仅当全部满足且复核一致时建议 terminate，并统计迭代/事件/失败数。仅注册 planningcopilotEvalFeedback 服务扩展，不替换 ReAct/AgentFactory，不自行终止 DSH 循环，不含 TPS/DVH 计算或临床验证。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d94a353bb6684b863ec5e43f43d0647bde6f58eb9350bff6e4ba099e50b87da2"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "aa4aecef89cf833c44f00eb791003f01e032d3f2f51f576adae049203d32ac70"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a85191a4b2c35d5d9ae1c53c0be79f19888ef58463ecdf5b0fe3548a644caf33"
+    }
+  ]
+}

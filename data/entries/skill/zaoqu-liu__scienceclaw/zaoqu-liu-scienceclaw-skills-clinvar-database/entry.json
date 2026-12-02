@@ -1,0 +1,103 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "variant-search-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-summaries"
+        },
+        {
+          "format": "xml",
+          "type": "variant-records"
+        }
+      ],
+      "subdomain": "clinical-variant-interpretation",
+      "task": "variant-query"
+    },
+    {
+      "database": [
+        "clinvar"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "xml-or-json",
+          "type": "variant-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "clinical-significance-classifications"
+        }
+      ],
+      "subdomain": "clinical-variant-interpretation",
+      "task": "pathogenicity-interpretation"
+    },
+    {
+      "database": [
+        "clinvar"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-call-set"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "annotated-variant-call-set"
+        }
+      ],
+      "subdomain": "clinical-variant-interpretation",
+      "task": "variant-annotation"
+    },
+    {
+      "database": [
+        "clinvar"
+      ],
+      "domain": "genomics",
+      "inputs": [],
+      "outputs": [
+        {
+          "format": "xml",
+          "type": "bulk-variant-dataset"
+        }
+      ],
+      "subdomain": "clinical-variant-interpretation",
+      "task": "bulk-data-download"
+    }
+  ],
+  "description": "Query NCBI ClinVar for variants by gene, condition, chromosome, variant identifier, or clinical significance, and retrieve variant summaries or full records through E-utilities. The skill also covers interpretation of pathogenicity and review-status classifications, ClinVar FTP bulk-data downloads, and annotation of VCF variant call sets.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-clinvar-database",
+  "license": null,
+  "name": "ClinVar Database",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/clinvar-database",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/clinvar-database/SKILL.md#evidence-fee9d4a35bb091cb",
+  "tags": [
+    "clinical-significance",
+    "clinvar",
+    "e-utilities",
+    "pathogenicity",
+    "variant-query",
+    "vcf-annotation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

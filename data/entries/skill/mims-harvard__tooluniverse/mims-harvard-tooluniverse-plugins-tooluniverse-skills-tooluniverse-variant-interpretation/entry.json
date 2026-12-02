@@ -1,0 +1,67 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cellxgene",
+        "chip-atlas",
+        "clingen",
+        "clinvar",
+        "cosmic",
+        "encode",
+        "europe-pmc",
+        "gnomad",
+        "gtex",
+        "omim",
+        "pdb",
+        "pubmed"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "raw-variant-calls"
+        },
+        {
+          "format": "hgvs",
+          "type": "variant-descriptions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "acmg",
+          "type": "variant-classification"
+        },
+        {
+          "format": "clinical-report",
+          "type": "variant-recommendations"
+        },
+        {
+          "format": "structural-analysis",
+          "type": "variant-impact-assessment"
+        }
+      ],
+      "subdomain": "variant-interpretation",
+      "task": "clinical-variant-classification"
+    }
+  ],
+  "description": "Interpret raw variant calls or HGVS variant descriptions by normalizing variant identity, consulting clinical, population, structural, expression, and literature resources, and applying ACMG/AMP evidence codes. The Skill produces an ACMG classification, recommendations, and a clinical variant report, with structural or non-coding regulatory impact analysis when applicable.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-variant-interpretation",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Variant Interpretation",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-variant-interpretation",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-variant-interpretation/SKILL.md#evidence-068e4599e30b3345",
+  "tags": [
+    "acmg",
+    "clinvar",
+    "gnomad",
+    "non-coding-variants",
+    "variant-interpretation",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

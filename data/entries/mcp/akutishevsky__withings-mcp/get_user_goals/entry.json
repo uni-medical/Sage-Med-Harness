@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "taxonomy_version": 1,
+  "id": "mcp:akutishevsky/withings-mcp/get_user_goals",
+  "type": "mcp",
+  "provider": "mcp:akutishevsky/withings-mcp",
+  "name": "User Goals",
+  "source_name": "get_user_goals",
+  "source_ref": "src/tools/user.ts",
+  "license": "MIT",
+  "support": {
+    "configuration": "data/sources/configuration/candidate-m0002.json",
+    "installationObservation": "data/sources/installations/candidate-m0002-2026-10-12.json",
+    "configurationSha256": "3255595cd4dec3f17d955cf9431e57eda73270ad3c7fef5a8e0d985153bb2ca7",
+    "installationObservationSha256": "8ad5a2faa6fe87f6134378fd7601f69e3a3436f383b229b7ae338cfed16762f6"
+  },
+  "description": "Get the user's health and fitness goals, including daily step count target, daily sleep duration target in seconds, and target weight with value and unit.",
+  "aliases": [],
+  "tags": [
+    "fitness-goals",
+    "health-data",
+    "sleep",
+    "steps",
+    "user-goals",
+    "weight"
+  ],
+  "callable": true,
+  "capabilities": [
+    {
+      "domain": "health-data",
+      "subdomain": "fitness-goals",
+      "task": "get-user-goals",
+      "inputs": [],
+      "outputs": [
+        {
+          "type": "health-goals"
+        }
+      ],
+      "database": []
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphamissense",
+        "clinvar",
+        "dbsnp",
+        "genebe",
+        "gnomad"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "genomic-variant"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "acmg-classification"
+        }
+      ],
+      "subdomain": "variant-interpretation",
+      "task": "variant-classification"
+    }
+  ],
+  "description": "Classifies germline variants under ACMG/AMP guidelines using the GeneBe API, taking chromosome, position, ref and alt alleles and genome build (hg38 or hg19) and returning ACMG verdict, score, triggered criteria, and annotations from ClinVar, dbSNP, gnomAD, and AlphaMissense.",
+  "id": "mcp:mims-harvard/tooluniverse/genebe_classify_variant",
+  "license": "Apache-2.0",
+  "name": "GeneBe classify variant",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "GeneBe_classify_variant",
+  "source_ref": "src/tooluniverse/data/genebe_tools.json",
+  "tags": [
+    "acmg",
+    "clinvar",
+    "genebe",
+    "germline-variant",
+    "gnomad",
+    "variant-classification"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

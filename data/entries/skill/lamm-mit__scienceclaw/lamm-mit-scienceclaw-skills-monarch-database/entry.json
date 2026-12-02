@@ -1,0 +1,124 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "monarch-initiative-knowledge-graph"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "hp-identifier",
+          "type": "phenotype-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "phenotype-associated-genes"
+        }
+      ],
+      "subdomain": "disease-gene-association",
+      "task": "phenotype-to-gene-mapping"
+    },
+    {
+      "database": [
+        "monarch-initiative-knowledge-graph"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "mondo-identifier",
+          "type": "disease"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "disease-associated-genes"
+        }
+      ],
+      "subdomain": "disease-gene-association",
+      "task": "disease-to-gene-discovery"
+    },
+    {
+      "database": [
+        "monarch-initiative-knowledge-graph"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "gene-identifier",
+          "type": "human-gene"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "model-organism-orthologs"
+        }
+      ],
+      "subdomain": "comparative-genomics",
+      "task": "ortholog-discovery"
+    },
+    {
+      "database": [
+        "monarch-initiative-knowledge-graph"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "phenotype-profile",
+          "type": "phenotype-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "phenotype-semantic-similarity"
+        }
+      ],
+      "subdomain": "phenotype-analysis",
+      "task": "phenotype-similarity-comparison"
+    },
+    {
+      "database": [
+        "monarch-initiative-knowledge-graph"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "hp-identifier",
+          "type": "patient-phenotypes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "phenotype-to-gene-lists"
+        }
+      ],
+      "subdomain": "rare-disease",
+      "task": "phenotype-based-diagnostic-algorithm-building"
+    }
+  ],
+  "description": "Query the Monarch Initiative knowledge graph through its REST API v3 using standardized MONDO disease, HP phenotype, or HGNC gene identifiers. The Skill produces disease-gene associations, phenotype-to-gene results, cross-species orthologs, phenotype similarity comparisons, and phenotype-derived gene lists.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-monarch-database",
+  "license": "CC0-1.0",
+  "name": "Monarch database",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/monarch-database",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/monarch-database/SKILL.md#evidence-0a4090f24af834eb",
+  "tags": [
+    "cross-species",
+    "disease-gene-associations",
+    "hpo",
+    "monarch-initiative",
+    "phenotype-to-gene-mapping",
+    "rare-disease"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

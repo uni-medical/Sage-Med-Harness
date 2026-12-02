@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/52058d7e0a3d9e8dce41fb40",
+  "entryVersion": "f313e03ec77ec0790a0fd0e4ec8dfe22fc4025bfea83bc0ed049a3cc8d05772c",
+  "description": "修复 MedGraph 两阶段确定性编排扩展服务：ingestSession 按 (subject, entity, type) 建链并处理重复提及/状态变更/因果索引，answerQuestion 按 askedAt 做时点读取、全日期窗口与 BM25+字符二元组 RRF 单元预算，输出可直接填入回答提示的 memorySlot。限定：纯扩展服务，不替换 AgentFactory 与原生 Agent 循环，不调用模型、不联网，仅用 Node 内置能力加载。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9d90dc86ee5815d476cbe8a5d68485fe74458542d0c3ae6b20db20edec894a55"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "30925b44e75abcf6d510b1a2731c39c999bd6fa86164fdadc2004058c73750e6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6d6e1b4b8c1b95f43389043e5ec055e73f85db5cf2667da348ef142f305cbec2"
+    }
+  ]
+}

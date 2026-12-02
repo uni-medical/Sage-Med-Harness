@@ -1,0 +1,41 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:vitorpavinato/ncbi-mcp-server
+name: ncbi (reviewed GitHub source)
+description:
+  en: NCBI and PubMed literature search with caching, batching, and local analytics support.
+  zh: NCBI and PubMed literature search with caching, batching, and local analytics support.
+source:
+  repository: https://github.com/vitorpavinato/ncbi-mcp-server
+  revision: 7cf3817ba06f21a234479fb085e6245a05da761b
+install:
+  kind: mcp
+  selector: mcp-24dd4071ce22
+  specifier: github:vitorpavinato/ncbi-mcp-server?path=src#7cf3817ba06f21a234479fb085e6245a05da761b
+  server_name: ncbi-24dd4071
+  args: []
+  source_paths:
+    - src/ncbi_mcp_server
+  source_integrity: sha256:524533cde18573b07c60298de3fd40924cee728c1ad4ea96814693a6020f5568
+  python_requirements:
+    - aiofiles==23.2.1
+    - httpx==0.27.2
+    - mcp==1.9.4
+    - python-dotenv==1.1.1
+    - redis==5.3.0
+    - typing-extensions==4.14.0
+  python_path: src
+  python_module: ncbi_mcp_server.server
+  python_object: mcp
+  env_refs:
+    - NCBI_API_KEY
+    - NCBI_EMAIL
+verification:
+  status: source-reviewed
+  checked_at: 2026-08-29
+  runtime_tested: false
+  evidence:
+    - Only the declared source paths were read from Git revision 7cf3817ba06f21a234479fb085e6245a05da761b; their deterministic tree digest is sha256:524533cde18573b07c60298de3fd40924cee728c1ad4ea96814693a6020f5568.
+    - "Direct Python requirements are exact: aiofiles==23.2.1, httpx==0.27.2, mcp==1.9.4, python-dotenv==1.1.1, redis==5.3.0, typing-extensions==4.14.0. Dependency wheels are resolved and recorded during isolated installation."
+    - The built-in launcher imports ncbi_mcp_server.server:mcp; the catalog does not store an arbitrary shell command.
+    - MCP initialize and tools/list are required before the provider is activated. Runtime behavior and scientific or clinical validity are not claimed by source review.

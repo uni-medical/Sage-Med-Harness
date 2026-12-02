@@ -1,0 +1,55 @@
+schema_version: 1
+type: skill
+name: epitranscriptomics-merip-preprocessing
+description:
+  en: Aligns and QCs methylated-RNA-immunoprecipitation (MeRIP / m6A-seq) IP and
+    input libraries using STAR or HISAT2 splice-aware mapping, samtools
+    sort/index, IP/input matched-pair tracking, antibody-lot metadata recording,
+    replicate concordance via deepTools multiBamSummary + plotCorrelation, IP
+    enrichment QC via plotFingerprint and per-transcript IP/input ratio
+    distributions, library-complexity saturation curves via PreSeq c_curve /
+    lc_extrap, and the explicit do-NOT-deduplicate convention for standard
+    non-UMI MeRIP. Use when preparing paired IP and input BAM files for
+    exomePeak2 / MeTPeak / MACS3 peak calling, evaluating MeRIP replicate
+    concordance and IP enrichment, deciding whether to deduplicate (standard
+    MeRIP typically NOT — see Tips), choosing genome-vs-transcriptome alignment
+    for downstream peak vs m6Anet workflows, recording antibody clone and lot
+    metadata for downstream cross-batch reconciliation, detecting failed IPs via
+    saturation curves and IP/input distribution shape, or generating
+    IP-over-Input bigWig tracks for downstream visualisation.
+  zh: Aligns and QCs methylated-RNA-immunoprecipitation (MeRIP / m6A-seq) IP and
+    input libraries using STAR or HISAT2 splice-aware mapping, samtools
+    sort/index, IP/input matched-pair tracking, antibody-lot metadata recording,
+    replicate concordance via deepTools multiBamSummary + plotCorrelation, IP
+    enrichment QC via plotFingerprint and per-transcript IP/input ratio
+    distributions, library-complexity saturation curves via PreSeq c_curve /
+    lc_extrap, and the explicit do-NOT-deduplicate convention for standard
+    non-UMI MeRIP. Use when preparing paired IP and input BAM files for
+    exomePeak2 / MeTPeak / MACS3 peak calling, evaluating MeRIP replicate
+    concordance and IP enrichment, deciding whether to deduplicate (standard
+    MeRIP typically NOT — see Tips), choosing genome-vs-transcriptome alignment
+    for downstream peak vs m6Anet workflows, recording antibody clone and lot
+    metadata for downstream cross-batch reconciliation, detecting failed IPs via
+    saturation curves and IP/input distribution shape, or generating
+    IP-over-Input bigWig tracks for downstream visualisation.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fepitranscriptomics-merip-preprocessing#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/epitranscriptomics-merip-preprocessing.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chembl",
+        "opentargets",
+        "reactome",
+        "string"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "biomedical-entity-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "networkx-graph",
+          "type": "knowledge-graph"
+        },
+        {
+          "format": "json",
+          "type": "shortest-path-query-results"
+        },
+        {
+          "format": "json",
+          "type": "hub-target-identifiers"
+        },
+        {
+          "format": "networkx-graph",
+          "type": "neighborhood-subgraph"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "knowledge-graph-construction-and-querying"
+    }
+  ],
+  "description": "Build and query biomedical knowledge graphs connecting drugs, targets, diseases, and pathways by assembling data from OpenTargets GraphQL, ChEMBL REST, STRING PPI, and Reactome pathway APIs, then running hub detection, shortest-path queries, and neighborhood expansion with NetworkX. The skill is intended for graph construction and querying from public drug-discovery databases, without making clinical claims.",
+  "id": "skill:drugclaw/drugclaw/knowledge-graph-tools",
+  "license": "Apache-2.0",
+  "name": "Knowledge Graph Tools",
+  "provider": "skill:drugclaw/drugclaw",
+  "schema_version": 1,
+  "source_name": "knowledge-graph-tools",
+  "source_ref": "skills/science/knowledge-graph-tools/SKILL.md",
+  "tags": [
+    "chembl",
+    "drug-discovery",
+    "knowledge-graph",
+    "networkx",
+    "opentargets",
+    "string"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

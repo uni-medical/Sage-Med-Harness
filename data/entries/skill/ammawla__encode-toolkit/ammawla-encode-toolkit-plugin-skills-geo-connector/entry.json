@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode-portal",
+        "ncbi-geo"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "encode-experiment-accession"
+        },
+        {
+          "format": "text",
+          "type": "geo-search-query"
+        },
+        {
+          "format": "text",
+          "type": "geo-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "geo-accession-links"
+        },
+        {
+          "type": "geo-dataset-metadata"
+        },
+        {
+          "format": "series-matrix",
+          "type": "geo-expression-data"
+        },
+        {
+          "format": "files",
+          "type": "geo-supplementary-files"
+        }
+      ],
+      "subdomain": "gene-expression-and-epigenomics",
+      "task": "dataset-search-and-cross-referencing"
+    }
+  ],
+  "description": "Search NCBI GEO for expression and epigenomic datasets, retrieve GEO metadata or series matrices, and cross-reference GEO accessions with ENCODE experiments. The workflow uses GEO and ENCODE metadata, including accessions such as GSE and ENCSR identifiers, and can identify supplementary GEO files.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-geo-connector",
+  "license": null,
+  "name": "GEO connector",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/geo-connector",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/geo-connector/SKILL.md#evidence-bf398af3e1f12460",
+  "tags": [
+    "dataset-cross-referencing",
+    "encode",
+    "epigenomics",
+    "gene-expression",
+    "geo-accessions",
+    "ncbi-geo"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

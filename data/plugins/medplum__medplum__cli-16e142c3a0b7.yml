@@ -1,0 +1,26 @@
+schema_version: 1
+type: cli
+provider_ref: cli:medplum/medplum
+name: create-medplum
+description:
+  en: Interactive Medplum project initializer; initialization requires user input and has not been task-validated.
+  zh: Medplum 交互式项目初始化器；需要用户输入，尚未完成初始化任务验证。
+source:
+  repository: https://github.com/medplum/medplum
+  revision: 2fe66c947fc16ce5b5a11f01cafbf9a0c74c8850
+install:
+  kind: cli
+  selector: cli-16e142c3a0b7
+  specifier: npm:create-medplum@5.1.39?bin=medplum
+  integrity: sha512-YNdrzJ8zvVu2LOlFGZRHHnA+IL3iRIpIOA3pNQmlq0GiI1WFHnPS6ZQWtRbbDQjlAqJnImgV2nSDqWnVd2jDAQ==
+verification:
+  status: source-reviewed
+  checked_at: 2026-10-09
+  runtime_tested: false
+  evidence:
+    - Source identity is entry:medplum/medplum:cli:packages/create-medplum:medplum only; wrapper and @medplum/cli are different implementations.
+    - Historical 2026-09-19 registry_ok receipt is retained in the identity repair report; exit zero after opening the initializer is not a completed help or task check.
+    - Fresh Windows observation on 2026-10-09 opened the initializer for --help. The pinned executable does not parse command-line help or version arguments; end-to-end initialization was not performed.
+    - Landed source npm:create-medplum@5.1.39?bin=medplum.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

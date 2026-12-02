@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "labeled-protein-sequences"
+        },
+        {
+          "format": "hugging-face",
+          "type": "labeled-protein-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "training-configuration"
+        },
+        {
+          "format": "model-checkpoint",
+          "type": "trained-protein-model"
+        },
+        {
+          "type": "protein-predictions"
+        },
+        {
+          "format": "file",
+          "type": "training-metrics"
+        },
+        {
+          "type": "loss-accuracy-curves"
+        }
+      ],
+      "subdomain": "protein-modeling",
+      "task": "protein-model-fine-tuning"
+    }
+  ],
+  "description": "Fine-tune custom protein models in VenusFactory from labeled amino-acid sequence data supplied as CSV or Hugging Face datasets, then run predictions on hold-out or new sequences. The workflow generates a training configuration, trains and registers a model checkpoint, and produces predictions and training metrics, with optional loss and accuracy plots.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-venus_finetune_workflow",
+  "license": "Apache-2.0",
+  "name": "Venus Fine-Tune Workflow",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/venus_finetune_workflow",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/venus_finetune_workflow/SKILL.md#evidence-342efd70b3fa6c26",
+  "tags": [
+    "batch-inference",
+    "labeled-data",
+    "protein-model-fine-tuning",
+    "protein-sequences",
+    "qlora",
+    "venusfactory"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

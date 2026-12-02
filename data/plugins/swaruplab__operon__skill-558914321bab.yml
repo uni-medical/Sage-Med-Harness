@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: crispr-screens-screen-qc
+description:
+  en: Quality control for pooled CRISPR screens covering library representation,
+    Gini index, log-skew, replicate Pearson and Spearman concordance,
+    essentialome precision-recall AUC against CEGv2 (Hart 2017), Cas9
+    cut-toxicity diagnostics, copy-number amplicon detection (Aguirre 2016 /
+    Munoz 2016), bottleneck propagation through plasmid pool, infection,
+    selection, and endpoint stages, MOI verification, and DepMap-style
+    screen-quality scoring. Use when assessing screen quality before hit
+    calling, deciding whether to repeat or rescue a screen, diagnosing
+    low-confidence hits, choosing between MAGeCK / BAGEL2 / Chronos based on
+    quality grade, picking a normalization strategy from QC signatures, or
+    evaluating whether an in-vivo screen retained adequate library complexity.
+  zh: Quality control for pooled CRISPR screens covering library representation,
+    Gini index, log-skew, replicate Pearson and Spearman concordance,
+    essentialome precision-recall AUC against CEGv2 (Hart 2017), Cas9
+    cut-toxicity diagnostics, copy-number amplicon detection (Aguirre 2016 /
+    Munoz 2016), bottleneck propagation through plasmid pool, infection,
+    selection, and endpoint stages, MOI verification, and DepMap-style
+    screen-quality scoring. Use when assessing screen quality before hit
+    calling, deciding whether to repeat or rescue a screen, diagnosing
+    low-confidence hits, choosing between MAGeCK / BAGEL2 / Chronos based on
+    quality grade, picking a normalization strategy from QC signatures, or
+    evaluating whether an in-vivo screen retained adequate library complexity.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcrispr-screens-screen-qc#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/crispr-screens-screen-qc.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

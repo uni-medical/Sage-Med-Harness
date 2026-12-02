@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/820a160106a58796c489b5a4",
+  "entryVersion": "d0ac085bf842636823b9f01d2d98f48c55bbb9abc8ee667c31c93268cbba6734",
+  "description": "多轮 agentic refinement 编排扩展服务（MA-RAG 风格循环的确定性内核）。插件注册编排服务 maragOrchestrator，实现 Algorithm 1 状态机骨架：St={instruction, query, documents, history}；每轮由调用方注入的 solver 采样 N 个候选；候选结论归一化后一致则提前终止；否则 conflict 提取器生成 K 条检索查询，逐条调用注入的 retriever 并合并去重得到 Dt+1；scorer 对候选打分降序排序得到 Ht+1；达到最大轮数 T 后对最后一轮候选多数投票输出答案。所有 solver/retriever/scorer 均由调用方注入，插件不调用模型、不联网、不读文件。通过 ctx.effect 注册 prompt section，把轮次、终止原因、文档数、最终答案暴露给宿主 prompt 组装。不替换 AgentFactory，仅作为编排扩展服务存在。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2fc82c6576660ce07a1e482a91fd8bfda5c7258388e45a68851fc366cd2168e7"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8e5bb5ad6e17a88b65e99a0e3703bc210f8c6a24e2cc143e6e7642a0c1abce53"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "35ae61eb825b6e7bc61dfbf392f6ed00082be9004607ee0e0f34f1c467bea829"
+    }
+  ]
+}

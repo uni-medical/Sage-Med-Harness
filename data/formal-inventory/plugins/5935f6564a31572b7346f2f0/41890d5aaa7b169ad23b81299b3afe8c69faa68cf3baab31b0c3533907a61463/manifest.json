@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5935f6564a31572b7346f2f0",
+  "entryVersion": "41890d5aaa7b169ad23b81299b3afe8c69faa68cf3baab31b0c3533907a61463",
+  "description": "PathWISE 跨阶段结构化上下文：Phase 1 图与 Phase 4a 定义库先经模式校验（必填字段、类型、节点引用完整性）才登记；由定义库确定性提取 library/version/nodeId→defineName 符号表与 SHA-256 摘要，经带插件前缀的 systemPrompt section 注入，并在 section 中附带 Phase 1 源文本回指；Phase 1 源图另作为动态 source-map context 供运行时快照。提供符号精确复用核验与 resolve 回指（文本与规范化视觉属性）。失败登记保留最近一次有效状态并返回具体错误。局限：仅覆盖上下文登记/注入/回指，不生成 CQL、不做 DFS 审计或编译器批评、不控制 Agent 循环、不做像素级视觉还原，未做临床验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "86f98c7924da16bb5d0ab8ae8051edcbbbd9bbd36a50692916008609e9512385"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "0852e5f1d59c38f9af5ecb5ce21895d56033f81a397e82e0a82ad89bd8cbfb3c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0eddd92bcd06b628b6503faea72584095fbfd0abeb2299d322bb583cbcabd0c0"
+    }
+  ]
+}

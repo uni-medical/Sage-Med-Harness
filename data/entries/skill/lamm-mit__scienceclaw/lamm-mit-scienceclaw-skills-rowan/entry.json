@@ -1,0 +1,120 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "molecular-properties"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "molecular-property-prediction"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structure-ensemble",
+          "type": "molecular-conformers"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "conformer-searching"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecular-structure",
+          "type": "optimized-molecular-geometry"
+        },
+        {
+          "type": "molecular-energy"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "geometry-optimization"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb-id",
+          "type": "protein-target"
+        },
+        {
+          "format": "molecular-structure",
+          "type": "small-molecule-ligand"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "docking-results",
+          "type": "protein-ligand-binding-predictions"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "protein-ligand-docking"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "protein-structures",
+          "type": "protein-inputs"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "protein-complex-structure",
+          "type": "protein-cofolding-predictions"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "protein-cofolding"
+    }
+  ],
+  "description": "Use Rowan's cloud-based Python API to run computational chemistry workflows on molecular and protein inputs, including molecular property prediction, conformer searching, geometry optimization, protein-ligand docking, and protein cofolding. It produces values such as pKa and other molecular properties, optimized structures and energies, conformer ensembles, docking predictions, and cofolded protein structures using cloud compute resources.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-rowan",
+  "license": "Proprietary (API key required)",
+  "name": "Rowan",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/rowan",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/rowan/SKILL.md#evidence-f7f67bb52152443a",
+  "tags": [
+    "computational-chemistry",
+    "geometry-optimization",
+    "molecular-property-prediction",
+    "protein-cofolding",
+    "protein-ligand-docking",
+    "rowan"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

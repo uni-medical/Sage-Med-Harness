@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "target-protein-structure"
+        },
+        {
+          "format": "structured-configuration",
+          "type": "design-campaign-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-design-campaign-plan-and-resource-estimates"
+        }
+      ],
+      "subdomain": "protein-design",
+      "task": "campaign-planning"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "directory",
+          "type": "campaign-results"
+        },
+        {
+          "format": "json",
+          "type": "af2-prediction-results"
+        },
+        {
+          "format": "structured-configuration",
+          "type": "campaign-stage"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "campaign-health-assessment"
+        }
+      ],
+      "subdomain": "protein-design",
+      "task": "campaign-health-monitoring"
+    }
+  ],
+  "description": "Plan goal-oriented protein design campaigns from a target PDB structure and campaign parameters, producing computational pipeline selections, expected yields, GPU-hour and wall-time estimates, and budget checks. Assess campaign health from campaign results and stage information, reporting metrics, issues, and recommendations.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-campaign-manager",
+  "license": "Apache-2.0",
+  "name": "Campaign Manager",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/campaign-manager",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/campaign-manager/SKILL.md#evidence-d723f3d2699745ae",
+  "tags": [
+    "alphafold2",
+    "boltzgen",
+    "campaign-monitoring",
+    "campaign-planning",
+    "protein-design",
+    "rfdiffusion"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-csv-tsv",
+          "type": "cnv-calls"
+        },
+        {
+          "format": "csv",
+          "type": "dosage-sensitivity-map"
+        },
+        {
+          "format": "csv",
+          "type": "gene-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "five-tier-classification"
+        }
+      ],
+      "subdomain": "clinical-genomics",
+      "task": "cnv-acmg-classification"
+    }
+  ],
+  "description": "Classify germline copy-number variants and structural variants using the ClinGen / ACMG 2019 point framework, taking CNV/SV calls from VCF, CSV, or TSV and returning a five-tier classification with a per-section evidence trail.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-cnv-acmg-classifier",
+  "license": "MIT",
+  "name": "CNV ACMG classifier",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/cnv-acmg-classifier",
+  "source_ref": "skills/cnv-acmg-classifier/SKILL.md",
+  "tags": [
+    "acmg",
+    "clingen",
+    "cnv",
+    "cnv-classification",
+    "dosage-sensitivity",
+    "structural-variant"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

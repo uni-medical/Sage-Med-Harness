@@ -1,0 +1,133 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "selfies",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "inchi",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-files"
+        },
+        {
+          "format": "csv",
+          "type": "molecular-dataset"
+        },
+        {
+          "format": "xlsx",
+          "type": "molecular-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-objects"
+        },
+        {
+          "format": "smiles",
+          "type": "standardized-molecular-structures"
+        },
+        {
+          "format": "inchi",
+          "type": "molecular-identifiers"
+        },
+        {
+          "format": "selfies",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-files"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-structure-conversion-and-standardization"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-objects"
+        },
+        {
+          "format": "molecular-dataset",
+          "type": "molecular-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "python-dict",
+          "type": "molecular-descriptors"
+        },
+        {
+          "type": "molecular-fingerprints"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-descriptor-and-fingerprint-computation"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-objects"
+        },
+        {
+          "format": "molecular-dataset",
+          "type": "molecular-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "3d-conformer-molecules"
+        },
+        {
+          "format": "molecular-dataset",
+          "type": "clusters-and-diversity-selected-molecules"
+        },
+        {
+          "format": "molecular-dataset",
+          "type": "scaffold-and-fragment-analysis"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-conformer-and-diversity-analysis"
+    }
+  ],
+  "description": "Datamol provides a Pythonic interface for cheminformatics and drug-discovery workflows, including conversion and standardization of SMILES, SELFIES, InChI, and molecular files, descriptor and fingerprint computation, and molecular analysis. It returns native RDKit molecule objects and supports outputs such as standardized structures, molecular descriptors, fingerprints, 3D conformers, clusters, and diversity-selected molecules.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-06--datamol",
+  "license": "Apache-2.0 license",
+  "name": "Datamol",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/06-化学信息与药物发现/datamol",
+  "source_ref": "source:sha256:f6b828034b3fadb87fd8558cf095d3f7cfdb9436e728405263789cb68ee129e3",
+  "tags": [
+    "cheminformatics",
+    "datamol",
+    "drug-discovery",
+    "molecular-descriptors",
+    "rdkit",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

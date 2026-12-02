@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dailymed"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "spl-set-id"
+        },
+        {
+          "type": "drug-name"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-interaction-records"
+        }
+      ],
+      "subdomain": "drug-interactions",
+      "task": "parse-drug-interactions"
+    }
+  ],
+  "description": "Parses DailyMed SPL XML drug labels into structured drug interaction records using a SPL Set ID and optional drug name, returning CYP substrates/inhibitors/inducers, P-gp interactions, and specific drug-drug interactions.",
+  "id": "mcp:mims-harvard/tooluniverse/dailymed_parse_drug_interactions",
+  "license": "Apache-2.0",
+  "name": "DailyMed parse drug interactions",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "DailyMed_parse_drug_interactions",
+  "source_ref": "src/tooluniverse/data/dailymed_tools.json",
+  "tags": [
+    "cyp450",
+    "dailymed",
+    "drug-interactions",
+    "pharmacology",
+    "spl"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

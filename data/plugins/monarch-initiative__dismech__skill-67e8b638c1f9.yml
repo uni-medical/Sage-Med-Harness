@@ -1,0 +1,35 @@
+schema_version: 1
+type: skill
+name: disease-classification
+description:
+  en: Skill for populating the `classifications` top-level block of a dismech
+    Disease entry. Covers Harrison's Part assignment, mechanistic nosology,
+    lysosomal storage, IUIS immunodeficiency, channelopathy, and ICD-O
+    morphology fields, with a lookup table from common clinical phrasing to
+    controlled-vocabulary keys.
+  zh: Skill for populating the `classifications` top-level block of a dismech
+    Disease entry. Covers Harrison's Part assignment, mechanistic nosology,
+    lysosomal storage, IUIS immunodeficiency, channelopathy, and ICD-O
+    morphology fields, with a lookup table from common clinical phrasing to
+    controlled-vocabulary keys.
+source:
+  repository: https://github.com/monarch-initiative/dismech
+  revision: d5f9baddec88d0020275614c6f2ae4570ecfb5da
+install:
+  kind: skill
+  specifier: github:monarch-initiative/dismech?path=.claude%2Fskills%2Fdisease-classification#d5f9baddec88d0020275614c6f2ae4570ecfb5da
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:monarch-initiative/dismech:skill:.claude/skills/disease-classification.
+    - Landed source
+      github:monarch-initiative/dismech#d5f9baddec88d0020275614c6f2ae4570ecfb5da.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

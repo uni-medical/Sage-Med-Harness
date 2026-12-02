@@ -1,0 +1,104 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "loom-or-h5ad",
+          "type": "raw-count-scrna-seq"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataset",
+          "type": "geneformer-tokenized-dataset"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "transcriptome-tokenization"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "dataset",
+          "type": "geneformer-tokenized-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "results",
+          "type": "cell-or-gene-classification"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "cell-or-gene-classification"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "dataset",
+          "type": "geneformer-tokenized-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embeddings",
+          "type": "cell-or-gene-embeddings"
+        },
+        {
+          "format": "embeddings",
+          "type": "state-embeddings"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "embedding-extraction"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "dataset",
+          "type": "geneformer-tokenized-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "results",
+          "type": "in-silico-perturbation-analysis"
+        },
+        {
+          "format": "results",
+          "type": "perturbation-ranking"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "in-silico-perturbation-analysis"
+    }
+  ],
+  "description": "Use Geneformer workflows to tokenize raw-count scRNA-seq data, perform cell or gene classification, extract cell, gene, or state embeddings, and analyze in-silico gene perturbations. The workflows use TranscriptomeTokenizer, Classifier, EmbExtractor, and InSilicoPerturber with raw `.loom` or `.h5ad` data or Geneformer `.dataset` inputs.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-single-cell-foundation-model-scrna-seq-geneformer",
+  "license": "MIT",
+  "name": "Single-cell foundation model Geneformer",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/single-cell-foundation-model-scrna-seq-geneformer",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/single-cell-foundation-model-scrna-seq-geneformer/SKILL.md#evidence-9a244a1f8b9ece6e",
+  "tags": [
+    "classification",
+    "embeddings",
+    "geneformer",
+    "in-silico-perturbation",
+    "scrna-seq",
+    "transcriptome-tokenizer"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

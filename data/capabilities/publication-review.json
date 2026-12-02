@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "artifact": "dsh-med-component-publication-review",
+  "reviewer": "relations_independent_reviewer",
+  "holds": [
+    {
+      "relationId": "component:fcea81fc225ac3f85f85c0767d065a35c031a122",
+      "recordDigest": "d35dcb08c18876c6759a0122ea6aebd01c4f33a4d4da83ecf5a048be4392ee77",
+      "reason": "Frozen scope includes sequence-alignment followed by phylogenetic-analysis. The retained alternative instead requires an existing alignment; its own target citation explicitly excludes multiple-sequence-alignment generation. Actor/Reviewer reinterpreted a required operation as supplied input, so full-scope replacement is not supported. A downstream composition cannot be substituted by editing the original decision. Pinned sources: https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/scikit-bio/SKILL.md#evidence-1544b7c4647b894a ; https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/tooluniverse-phylogenetics/SKILL.md#evidence-8707db88d31c5e49"
+    },
+    {
+      "relationId": "component:17c87abe7c6f88eac5acf864b7911cd7aebabb14",
+      "recordDigest": "8f513d6710add35eacf31aa84eb858de1a0a9b2a8ba22d71a286db0919f081b9",
+      "reason": "Frozen scope includes structure-search-and-retrieval followed by protein-structure-search. Current-source evidence explicitly includes coordinate-file retrieval (PDB/mmCIF/BinaryCIF), but the replacement evidence establishes search and metadata/details only; the retained conditions expressly restrict scope and admit coordinate retrieval is not established. Conservatively hold because full frozen retrieval/output coverage is unsupported, rather than assert the candidate cannot ever retrieve coordinates. Pinned sources: https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/pdb-database/SKILL.md#evidence-51f8c535c3527140 ; https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/pdb/SKILL.md#evidence-80a993b725c04d51"
+    },
+    {
+      "relationId": "component:c3d16b0a997e311d605cc7b41cbeeb515c7d779d",
+      "recordDigest": "2a3f6442fd03b5d971226630eb5ceb05c30c427bcb47afc7dbcb90486a053ff9",
+      "reason": "Frozen scope includes protein-data-retrieval followed by structure-search. The retained condition covers only the RCSB portion and requires a protein sequence supplied externally, while its limitations explicitly exclude UniProt accession resolution, sequence and annotation retrieval. The original source documents UniProt-accession-based retrieval/search, so full-scope replacement and its required input adaptation are not established. Pinned sources: https://github.com/K-Dense-AI/drug-discovery-agent-skills/blob/f67572246d9bccc1514d3ece453da18987d77c91/skills/uniprot-rcsb/SKILL.md#evidence-a1897cb51227c820 ; https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/pdb-database/SKILL.md#evidence-abaf888d99bf3295"
+    },
+    {
+      "relationId": "component:d8be56b0d83829185f80bfa3d98d214eda387396",
+      "recordDigest": "bae57b05bfc236ed388d8c29befbf561b8f5c9c7efe3428fc4a108a06194c5d1",
+      "reason": "The published condition specifies expected sample-by-gene orientation, but the frozen target source reads featureCounts with gene index_col=0, cleans sample column names, maps gene identifiers and deduplicates the gene index. Its expected matrix is gene-by-sample. This is a concrete misleading orientation instruction in the retained handoff; the scientifically plausible composition does not justify silently rewriting the original Actor condition. Preserve original model outputs and hold this row only. Pinned sources: https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-rna-quantification-tximport-workflow/SKILL.md#evidence-d80e96c69f1cb99c ; https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bulk-deg-analysis/SKILL.md#evidence-e3bdb7a153139ae6"
+    },
+    {
+      "relationId": "component:362e7d8cbbaaa90e301c3f61ce6bc46f7e14f99c",
+      "recordDigest": "8f4dbe2e06bd4eb7babf29dce8fe5da3b2f3b0f038bbf463420cd061e5c16ef4",
+      "reason": "Frozen scope names single-cell-rna-seq-analysis followed by single-cell-preprocessing-and-marker-discovery. The current pinned source explicitly includes annotation and trajectory/pseudotime within its complete single-cell workflow. The retained alternative instead calls the latter subtask the frozen scope and expressly excludes those current capabilities. Conservatively hold because full frozen task coverage is not established, without claiming OmicVerse cannot implement those operations elsewhere. Pinned sources: https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/scanpy/SKILL.md#evidence-d81f6090053a10a4 ; https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/single-cell-preprocessing/SKILL.md#evidence-b805fd8880810ec1"
+    },
+    {
+      "relationId": "component:e2c440827fae37a9d42c3d161899d06bd1b16f60",
+      "recordDigest": "9e4996a41316f9eb51638d6803e21c3a6b592111a21b1a817e521c134c9526ff",
+      "reason": "Frozen biological-file-io scope is supported on the current side by FASTA/FASTQ/Newick/BIOM file I/O. The retained alternative establishes biological sequence SeqIO and sequence manipulation only, omitting or expressly excluding current Newick/BIOM input domains rather than demonstrating full frozen I/O replacement. Conservatively hold this task-scope claim; this does not assert Biopython lacks every tree-format capability. Original Actor/reviewer outputs remain unchanged. Pinned sources: https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/scikit-bio/SKILL.md#evidence-a096092610b02d01 ; https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/biopython/SKILL.md#evidence-820261abbf6bb211"
+    },
+    {
+      "relationId": "component:2923a072485723bd00e4eeec5d516127e5fd404f",
+      "recordDigest": "06c39f277109cb4abed3841a908f40f128c882886b5ae5342a7c95ce549e0602",
+      "reason": "Frozen biological-file-io scope is supported on the current side by FASTA/FASTQ/Newick/BIOM file I/O. The retained alternative establishes biological sequence SeqIO and sequence manipulation only, omitting or expressly excluding current Newick/BIOM input domains rather than demonstrating full frozen I/O replacement. Conservatively hold this task-scope claim; this does not assert Biopython lacks every tree-format capability. Original Actor/reviewer outputs remain unchanged. Pinned sources: https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/scikit-bio/SKILL.md#evidence-a096092610b02d01 ; https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-computing/bioinformatics/biopython/SKILL.md#evidence-e12d7f221f1a25bc"
+    },
+    {
+      "relationId": "component:971b84adac4118d2c944f5279fc8a3c81854afce",
+      "recordDigest": "c56989024ce353c52df34477c529d7330f094d446c8c2f8e214fa3d335b275e9",
+      "reason": "Frozen biological-file-io includes current-source FASTA/FASTQ/Newick/BIOM I/O. The retained replacement restricts the input to sequence files and expressly does not establish current Newick or BIOM I/O. Full frozen input-domain replacement is unsupported; this is a conservative task-scope hold, not a claim Biopython lacks every tree-format reader. Original Actor/reviewer records remain unchanged. Pinned sources: https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/scikit-bio/SKILL.md#evidence-a096092610b02d01 ; https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/biopython/SKILL.md#evidence-0ca2b768ba675774"
+    },
+    {
+      "relationId": "component:b567a15673b22629f14f10b8f89fdc6b8869eae8",
+      "recordDigest": "fc12aeeeff72a620ae6be36d5927883d8b64fabd49cf2d766c6e297f018a3154",
+      "reason": "Frozen scope includes single-cell-rna-seq-analysis, whose current source documents raw 10X/CSV input, QC, normalization and broader downstream analyses. The candidate accepts already normalized AnnData with an existing PCA/integrated embedding, and the retained condition moves QC/normalization/PCA outside the candidate while calling it a clustering-only replacement. This omits frozen operations and changes required input state, so full-task alternative is unsupported; do not rewrite it into composition. Original Actor/reviewer records remain unchanged. Pinned sources: https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/scanpy/SKILL.md#evidence-d81f6090053a10a4 ; https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-clustering/SKILL.md#evidence-37a14985b91c2df6"
+    },
+    {
+      "relationId": "component:f18c3c3660c035dced84a2c77622b8d20b1b69d1",
+      "recordDigest": "60b938b9dd60e93e6805d3427a21ea7e49deea4976f65d560a248b50b824674b",
+      "reason": "Frozen scope includes single-cell-rna-seq-analysis, whose current source documents raw 10X/CSV input, QC, normalization and broader downstream analyses. The candidate accepts already normalized AnnData with an existing PCA/integrated embedding, and the retained condition moves QC/normalization/PCA outside the candidate while calling it a clustering-only replacement. This omits frozen operations and changes required input state, so full-task alternative is unsupported; do not rewrite it into composition. Original Actor/reviewer records remain unchanged. Pinned sources: https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/scanpy/SKILL.md#evidence-c3e544e73f7acc55 ; https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-clustering/SKILL.md#evidence-37a14985b91c2df6"
+    },
+    {
+      "relationId": "component:e966a98d86e0e529e358cc5f7f854fc0fcfadabe",
+      "recordDigest": "6b010194863edcb49734d75bf444557aca15a21325267d0cae94550bc15d4e4d",
+      "reason": "Frozen scope is fhir-resource-crud. The current source declares optional metadata-gated CRUD, while LangCare explicitly enumerates its complete four generic operations as read, search, create and update; delete is not established. The retained limitation incorrectly calls that set CRUD and its condition covers create/update only, omitting the delete operation from full frozen replacement. Hold the unsupported whole-CRUD alternative without editing original Actor/reviewer or asserting absence of unrelated backend capabilities. Pinned sources: https://github.com/faulkj/fhirhydrant/blob/1a2437691e3bfc676d343ab669cd386c5b0dc492/README.md#dependency-context-0-6000 ; https://github.com/langcare/langcare-mcp-fhir/blob/430598bb5a76619ef55fa34fb1fd90c65f3d4783/README.md#dependency-context-0-6000"
+    },
+    {
+      "relationId": "component:c20c7657933d37c5da260886d92d9a35cc5d4e30",
+      "recordDigest": "b978e3009244bbd009cd0ef9b5a94e9bb20a26d05b9dd4b32219c44ea6ae7d26",
+      "reason": "Frozen molecular-biology-data-processing scope is demonstrated on the current side with NCBI sequence/publication retrieval and remote/local BLAST as well as file parsing. The target explicitly states it does NOT search databases and requires existing supplied files. The retained alternative redefines the frozen scope as only sequence-file processing and moves retrieval outside the replacement, so full frozen operation coverage is unsupported. Keep original Actor/reviewer immutable; do not rewrite its scope to rescue the relation. Pinned sources: https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/biopython-molecular-biology/SKILL.md#evidence-c22799d993f8516e ; https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/biopython/SKILL.md#evidence-0ca2b768ba675774"
+    }
+  ],
+  "inputArtifactSha256": "f996b8a72605cdbf63075b76714d6af015c67c20eef22004bda860c9fe045cdd"
+}

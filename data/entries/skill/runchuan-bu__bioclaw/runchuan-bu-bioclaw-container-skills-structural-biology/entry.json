@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-db"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-accession"
+        },
+        {
+          "format": "text",
+          "type": "sequence-context"
+        },
+        {
+          "format": "text",
+          "type": "residue-mutation-or-ligand-site-hypothesis"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mmcif",
+          "type": "protein-structure-coordinates"
+        },
+        {
+          "format": "pdb",
+          "type": "protein-structure-coordinates"
+        },
+        {
+          "format": "json",
+          "type": "structure-confidence-data"
+        },
+        {
+          "format": "json",
+          "type": "predicted-aligned-error-data"
+        },
+        {
+          "format": "png",
+          "type": "pae-heatmap"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-retrieval-and-annotation"
+    }
+  ],
+  "description": "Retrieve AlphaFold-predicted protein structures and confidence files using a UniProt accession or sequence context, then inspect pLDDT and PAE to support structure-guided annotation of domains, active sites, mutations, motifs, or interfaces. Outputs include mmCIF or PDB coordinates, confidence and PAE JSON files, and a PAE heatmap.",
+  "id": "skill:runchuan-bu/bioclaw/runchuan-bu-bioclaw-container-skills-structural-biology",
+  "license": "MIT",
+  "name": "Structural Biology",
+  "provider": "skill:runchuan-bu/bioclaw",
+  "schema_version": 1,
+  "source_name": "runchuan-bu/bioclaw:container/skills/structural-biology",
+  "source_ref": "https://github.com/Runchuan-BU/BioClaw/blob/50a7d9b1dfa536cfe7e047d63be1de368b47a814/container/skills/structural-biology/SKILL.md#evidence-0305b9f1a058b4ea",
+  "tags": [
+    "alphafold-db",
+    "pae",
+    "plddt",
+    "protein-structure",
+    "structural-biology",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "numpy",
+          "type": "fingerprints"
+        },
+        {
+          "format": "numpy",
+          "type": "similarity-matrix"
+        },
+        {
+          "format": "numpy",
+          "type": "conformers"
+        },
+        {
+          "format": "numpy",
+          "type": "rmsd-values"
+        },
+        {
+          "format": "numpy",
+          "type": "cluster-labels"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "gpu-accelerated-molecular-operations"
+    }
+  ],
+  "description": "Write code that calls the installed nvMolKit Python API for GPU-accelerated, batched RDKit-style operations including Morgan fingerprints, Tanimoto/cosine similarity, ETKDG conformer embedding, MMFF/UFF optimization, TFD, conformer RMSD, Butina clustering, and substructure search. The skill takes lists of RDKit Mol objects and produces batched results suitable for torch/numpy pipelines.",
+  "id": "skill:nvidia-bionemo/bionemo-agent-toolkit/nvmolkit-usage",
+  "license": "Apache-2.0",
+  "name": "nvMolKit usage",
+  "provider": "skill:nvidia-bionemo/bionemo-agent-toolkit",
+  "schema_version": 1,
+  "source_name": "nvmolkit-usage",
+  "source_ref": "skills/bionemo-agent-toolkit/skills/nvmolkit-usage/SKILL.md",
+  "tags": [
+    "cheminformatics",
+    "conformer-generation",
+    "gpu-accelerated",
+    "molecular-clustering",
+    "molecular-similarity",
+    "rdkit"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

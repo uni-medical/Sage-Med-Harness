@@ -1,0 +1,99 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphagenome-atlas"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "variant-string",
+          "type": "genetic-variants"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-or-tsv",
+          "type": "variant-impact-scores-and-feature-attributions"
+        }
+      ],
+      "subdomain": "variant-impact-analysis",
+      "task": "variant-impact-scoring"
+    },
+    {
+      "database": [
+        "alphagenome-atlas"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-or-tabular",
+          "type": "variant-callset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf-or-tabular",
+          "type": "annotated-variant-callset"
+        }
+      ],
+      "subdomain": "variant-annotation",
+      "task": "variant-callset-annotation"
+    },
+    {
+      "database": [
+        "alphagenome-atlas"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "1-based-closed-region",
+          "type": "genomic-window"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-or-tsv",
+          "type": "saturation-mutagenesis-impact-scan"
+        }
+      ],
+      "subdomain": "functional-genomics",
+      "task": "saturation-mutagenesis-scanning"
+    },
+    {
+      "database": [
+        "gencode-v46-gtf"
+      ],
+      "domain": "genomics",
+      "inputs": [],
+      "outputs": [
+        {
+          "format": "gtf-coordinates",
+          "type": "gene-exon-and-junction-coordinates"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "genomic-feature-coordinate-extraction"
+    }
+  ],
+  "description": "Score, annotate, and analyze genetic variants with AlphaGenome Variant Impact models through the AlphaGenome Atlas API. The Skill accepts chr:pos:ref>alt variants, VCF or tabular callsets, and 1-based closed genomic windows, and produces variant impact scores, feature attributions, annotated callsets, saturation mutagenesis scans, and GENCODE v46 gene, exon, and junction coordinates.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-alphagenome_variant_impact_score",
+  "license": "Apache-2.0",
+  "name": "AlphaGenome Variant Impact Score",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/alphagenome_variant_impact_score",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/alphagenome_variant_impact_score/SKILL.md#evidence-dd3e8ad4c1f2c054",
+  "tags": [
+    "alphagenome",
+    "gencode",
+    "genetic-variants",
+    "saturation-mutagenesis",
+    "variant-impact",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

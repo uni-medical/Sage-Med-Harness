@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: genome-assembly-assembly-qc
+description:
+  en: Evaluates genome assembly quality across the three orthogonal axes -
+    contiguity (QUAST auN/NG50/NGx, not bare N50), completeness (BUSCO/compleasm
+    gene-space plus Merqury k-mer completeness), and correctness (reference-free
+    Merqury QV, Inspector/CRAQ structural errors, asmgene
+    false-duplication/collapse). Covers why N50 is the most-gamed metric, why QV
+    measured on the polishing reads is circular, distinguishing uncollapsed
+    haplotigs from real WGD, and the EBP/VGP 6.C.Q40 standard. Use when judging
+    whether an assembly is good enough to annotate or publish, comparing
+    assemblers, diagnosing a fragmented or duplicated assembly, or assessing a
+    phased diploid assembly.
+  zh: Evaluates genome assembly quality across the three orthogonal axes -
+    contiguity (QUAST auN/NG50/NGx, not bare N50), completeness (BUSCO/compleasm
+    gene-space plus Merqury k-mer completeness), and correctness (reference-free
+    Merqury QV, Inspector/CRAQ structural errors, asmgene
+    false-duplication/collapse). Covers why N50 is the most-gamed metric, why QV
+    measured on the polishing reads is circular, distinguishing uncollapsed
+    haplotigs from real WGD, and the EBP/VGP 6.C.Q40 standard. Use when judging
+    whether an assembly is good enough to annotate or publish, comparing
+    assemblers, diagnosing a fragmented or duplicated assembly, or assessing a
+    phased diploid assembly.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-assembly-assembly-qc#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-assembly-assembly-qc.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

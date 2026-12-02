@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "log-record",
+          "type": "clinical-text-and-error-messages"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-log",
+          "type": "redacted-no-phi-log-records"
+        }
+      ],
+      "subdomain": "privacy-protection",
+      "task": "phi-redaction"
+    }
+  ],
+  "description": "Add a pre-emission logging and telemetry guard that redacts protected health information from request text, model output, exception messages, traces, and error reports. The documented Python logging.Filter uses fast regular-expression replacements and the OpenMed PII extractor, and can produce structured no-PHI fields such as entity counts, labels, offsets, hashes, and character lengths.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-enforcing-nophi-logging",
+  "license": "Apache-2.0",
+  "name": "Enforcing No-PHI Logging",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/enforcing-nophi-logging",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/enforcing-nophi-logging/SKILL.md#evidence-47871d7a1d7ef85b",
+  "tags": [
+    "logging-filter",
+    "no-phi-logging",
+    "openmed",
+    "opentelemetry",
+    "phi-redaction",
+    "sentry"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

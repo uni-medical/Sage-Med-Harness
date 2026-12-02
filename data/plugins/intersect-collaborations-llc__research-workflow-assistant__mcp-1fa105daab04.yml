@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:intersect-collaborations-llc/research-workflow-assistant
+name: add_item_by_doi
+description:
+  en: "Add a reference to Zotero by looking up its DOI. Uses CrossRef to fetch metadata, then creates the Zotero item. Args: doi: Digital Object Identifier (e.g., '10.1038/s41586-020-2649-2'). collection_key: Optional collection to add the item to. Returns: Dictionary with the created item's key and metadata."
+  zh: "Add a reference to Zotero by looking up its DOI. Uses CrossRef to fetch metadata, then creates the Zotero item. Args: doi: Digital Object Identifier (e.g., '10.1038/s41586-020-2649-2'). collection_key: Optional collection to add the item to. Returns: Dictionary with the created item's key and metadata."
+source:
+  repository: https://github.com/Intersect-Collaborations-LLC/research-workflow-assistant
+  revision: 51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+install:
+  kind: mcp
+  selector: mcp-1fa105daab04
+  specifier: github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fzotero-server&bin=zotero-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+  server_name: zotero-server-1fa105da
+  args: []
+  env_refs:
+    - ZOTERO_API_KEY
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:Intersect-Collaborations-LLC/research-workflow-assistant:mcp:pypi:zotero-server:add_item_by_doi.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/1fa105daab043043/cordis.patch.yml."
+    - Landed source github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fzotero-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

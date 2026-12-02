@@ -1,0 +1,102 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hmdb",
+        "lipid-maps",
+        "pubchem"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "mass-spectrometry-measurements"
+        },
+        {
+          "type": "lipid-names-or-abbreviations"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "identified-lipid-species"
+        },
+        {
+          "type": "lipid-classification-and-chemical-properties"
+        }
+      ],
+      "subdomain": "lipidomics",
+      "task": "lipid-identification"
+    },
+    {
+      "database": [
+        "kegg",
+        "reactome"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "lipidomics-results"
+        },
+        {
+          "type": "lipid-species"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "lipid-metabolism-pathway-mappings"
+        },
+        {
+          "type": "pathway-enzyme-information"
+        }
+      ],
+      "subdomain": "lipidomics",
+      "task": "pathway-mapping"
+    },
+    {
+      "database": [
+        "ctd",
+        "disgenet",
+        "hmdb",
+        "pubmed"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "lipid-species"
+        },
+        {
+          "type": "altered-lipid-metabolism-results"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "lipid-disease-associations"
+        },
+        {
+          "type": "evidence-graded-associations"
+        }
+      ],
+      "subdomain": "lipidomics",
+      "task": "disease-association-analysis"
+    }
+  ],
+  "description": "Analyze lipidomics data by identifying lipid species from mass-spectrometry measurements, classifying them with LIPID MAPS, mapping them to KEGG or Reactome pathways, and retrieving disease associations from resources including HMDB, CTD, and DisGeNET. The skill can also retrieve lipid chemical properties and relevant published studies.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-lipidomics",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse lipidomics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-lipidomics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-lipidomics/SKILL.md#evidence-f54e0a119010fba7",
+  "tags": [
+    "disease-associations",
+    "hmdb",
+    "lipid-identification",
+    "lipid-maps",
+    "lipidomics",
+    "pathway-mapping"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

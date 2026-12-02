@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: digital-pathology
+description:
+  en: Generate correct code for whole-slide image (WSI) analysis using TIAToolbox
+    and foundation models (H-optimus-0, UNI, Prov-GigaPath). Triggers on
+    requests involving whole-slide images, WSI, digital pathology,
+    histopathology, SVS/NDPI/pyramidal TIFF, tissue segmentation, patch
+    extraction, stain normalization, H-optimus-0, TIAToolbox, CAMELYON16/17,
+    SlideGraph, MIL aggregation, HoVer-Net, PanNuke, or SageMaker deployment of
+    pathology models. Produces deterministic commands and Python snippets for
+    slide-info inspection, tissue masking, tile extraction at specified mpp,
+    foundation-model feature embedding, slide-level aggregation, and regulated
+    cloud inference.
+  zh: Generate correct code for whole-slide image (WSI) analysis using TIAToolbox
+    and foundation models (H-optimus-0, UNI, Prov-GigaPath). Triggers on
+    requests involving whole-slide images, WSI, digital pathology,
+    histopathology, SVS/NDPI/pyramidal TIFF, tissue segmentation, patch
+    extraction, stain normalization, H-optimus-0, TIAToolbox, CAMELYON16/17,
+    SlideGraph, MIL aggregation, HoVer-Net, PanNuke, or SageMaker deployment of
+    pathology models. Produces deterministic commands and Python snippets for
+    slide-info inspection, tissue masking, tile extraction at specified mpp,
+    foundation-model feature embedding, slide-level aggregation, and regulated
+    cloud inference.
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fdigital-pathology#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/digital-pathology.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

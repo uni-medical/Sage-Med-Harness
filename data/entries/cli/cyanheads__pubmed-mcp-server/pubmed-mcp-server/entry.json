@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "europe-pmc",
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "type": "literature-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "article-records"
+        },
+        {
+          "type": "citations"
+        },
+        {
+          "type": "mesh-terms"
+        }
+      ],
+      "subdomain": "biomedical-literature",
+      "task": "literature-search"
+    },
+    {
+      "database": [
+        "europe-pmc",
+        "pmc",
+        "unpaywall"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "type": "article-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "article-records"
+        },
+        {
+          "type": "full-text-articles"
+        },
+        {
+          "type": "citations"
+        },
+        {
+          "type": "mesh-terms"
+        }
+      ],
+      "subdomain": "biomedical-literature",
+      "task": "article-retrieval"
+    }
+  ],
+  "description": "Search PubMed and Europe PMC, and fetch articles, citations, MeSH terms, and full text from PMC, Europe PMC, and Unpaywall through an MCP server.",
+  "id": "cli:cyanheads/pubmed-mcp-server/pubmed-mcp-server",
+  "license": "Apache-2.0",
+  "name": "PubMed MCP Server",
+  "provider": "cli:cyanheads/pubmed-mcp-server",
+  "schema_version": 1,
+  "source_name": "pubmed-mcp-server",
+  "source_ref": "package.json",
+  "tags": [
+    "citations",
+    "europe-pmc",
+    "full-text",
+    "literature-search",
+    "mesh",
+    "pubmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "cli"
+}

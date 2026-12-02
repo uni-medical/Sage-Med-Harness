@@ -1,0 +1,107 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "gene-identifiers"
+        },
+        {
+          "format": "r-object",
+          "type": "expression-set"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "gene-set"
+        },
+        {
+          "format": "r-object",
+          "type": "gene-set-collection"
+        }
+      ],
+      "subdomain": "gene-set-analysis",
+      "task": "gene-set-management"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "broad-gene-set-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "gene-set-collection"
+        }
+      ],
+      "subdomain": "gene-set-analysis",
+      "task": "gene-set-import"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "gene-set-collection"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "mapped-gene-set-collection"
+        }
+      ],
+      "subdomain": "gene-set-analysis",
+      "task": "gene-identifier-mapping"
+    },
+    {
+      "database": [
+        "go",
+        "kegg"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "gene-set-collection"
+        }
+      ],
+      "subdomain": "gene-set-analysis",
+      "task": "gene-set-collection-building"
+    }
+  ],
+  "description": "GSEABase provides R S4 classes and methods for creating, storing, importing, mapping, and organizing gene sets and gene-set collections. It accepts Broad XML files, ExpressionSet objects, and gene identifier vectors, and produces GeneSet or GeneSetCollection objects, including collections built from GO or KEGG sources; it supports data structure management rather than statistical GSEA or ORA testing.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-gseabase",
+  "license": null,
+  "name": "Bioconductor GSEABase",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/gseabase",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/gseabase/SKILL.md#evidence-4c5aa317f5cc3e23",
+  "tags": [
+    "broad-xml",
+    "gene-identifier-mapping",
+    "gene-set-collection",
+    "gene-set-management",
+    "go",
+    "gseabase"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

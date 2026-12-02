@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-clustered-anndata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "cell-metadata-table"
+        },
+        {
+          "format": "csv",
+          "type": "cluster-summary-table"
+        },
+        {
+          "format": "csv",
+          "type": "ranked-marker-gene-table"
+        },
+        {
+          "format": "csv",
+          "type": "top-marker-gene-table"
+        },
+        {
+          "format": "png",
+          "type": "feature-violin-plot"
+        },
+        {
+          "format": "png",
+          "type": "marker-heatmap"
+        },
+        {
+          "format": "text",
+          "type": "analysis-summary"
+        },
+        {
+          "format": "h5ad",
+          "type": "processed-anndata"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "analysis-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-sequencing",
+      "task": "cluster-marker-ranking"
+    }
+  ],
+  "description": "Rank marker genes for groups in a preprocessed, clustered single-cell AnnData file using Scanpy Wilcoxon, t-test, logistic-regression, or COSG specificity scoring. The skill produces marker tables, cluster summaries, visualizations, a processed H5AD file, and analysis reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-markers",
+  "license": "MIT",
+  "name": "scRNA cluster marker ranking",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-markers",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-markers/SKILL.md#evidence-aa7b97b8121f9533",
+  "tags": [
+    "cluster-markers",
+    "cosg",
+    "marker-genes",
+    "scanpy",
+    "scrna",
+    "singlecell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

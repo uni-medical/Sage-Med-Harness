@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        },
+        {
+          "format": "bcf",
+          "type": "variant-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-summary-statistics"
+        },
+        {
+          "format": "vcf",
+          "type": "normalized-variant-records"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-statistics-and-normalization"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "annotated-variant-table"
+        },
+        {
+          "format": "tsv",
+          "type": "annotated-variant-table"
+        },
+        {
+          "format": "xlsx",
+          "type": "annotated-variant-table"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "coding-variant-counts"
+        },
+        {
+          "format": "text",
+          "type": "vaf-fractions"
+        },
+        {
+          "format": "text",
+          "type": "per-sample-mutation-profiles"
+        }
+      ],
+      "subdomain": "variant-filtering",
+      "task": "coding-variant-and-vaf-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        },
+        {
+          "format": "fastq",
+          "type": "sequencing-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "called-variants"
+        }
+      ],
+      "subdomain": "variant-calling",
+      "task": "haplotypecaller-variant-calling"
+    }
+  ],
+  "description": "Analyze genomic variants from VCF, BCF, annotated variant tables, BAM files, or sequencing reads with a reference FASTA. The skill supports variant classification, coding and non-coding filtering, VAF analysis, per-sample profiling, multi-condition comparison, and HaplotypeCaller workflows using bundled scripts and bcftools-based tools.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-variant-analysis",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Variant Analysis",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-variant-analysis",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-variant-analysis/SKILL.md#evidence-e35962fce751c0fc",
+  "tags": [
+    "bcf",
+    "bcftools",
+    "gatk",
+    "vaf",
+    "variant-analysis",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

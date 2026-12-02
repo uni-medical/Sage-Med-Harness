@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/48fafff21b8c735ea0652995",
+  "entryVersion": "a8bf294b2a24328b8b2893a028d237a6e12a5cff4f0214f50d696f18786261b0",
+  "description": "上下文记忆与压缩扩展（contextMemory 角色，仅扩展原生 Agent，不替换 AgentFactory 或原生循环）。在 systemPrompt 上注册唯一 ctx-memory-compaction context，提供确定性压缩服务：默认 0.8/200k 触发，保留系统提示、首条用户消息与最近 5 条工具结果，更早工具结果压成单行摘要并标注省略字符数，输入不变；同时保存已验证代码与工具调用预算。轮次与工具调用计数由真实 DSH 会话事件（step/start、tool/result）驱动，真实 runTask 的第 10 个模型步骤可见 turn 10 状态及剩余预算。服务由 ctx.reflect.get('ctx-memory-compaction') 读取，apply 可重入而不重复注册。局限：宿主 systemPrompt.assemble 的 AssembleContext 不提供历史消息视图，80% 阈值下的真实历史重写未被端到端驱动，压缩算法仅通过已安装服务验证；未做临床有效性或编码质量验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b3822e9bfc83c61223a87caa209152fe27a7c538fa7ab6acf4d1609deeaa6e98"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "9c1081e02dbacf88579e8482a3c7df80ed71669b54771e486f11181b5ded872a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6ff70235c4251c1c7eb5acfb7c7998d5bd9c0d05ae9308fd182591e86cb62a44"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "nifti",
+          "type": "4d-diffusion-weighted-mri"
+        },
+        {
+          "type": "b-values"
+        },
+        {
+          "format": "nifti",
+          "type": "binary-brain-mask"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "nifti",
+          "type": "brain-adc-map"
+        }
+      ],
+      "subdomain": "diffusion-mri",
+      "task": "adc-map-calculation"
+    }
+  ],
+  "description": "Calculate a brain Apparent Diffusion Coefficient (ADC) map from 4D diffusion-weighted MRI data and corresponding b-values using a monoexponential diffusion model. An optional binary brain mask can restrict the calculation, and the ADC map is saved as a NIfTI file.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-calculate_brain_adc_map",
+  "license": "MIT",
+  "name": "Calculate brain ADC map",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/calculate_brain_adc_map",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/calculate_brain_adc_map/SKILL.md#evidence-d73fe525701dcd08",
+  "tags": [
+    "adc",
+    "diffusion-mri",
+    "diffusion-weighted-mri",
+    "medical-imaging",
+    "monoexponential-model",
+    "nifti"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

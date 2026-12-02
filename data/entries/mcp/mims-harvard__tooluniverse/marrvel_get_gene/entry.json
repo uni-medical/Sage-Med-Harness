@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl",
+        "entrez",
+        "hgnc",
+        "marrvel",
+        "uniprot"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-annotation"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-annotation-lookup"
+    }
+  ],
+  "description": "Get aggregated identity and annotation for a human gene by symbol from MARRVEL, including cross-references (HGNC, Ensembl, Entrez, UniProt), chromosome location, gene type, aliases, previous symbols, and Entrez gene summary. Retired symbols or aliases are resolved via HGNC before re-querying.",
+  "id": "mcp:mims-harvard/tooluniverse/marrvel_get_gene",
+  "license": "Apache-2.0",
+  "name": "MARRVEL get gene",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "MARRVEL_get_gene",
+  "source_ref": "src/tooluniverse/data/marrvel_tools.json",
+  "tags": [
+    "cross-references",
+    "gene",
+    "gene-annotation",
+    "gene-identity",
+    "marrvel",
+    "rare-disease"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

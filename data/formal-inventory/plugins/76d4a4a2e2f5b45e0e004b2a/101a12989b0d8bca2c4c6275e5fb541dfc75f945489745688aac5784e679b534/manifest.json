@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/76d4a4a2e2f5b45e0e004b2a",
+  "entryVersion": "101a12989b0d8bca2c4c6275e5fb541dfc75f945489745688aac5784e679b534",
+  "description": "上下文/记忆装配器（EMR-AGENT 的 Schema Guideline 工作记忆修复版）：维护一个可变的 Schema Guideline 工作记忆（默认上限 15 句，句子级合并）与一个 Selected Schema 注册表，二者都从用户请求、数据库手册/评估备忘文本和 schema 元数据（表/列 + 每列样本值）构建。观察结果经确定性 Data Sufficiency Check 判定：只有当观察含新信息（新值、新列、新错误类别，或观察显式声明的未注册表）时才接受；接受后提炼为不超过 6 句的增量并合并进 guideline，且受句子上限约束时优先保留新接受的信息而非丢弃它。已执行的观察 SQL 规范化后记入 Previous Observation 列表并用于去重，因此重复观察会被拒绝且不进入模型可见文本。CMA 风格候选行按内容去重并按可配置相似度阈值（分数等于阈值即保留）过滤。全部状态通过带 emrAgentSchemaMemory 前缀的 systemPrompt 上下文与 section 暴露，每次 assemble 都反映当前记忆。局限：插件不执行 SQL、不连接数据库、不调用模型，观察数据必须由宿主提供；Data Sufficiency Check 是确定性启发式而非论文中由 LLM 做的语义充分性判定；Schema Update 只把观察显式携带 table 元数据的新表/新列及样本值写入 Selected Schema，无法从 SQL 文本自动推断表结构；去重基于规范化 SQL 文本，不做语义等价判断；guideline 合并为句子级追加+截断，不做语义重写或冲突消解；候选相似度分数由调用方提供，插件只做阈值过滤；未复现 CFSA/CMA 完整流程、SQL 生成或 PreCISE-EMR 基准，也未验证任何临床或科学有效性。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2d56df0102b28ae7034998cd6780c71b6e06b89cecd7d67bb0f75ff8a030b151"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "d8f39ee421ac136db306c7ed5276ab62e57694ccecd6d0da5c39ee47c62d7947"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "476e5e70d771cda105ba332923df6ae33cbc660889748768761c1aab57614693"
+    }
+  ]
+}

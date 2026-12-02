@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "package": {
+    "name": "@dsh-biomed/python-echo",
+    "version": "0.1.0",
+    "description": "Example generated DSH tool backed by an isolated Python script.",
+    "license": "MIT"
+  },
+  "provider": {
+    "id": "python-echo",
+    "runtime": {
+      "kind": "python",
+      "python": "python",
+      "requirements": [],
+      "entrypoint": {
+        "kind": "script",
+        "path": "echo_tool.py"
+      }
+    },
+    "tools": [
+      {
+        "name": "python_echo",
+        "description": "Echo text through the isolated Python provider.",
+        "parameters": {
+          "text": {
+            "type": "string",
+            "description": "Text to echo.",
+            "required": true
+          },
+          "uppercase": {
+            "type": "boolean",
+            "description": "Return uppercase text."
+          }
+        },
+        "argv": [
+          {
+            "kind": "positional",
+            "argument": "text"
+          },
+          {
+            "kind": "flag",
+            "name": "--uppercase",
+            "argument": "uppercase"
+          }
+        ],
+        "output": "json",
+        "timeoutMs": 10000
+      }
+    ]
+  },
+  "verification": {
+    "smoke": {
+      "tool": "python_echo",
+      "arguments": {
+        "text": "hello",
+        "uppercase": true
+      }
+    }
+  }
+}

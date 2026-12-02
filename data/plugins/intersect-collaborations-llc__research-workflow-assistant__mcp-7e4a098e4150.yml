@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:intersect-collaborations-llc/research-workflow-assistant
+name: draft_pubmed_search
+description:
+  en: "Draft a reproducible PubMed search script for user review. Generates a standalone Python script but does NOT execute it. The user should review the script and then call run_search_script to run it. Args: query: PubMed search query (supports Boolean operators and field tags). max_results: Maximum number of results (default 20, max 200). date_range: Optional date filter as 'YYYY/MM/DD:YYYY/MM/DD'. article_types: Optional publication type filter (e.g., 'Review'). project_path: Project directory path for script storage. Returns: Dictionary with script_path and script_content for review."
+  zh: "Draft a reproducible PubMed search script for user review. Generates a standalone Python script but does NOT execute it. The user should review the script and then call run_search_script to run it. Args: query: PubMed search query (supports Boolean operators and field tags). max_results: Maximum number of results (default 20, max 200). date_range: Optional date filter as 'YYYY/MM/DD:YYYY/MM/DD'. article_types: Optional publication type filter (e.g., 'Review'). project_path: Project directory path for script storage. Returns: Dictionary with script_path and script_content for review."
+source:
+  repository: https://github.com/Intersect-Collaborations-LLC/research-workflow-assistant
+  revision: 51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+install:
+  kind: mcp
+  selector: mcp-7e4a098e4150
+  specifier: github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fpubmed-server&bin=pubmed-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+  server_name: pubmed-server-7e4a098e
+  args: []
+  env_refs:
+    - NCBI_API_KEY
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:Intersect-Collaborations-LLC/research-workflow-assistant:mcp:pypi:pubmed-mcp-server:draft_pubmed_search.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/7e4a098e41505e16/cordis.patch.yml."
+    - Landed source github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fpubmed-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

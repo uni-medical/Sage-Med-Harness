@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: temporal-genomics-temporal-grn
+description:
+  en: Infers dynamic gene regulatory networks from bulk time-series expression
+    data using Granger causality (statsmodels), dynGENIE3 (Extra-Trees on
+    ODE-derived expression derivatives), and dynamic Bayesian networks
+    (bnlearn). Identifies time-delayed regulatory relationships and tracks
+    network rewiring across conditions. Use when inferring causal regulatory
+    relationships from bulk temporal expression data or detecting TF influence
+    propagation over time. Not for static co-expression networks (see
+    gene-regulatory-networks/coexpression-networks).
+  zh: Infers dynamic gene regulatory networks from bulk time-series expression
+    data using Granger causality (statsmodels), dynGENIE3 (Extra-Trees on
+    ODE-derived expression derivatives), and dynamic Bayesian networks
+    (bnlearn). Identifies time-delayed regulatory relationships and tracks
+    network rewiring across conditions. Use when inferring causal regulatory
+    relationships from bulk temporal expression data or detecting TF influence
+    propagation over time. Not for static co-expression networks (see
+    gene-regulatory-networks/coexpression-networks).
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Ftemporal-genomics-temporal-grn#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/temporal-genomics-temporal-grn.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

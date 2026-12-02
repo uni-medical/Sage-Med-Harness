@@ -1,0 +1,84 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "aop-wiki-xml-export"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "key-event-identifiers"
+        },
+        {
+          "format": "json",
+          "type": "search-config"
+        },
+        {
+          "format": "xml",
+          "type": "aop-wiki-snapshot"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "aop-key-event-and-ker-results"
+        },
+        {
+          "format": "xlsx",
+          "type": "ker-evidence-tables"
+        },
+        {
+          "format": "text",
+          "type": "concordance-evidence"
+        }
+      ],
+      "subdomain": "adverse-outcome-pathways",
+      "task": "aop-wiki-querying"
+    },
+    {
+      "database": [
+        "aop-wiki-xml-export"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "aop-wiki-snapshot"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "event-integration-rankings"
+        },
+        {
+          "format": "text",
+          "type": "ker-analytics"
+        }
+      ],
+      "subdomain": "adverse-outcome-pathways",
+      "task": "aop-wiki-analytics"
+    }
+  ],
+  "description": "Query the AOP-Wiki XML export through the aop-wiki-cli tool to find adverse outcome pathways, key events, and key event relationships, or run configured term searches. It also retrieves KER evidence tables, concordance text, event integration rankings, and KER analytics.",
+  "id": "skill:monarch-initiative/dismech/monarch-initiative-dismech-.claude-skills-aop-wiki",
+  "license": null,
+  "name": "AOP-Wiki access",
+  "provider": "skill:monarch-initiative/dismech",
+  "schema_version": 1,
+  "source_name": "monarch-initiative/dismech:.claude/skills/aop-wiki",
+  "source_ref": "https://github.com/monarch-initiative/dismech/blob/d5f9baddec88d0020275614c6f2ae4570ecfb5da/.claude/skills/aop-wiki/SKILL.md#evidence-b5befee4e8f59792",
+  "tags": [
+    "adverse-outcome-pathways",
+    "aop-wiki",
+    "evidence-tables",
+    "key-event-relationships",
+    "key-events",
+    "toxicology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

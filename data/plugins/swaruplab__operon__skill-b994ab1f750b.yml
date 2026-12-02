@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: hi-c-analysis-hic-data-io
+description:
+  en: Loads, converts, and manipulates Hi-C contact matrices in cooler format
+    (.cool/.mcool/.scool) and Juicer .hic, using cooler (Python + CLI),
+    hic2cool, and hictk. Covers the single-resolution mcool URI
+    (file.mcool::/resolutions/<bp>), the load-bearing divisive-vs-multiplicative
+    weight-naming rule (KR/VC/VC_SQRT auto-divisive vs cooler's multiplicative
+    weight), what survives .hic<->.cool conversion (FRAG matrices and norm
+    vectors do not), raw-vs-balanced coarsening, the .pairs
+    upper-triangle/chromsize-order contract, and chrom-naming/bin-table
+    provenance. Use when loading a cooler, converting .hic to .mcool, selecting
+    a resolution, building a cooler from pairs or a matrix,
+    coarsening/zoomifying, importing Juicer norm vectors, or debugging all-NaN
+    balanced matrices and chr1-vs-1 empty fetches.
+  zh: Loads, converts, and manipulates Hi-C contact matrices in cooler format
+    (.cool/.mcool/.scool) and Juicer .hic, using cooler (Python + CLI),
+    hic2cool, and hictk. Covers the single-resolution mcool URI
+    (file.mcool::/resolutions/<bp>), the load-bearing divisive-vs-multiplicative
+    weight-naming rule (KR/VC/VC_SQRT auto-divisive vs cooler's multiplicative
+    weight), what survives .hic<->.cool conversion (FRAG matrices and norm
+    vectors do not), raw-vs-balanced coarsening, the .pairs
+    upper-triangle/chromsize-order contract, and chrom-naming/bin-table
+    provenance. Use when loading a cooler, converting .hic to .mcool, selecting
+    a resolution, building a cooler from pairs or a matrix,
+    coarsening/zoomifying, importing Juicer norm vectors, or debugging all-NaN
+    balanced matrices and chr1-vs-1 empty fetches.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fhi-c-analysis-hic-data-io#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/hi-c-analysis-hic-data-io.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

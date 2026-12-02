@@ -1,0 +1,33 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:clawbio/clawbio
+name: clawbio_list_skills
+description:
+  en: Search the ClawBio bioinformatics skill library. Empty query lists everything.
+  zh: Search the ClawBio bioinformatics skill library. Empty query lists everything.
+source:
+  repository: https://github.com/ClawBio/ClawBio
+  revision: ed313b5a295cdb55d388156a33fa1b5b68d122a6
+install:
+  kind: mcp
+  selector: mcp-f79f81a1fd36
+  specifier: github:ClawBio/ClawBio?bin=clawbio#ed313b5a295cdb55d388156a33fa1b5b68d122a6
+  server_name: clawbio-f79f81a1
+  args:
+    - mcp
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - clawbio_list_skills
+  evidence:
+    - 05 QA source_ok for entry:ClawBio/ClawBio:mcp:source:clawbio/mcp_server.py:clawbio_list_skills.
+    - QA observed at 2026-09-30T09:50:10.435Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-historical-109/repair4-loop/install/qa-home/groups/f79f81a1fd36fb55/cordis.patch.yml."
+    - Landed source github:ClawBio/ClawBio#ed313b5a295cdb55d388156a33fa1b5b68d122a6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

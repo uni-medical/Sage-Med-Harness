@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/uni-medical/awesome-dsh-med-plugin/schemas/revision-review.schema.json",
+  "title": "DSH Med Revision Review Report",
+  "type": "object",
+  "required": ["_locked", "schema_version", "artifact", "generated_from", "counts", "items", "inactive_decisions"],
+  "properties": {
+    "_locked": { "const": true },
+    "schema_version": { "const": 1 },
+    "artifact": { "const": "dsh-med-revision-review" },
+    "generated_from": {
+      "type": "object",
+      "required": ["inventory_digest", "catalog_source_digest", "entry_digest", "decisions_digest"],
+      "properties": {
+        "inventory_digest": { "$ref": "#/$defs/digest" },
+        "catalog_source_digest": { "$ref": "#/$defs/digest" },
+        "entry_digest": { "$ref": "#/$defs/digest" },
+        "decisions_digest": { "$ref": "#/$defs/digest" }
+      },
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "required": ["current_mismatches", "affected_entries", "by_type", "by_status", "inactive_decisions"],
+      "properties": {
+        "current_mismatches": { "$ref": "#/$defs/count" },
+        "affected_entries": { "$ref": "#/$defs/count" },
+        "by_type": { "$ref": "#/$defs/byType" },
+        "by_status": {
+          "type": "object",
+          "required": ["pending", "approved_awaiting_catalog_update", "deferred", "rejected"],
+          "properties": {
+            "pending": { "$ref": "#/$defs/count" },
+            "approved_awaiting_catalog_update": { "$ref": "#/$defs/count" },
+            "deferred": { "$ref": "#/$defs/count" },
+            "rejected": { "$ref": "#/$defs/count" }
+          },
+          "additionalProperties": false
+        },
+        "inactive_decisions": { "$ref": "#/$defs/count" }
+      },
+      "additionalProperties": false
+    },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "inactive_decisions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/decision" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "revision": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+    "typeCount": {
+      "type": "object",
+      "required": ["mismatches", "affected_entries"],
+      "properties": {
+        "mismatches": { "$ref": "#/$defs/count" },
+        "affected_entries": { "$ref": "#/$defs/count" }
+      },
+      "additionalProperties": false
+    },
+    "byType": {
+      "type": "object",
+      "required": ["dsh-plugin", "skill", "mcp", "cli"],
+      "properties": {
+        "dsh-plugin": { "$ref": "#/$defs/typeCount" },
+        "skill": { "$ref": "#/$defs/typeCount" },
+        "mcp": { "$ref": "#/$defs/typeCount" },
+        "cli": { "$ref": "#/$defs/typeCount" }
+      },
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "required": ["install_target", "component_id", "catalog_revision", "inventory_revision", "action", "reviewer", "reviewed_at", "evidence"],
+      "properties": {
+        "install_target": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "component_id": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "catalog_revision": { "$ref": "#/$defs/revision" },
+        "inventory_revision": { "$ref": "#/$defs/revision" },
+        "action": { "enum": ["approve", "defer", "reject"] },
+        "reviewer": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "reviewed_at": { "type": "string", "format": "date" },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 4096 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "required": ["install_target", "repository", "component_id", "type", "catalog_revision", "inventory_revision", "affected_entries", "compare_url", "status", "decision"],
+      "properties": {
+        "install_target": { "type": "string", "minLength": 1 },
+        "repository": { "type": "string", "pattern": "^https://github\\.com/[^/]+/[^/]+$" },
+        "component_id": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["dsh-plugin", "skill", "mcp", "cli"] },
+        "catalog_revision": { "$ref": "#/$defs/revision" },
+        "inventory_revision": { "$ref": "#/$defs/revision" },
+        "affected_entries": { "$ref": "#/$defs/count" },
+        "compare_url": { "type": "string", "pattern": "^https://github\\.com/[^/]+/[^/]+/compare/[a-f0-9]{40}\\.\\.\\.[a-f0-9]{40}$" },
+        "status": { "enum": ["pending", "approved-awaiting-catalog-update", "deferred", "rejected"] },
+        "decision": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/decision" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

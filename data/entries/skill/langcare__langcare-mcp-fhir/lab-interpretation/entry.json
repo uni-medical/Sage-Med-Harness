@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-observation",
+          "type": "laboratory-results"
+        },
+        {
+          "format": "fhir-patient",
+          "type": "patient-demographics"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "clinical-report",
+          "type": "interpreted-laboratory-results"
+        }
+      ],
+      "subdomain": "laboratory-diagnostics",
+      "task": "lab-result-interpretation"
+    }
+  ],
+  "description": "Retrieves and organizes laboratory results from FHIR resources, interprets them with clinical context including delta checks, abnormal pattern recognition, and drug-lab correlations, and flags critical values requiring immediate action.",
+  "id": "skill:langcare/langcare-mcp-fhir/lab-interpretation",
+  "license": "MIT",
+  "name": "Lab Result Interpreter",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "lab-interpretation",
+  "source_ref": "cma/skills/lab-diagnostics/lab-interpretation/SKILL.md",
+  "tags": [
+    "abnormal-values",
+    "clinical-interpretation",
+    "critical-values",
+    "drug-lab-correlations",
+    "fhir",
+    "laboratory"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,71 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numpy",
+          "type": "event-arrays"
+        },
+        {
+          "format": "dictionary",
+          "type": "fcs-metadata"
+        },
+        {
+          "format": "csv-or-dataframe",
+          "type": "event-data"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "fcs-parsing-and-extraction"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "numpy",
+          "type": "event-arrays"
+        },
+        {
+          "type": "channel-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-files"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "fcs-file-creation"
+    }
+  ],
+  "description": "Parse FCS 2.0–3.1 files with FlowIO to extract event data as NumPy arrays, metadata, channel information, and CSV or DataFrame-compatible data. The skill also creates new FCS files from event arrays and channel labels.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-computing-bioinformatics-flowio",
+  "license": "MIT",
+  "name": "FlowIO",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-computing/bioinformatics/flowio",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-computing/bioinformatics/flowio/SKILL.md#evidence-7def95b0eb10adcc",
+  "tags": [
+    "dataframe",
+    "fcs",
+    "flow-cytometry",
+    "flowio",
+    "metadata",
+    "numpy"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

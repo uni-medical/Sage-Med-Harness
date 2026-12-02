@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "type": "segmentation-mask"
+        },
+        {
+          "type": "marker-images"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-cell-intensity-csv"
+        }
+      ],
+      "subdomain": "image-analysis",
+      "task": "marker-intensity-quantification"
+    }
+  ],
+  "description": "Quantifies marker intensities per cell from a segmentation mask and associated marker images, computing mean, max, and min intensity for each marker. Produces a per-cell intensity CSV for downstream classification tools such as FlowSOM, Leiden, or scikit-learn.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-deepcell/quantify_markers",
+  "license": "Apache-2.0",
+  "name": "Quantify Marker Intensities",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-deepcell",
+  "schema_version": 1,
+  "source_name": "quantify_markers",
+  "source_ref": "servers/mcp-deepcell/src/mcp_deepcell/server.py",
+  "tags": [
+    "csv",
+    "image-analysis",
+    "marker-intensity",
+    "quantification",
+    "segmentation-mask",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

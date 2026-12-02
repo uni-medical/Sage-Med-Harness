@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-record"
+        },
+        {
+          "format": "audit-report",
+          "type": "openmed-audit-report"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "part-11-audit-trail"
+        },
+        {
+          "format": "audit-report",
+          "type": "signed-audit-report"
+        },
+        {
+          "type": "audit-trail-verification-result"
+        }
+      ],
+      "subdomain": "regulatory-compliance",
+      "task": "audit-trail-generation-and-verification"
+    }
+  ],
+  "description": "Generate and verify 21 CFR Part 11-style audit trails for OpenMed pipelines, including attributable who/when/what records and electronic-signature manifestations. The workflow uses OpenMed deidentify(..., audit=True) AuditReports, HMAC-SHA256 signing, and .verify() to produce tamper-evident JSON audit records and verification results.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-auditing-part11-trails",
+  "license": "Apache-2.0",
+  "name": "Auditing Part 11 Trails",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/auditing-part11-trails",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/auditing-part11-trails/SKILL.md#evidence-5833cba75aa7038d",
+  "tags": [
+    "21-cfr-part-11",
+    "audit-trail",
+    "electronic-signature",
+    "gxp",
+    "openmed",
+    "tamper-evident"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

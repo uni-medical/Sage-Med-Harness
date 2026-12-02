@@ -1,0 +1,82 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "labelled-spatial-anndata"
+        },
+        {
+          "format": "h5",
+          "type": "labelled-spatial-anndata"
+        },
+        {
+          "format": "hdf5",
+          "type": "labelled-spatial-anndata"
+        },
+        {
+          "format": "zarr",
+          "type": "labelled-spatial-anndata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "spatial-microenvironment-subset"
+        },
+        {
+          "format": "csv",
+          "type": "center-observations"
+        },
+        {
+          "format": "csv",
+          "type": "label-composition"
+        },
+        {
+          "format": "csv",
+          "type": "selected-observations"
+        },
+        {
+          "format": "csv",
+          "type": "selection-summary"
+        },
+        {
+          "format": "png",
+          "type": "microenvironment-selection-figure"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "result-summary"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "microenvironment-subsetting"
+    }
+  ],
+  "description": "Extract a spatial microenvironment around labeled center cells or spots from a Visium or Xenium AnnData dataset by selecting centers and their within-radius neighbors using a KD-tree. The skill produces a processed subset AnnData with role and distance annotations, composition and selection tables, a visualization, and summary files.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-spatial-spatial-microenvironment-subset",
+  "license": "MIT",
+  "name": "Spatial microenvironment subset",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/spatial/spatial-microenvironment-subset",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/spatial/spatial-microenvironment-subset/SKILL.md#evidence-23242e37f776a718",
+  "tags": [
+    "microenvironment",
+    "niche",
+    "spatial",
+    "subsetting",
+    "visium",
+    "xenium"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

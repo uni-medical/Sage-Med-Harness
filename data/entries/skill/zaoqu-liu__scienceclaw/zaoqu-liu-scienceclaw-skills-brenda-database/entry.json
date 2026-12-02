@@ -1,0 +1,108 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "brenda"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "structured-query",
+          "type": "enzyme-identifier"
+        },
+        {
+          "format": "structured-query",
+          "type": "organism"
+        },
+        {
+          "format": "structured-query",
+          "type": "substrate"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "kinetic-parameters"
+        }
+      ],
+      "subdomain": "enzyme-kinetics",
+      "task": "kinetic-parameter-retrieval"
+    },
+    {
+      "database": [
+        "brenda"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "structured-query",
+          "type": "enzyme-identifier"
+        },
+        {
+          "format": "structured-query",
+          "type": "organism"
+        },
+        {
+          "format": "structured-query",
+          "type": "reaction"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reaction-equations"
+        },
+        {
+          "type": "substrate-product-data"
+        }
+      ],
+      "subdomain": "enzyme-reactions",
+      "task": "reaction-information-retrieval"
+    },
+    {
+      "database": [
+        "brenda"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "structured-query",
+          "type": "substrate"
+        },
+        {
+          "format": "structured-query",
+          "type": "product"
+        },
+        {
+          "format": "structured-query",
+          "type": "reaction-pattern"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "enzyme-information"
+        }
+      ],
+      "subdomain": "enzyme-discovery",
+      "task": "enzyme-search"
+    }
+  ],
+  "description": "Query the BRENDA enzyme database through its official SOAP API to retrieve kinetic parameters, reaction equations, organism data, and substrate- or product-specific enzyme information. The skill supports searches by EC number, organism, substrate, product, reaction, and reaction pattern, with helper functions for parsing returned records.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-brenda-database",
+  "license": null,
+  "name": "BRENDA Database",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/brenda-database",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/brenda-database/SKILL.md#evidence-66f338a1f7c8db67",
+  "tags": [
+    "brenda",
+    "enzyme-database",
+    "enzyme-discovery",
+    "kinetic-parameters",
+    "reaction-equations",
+    "soap-api"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

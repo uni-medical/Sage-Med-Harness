@@ -1,0 +1,33 @@
+schema_version: 1
+type: skill
+name: clinical-reports
+description:
+  en: Create safety-bounded draft structures and run local deterministic checks
+    for clinical case, diagnostic, trial, safety, and aggregate research
+    reports. Use only with synthetic, de-identified, or aggregate inputs and
+    verified source-fact manifests; every output requires qualified review.
+  zh: Create safety-bounded draft structures and run local deterministic checks
+    for clinical case, diagnostic, trial, safety, and aggregate research
+    reports. Use only with synthetic, de-identified, or aggregate inputs and
+    verified source-fact manifests; every output requires qualified review.
+source:
+  repository: https://github.com/K-Dense-AI/scientific-agent-skills
+  revision: 49c6e97775eaa18ba791bebe23162a70ae601c18
+install:
+  kind: skill
+  specifier: github:K-Dense-AI/scientific-agent-skills?path=skills%2Fclinical-reports#49c6e97775eaa18ba791bebe23162a70ae601c18
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:K-Dense-AI/scientific-agent-skills:skill:skills/clinical-reports.
+    - Landed source
+      github:K-Dense-AI/scientific-agent-skills#49c6e97775eaa18ba791bebe23162a70ae601c18.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

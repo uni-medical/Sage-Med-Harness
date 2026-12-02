@@ -1,0 +1,144 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-interval-collections"
+        },
+        {
+          "format": "reference-bed",
+          "type": "genomic-region-universe"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embedding-matrix",
+          "type": "genomic-region-embeddings"
+        }
+      ],
+      "subdomain": "genomic-interval-learning",
+      "task": "region-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-region-sets"
+        },
+        {
+          "type": "metadata-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embedding-matrix",
+          "type": "joint-region-metadata-embeddings"
+        },
+        {
+          "format": "search-results",
+          "type": "cross-modal-region-label-queries"
+        }
+      ],
+      "subdomain": "genomic-interval-learning",
+      "task": "joint-region-metadata-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "single-cell-atac-seq-peak-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embedding-matrix",
+          "type": "single-cell-chromatin-accessibility-embeddings"
+        },
+        {
+          "format": "cluster-labels",
+          "type": "single-cell-clusters"
+        }
+      ],
+      "subdomain": "single-cell-chromatin-accessibility",
+      "task": "cell-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-interval-collections"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "consensus-peak-set"
+        }
+      ],
+      "subdomain": "peak-set-construction",
+      "task": "consensus-peak-building"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-interval-data"
+        },
+        {
+          "format": "embedding",
+          "type": "learned-genomic-representations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "randomized-genomic-intervals"
+        },
+        {
+          "type": "embedding-evaluation-metrics"
+        },
+        {
+          "format": "tokens",
+          "type": "genomic-region-tokens"
+        },
+        {
+          "format": "search-results",
+          "type": "genomic-region-query-results"
+        }
+      ],
+      "subdomain": "genomic-interval-utilities",
+      "task": "genomic-region-support"
+    }
+  ],
+  "description": "Geniml is a Python package for machine learning on BED genomic interval data, including Region2Vec and BEDspace embeddings, scATAC-seq cell embeddings, and consensus peak-set construction. It accepts BED collections, metadata labels, or AnnData peak data and produces embeddings, search results, cell clusters, or reference peak sets using methods such as word2vec-style learning, StarSpace, and statistical universe-building models.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-geniml",
+  "license": "MIT",
+  "name": "Geniml",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/geniml",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/geniml/SKILL.md#evidence-8d47413cdc4ce54b",
+  "tags": [
+    "bed",
+    "genomic-intervals",
+    "genomics",
+    "machine-learning",
+    "region-embeddings",
+    "scatac-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

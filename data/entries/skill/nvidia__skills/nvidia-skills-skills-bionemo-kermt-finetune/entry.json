@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hugging-face"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "labeled-smiles-data"
+        },
+        {
+          "format": "checkpoint-bundle",
+          "type": "pretrained-kermt-checkpoint"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "directory",
+          "type": "trained-model-bundle"
+        },
+        {
+          "format": "directory",
+          "type": "prepared-data"
+        },
+        {
+          "format": "directory",
+          "type": "training-logs"
+        },
+        {
+          "format": "text",
+          "type": "run-directory-and-container-name"
+        }
+      ],
+      "subdomain": "molecular-property-modeling",
+      "task": "model-finetuning"
+    }
+  ],
+  "description": "Finetune a pretrained KERMT encoder on a labeled CSV whose first column contains SMILES strings and remaining columns contain targets. The workflow validates the checkpoint and data, prepares features, and runs containerized training with Docker and NVIDIA GPU support, producing trained model bundles, prepared data, logs, and a run directory.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-bionemo-kermt-finetune",
+  "license": "Apache-2.0",
+  "name": "KERMT finetune",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/bionemo-kermt-finetune",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/bionemo-kermt-finetune/SKILL.md#evidence-c455cc6684b1dcef",
+  "tags": [
+    "hugging-face",
+    "kermt",
+    "labeled-csv",
+    "model-finetuning",
+    "molecular-biology",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

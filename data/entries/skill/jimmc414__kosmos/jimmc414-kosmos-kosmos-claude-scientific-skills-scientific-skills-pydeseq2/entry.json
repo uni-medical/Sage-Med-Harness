@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv-tsv-or-h5ad",
+          "type": "bulk-rna-seq-count-matrix"
+        },
+        {
+          "format": "csv-tsv-or-ann-dataframe",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "wilkinson-formula",
+          "type": "experimental-design"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "differential-expression-results"
+        },
+        {
+          "format": "dataframe",
+          "type": "significant-gene-results"
+        },
+        {
+          "format": "volcano-or-ma-plot",
+          "type": "differential-expression-plot"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze bulk RNA-seq count matrices with sample metadata and single- or multi-factor design formulas using PyDESeq2. The workflow fits DESeq2 models, performs Wald testing with multiple-testing correction, and produces differential-expression results, filtered significant-gene results, and optional volcano or MA plots.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-pydeseq2",
+  "license": "MIT",
+  "name": "PyDESeq2 differential expression analysis",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/pydeseq2",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/pydeseq2/SKILL.md#evidence-44dd00148d241dfb",
+  "tags": [
+    "bulk-rna-seq",
+    "deseq2",
+    "differential-expression",
+    "pydeseq2",
+    "volcano-plot",
+    "wald-test"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

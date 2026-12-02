@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "filtered-scrna-count-matrix"
+        },
+        {
+          "format": "h5",
+          "type": "scrna-count-matrix"
+        },
+        {
+          "format": "loom",
+          "type": "scrna-count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "scrna-count-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "scrna-count-matrix"
+        },
+        {
+          "format": "directory",
+          "type": "raw-and-filtered-scrna-matrices"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-anndata-with-corrected-counts"
+        },
+        {
+          "format": "csv",
+          "type": "corrected-counts"
+        },
+        {
+          "format": "csv",
+          "type": "cell-metadata"
+        },
+        {
+          "format": "csv",
+          "type": "gene-expression-table"
+        },
+        {
+          "format": "csv",
+          "type": "genes-and-cells-tables"
+        },
+        {
+          "format": "json",
+          "type": "contamination-and-run-results"
+        },
+        {
+          "format": "png",
+          "type": "ambient-correction-diagnostic-figures"
+        },
+        {
+          "format": "markdown",
+          "type": "correction-report"
+        },
+        {
+          "format": "html",
+          "type": "cellbender-report"
+        },
+        {
+          "format": "text",
+          "type": "analysis-summary"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "ambient-rna-removal"
+    }
+  ],
+  "description": "Remove suspected ambient RNA contamination from droplet-based scRNA-seq count data using deterministic subtraction, CellBender, or SoupX. The skill produces corrected counts in a processed AnnData file, tabular summaries, contamination and run-result files, diagnostic figures, and reports; unavailable backends may fall back to simple subtraction.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-ambient-removal",
+  "license": "MIT",
+  "name": "scRNA-seq ambient RNA removal",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-ambient-removal",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-ambient-removal/SKILL.md#evidence-1dd87e7ff2cf3aaa",
+  "tags": [
+    "ambient-rna",
+    "cellbender",
+    "contamination",
+    "scrna",
+    "singlecell",
+    "soupx"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

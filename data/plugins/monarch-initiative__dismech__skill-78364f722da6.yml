@@ -1,0 +1,35 @@
+schema_version: 1
+type: skill
+name: curate-next
+description:
+  en: Use when asked to curate the next N disease curation issues already assigned
+    to the current GitHub user. Filters open issues to those where the user is
+    the sole assignee and no PR exists yet, picks the first N, then dispatches
+    /curate in parallel for each. Accepts a positional integer N between 1 and
+    8.
+  zh: Use when asked to curate the next N disease curation issues already assigned
+    to the current GitHub user. Filters open issues to those where the user is
+    the sole assignee and no PR exists yet, picks the first N, then dispatches
+    /curate in parallel for each. Accepts a positional integer N between 1 and
+    8.
+source:
+  repository: https://github.com/monarch-initiative/dismech
+  revision: d5f9baddec88d0020275614c6f2ae4570ecfb5da
+install:
+  kind: skill
+  specifier: github:monarch-initiative/dismech?path=.claude%2Fskills%2Fcurate-next#d5f9baddec88d0020275614c6f2ae4570ecfb5da
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:monarch-initiative/dismech:skill:.claude/skills/curate-next.
+    - Landed source
+      github:monarch-initiative/dismech#d5f9baddec88d0020275614c6f2ae4570ecfb5da.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

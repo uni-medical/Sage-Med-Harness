@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: rwd-cohort-analysis
+description:
+  en: Real-world data cohort analysis pipeline for claims and EHR data — cohort
+    identification with ICD-10, NDC, and CPT codes, medication adherence metrics
+    (PDC/MPR), propensity score estimation and balance diagnostics, Kaplan-Meier
+    survival curves, and Cox proportional hazards models. Use when the user
+    mentions claims data, cohort identification, ICD-10 codes, NDC codes, CPT
+    codes, medication adherence, PDC, MPR, propensity score, SMD balance,
+    Kaplan-Meier, Cox model, Schoenfeld residuals, survival analysis on claims,
+    or real-world evidence pipeline.
+  zh: Real-world data cohort analysis pipeline for claims and EHR data — cohort
+    identification with ICD-10, NDC, and CPT codes, medication adherence metrics
+    (PDC/MPR), propensity score estimation and balance diagnostics, Kaplan-Meier
+    survival curves, and Cox proportional hazards models. Use when the user
+    mentions claims data, cohort identification, ICD-10 codes, NDC codes, CPT
+    codes, medication adherence, PDC, MPR, propensity score, SMD balance,
+    Kaplan-Meier, Cox model, Schoenfeld residuals, survival analysis on claims,
+    or real-world evidence pipeline.
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Frwd-cohort-analysis#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/rwd-cohort-analysis.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "smr_v4.3_default_db"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq.gz",
+          "type": "rna-seq-reads"
+        },
+        {
+          "format": "bam",
+          "type": "aligned-rna-seq-reads"
+        },
+        {
+          "format": "bed",
+          "type": "gene-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "rna-seq-quality-control-metrics"
+        },
+        {
+          "format": "json",
+          "type": "library-strandedness-results"
+        },
+        {
+          "format": "text",
+          "type": "rrna-contamination-report"
+        },
+        {
+          "format": "text",
+          "type": "gene-body-coverage-results"
+        },
+        {
+          "format": "text",
+          "type": "read-distribution-results"
+        },
+        {
+          "format": "text",
+          "type": "transcript-integrity-scores"
+        }
+      ],
+      "subdomain": "rna-seq-quality-control",
+      "task": "rna-seq-qc"
+    }
+  ],
+  "description": "Assess RNA-seq library quality using FASTQ reads, aligned BAM files, and gene annotation BED files. The workflow reports rRNA contamination, strandedness, gene body coverage, read distribution, transcript integrity, and duplication metrics using tools including RSeQC and Picard.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-rnaseq-qc",
+  "license": null,
+  "name": "Bio RNA-seq QC",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-rnaseq-qc",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-rnaseq-qc/SKILL.md#evidence-750af85f281bae69",
+  "tags": [
+    "quality-control",
+    "rna-seq",
+    "rrna-contamination",
+    "rseqc",
+    "strandedness",
+    "transcript-integrity"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:goodfire-ai/evee-mcp
+name: compare_variants
+description:
+  en: "Compare multiple variants side-by-side. Fetches clinical label, pathogenicity score, gene, HGVS protein, consequence, and the top-1 disruption for each. Use when the user asks to contrast, rank, or compare 2+ variants, instead of looping get_variant. Args: variant_ids: List of variant IDs in chr:pos:ref:alt format (max 10)."
+  zh: "Compare multiple variants side-by-side. Fetches clinical label, pathogenicity score, gene, HGVS protein, consequence, and the top-1 disruption for each. Use when the user asks to contrast, rank, or compare 2+ variants, instead of looping get_variant. Args: variant_ids: List of variant IDs in chr:pos:ref:alt format (max 10)."
+source:
+  repository: https://github.com/goodfire-ai/evee-mcp
+  revision: e90777fe12d967aa180487e33eeebde99a96b8c5
+install:
+  kind: mcp
+  selector: mcp-bd09dc69896f
+  specifier: github:goodfire-ai/evee-mcp?bin=mcp#e90777fe12d967aa180487e33eeebde99a96b8c5
+  server_name: mcp-bd09dc69
+  args: []
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:goodfire-ai/evee-mcp:mcp:pypi:evee-mcp:compare_variants.
+    - Landed source github:goodfire-ai/evee-mcp#e90777fe12d967aa180487e33eeebde99a96b8c5.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

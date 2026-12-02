@@ -1,0 +1,99 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "type": "successful-analysis-results"
+        },
+        {
+          "format": "python",
+          "type": "analysis-scripts"
+        },
+        {
+          "format": "json",
+          "type": "analysis-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "python",
+          "type": "proven-analysis-scripts"
+        },
+        {
+          "format": "json",
+          "type": "skill-parameter-records"
+        }
+      ],
+      "subdomain": "skill-management",
+      "task": "skill-sedimentation"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "type": "execution-errors"
+        },
+        {
+          "type": "error-context"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "jsonl",
+          "type": "error-records"
+        },
+        {
+          "type": "error-root-causes-and-repair-solutions"
+        }
+      ],
+      "subdomain": "error-management",
+      "task": "error-learning"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "type": "successful-analysis-parameters"
+        },
+        {
+          "type": "parameter-quality-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "evolution-state"
+        },
+        {
+          "type": "parameter-recommendations"
+        }
+      ],
+      "subdomain": "parameter-optimization",
+      "task": "parameter-evolution"
+    }
+  ],
+  "description": "Track successful analyses, execution errors, and analysis parameters to preserve reusable skills, record error patterns and repair solutions, and evolve parameter recommendations. The documented workflow stores proven scripts and parameters, error records in errors.jsonl, and parameter evolution state in state.json.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-self-improving-agent",
+  "license": "MIT",
+  "name": "Self-improving agent",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/self-improving-agent",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/self-improving-agent/SKILL.md#evidence-8e2b0ae9e4c40705",
+  "tags": [
+    "error-learning",
+    "meta-agent",
+    "parameter-evolution",
+    "python",
+    "self-improving",
+    "skill-sedimentation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { lstat, readdir, readFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { homedir } from 'node:os'
+
+const hash = bytes => createHash('sha256').update(bytes).digest('hex')
+export const componentHome = (root, entryId, {platform=process.platform, home=homedir()}={}) =>
+  platform === 'win32' && entryId.startsWith('mcp:')
+    ? join(home, '.dsh-med-creator', 'c', hash(resolve(root)).slice(0,16), hash(entryId).slice(0,24))
+    : join(resolve(root), 'ecosystem-state', 'component-homes', hash(entryId))
+
+async function regular(path, directory = false) {
+  let cursor = resolve(path)
+  while (true) {
+    const s = await lstat(cursor)
+    assert(!s.isSymbolicLink(), 'Skill import cannot follow symlinks or junctions')
+    if (cursor === resolve(path)) assert(directory ? s.isDirectory() : s.isFile() && s.nlink === 1 && s.size <= 2 * 1024 * 1024, 'Invalid Skill import file')
+    const parent = dirname(cursor); if (parent === cursor) break; cursor = parent
+  }
+}
+async function json(path) { await regular(path); return JSON.parse(await readFile(path, 'utf8')) }
+
+/** Snapshot the actual installer receipt and bytes. No Skill scripts are executed. */
+export async function snapshotSkill(root, entryId, outcome) {
+  assert(outcome.status === 'installed' && outcome.plan?.type === 'skill', 'Expected an installed Skill receipt')
+  assert(/^skill-[a-f0-9]{24}$/.test(outcome.installationId), 'Invalid native Skill installation id')
+  const home = componentHome(root, entryId)
+  const receipt = await json(join(home, 'dsh-med', 'receipts', outcome.installationId + '.json'))
+  assert(receipt.schemaVersion === 2 && receipt.installationId === outcome.installationId && receipt.plan?.type === 'skill', 'Native Skill receipt mismatch')
+  assert(receipt.installedPath === outcome.installedPath && receipt.plan.resolvedSource === outcome.plan.resolvedSource && receipt.plan.revision === outcome.plan.revision, 'Native Skill identity changed')
+  assert(/^[a-f0-9]{40}$/i.test(receipt.plan.revision), 'Skill requires an immutable source revision')
+  const directory = resolve(receipt.installedPath), rel = relative(join(home, 'skills'), directory)
+  assert(rel && rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel) && !rel.includes(sep), 'Skill installation is outside its owned directory')
+  const marker = await json(join(directory, '.dsh-med-owner.json'))
+  assert(marker.installationId === receipt.installationId && marker.source === receipt.plan.resolvedSource, 'Skill ownership mismatch')
+  const contents = {}, files = []; let bytes = 0
+  async function visit(folder, prefix = '') {
+    await regular(folder, true)
+    assert(prefix.split('/').length <= 10, 'Skill nesting exceeds bundle limits')
+    for (const entry of (await readdir(folder, { withFileTypes: true })).sort((a,b) => a.name.localeCompare(b.name))) {
+      const path = join(folder, entry.name), name = prefix + entry.name
+      if (entry.isDirectory()) { await visit(path, name + '/'); continue }
+      await regular(path)
+      if (name === '.dsh-med-owner.json') continue
+      const data = await readFile(path); bytes += data.length
+      assert(files.length < 90 && bytes <= 12 * 1024 * 1024, 'Skill exceeds portable bundle limits; select a smaller component')
+      const content = new TextDecoder('utf-8', { fatal: true }).decode(data)
+      assert(!content.includes('\0') && Buffer.from(content).equals(data), 'Skill has binary assets; explicit asset adaptation is required')
+      files.push({ path: name, size: data.length, sha256: hash(data) }); contents[name] = content
+    }
+  }
+  await visit(directory)
+  assert(Object.hasOwn(contents, 'SKILL.md'), 'Installed Skill has no SKILL.md')
+  return { entryId, installationId: receipt.installationId, resolvedSource: receipt.plan.resolvedSource, revision: receipt.plan.revision, files, contents }
+}
+
+/** Resolve only completed, byte-checked receipts from this Creator's storage. */
+export async function resolveSkillImports(root, selections = []) {
+  const imports = []
+  for (const selection of selections) {
+    assert(/^[a-f0-9]{64}$/.test(selection.operationId), 'Invalid Skill operation id')
+    const record = await json(join(resolve(root), 'ecosystem-state', selection.operationId + '.json'))
+    assert(record.status === 'completed' && record.skillSnapshot?.entryId === selection.entryId, 'Skill has no completed preparation receipt')
+    const actual = await snapshotSkill(root, selection.entryId, record.data)
+    const { contents, ...snapshot } = actual
+    assert(JSON.stringify(snapshot) === JSON.stringify(record.skillSnapshot), 'Installed Skill bytes changed; prepare a reviewed revision before bundling')
+    imports.push({ ...snapshot, operationId: selection.operationId, contents })
+  }
+  return imports
+}

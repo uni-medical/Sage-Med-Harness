@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "prepared-protein-structure"
+        },
+        {
+          "format": "sdf",
+          "type": "validated-ligand-pose"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "xml",
+          "type": "openmm-system"
+        },
+        {
+          "format": "xml",
+          "type": "initial-simulation-state"
+        },
+        {
+          "format": "pdb",
+          "type": "solvated-ionized-protein-ligand-complex"
+        },
+        {
+          "format": "json",
+          "type": "build-provenance"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-dynamics-system-preparation"
+    }
+  ],
+  "description": "Build a fully parameterized, solvated, charge-neutralized protein-ligand complex for OpenMM molecular dynamics from a prepared receptor PDB and validated ligand SDF. The skill produces serialized system and initial-state XML files, a solvated PDB containing protein, ligand, water, and ions, and a JSON record of build parameters using OpenFF Sage or GAFF for the ligand and Amber ff14SB for the protein.",
+  "id": "skill:learningmatter-mit/atomisticskills/learningmatter-mit-atomisticskills-.agents-skills-drug-complex-system-builder",
+  "license": "MIT",
+  "name": "Drug complex system builder",
+  "provider": "skill:learningmatter-mit/atomisticskills",
+  "schema_version": 1,
+  "source_name": "learningmatter-mit/atomisticskills:.agents/skills/drug-complex-system-builder",
+  "source_ref": "https://github.com/learningmatter-mit/AtomisticSkills/blob/a5eb457f47026f2bef2cde347cb62b404ff83453/.agents/skills/drug-complex-system-builder/SKILL.md#evidence-80b0984f44eb2588",
+  "tags": [
+    "drug-discovery",
+    "molecular-dynamics",
+    "openmm",
+    "pdb",
+    "protein-ligand-complex",
+    "sdf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "genomic-variants"
+        },
+        {
+          "format": "text",
+          "type": "pathology-report"
+        },
+        {
+          "format": "json",
+          "type": "clinical-context"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ranked-treatment-options"
+        },
+        {
+          "format": "json",
+          "type": "variant-interpretation-table"
+        },
+        {
+          "format": "json",
+          "type": "biomarker-summary"
+        }
+      ],
+      "subdomain": "oncology",
+      "task": "therapy-ranking"
+    }
+  ],
+  "description": "Fuse genomic variants, pathology findings, and clinical context to draft evidence-linked therapy options for tumor board review, producing a ranked therapy list with OncoKB/NCCN citations and a data-gap checklist.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-precision-oncology-agent",
+  "license": "MIT",
+  "name": "Precision Oncology Agent",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/precision-oncology-agent",
+  "source_ref": "protocols/precision-oncology-agent/SKILL.md",
+  "tags": [
+    "genomics",
+    "nccn",
+    "oncokb",
+    "oncology",
+    "therapy-ranking",
+    "tumor-board"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

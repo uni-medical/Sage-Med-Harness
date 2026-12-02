@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cf05537dbb5bc89513cfc4a7",
+  "entryVersion": "6f6f9c1b2af5da3c7f34fe60716ac8ec0fd622aac55f8f546e31b8c2d9c15eff",
+  "description": "流行病学机理模拟器骨架的执行边界治理（permissions）：校验候选实现必须保留 scenarioId/timeIndex/forward 骨架锚点；训练环境 optimizer/lr_scheduler/learning_rate_schedule/training_loop 只读；forward 内不得重绑定参数（只读 theta.beta 合法）；禁止 NaN/Infinity 字面量；情景变量不得标记为可训练；relu/softplus/clamp 裁剪只作 warning 结构信号。并在真实宿主 tools/pre-execute 上拒绝只读训练环境写入与非法候选写入骨架填充区，把违规代码与反馈回传到下一次模型请求。限制：保留原生 Agent 与 agent-loop（不替换 AgentFactory），不新增外部依赖，不提升会话权限模式，不断言医学有效性。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0e1403eb1f49a651b1c20391eb666feb661a626614a481a9744f0998b5b781f5"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "b00939c72697237462583717b1ad189edba118121ecd0a52edcc5418a5b65b5b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dc720c879f84ad4158feff1c60aa193f2dac5624f09b3530fef8b2ba13e3d2b4"
+    }
+  ]
+}

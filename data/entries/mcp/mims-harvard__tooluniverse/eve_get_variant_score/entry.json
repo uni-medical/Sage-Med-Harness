@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-vep-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "hgvs-variant"
+        },
+        {
+          "type": "genomic-coordinates"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathogenicity-score"
+        }
+      ],
+      "subdomain": "variant-effect-prediction",
+      "task": "variant-pathogenicity-scoring"
+    }
+  ],
+  "description": "Get EVE (Evolutionary Variant Effect) pathogenicity score for a variant using unsupervised deep learning on evolutionary data, accessed via Ensembl VEP API. Accepts a variant in HGVS format or genomic coordinates and returns a score from 0 to 1 where >0.5 is likely pathogenic.",
+  "id": "mcp:mims-harvard/tooluniverse/eve_get_variant_score",
+  "license": "Apache-2.0",
+  "name": "EVE variant pathogenicity score",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "EVE_get_variant_score",
+  "source_ref": "src/tooluniverse/data/eve_tools.json",
+  "tags": [
+    "ensembl-vep-api",
+    "eve",
+    "hgvs",
+    "pathogenicity",
+    "variant-effect"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

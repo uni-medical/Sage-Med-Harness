@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DSH Med relation evolution v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "artifact",
+    "registryDigest",
+    "traces",
+    "relations",
+    "changes",
+    "ledgerDigest"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "artifact": {
+      "const": "dsh-med-relation-evolution"
+    },
+    "registryDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "traces": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "digest",
+          "trace"
+        ],
+        "properties": {
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "trace": {
+            "$ref": "workflow-trajectory.schema.json"
+          }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "maxItems": 2000000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "logicalKey",
+          "predicate",
+          "from",
+          "to",
+          "taskDigest",
+          "inputPath",
+          "revision",
+          "revisionDigest",
+          "status",
+          "variants",
+          "sourceSupport",
+          "runtimeVerified"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^evolving:[a-f0-9]{40}$"
+          },
+          "logicalKey": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "predicate": {
+            "enum": [
+              "feeds",
+              "uses"
+            ]
+          },
+          "from": {
+            "$ref": "workflow-trajectory.schema.json#/$defs/endpoint"
+          },
+          "to": {
+            "$ref": "workflow-trajectory.schema.json#/$defs/endpoint"
+          },
+          "taskDigest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "inputPath": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "pattern": "^(?:/(?:[^~/]|~[01])+)+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "revisionDigest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "status": {
+            "enum": [
+              "candidate",
+              "contested",
+              "test-only",
+              "needs-revalidation"
+            ]
+          },
+          "variants": {
+            "type": "array",
+            "maxItems": 4000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mapping",
+                "evidence"
+              ],
+              "properties": {
+                "mapping": {
+                  "anyOf": [
+                    {
+                      "$ref": "workflow-trajectory.schema.json#/$defs/mapping"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence": {
+                  "type": "array",
+                  "maxItems": 4000000,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "traceDigest",
+                      "eventId",
+                      "capture",
+                      "outcome",
+                      "mappingAssertion"
+                    ],
+                    "properties": {
+                      "traceDigest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "eventId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+                      },
+                      "capture": {
+                        "enum": [
+                          "instrumented",
+                          "reported",
+                          "replay",
+                          "synthetic"
+                        ]
+                      },
+                      "outcome": {
+                        "enum": [
+                          "value-linked",
+                          "value-mismatch",
+                          "execution-failed",
+                          "environment-blocked",
+                          "reported",
+                          "skill-context"
+                        ]
+                      },
+                      "mappingAssertion": {
+                        "enum": [
+                          "passed",
+                          "failed",
+                          "absent"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "sourceSupport": {
+            "const": "unverified"
+          },
+          "runtimeVerified": {
+            "const": false
+          }
+        }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "maxItems": 2000000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "relationId",
+          "revision",
+          "action",
+          "previousDigest",
+          "nextDigest"
+        ],
+        "properties": {
+          "relationId": {
+            "type": "string",
+            "pattern": "^evolving:[a-f0-9]{40}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "enum": [
+              "add",
+              "revise"
+            ]
+          },
+          "previousDigest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nextDigest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "ledgerDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

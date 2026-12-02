@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "blueprint-encode",
+        "human-primary-cell-atlas",
+        "monaco-immune"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "single-cell-expression-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-type-labels"
+        },
+        {
+          "type": "label-counts"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "cell-type-annotation"
+    }
+  ],
+  "description": "Annotates single cells with SingleR by correlating each cell against a labeled reference transcriptome and assigning the best-matching cell-type label. Accepts a query .h5ad of log-normalized expression and returns per-cell labels plus label counts, using built-in celldex references or a user-supplied labeled .h5ad.",
+  "id": "mcp:mims-harvard/tooluniverse/run_singler_annotate",
+  "license": "Apache-2.0",
+  "name": "SingleR annotate",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "run_singler_annotate",
+  "source_ref": "src/tooluniverse/data/remote_tools/singler_tools.json",
+  "tags": [
+    "cell-type-annotation",
+    "h5ad",
+    "reference-based",
+    "single-cell",
+    "single-r",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

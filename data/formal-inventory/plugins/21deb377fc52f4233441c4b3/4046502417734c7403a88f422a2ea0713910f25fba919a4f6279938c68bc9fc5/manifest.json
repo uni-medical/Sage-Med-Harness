@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/21deb377fc52f4233441c4b3",
+  "entryVersion": "4046502417734c7403a88f422a2ea0713910f25fba919a4f6279938c68bc9fc5",
+  "description": "MCP 兼容的编排扩展（extension，不替换 AgentFactory）：注册带 JSON Schema 的工具目录，按自然语言目标与目录能力确定性推导阶段计划（靶点识别→结构获取→口袋发现→分子生成→ADMET 过滤→对接→相互作用分析→逆合成，依赖缺失则记录跳过原因），同能力多候选按名称确定性选工具；执行循环支持输出级联、有界重试、超时、取消、去重与失败分类，并在首个失败阶段终止。目录与当前计划以带前缀的 prompt section 动态注入，同时注册 model-visible 工具 frogent_plan / frogent_orchestrate 驱动真实计划与执行（计划、重试、终止实际控制工具调用）。严格依赖计划为空但目录非空时，run 退化为按能力可用性的尽力执行并记录缺失能力（用于局部目录/单工具边界）。当前计划由目标文本与目录能力推导，非论文原始算法；不包含真实生化后端，工具 handler 由调用方注册。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "722fbffa5702a66a6cd08a164b1878af7a09455df591321fc73dd46a2e6ff920"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "7d9cf996e9ec6d7753b77e4ffb34804f7807af23f53e1b3d1abe451f8754db0b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ffcb40af75d52d1c9e30a9091adb9b736a0b49ac1de878dc7119ad0b03b669db"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "scanned-clinical-documents"
+        },
+        {
+          "format": "csv-tsv",
+          "type": "tabular-patient-exports"
+        },
+        {
+          "format": "xml",
+          "type": "c-cda-documents"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "extracted-document",
+          "type": "normalized-clinical-text-with-source-spans"
+        },
+        {
+          "format": "extracted-document",
+          "type": "redacted-clinical-text-with-source-spans"
+        }
+      ],
+      "subdomain": "clinical-document-processing",
+      "task": "clinical-document-ingestion"
+    }
+  ],
+  "description": "Convert scanned or photographed clinical documents, CSV/TSV exports, and C-CDA XML into normalized clinical text with source-location spans, optionally performing format-aware redaction. The workflow uses OpenMed multimodal intake with local OCR engines such as Tesseract or PaddleOCR and returns an ExtractedDocument.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-ingesting-clinical-documents",
+  "license": "Apache-2.0",
+  "name": "Ingesting clinical documents",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/ingesting-clinical-documents",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/ingesting-clinical-documents/SKILL.md#evidence-b6622609ba6c634c",
+  "tags": [
+    "clinical-documents",
+    "extracted-document",
+    "ocr",
+    "paddleocr",
+    "redaction",
+    "tesseract"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

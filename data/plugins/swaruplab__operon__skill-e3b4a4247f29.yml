@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: comparative-genomics-genome-distance-and-species-delineation
+description:
+  en: Compute genome-to-genome distances (ANI, AAI, dDDH, k-mer Mash) and assign
+    taxonomic classifications using skani (Shaw 2023), FastANI (Jain 2018),
+    pyani / pyANI ANIb / ANIm, OrthoANI (Lee 2016), AAI (amino-acid identity),
+    dDDH via TYGS / GGDC, GTDB-Tk (Chaumeil 2020 standard prokaryote taxonomy),
+    and Mash MinHash (Ondov 2016). Use when delineating prokaryote species (95%
+    ANI threshold; Jain 2018 Nat Commun 9:5114), assigning genomes to GTDB
+    taxonomy with ANI radius, computing genome similarity matrices for
+    clustering, classifying archaea, evaluating MAG (metagenome-assembled
+    genome) species assignment, applying skani for fast metagenomic ANI
+    screening, or reconciling 16S rRNA-based taxonomy with whole-genome ANI.
+  zh: Compute genome-to-genome distances (ANI, AAI, dDDH, k-mer Mash) and assign
+    taxonomic classifications using skani (Shaw 2023), FastANI (Jain 2018),
+    pyani / pyANI ANIb / ANIm, OrthoANI (Lee 2016), AAI (amino-acid identity),
+    dDDH via TYGS / GGDC, GTDB-Tk (Chaumeil 2020 standard prokaryote taxonomy),
+    and Mash MinHash (Ondov 2016). Use when delineating prokaryote species (95%
+    ANI threshold; Jain 2018 Nat Commun 9:5114), assigning genomes to GTDB
+    taxonomy with ANI radius, computing genome similarity matrices for
+    clustering, classifying archaea, evaluating MAG (metagenome-assembled
+    genome) species assignment, applying skani for fast metagenomic ANI
+    screening, or reconciling 16S rRNA-based taxonomy with whole-genome ANI.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcomparative-genomics-genome-distance-and-species-delineation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/comparative-genomics-genome-distance-and-species-delineation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

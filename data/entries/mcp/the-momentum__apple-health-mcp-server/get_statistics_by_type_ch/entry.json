@@ -1,0 +1,40 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clickhouse"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "health-record-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "health-record-statistics"
+        }
+      ],
+      "subdomain": "health-records",
+      "task": "health-record-statistics"
+    }
+  ],
+  "description": "Get comprehensive statistics for a specific health record type from ClickHouse. It returns the record type, total count, and statistical summary of the value field including count, minimum, maximum, and average.",
+  "id": "mcp:the-momentum/apple-health-mcp-server/get_statistics_by_type_ch",
+  "license": "MIT",
+  "name": "Health record statistics by type",
+  "provider": "mcp:the-momentum/apple-health-mcp-server",
+  "schema_version": 1,
+  "source_name": "get_statistics_by_type_ch",
+  "source_ref": "app/mcp/v1/tools/ch_reader.py",
+  "tags": [
+    "apple-health",
+    "clickhouse",
+    "health-data",
+    "statistics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

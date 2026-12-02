@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b263af2c7db4c1b419cc0789",
+  "entryVersion": "e633be4c386a1195a86a06dd158a4884927e4ece566090f30279c9a249f5e22b",
+  "description": "当 Agent 处理 ICD-10-CM 多轮编码时，通过真实 agent/pre-step、tools/pre-execute、tools/post-execute 钩子驱动 200 轮/200 次/600 秒预算、每 10 轮模型可见状态、发现集门控的校验与提交、重复调用卡死检测，并在超时/模型错误/卡死时自动提交已验证编码。限制：需要宿主提供 ICD 导航/校验/提交工具；600 秒实际超时未在离线验证中等待；不做临床有效性验证；保留原生 ReAct 循环。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3a9a2f6f88ca9b457cfc90e458fe73994466228e04cb153233ad71b492865798"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "cdbd861ae734198f1a26e72c3fc4dd94a13ac2642a228631c25305b991c7149b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b85a05cccd97b4daecf8a10e2af711932b8abe7e1b753795e70e96da08f79f80"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hmdb"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "metabolite-names-identifiers"
+        },
+        {
+          "format": "smiles-inchi",
+          "type": "chemical-structures"
+        },
+        {
+          "format": "spectral-data",
+          "type": "nmr-ms-spectra"
+        },
+        {
+          "format": "structured-criteria",
+          "type": "disease-pathway-specimen-properties"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "database-record",
+          "type": "metabolite-search-results"
+        },
+        {
+          "type": "chemical-biological-clinical-information"
+        },
+        {
+          "format": "spectral-data",
+          "type": "nmr-ms-spectral-matches"
+        }
+      ],
+      "subdomain": "metabolite-identification",
+      "task": "metabolite-search"
+    },
+    {
+      "database": [
+        "hmdb"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "structured-criteria",
+          "type": "metabolite-specimen-pathway-filters"
+        },
+        {
+          "format": "download-selection",
+          "type": "dataset-category"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "xml-sdf-csv-tsv",
+          "type": "metabolite-datasets"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-gene-sequences"
+        },
+        {
+          "format": "text",
+          "type": "spectra-peak-lists"
+        }
+      ],
+      "subdomain": "metabolomics-data",
+      "task": "metabolomics-dataset-download"
+    }
+  ],
+  "description": "Access the Human Metabolome Database to search and identify metabolites by names, identifiers, structures, spectra, specimen types, pathways, or clinical associations. Retrieve chemical, biological, clinical, and analytical information, or download metabolite, protein, sequence, pathway, and spectral datasets in formats including XML, SDF, FASTA, TXT, CSV, and TSV.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-hmdb-database",
+  "license": null,
+  "name": "HMDB Database",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/hmdb-database",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/hmdb-database/SKILL.md#evidence-4ff664d20ed680e2",
+  "tags": [
+    "biomarkers",
+    "chemical-properties",
+    "hmdb",
+    "metabolite-identification",
+    "metabolomics",
+    "spectra"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

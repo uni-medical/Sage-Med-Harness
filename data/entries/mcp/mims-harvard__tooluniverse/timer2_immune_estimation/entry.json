@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cbioportal",
+        "tcga"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "tcga-cancer-type"
+        },
+        {
+          "type": "gene-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "immune-cell-abundance-estimates"
+        }
+      ],
+      "subdomain": "tumor-immune-microenvironment",
+      "task": "immune-cell-abundance-estimation"
+    }
+  ],
+  "description": "Estimates immune cell abundance in TCGA cancer samples using TIMER-equivalent marker gene expression from cBioPortal. Accepts a TCGA cancer type and optional gene, returning infiltration proxies for six immune cell types based on canonical marker genes.",
+  "id": "mcp:mims-harvard/tooluniverse/timer2_immune_estimation",
+  "license": "Apache-2.0",
+  "name": "TIMER2 immune estimation",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "TIMER2_immune_estimation",
+  "source_ref": "src/tooluniverse/data/timer_tools.json",
+  "tags": [
+    "cbioportal",
+    "gene-expression",
+    "immune-cell-abundance",
+    "immune-infiltration",
+    "tcga",
+    "tumor-microenvironment"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

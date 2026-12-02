@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "structured-clinical-data",
+          "type": "laboratory-measurements"
+        },
+        {
+          "format": "text-or-mapping",
+          "type": "reference-ranges"
+        },
+        {
+          "format": "text",
+          "type": "originating-lab-flags"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-clinical-data",
+          "type": "parsed-reference-ranges"
+        },
+        {
+          "format": "structured-clinical-data",
+          "type": "abnormal-lab-flags"
+        }
+      ],
+      "subdomain": "clinical-nlp",
+      "task": "laboratory-value-flagging"
+    }
+  ],
+  "description": "Parse laboratory reference ranges and classify numeric lab values as low, normal, high, critical, or unknown, while honoring an explicit originating-lab flag when provided. OpenMed's clinical helpers support closed and one-sided ranges and remain unit-agnostic without converting units.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-parsing-lab-values",
+  "license": "Apache-2.0",
+  "name": "Parsing lab values",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/parsing-lab-values",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/parsing-lab-values/SKILL.md#evidence-d783c7446cc98a60",
+  "tags": [
+    "abnormal-flags",
+    "clinical-nlp",
+    "laboratory-values",
+    "openmed",
+    "reference-ranges"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d1de9160747e85c9e4ce7835",
+  "entryVersion": "8645642efd7bb67afaecc7802990911cd9f95a3777a42d71e2934d0ed6db6d50",
+  "description": "一个用于多智能体分诊式评审的确定性评测与反馈插件。它提供：(1) 序数标签不一致指标——总不一致率、分诊不足（预测比真实更不紧急）、过度分诊（预测比真实更紧急）、显著分诊不足（真实为 1/2 而预测为 3/4/5）、显著过度分诊（真实为 2/3/4 而预测为 1），全部按论文公式计算；(2) 一个置信度/理由驱动的反馈更新规则，用于讨论轮次：当同伴的置信度严格更高且其理由通过最小质量门槛时，智能体采纳同伴的标签，否则保留自己的标签并记录理由；(3) 一个消融扫描辅助函数，在给定记录上评估智能体数量与知识源配置，并报告每个配置的指标，以便选择团队规模。它通过 ctx.on('session/event') 观察真实的 DSH 会话事件，并暴露一个带唯一前缀的只读评价服务，供宿主读取。它不调用模型，不替换 AgentFactory，也不声称复现论文的 LLM 流水线。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8fa468423c6f76131bfca6a5c9e8daa383de1b313179390f1dd28093204859fc"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "5dc2e84b9451eefd49367f716ed674b6d648f54e1585e6ada75e84d9f2680e7e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8a4c6655eb2b7d5106356cd8e3df96eeb7eb4b4ea3eb9deccd911420541bbb28"
+    }
+  ]
+}

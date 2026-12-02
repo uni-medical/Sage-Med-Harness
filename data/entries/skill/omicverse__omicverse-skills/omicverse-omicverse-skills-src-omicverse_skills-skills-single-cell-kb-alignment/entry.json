@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "transcript-sequences"
+        },
+        {
+          "format": "gtf",
+          "type": "gene-annotations"
+        },
+        {
+          "format": "fastq",
+          "type": "single-cell-rna-seq-reads"
+        },
+        {
+          "format": "reference-files",
+          "type": "kb-reference-index-and-transcript-to-gene-map"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "kb-reference-bundle",
+          "type": "single-cell-kb-reference"
+        },
+        {
+          "format": "count-matrix",
+          "type": "single-cell-gene-counts"
+        },
+        {
+          "format": "h5ad",
+          "type": "count-matrix-anndata-artifact"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "reference-building-and-read-quantification"
+    }
+  ],
+  "description": "Build a kallisto|bustools-compatible reference from FASTA and GTF inputs, then quantify single-cell RNA-seq FASTQ libraries with OmicVerse alignment wrappers to produce count matrices and, optionally, an AnnData h5ad artifact.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-single-cell-kb-alignment",
+  "license": "MIT",
+  "name": "OmicVerse single-cell kb alignment",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/single-cell-kb-alignment",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/single-cell-kb-alignment/SKILL.md#evidence-b70322efa2941cb8",
+  "tags": [
+    "count-matrix",
+    "fastq",
+    "kallisto-bustools",
+    "omicverse",
+    "rna-seq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

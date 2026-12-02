@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "environment-variables",
+          "type": "devkit-connection-settings"
+        },
+        {
+          "format": "hardware-configuration",
+          "type": "hsb-board-and-sensor-setup"
+        },
+        {
+          "format": "repository",
+          "type": "hsb-example-applications"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "application-list",
+          "type": "compatible-example-applications"
+        },
+        {
+          "format": "execution-session",
+          "type": "monitored-application-run"
+        },
+        {
+          "format": "session-report",
+          "type": "run-results-and-failure-analysis"
+        }
+      ],
+      "subdomain": "sensor-bridge",
+      "task": "application-discovery-and-running"
+    }
+  ],
+  "description": "Discover Holoscan Sensor Bridge example applications compatible with a connected devkit's platform, software version, board type, and sensors, then run a selected application inside the demo container. The workflow verifies SSH, board, FPGA, and container readiness, monitors execution, analyzes failures, suggests debugging changes, and produces a session report.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-hsb-app",
+  "license": "Apache-2.0",
+  "name": "HSB Application Runner",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/hsb-app",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/hsb-app/SKILL.md#evidence-71e2acf4af19ef1b",
+  "tags": [
+    "application-runner",
+    "devkit",
+    "holoscan-sensor-bridge",
+    "hsb",
+    "running-app",
+    "sensor-bridge"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

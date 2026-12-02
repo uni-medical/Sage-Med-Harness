@@ -1,0 +1,149 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chip-atlas",
+        "encode",
+        "roadmap-epigenomics",
+        "screen",
+        "ucsc"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "genomic-region",
+          "type": "locus-or-region"
+        },
+        {
+          "format": "text",
+          "type": "tissue"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "annotation-records",
+          "type": "regulatory-elements"
+        },
+        {
+          "format": "annotation-records",
+          "type": "chromatin-state-annotations"
+        },
+        {
+          "format": "evidence-records",
+          "type": "chromatin-accessibility-evidence"
+        }
+      ],
+      "subdomain": "chromatin-regulation",
+      "task": "regulatory-landscape-mapping"
+    },
+    {
+      "database": [
+        "chip-atlas",
+        "jaspar"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "genomic-region",
+          "type": "locus-or-region"
+        },
+        {
+          "format": "sequence",
+          "type": "dna-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "binding-records",
+          "type": "transcription-factor-binding"
+        },
+        {
+          "format": "motif-records",
+          "type": "transcription-factor-motifs"
+        }
+      ],
+      "subdomain": "transcriptional-regulation",
+      "task": "transcription-factor-binding-analysis"
+    },
+    {
+      "database": [
+        "gtex",
+        "jaspar",
+        "regulomedb",
+        "ucsc"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "variant",
+          "type": "genetic-variant"
+        },
+        {
+          "format": "text",
+          "type": "tissue"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "scored-records",
+          "type": "regulatory-variant-summary"
+        },
+        {
+          "format": "evidence-records",
+          "type": "variant-regulatory-evidence"
+        }
+      ],
+      "subdomain": "regulatory-variant-analysis",
+      "task": "variant-regulatory-interpretation"
+    },
+    {
+      "database": [
+        "gtex",
+        "screen"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "genomic-region",
+          "type": "regulatory-element"
+        },
+        {
+          "format": "text",
+          "type": "tissue"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "association-records",
+          "type": "eqtl-associated-genes"
+        },
+        {
+          "format": "annotation-records",
+          "type": "element-promoter-relationships"
+        }
+      ],
+      "subdomain": "gene-regulation",
+      "task": "regulatory-target-gene-analysis"
+    }
+  ],
+  "description": "Analyze histone-modification ChIP-seq, ATAC-seq accessibility, chromatin states, transcription-factor binding, regulatory variants, and element-to-gene relationships using ENCODE, Roadmap Epigenomics, ChIP-Atlas, GTEx, SCREEN, UCSC, RegulomeDB, and JASPAR. The Skill accepts genomic loci, regulatory elements, DNA variants or sequences, and tissue contexts and produces regulatory-element, chromatin-state, binding, motif, eQTL, and variant-evidence records.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-epigenomics-chromatin",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Epigenomics Chromatin",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-epigenomics-chromatin",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-epigenomics-chromatin/SKILL.md#evidence-709f9ec6e1a011d6",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "chromatin",
+    "encode",
+    "epigenomics",
+    "regulatory-elements"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

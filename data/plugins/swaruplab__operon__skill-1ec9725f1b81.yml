@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: gene-regulatory-networks-grn-inference
+description:
+  en: Infer gene regulatory networks from bulk or general expression data with
+    mutual-information (ARACNe) and tree-ensemble (GENIE3, GRNBoost2) methods,
+    and infer transcription-factor protein activity from regulons with VIPER and
+    msVIPER. Covers the activity-not-edges paradigm, the undirected-association
+    caveat, the DREAM5 wisdom-of-crowds and method-complementarity result,
+    AUPRC-over-AUROC evaluation, and gold-standard incompleteness. Use when
+    inferring a regulatory network from a bulk expression matrix, finding master
+    regulators, or scoring TF activity from a signature. For single-cell
+    motif-pruned regulons see scenic-regulons; for co-expression modules see
+    coexpression-networks.
+  zh: Infer gene regulatory networks from bulk or general expression data with
+    mutual-information (ARACNe) and tree-ensemble (GENIE3, GRNBoost2) methods,
+    and infer transcription-factor protein activity from regulons with VIPER and
+    msVIPER. Covers the activity-not-edges paradigm, the undirected-association
+    caveat, the DREAM5 wisdom-of-crowds and method-complementarity result,
+    AUPRC-over-AUROC evaluation, and gold-standard incompleteness. Use when
+    inferring a regulatory network from a bulk expression matrix, finding master
+    regulators, or scoring TF activity from a signature. For single-cell
+    motif-pruned regulons see scenic-regulons; for co-expression modules see
+    coexpression-networks.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgene-regulatory-networks-grn-inference#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/gene-regulatory-networks-grn-inference.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

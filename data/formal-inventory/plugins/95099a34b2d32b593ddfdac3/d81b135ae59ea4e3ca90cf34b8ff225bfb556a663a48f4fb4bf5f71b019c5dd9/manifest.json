@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/95099a34b2d32b593ddfdac3",
+  "entryVersion": "d81b135ae59ea4e3ca90cf34b8ff225bfb556a663a48f4fb4bf5f71b019c5dd9",
+  "description": "分段感知的病例记忆上下文机制：为临床病例的四个语义段落（临床病史叙述、原发诊断与分期、扩展临床问题、治疗摘要）分别建立独立索引条目，每条携带文档 ID、段落名、实体分类、匿名病例号与患者 ID 元数据；检索时按实体过滤（无实体时跨全部疾病组），仅用临床病史向量做余弦相似度匹配，默认阈值 0.7，按目标数 3 倍过检索后按既往治疗重叠度重排，最终保留最相似 3 例；评估前按匿名病例号做患者级去重，排除同一患者其他时间点的文档；同时把纯文本指南流程图（含显式决策节点与分支逻辑）作为独立上下文段落注入。所有检索结果与指南文本通过带插件前缀的 systemPrompt section/context 接入真实组装结果，并在每次 assemble 时以动态 text 反映最新记忆状态。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b0111ab2df6e954564ee99791fdbbd0fb596cbc36831fd7efc6bc98052e0b7ff"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "574b7aa9b17e2ecfbaee25272a23df9faf944cc9cd502c83df7a3bb61392407f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8e25f2ac78b772e973490d92a25a9e84feb6de6d9adfce23073aee325068ece6"
+    }
+  ]
+}

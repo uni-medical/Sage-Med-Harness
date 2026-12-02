@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugbank",
+        "europe-pmc",
+        "fda-drug-labels",
+        "fda-faers",
+        "openalex",
+        "opentargets",
+        "pharmgkb",
+        "pubmed"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-name"
+        },
+        {
+          "format": "text",
+          "type": "adverse-event"
+        },
+        {
+          "format": "text",
+          "type": "comparative-drug-set"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adverse-event-signal-analysis"
+        },
+        {
+          "format": "quantitative",
+          "type": "disproportionality-metrics"
+        },
+        {
+          "format": "score",
+          "type": "safety-signal-score"
+        },
+        {
+          "format": "evidence-graded",
+          "type": "safety-evidence"
+        }
+      ],
+      "subdomain": "pharmacovigilance",
+      "task": "adverse-event-signal-detection"
+    }
+  ],
+  "description": "Detect and analyze adverse drug event signals for a specified drug or drug comparison using FDA FAERS data, disproportionality metrics such as PRR, ROR, and IC, drug-label information, mechanistic sources, and biomedical literature. Produces a report with quantitative signal measures, evidence grading, comparative safety findings, and a Safety Signal Score from 0 to 100.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-adverse-event-detection",
+  "license": "Apache-2.0",
+  "name": "Adverse Event Detection",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/adverse-event-detection",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/adverse-event-detection/SKILL.md#evidence-609a0e0fb8df9b73",
+  "tags": [
+    "adverse-event-detection",
+    "disproportionality-analysis",
+    "drug-safety",
+    "faers",
+    "pharmacovigilance",
+    "safety-signal-score"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

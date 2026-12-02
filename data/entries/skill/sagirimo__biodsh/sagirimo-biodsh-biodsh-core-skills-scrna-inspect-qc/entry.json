@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "ann-data-single-cell-expression-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "dataset-quality-control-profile"
+        },
+        {
+          "format": "csv",
+          "type": "per-cell-quality-control-metrics"
+        },
+        {
+          "format": "csv",
+          "type": "per-gene-quality-control-metrics"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "quality-control-inspection"
+    }
+  ],
+  "description": "Inspect a read-only AnnData h5ad single-cell RNA-seq dataset and report matrix characteristics, annotations, identifier issues, value checks, and per-cell and per-gene quality-control metrics. Produce auditable machine-readable dataset_profile.json, cell_qc.csv, and gene_qc.csv artifacts without filtering or modifying the source data.",
+  "id": "skill:sagirimo/biodsh/sagirimo-biodsh-biodsh-core-skills-scrna-inspect-qc",
+  "license": "MIT",
+  "name": "scRNA-seq inspect and QC",
+  "provider": "skill:sagirimo/biodsh",
+  "schema_version": 1,
+  "source_name": "sagirimo/biodsh:biodsh-core/skills/scrna-inspect-qc",
+  "source_ref": "https://github.com/sagirimo/BioDSH/blob/588fb4f44c24ecd2d7c3da6fee8226cbfff81be6/biodsh-core/skills/scrna-inspect-qc/SKILL.md#evidence-566a0b059e0f4ab2",
+  "tags": [
+    "anndata",
+    "h5ad",
+    "mitochondrial-qc",
+    "quality-control",
+    "scrna-seq",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

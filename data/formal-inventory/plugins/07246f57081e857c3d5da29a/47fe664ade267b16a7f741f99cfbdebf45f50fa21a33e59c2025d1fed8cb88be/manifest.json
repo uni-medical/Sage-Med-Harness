@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/07246f57081e857c3d5da29a",
+  "entryVersion": "47fe664ade267b16a7f741f99cfbdebf45f50fa21a33e59c2025d1fed8cb88be",
+  "description": "扩展式 supervisor-worker 编排服务：按能力把子任务路由到 worker、按依赖与并发上限生成可执行批次、以累计窗口与每小时预算做节流并把超出部分记为 deferred、聚合时只回传各子任务最终结果并把中间输出仅计数抑制、为外部调用提供确定性速率闸门，并注册带前缀的 systemPrompt 编排 section。不替换 AgentFactory 或原生 Agent 回合，不发起真实 NCBI 调用，只产出确定性调度决策。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6431c1519eec429c2eb765fe0eed1b9c5af39e38bb4b007121584ed57e70fee2"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "90fb6412782b37d65be2fddf94bce81f4d726694f96f920086f3432df64b046e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cee475a477d2a417a2eb3c375b6d9b6198fef63bd67e27c97d0bd2ca0e4545da"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-sequencing-reads"
+        },
+        {
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "granges",
+          "type": "consensus-peak-regions"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "consensus-peak-calling"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-sequencing-reads"
+        },
+        {
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "granges",
+          "type": "differential-peak-regions"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "differential-peak-calling"
+    }
+  ],
+  "description": "Use epigraHMM hidden Markov model tools to identify consensus enrichment regions across replicates or differential enrichment regions across experimental conditions from BAM files and sample metadata. The workflows produce GRanges objects containing called consensus or differential peak regions.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-epigenomics-epigrahmm",
+  "license": null,
+  "name": "Bioconductor epigraHMM",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/epigenomics/epigrahmm",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/epigenomics/epigrahmm/SKILL.md#evidence-49eb9488a72409b6",
+  "tags": [
+    "atac-seq",
+    "bam",
+    "chip-seq",
+    "epigenomics",
+    "epigrahmm",
+    "peak-calling"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

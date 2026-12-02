@@ -1,0 +1,33 @@
+schema_version: 1
+type: skill
+name: longread-qc
+description:
+  en: Quality control for long-read sequencing data using NanoPlot, NanoStat, and
+    chopper. Generate QC reports, filter reads by length and quality, and
+    visualize read characteristics. Use when assessing ONT or PacBio run quality
+    or filtering reads before assembly or alignment.
+  zh: Quality control for long-read sequencing data using NanoPlot, NanoStat, and
+    chopper. Generate QC reports, filter reads by length and quality, and
+    visualize read characteristics. Use when assessing ONT or PacBio run quality
+    or filtering reads before assembly or alignment.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Flong-read-sequencing-long-read-qc#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/long-read-sequencing-long-read-qc.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

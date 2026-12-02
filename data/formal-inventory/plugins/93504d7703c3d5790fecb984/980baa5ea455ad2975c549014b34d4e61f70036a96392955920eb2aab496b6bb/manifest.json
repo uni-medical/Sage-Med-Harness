@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/93504d7703c3d5790fecb984",
+  "entryVersion": "980baa5ea455ad2975c549014b34d4e61f70036a96392955920eb2aab496b6bb",
+  "description": "修复 ClinicalAgents MCTS 编排扩展服务：保持 top-K 先验、N 次确定性 rollout、Q=折扣回报均值、argmax(Q+lambda*prior)、按缺失证据类型回溯、奖励与终止判定的既有语义，修正 runtimeCheck 自检契约（不再要求 runtimeCheck 收到 host 角色元数据、不再在已安装 Profile 上重复 apply/provide），并让 ctx 状态通道在真实 cordis ctx 与观察 facade 下都可写入。不替换 AgentFactory/agent-loop，仅作编排扩展；不实现论文的 experience memory/RAG 与 eta=4 驱动循环。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "14e50ec59adc73715316b4589bc320e9ca7aa878c1918cbff63dcc0ca3915978"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "fadfca4839763634c7e102debda2e407f195d43eaf055a83e7ab275721cfd963"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fd1966228e57340eb8fb6317857a69e8aae1cc26cc5bcfb581ae0817e4484795"
+    }
+  ]
+}

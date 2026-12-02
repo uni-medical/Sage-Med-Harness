@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "file-path"
+        },
+        {
+          "type": "source-accessions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "provenance-record"
+        }
+      ],
+      "subdomain": "data-provenance",
+      "task": "provenance-logging"
+    }
+  ],
+  "description": "Log a file derived from ENCODE data to create a provenance record linking the derived file back to source ENCODE accessions. Accepts a file path, source accessions and optional metadata such as description, file type, tool used and parameters.",
+  "id": "mcp:ammawla/encode-toolkit--encode-toolkit/encode_log_derived_file",
+  "license": "AGPL-3.0-only",
+  "name": "Log Derived File",
+  "provider": "mcp:ammawla/encode-toolkit--encode-toolkit",
+  "schema_version": 1,
+  "source_name": "encode_log_derived_file",
+  "source_ref": "src/encode_connector/server/main.py",
+  "tags": [
+    "data-tracking",
+    "derived-file",
+    "encode",
+    "genomics",
+    "provenance"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

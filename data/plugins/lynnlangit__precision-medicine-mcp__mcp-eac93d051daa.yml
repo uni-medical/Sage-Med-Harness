@@ -1,0 +1,34 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: extract_umis
+description:
+  en: "UMI extraction and processing. Extracts Unique Molecular Identifiers (UMIs) from FASTQ reads and adds them to read names for downstream deduplication. Args: fastq_path: Path to input FASTQ file output_dir: Directory for output files umi_length: Length of UMI sequence in bases read_structure: FGbio read structure string (e.g., \"12M+T\" = 12bp UMI + template) Returns: Dictionary with keys: - output_fastq: Path to FASTQ file with extracted UMIs - umi_count: Number of unique UMIs found - reads_processed: Total reads processed - stats: UMI extraction statistics Raises: IOError: File not found or cannot be written ValueError: Invalid parameters Example: >>> result = await extract_umis( ... fastq_path=\"/data/sample_R1.fastq.gz\", ... output_dir=\"/data/processed\", ... umi_length=12 ... ) >>> print(f\"Extracted {result['umi_count']} unique UMIs\")"
+  zh: "UMI extraction and processing. Extracts Unique Molecular Identifiers (UMIs) from FASTQ reads and adds them to read names for downstream deduplication. Args: fastq_path: Path to input FASTQ file output_dir: Directory for output files umi_length: Length of UMI sequence in bases read_structure: FGbio read structure string (e.g., \"12M+T\" = 12bp UMI + template) Returns: Dictionary with keys: - output_fastq: Path to FASTQ file with extracted UMIs - umi_count: Number of unique UMIs found - reads_processed: Total reads processed - stats: UMI extraction statistics Raises: IOError: File not found or cannot be written ValueError: Invalid parameters Example: >>> result = await extract_umis( ... fastq_path=\"/data/sample_R1.fastq.gz\", ... output_dir=\"/data/processed\", ... umi_length=12 ... ) >>> print(f\"Extracted {result['umi_count']} unique UMIs\")"
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-eac93d051daa
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-fgbio&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-eac93d05
+  args: []
+  env_refs:
+    - FGBIO_CACHE_DIR
+    - FGBIO_DRY_RUN
+    - FGBIO_JAR_PATH
+    - FGBIO_JAVA_EXECUTABLE
+    - FGBIO_MAX_DOWNLOAD_SIZE_GB
+    - FGBIO_REFERENCE_DATA_DIR
+    - FGBIO_TIMEOUT_SECONDS
+    - JOSERFC
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-fgbio:extract_umis.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-fgbio#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

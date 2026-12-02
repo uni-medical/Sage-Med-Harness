@@ -1,0 +1,38 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "patient-active-medications"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prescription-transfer-draft"
+        }
+      ],
+      "subdomain": "medication-management",
+      "task": "prescription-transfer-request-drafting"
+    }
+  ],
+  "description": "Drafts a prescription-transfer request by assembling the patient's active medications and staging a phone call to the receiving pharmacy; refuses Schedule II medications and returns a draft for the patient to review and confirm out-of-band.",
+  "id": "mcp:aks129/healthclawguardrails/rx_transfer_request",
+  "license": "MIT",
+  "name": "Request Prescription Transfer",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "rx_transfer_request",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "drafting",
+    "medication-management",
+    "pharmacy",
+    "prescription-transfer"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

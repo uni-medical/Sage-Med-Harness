@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fee8a5edd7efad8972669de9",
+  "entryVersion": "53d1d188ec704a1c9a575c8e451072086a3e1309f847576c4473aca7958ab8f5",
+  "description": "确定性评价反馈机制：订阅真实 DSH 会话事件，按论文 Table 4 知识五维 Likert、Table 5 诊断五点量表、Table 6 检查建议 Likert 对已登记评审记录做聚合与一致性计算；提供带参考答案的评审记录登记、盲法多评审者共识聚合、Fleiss kappa 一致性（同一记录的评审者分值聚合为条目）、跨轮重复运行稳定性、低一致性触发人工复核标记，并通过 ctx.provide 暴露可重复读取的评价服务。局限：依赖参考答案金标准，无标注数据不可用；kappa 阈值 0.6 与稳定性阈值 0.1 需按领域重新校准；稳定性以诊断记录最新 LLM 分与参考答案命中推导，不等同于科学或临床验证。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9f4599d62778571f5535a6cd2cca5f01b2c1cb2e7280b37fa9bce8ebd8000992"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "9f72a86294b2619ce5fb01a07cee7a24c6d721d880287169aaeadbd07d8ebfb7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1e00972e7d74bb0e84a16197ca9b1e18b8a258e65e45a2ad75c2d91f0fbc2941"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+schema_version: 1
+type: skill
+name: phi-redaction
+description:
+  en: "Conservative PHI redaction patterns for FHIR resources. Use when: (1)
+    Redacting patient health information from FHIR resources before AI agent
+    access, (2) Implementing de-identification for clinical data pipelines, (3)
+    Understanding what fields are stripped, masked, or truncated in FHIR
+    resources, (4) Building read paths that automatically protect patient
+    privacy."
+  zh: "Conservative PHI redaction patterns for FHIR resources. Use when: (1)
+    Redacting patient health information from FHIR resources before AI agent
+    access, (2) Implementing de-identification for clinical data pipelines, (3)
+    Understanding what fields are stripped, masked, or truncated in FHIR
+    resources, (4) Building read paths that automatically protect patient
+    privacy."
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fphi-redaction#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/phi-redaction.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

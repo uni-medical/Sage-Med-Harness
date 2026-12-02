@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: share-health-qr
+description:
+  en: 'Generate a patient-controlled SMART Health Link (SHL) QR code for sharing
+    health records with a clinic or provider. Use when: (1) A patient asks to
+    share their records via QR for clinic check-in, (2) A patient asks to
+    generate a health QR code, (3) A patient asks to "share my records" or
+    "generate a QR with my records". Covers the full consent → fhir_get_token →
+    shl_generate → QR render + manage-link delivery loop. Never direct-encodes
+    PHI into a QR image — the QR encodes only the encrypted shlink:/ pointer.'
+  zh: 'Generate a patient-controlled SMART Health Link (SHL) QR code for sharing
+    health records with a clinic or provider. Use when: (1) A patient asks to
+    share their records via QR for clinic check-in, (2) A patient asks to
+    generate a health QR code, (3) A patient asks to "share my records" or
+    "generate a QR with my records". Covers the full consent → fhir_get_token →
+    shl_generate → QR render + manage-link delivery loop. Never direct-encodes
+    PHI into a QR image — the QR encodes only the encrypted shlink:/ pointer.'
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fshare-health-qr#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/share-health-qr.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

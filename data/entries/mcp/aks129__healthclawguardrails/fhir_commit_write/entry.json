@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "fhir-resource"
+        },
+        {
+          "type": "write-operation"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "write-result"
+        }
+      ],
+      "subdomain": "fhir",
+      "task": "fhir-resource-write"
+    }
+  ],
+  "description": "Commit a previously proposed write operation for a FHIR resource, supporting create and update actions. Requires step-up authorization token; destructive operation.",
+  "id": "mcp:aks129/healthclawguardrails/fhir_commit_write",
+  "license": "MIT",
+  "name": "Commit FHIR Write",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "fhir_commit_write",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "create",
+    "fhir",
+    "health-data",
+    "resource",
+    "update",
+    "write"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,106 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vectors",
+          "type": "genomic-region-embeddings"
+        }
+      ],
+      "subdomain": "genomic-interval-machine-learning",
+      "task": "region-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-region-sets"
+        },
+        {
+          "type": "metadata-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vectors",
+          "type": "joint-region-metadata-embeddings"
+        },
+        {
+          "format": "distances",
+          "type": "cross-modal-search-results"
+        }
+      ],
+      "subdomain": "genomic-interval-machine-learning",
+      "task": "joint-region-metadata-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "single-cell-atac-seq-peak-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vectors",
+          "type": "single-cell-embeddings"
+        },
+        {
+          "type": "cell-cluster-assignments"
+        }
+      ],
+      "subdomain": "single-cell-chromatin-accessibility",
+      "task": "single-cell-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-interval-collection"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "consensus-peak-universe"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "consensus-peak-building"
+    }
+  ],
+  "description": "Geniml is a Python package for machine learning on genomic interval data, including Region2Vec and BEDspace embeddings, single-cell ATAC-seq cell embeddings, and consensus peak universe construction. It accepts BED collections, genomic metadata, or AnnData peak data and produces region or cell embeddings, cross-modal search results, cluster assignments, and reference peak sets.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-research_tools-claude_scientific_skills-geniml",
+  "license": null,
+  "name": "Geniml genomic interval machine learning",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Claude_Scientific_Skills/geniml",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/geniml/SKILL.md#evidence-599400ce2e63923d",
+  "tags": [
+    "bed",
+    "consensus-peaks",
+    "geniml",
+    "genomic-intervals",
+    "region-embeddings",
+    "scatac-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bedgraph",
+          "type": "genomic-signal-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bigwig",
+          "type": "genomic-coverage-track"
+        }
+      ],
+      "subdomain": "genome-intervals",
+      "task": "bigwig-track-creation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bigwig",
+          "type": "genomic-coverage-track"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bedgraph",
+          "type": "genomic-signal-values"
+        }
+      ],
+      "subdomain": "genome-intervals",
+      "task": "signal-extraction"
+    }
+  ],
+  "description": "Create and read bigWig browser tracks for visualizing continuous genomic data. Converts bedGraph to bigWig, extracts signal values, and generates coverage tracks using UCSC tools and pyBigWig.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-genome-intervals-bigwig-tracks",
+  "license": null,
+  "name": "BigWig Tracks",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-genome-intervals-bigwig-tracks",
+  "source_ref": "skills/bio-genome-intervals-bigwig-tracks/SKILL.md",
+  "tags": [
+    "bedgraph",
+    "bigwig",
+    "coverage-tracks",
+    "genome-browser",
+    "genomics",
+    "pybigwig"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

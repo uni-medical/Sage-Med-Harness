@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: autodock-vina
+description:
+  en: Structure-based docking with AutoDock Vina, Vinardo, and AutoDock4 through
+    the Meeko toolchain. Use this skill to define a docking box, prepare
+    receptors and ligands as PDBQT, run single or batch docking, rescore, and
+    interpret affinities, poses, and ligand efficiency. Covers box definition
+    from a reference ligand or pocket residues, protonation and tautomer
+    decisions, flexible side chains, exhaustiveness and seeds, redocking
+    validation, and virtual screening over compound libraries. Also trigger on
+    vina, smina, gnina, mk_prepare_ligand, mk_prepare_receptor, mk_export,
+    scrub.py, PDBQT, autogrid4, docking box, or binding-pose prediction.
+  zh: Structure-based docking with AutoDock Vina, Vinardo, and AutoDock4 through
+    the Meeko toolchain. Use this skill to define a docking box, prepare
+    receptors and ligands as PDBQT, run single or batch docking, rescore, and
+    interpret affinities, poses, and ligand efficiency. Covers box definition
+    from a reference ligand or pocket residues, protonation and tautomer
+    decisions, flexible side chains, exhaustiveness and seeds, redocking
+    validation, and virtual screening over compound libraries. Also trigger on
+    vina, smina, gnina, mk_prepare_ligand, mk_prepare_receptor, mk_export,
+    scrub.py, PDBQT, autogrid4, docking box, or binding-pose prediction.
+source:
+  repository: https://github.com/K-Dense-AI/drug-discovery-agent-skills
+  revision: f67572246d9bccc1514d3ece453da18987d77c91
+install:
+  kind: skill
+  specifier: github:K-Dense-AI/drug-discovery-agent-skills?path=skills%2Fautodock-vina#f67572246d9bccc1514d3ece453da18987d77c91
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:K-Dense-AI/drug-discovery-agent-skills:skill:skills/autodock-vina.
+    - Landed source
+      github:K-Dense-AI/drug-discovery-agent-skills#f67572246d9bccc1514d3ece453da18987d77c91.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

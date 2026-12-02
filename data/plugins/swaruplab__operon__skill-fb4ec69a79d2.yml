@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: clip-seq-differential-clip
+description:
+  en: Identify differentially bound regions across CLIP-seq conditions (knockdown
+    vs control, treatment vs vehicle, disease vs healthy) using DEWSeq
+    (sliding-window DESeq2), Flipper (Skipper-downstream), ASpeak, edgeR, or
+    limma-voom. Use when computing condition-level changes in RBP binding
+    intensity, choosing peak-level vs window-level vs crosslink-level testing,
+    designing replicate experiments, or distinguishing biological binding shifts
+    from technical confounders.
+  zh: Identify differentially bound regions across CLIP-seq conditions (knockdown
+    vs control, treatment vs vehicle, disease vs healthy) using DEWSeq
+    (sliding-window DESeq2), Flipper (Skipper-downstream), ASpeak, edgeR, or
+    limma-voom. Use when computing condition-level changes in RBP binding
+    intensity, choosing peak-level vs window-level vs crosslink-level testing,
+    designing replicate experiments, or distinguishing biological binding shifts
+    from technical confounders.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fclip-seq-differential-clip#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/clip-seq-differential-clip.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

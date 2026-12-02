@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b63e43a778f7dd5cb75906d8",
+  "entryVersion": "cd6f028e8fa529c30f9715aa269fe6bf8b507eaed6d005da1caf2c43d8c3b42e",
+  "description": "EVADE selective-prediction orchestrator (paper: EVADE, Eq.1-7). Purpose: when the model answers an image question with a JSON answer/confidence, fuse the verbalized confidence with a sequence-confidence proxy, fast-commit above tauHigh, otherwise ask the model to localise the ROI (Eq. region resolution + zoomViewParams crop/pad/upscale), re-ask on the zoomed view, fuse and agree via token F1, and run one reconciliation request before committing or abstaining (⊥ ABSTAIN). Limits: deterministic confidence fusion only, no logprob channel, single ROI per question, thresholds are paper defaults (lambda 0.5, tauHigh 0.8, tauCommit 0.7), and abstention is a policy output rather than clinical advice.",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "47fce94bad12b19a8c1d09a5ffbc831885653c4d9524577f553dc3ef80d0ba8b"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "90105990fa8f20b0ef20f6c483720b5a2ba9213c405f1608064c2721b075f177"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "49aec19272ea40ccb23130e4721158e13eb66441b78096ed2e62806eacca2ea1"
+    }
+  ]
+}

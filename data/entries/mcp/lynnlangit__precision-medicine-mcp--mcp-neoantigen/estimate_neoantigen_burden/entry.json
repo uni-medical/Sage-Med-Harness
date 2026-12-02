@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "tumor-mutational-burden"
+        },
+        {
+          "type": "hla-alleles"
+        },
+        {
+          "type": "cancer-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "neoantigen-count"
+        }
+      ],
+      "subdomain": "cancer-genomics",
+      "task": "neoantigen-burden-estimation"
+    }
+  ],
+  "description": "Estimates neoantigen burden from tumor mutational burden (TMB) using published TMB-to-neoantigen conversion factors. Accepts TMB mutations per megabase, optional HLA alleles, and cancer type, and returns the estimated number of neoantigens.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-neoantigen/estimate_neoantigen_burden",
+  "license": "Apache-2.0",
+  "name": "Estimate neoantigen burden",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-neoantigen",
+  "schema_version": 1,
+  "source_name": "estimate_neoantigen_burden",
+  "source_ref": "servers/mcp-neoantigen/src/mcp_neoantigen/server.py",
+  "tags": [
+    "cancer-genomics",
+    "hla",
+    "neoantigen-burden",
+    "precision-medicine",
+    "tmb",
+    "tumor-mutational-burden"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "serialized-openmm-system"
+        },
+        {
+          "format": "pdb",
+          "type": "solvated-protein-ligand-complex"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "minimized-structure"
+        },
+        {
+          "format": "log",
+          "type": "equilibration-and-production-logs"
+        },
+        {
+          "format": "dcd",
+          "type": "production-trajectory"
+        },
+        {
+          "format": "xml",
+          "type": "final-simulation-state"
+        },
+        {
+          "format": "json",
+          "type": "simulation-provenance"
+        }
+      ],
+      "subdomain": "molecular-dynamics",
+      "task": "protein-ligand-md"
+    }
+  ],
+  "description": "Run a complete protein-ligand molecular dynamics simulation from a serialized OpenMM system and solvated complex PDB, including energy minimization, restrained NVT equilibration, NPT equilibration, and NPT production. The OpenMM workflow produces minimized structures, simulation logs, a DCD production trajectory, a final serialized state, and simulation provenance.",
+  "id": "skill:learningmatter-mit/atomisticskills/learningmatter-mit-atomisticskills-.agents-skills-drug-protein-ligand-md",
+  "license": "MIT",
+  "name": "Drug-protein-ligand MD",
+  "provider": "skill:learningmatter-mit/atomisticskills",
+  "schema_version": 1,
+  "source_name": "learningmatter-mit/atomisticskills:.agents/skills/drug-protein-ligand-md",
+  "source_ref": "https://github.com/learningmatter-mit/AtomisticSkills/blob/a5eb457f47026f2bef2cde347cb62b404ff83453/.agents/skills/drug-protein-ligand-md/SKILL.md#evidence-f205f1ceefcb1baa",
+  "tags": [
+    "dcd",
+    "drug-discovery",
+    "molecular-dynamics",
+    "openmm",
+    "protein-ligand",
+    "trajectory"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

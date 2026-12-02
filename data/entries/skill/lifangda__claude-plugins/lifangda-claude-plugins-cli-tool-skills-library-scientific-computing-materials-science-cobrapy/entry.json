@@ -1,0 +1,125 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "e.-coli-core-model",
+        "full-e.-coli-model",
+        "salmonella-model"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "sbml",
+          "type": "metabolic-model"
+        },
+        {
+          "format": "json",
+          "type": "metabolic-model"
+        },
+        {
+          "format": "yaml",
+          "type": "metabolic-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sbml",
+          "type": "metabolic-model"
+        },
+        {
+          "format": "json",
+          "type": "metabolic-model"
+        },
+        {
+          "format": "yaml",
+          "type": "metabolic-model"
+        }
+      ],
+      "subdomain": "systems-biology",
+      "task": "metabolic-model-management"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "python-object",
+          "type": "metabolic-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "python-object",
+          "type": "flux-solution"
+        },
+        {
+          "format": "scalar",
+          "type": "objective-value"
+        }
+      ],
+      "subdomain": "systems-biology",
+      "task": "flux-balance-analysis"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "python-object",
+          "type": "metabolic-model"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "flux-ranges"
+        }
+      ],
+      "subdomain": "systems-biology",
+      "task": "flux-variability-analysis"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "python-object",
+          "type": "metabolic-model"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-deletion-results"
+        },
+        {
+          "type": "reaction-deletion-results"
+        },
+        {
+          "format": "scalar",
+          "type": "post-knockout-growth"
+        }
+      ],
+      "subdomain": "systems-biology",
+      "task": "knockout-analysis"
+    }
+  ],
+  "description": "Use the Python COBRApy library to load, inspect, modify, and save constraint-based metabolic models, then analyze cellular metabolism through flux balance analysis, flux variability analysis, and gene or reaction deletion studies. Inputs include SBML, JSON, YAML, or in-memory metabolic models, and results include saved model files, flux solutions, flux ranges, objective values, and deletion-analysis results.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-computing-materials-science-cobrapy",
+  "license": "MIT",
+  "name": "COBRApy",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-computing/materials-science/cobrapy",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-computing/materials-science/cobrapy/SKILL.md#evidence-2d761f67ed235bf6",
+  "tags": [
+    "cobrapy",
+    "constraint-based-modeling",
+    "flux-balance-analysis",
+    "flux-variability-analysis",
+    "metabolic-modeling",
+    "sbml"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

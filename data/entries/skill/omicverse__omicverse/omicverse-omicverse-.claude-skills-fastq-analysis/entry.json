@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "sra"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "accession",
+          "type": "sra-accessions"
+        },
+        {
+          "format": "fastq",
+          "type": "rna-seq-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "gtf",
+          "type": "gene-annotations"
+        },
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fastq",
+          "type": "downloaded-or-cleaned-rna-seq-reads"
+        },
+        {
+          "format": "json-and-html",
+          "type": "fastp-quality-control-reports"
+        },
+        {
+          "format": "bam",
+          "type": "coordinate-sorted-alignments"
+        },
+        {
+          "format": "count-matrix",
+          "type": "gene-level-quantifications"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "rna-seq-alignment-and-quantification"
+    }
+  ],
+  "description": "Use omicverse's alignment module to download SRA data, convert it to FASTQ, perform fastp quality control, align RNA-seq reads with STAR, and quantify genes with featureCounts. The workflow produces cleaned reads, per-sample JSON and HTML QC reports, coordinate-sorted BAM files, and gene-level count results, with a kallisto/bustools path also documented for single-cell RNA-seq.",
+  "id": "skill:omicverse/omicverse/omicverse-omicverse-.claude-skills-fastq-analysis",
+  "license": null,
+  "name": "FASTQ analysis pipeline",
+  "provider": "skill:omicverse/omicverse",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse:.claude/skills/fastq-analysis",
+  "source_ref": "https://github.com/omicverse/omicverse/blob/f23beefa76f633bbc41f77bb493b810ffb960208/.claude/skills/fastq-analysis/SKILL.md#evidence-aae80ab004dfedad",
+  "tags": [
+    "fastq",
+    "featurecounts",
+    "rna-seq",
+    "single-cell",
+    "sra",
+    "star"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,39 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "fhir-resource-reference"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fhir-resource-document"
+        }
+      ],
+      "subdomain": "health-records",
+      "task": "health-record-fetch"
+    }
+  ],
+  "description": "Fetches a single FHIR health record resource by its reference (ResourceType/id) as returned by search, and returns the full document with metadata after server-side PHI redaction.",
+  "id": "mcp:aks129/healthclawguardrails/fetch",
+  "license": "MIT",
+  "name": "Fetch Health Record",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "fetch",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "fhir",
+    "health-data",
+    "health-records",
+    "phi-redaction",
+    "record-fetch"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

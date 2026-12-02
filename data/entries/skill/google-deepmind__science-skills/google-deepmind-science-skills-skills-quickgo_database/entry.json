@@ -1,0 +1,92 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "quickgo-rest-api"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-symbols"
+        },
+        {
+          "format": "text",
+          "type": "gene-product-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "go-terms"
+        },
+        {
+          "format": "text",
+          "type": "evidence-codes"
+        },
+        {
+          "format": "text",
+          "type": "taxon-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-ontology-annotations"
+        },
+        {
+          "format": "json",
+          "type": "go-term-definitions"
+        },
+        {
+          "format": "json",
+          "type": "go-term-hierarchy"
+        },
+        {
+          "format": "json",
+          "type": "gene-product-identifiers"
+        }
+      ],
+      "subdomain": "functional-annotation",
+      "task": "gene-ontology-querying"
+    },
+    {
+      "database": [
+        "evidence-conclusion-ontology-eco-rest-api"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "eco-term-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "eco-term-information"
+        }
+      ],
+      "subdomain": "functional-annotation",
+      "task": "evidence-ontology-querying"
+    }
+  ],
+  "description": "Query the QuickGO and Evidence & Conclusion Ontology REST APIs to resolve gene symbols, retrieve Gene Ontology annotations, explore GO term definitions and hierarchies, and inspect evidence terms. Results are saved as JSON responses through the provided Python CLI wrapper.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-quickgo_database",
+  "license": "Apache-2.0",
+  "name": "QuickGO database",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/quickgo_database",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/quickgo_database/SKILL.md#evidence-47db2c7023542a78",
+  "tags": [
+    "evidence-ontology",
+    "functional-annotation",
+    "gene-ontology",
+    "gene-products",
+    "go-terms",
+    "quickgo"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

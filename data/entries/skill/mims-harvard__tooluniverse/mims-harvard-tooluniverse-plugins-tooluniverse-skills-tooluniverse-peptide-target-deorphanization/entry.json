@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alliance",
+        "elm",
+        "ensemblcompara",
+        "gpcrdb",
+        "gtopdb",
+        "hgnc",
+        "interpro",
+        "opentargets",
+        "prosite"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "peptide-sequence"
+        },
+        {
+          "format": "phenotype-description",
+          "type": "observed-phenotype"
+        },
+        {
+          "format": "protein-identifier",
+          "type": "hypothesized-target"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "ranked-list",
+          "type": "candidate-protein-targets"
+        },
+        {
+          "format": "evidence-record",
+          "type": "target-identification-evidence"
+        }
+      ],
+      "subdomain": "peptide-target-identification",
+      "task": "peptide-target-deorphanization"
+    }
+  ],
+  "description": "Identify likely real protein targets of a peptide from its amino-acid sequence and observed phenotype, including cases involving off-targets, paralogs, or species-specific binding differences. The workflow combines motif and homology analysis, target-family enumeration, phenotype associations, cross-species reconciliation, and optional NVIDIA NIM co-folding to produce a ranked candidate target list with supporting tool and accession evidence.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-peptide-target-deorphanization",
+  "license": "Apache-2.0",
+  "name": "Peptide Target Deorphanization",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-peptide-target-deorphanization",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-peptide-target-deorphanization/SKILL.md#evidence-e7e81c3312eda240",
+  "tags": [
+    "co-folding",
+    "off-target-identification",
+    "peptide",
+    "phenotype",
+    "protein-targets",
+    "target-deorphanization"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

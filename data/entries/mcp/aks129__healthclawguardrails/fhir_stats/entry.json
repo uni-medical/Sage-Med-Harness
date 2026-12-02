@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "patient-id"
+        },
+        {
+          "type": "observation-code"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "observation-statistics"
+        }
+      ],
+      "subdomain": "clinical-observations",
+      "task": "observation-statistics-computation"
+    }
+  ],
+  "description": "Compute descriptive statistics such as count, minimum, maximum, and mean over numeric FHIR Observation values that use valueQuantity, with optional filtering by patient and/or code.",
+  "id": "mcp:aks129/healthclawguardrails/fhir_stats",
+  "license": "MIT",
+  "name": "Observation Statistics",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "fhir_stats",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "fhir",
+    "health-data",
+    "observation",
+    "statistics",
+    "valuequantity"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

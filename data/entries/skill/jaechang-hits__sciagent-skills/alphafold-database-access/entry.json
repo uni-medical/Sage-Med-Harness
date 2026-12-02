@@ -1,0 +1,93 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-db"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        },
+        {
+          "format": "mmcif",
+          "type": "predicted-protein-structure"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-retrieval"
+    },
+    {
+      "database": [
+        "alphafold-db"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric",
+          "type": "plddt-scores"
+        },
+        {
+          "format": "numeric",
+          "type": "pae-scores"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "confidence-analysis"
+    },
+    {
+      "database": [
+        "alphafold-db",
+        "google-cloud"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "proteome-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mmcif",
+          "type": "proteome-structure-dataset"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "bulk-proteome-download"
+    }
+  ],
+  "description": "Access AlphaFold DB's 200M+ AI-predicted protein structures by UniProt accession via BioPython or the REST API. Download PDB/mmCIF coordinate files, analyze pLDDT and PAE prediction confidence, and bulk-fetch proteome prediction datasets via Google Cloud.",
+  "id": "skill:jaechang-hits/sciagent-skills/alphafold-database-access",
+  "license": "CC-BY-4.0",
+  "name": "AlphaFold Database Access",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "alphafold-database-access",
+  "source_ref": "skills/structural-biology-drug-discovery/alphafold-database-access/SKILL.md",
+  "tags": [
+    "alphafold",
+    "biopython",
+    "pae",
+    "plddt",
+    "protein-structure",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

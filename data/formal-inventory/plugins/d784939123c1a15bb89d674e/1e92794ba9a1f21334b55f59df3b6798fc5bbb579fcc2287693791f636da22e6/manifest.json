@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d784939123c1a15bb89d674e",
+  "entryVersion": "1e92794ba9a1f21334b55f59df3b6798fc5bbb579fcc2287693791f636da22e6",
+  "description": "Deterministic Bradley-Terry pairwise-comparison evaluation service (evaluationFeedback). Records A/B/TIE judgments, fits latent strengths pi with a deterministic MM iteration, and maps them to fitness f=a*log(pi)+b: the first fit centers mean 50 with spread 60 and fixes a; later fits keep a and re-anchor b. Exposes fitness-ordered ranking, size-2 seeded tournament parent selection, (mu+lambda) truncation replacement, and a separate post-selection external-score channel excluded from fitness (externalUsedInFitness=0). Audit counters come only from its own calls; the session/event subscription is a read-only observer. Repair: the exported self-check fixture wrongly encoded outcome 'B' for cand-b vs cand-c while asserting cand-b>cand-c; it now encodes cand-a>cand-b>cand-c consistently. Limits: passive evaluation component, not an AgentFactory or the paper's outer generation loop; no model, network or file use.",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fc713d4040399f9f2aaefe890b9751211be9d74f82926270a8ddb072a15fd85e"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "63daa1d0327a8857f24e017fdcc95a0227fb6d059765b57b8cbfd5bf96840c3e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "59a1d28b6a35ba30873167d53072d4364c5aa75a4d47fe7f2099f6cfe415f848"
+    }
+  ]
+}

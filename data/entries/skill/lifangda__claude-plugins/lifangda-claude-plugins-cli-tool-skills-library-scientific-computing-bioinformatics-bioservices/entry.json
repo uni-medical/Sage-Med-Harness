@@ -1,0 +1,103 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-identifiers-or-search-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "type": "protein-annotations"
+        },
+        {
+          "format": "mapped-identifiers",
+          "type": "cross-database-protein-identifiers"
+        }
+      ],
+      "subdomain": "protein-analysis",
+      "task": "protein-retrieval-and-identifier-mapping"
+    },
+    {
+      "database": [
+        "kegg",
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers-organism-names-or-pathway-search-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathway-records"
+        },
+        {
+          "format": "sif",
+          "type": "protein-interaction-networks"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-discovery-and-interaction-extraction"
+    },
+    {
+      "database": [
+        "chebi",
+        "chembl",
+        "kegg",
+        "pubchem",
+        "unichem"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "compound-names-or-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "database-records",
+          "type": "compound-information"
+        },
+        {
+          "format": "identifiers",
+          "type": "cross-database-compound-identifiers"
+        }
+      ],
+      "subdomain": "chemical-informatics",
+      "task": "compound-search-and-identifier-mapping"
+    }
+  ],
+  "description": "Use the BioServices Python package to query bioinformatics services and databases for protein records, pathways, compounds, and cross-database identifiers. It returns sequences, annotations, pathway and interaction data, compound information, and mapped identifiers through unified REST and SOAP/WSDL access.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-computing-bioinformatics-bioservices",
+  "license": "MIT",
+  "name": "BioServices",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-computing/bioinformatics/bioservices",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-computing/bioinformatics/bioservices/SKILL.md#evidence-982e28487a5cc0c5",
+  "tags": [
+    "bioinformatics",
+    "bioservices",
+    "identifier-mapping",
+    "kegg",
+    "pathway-analysis",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

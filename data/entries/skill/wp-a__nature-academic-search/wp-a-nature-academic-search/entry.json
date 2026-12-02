@@ -1,0 +1,160 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "arxiv",
+        "crossref",
+        "europe-pmc",
+        "openalex",
+        "pubmed",
+        "semantic-scholar"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "academic-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "publication-search-results"
+        }
+      ],
+      "subdomain": "academic-literature",
+      "task": "literature-search"
+    },
+    {
+      "database": [
+        "arxiv",
+        "crossref",
+        "europe-pmc",
+        "openalex",
+        "pubmed",
+        "semantic-scholar"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "doi-pmid-pmcid-arxiv-openalex-semantic-scholar",
+          "type": "publication-identifier"
+        },
+        {
+          "format": "json",
+          "type": "expected-citation-fields"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "citation-verification-report"
+        }
+      ],
+      "subdomain": "citation-management",
+      "task": "citation-verification"
+    },
+    {
+      "database": [
+        "crossref",
+        "europe-pmc",
+        "openalex",
+        "pubmed",
+        "semantic-scholar"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "doi-pmid-pmcid-arxiv-openalex-semantic-scholar",
+          "type": "publication-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "citation-graph"
+        }
+      ],
+      "subdomain": "citation-analysis",
+      "task": "citation-tracing"
+    },
+    {
+      "database": [
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "literature-topic"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "mesh-terms-and-search-query"
+        }
+      ],
+      "subdomain": "bibliographic-retrieval",
+      "task": "mesh-query-design"
+    },
+    {
+      "database": [
+        "clinicaltrials-gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "trial-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "trial-search-results"
+        }
+      ],
+      "subdomain": "trial-registration",
+      "task": "clinical-trial-search"
+    },
+    {
+      "database": [],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "resolved-publication-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "ris-bibtex-nbib-enw",
+          "type": "citation-export-files"
+        }
+      ],
+      "subdomain": "citation-management",
+      "task": "citation-export"
+    }
+  ],
+  "description": "Searches academic publications and registered clinical trials, verifies citation fields, traces citation relationships, designs PubMed/MeSH queries, and exports resolved publication records as RIS, BibTeX, NBIB, or ENW. It uses routed search and retrieval tools across sources including Crossref, PubMed, arXiv, OpenAlex, Europe PMC, Semantic Scholar, and ClinicalTrials.gov.",
+  "id": "skill:wp-a/nature-academic-search/wp-a-nature-academic-search",
+  "license": "MIT",
+  "name": "Nature Academic Search",
+  "provider": "skill:wp-a/nature-academic-search",
+  "schema_version": 1,
+  "source_name": "wp-a/nature-academic-search:.",
+  "source_ref": "https://github.com/wp-a/nature-academic-search/blob/725c2ec894a2f40b7d3f811528b9cc7e4ebff6c8/SKILL.md#evidence-782951611410173f",
+  "tags": [
+    "academic-search",
+    "citation-graph",
+    "citation-verification",
+    "clinical-trials",
+    "literature-search",
+    "pubmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

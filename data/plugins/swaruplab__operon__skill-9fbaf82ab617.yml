@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: genome-engineering-grna-design
+description:
+  en: Designs and ranks guide RNAs (sgRNAs) for CRISPR-Cas9/Cas12a gene knockout
+    by scanning a target for PAM sites (NGG SpCas9, NNGRRT SaCas9, TTTV Cas12a,
+    NG SpCas9-NG, near-PAMless SpRY), enumerating candidate spacers, applying
+    hard filters (Pol-III TTTT terminator, 5' G, GC), ranking on-target activity
+    with the context-appropriate model (Rule Set 2/Azimuth for U6/lentiviral,
+    CRISPRscan for T7/embryo, DeepHF for high-fidelity variants, DeepCpf1 for
+    Cas12a), and predicting the indel/frameshift outcome (Bae out-of-frame
+    score, inDelphi, FORECasT, Lindel). Use when selecting sgRNAs to knock out a
+    gene, choosing a nuclease/PAM for a constrained locus, picking which exon to
+    target, or shortlisting guides before an off-target check. Off-target
+    specificity, base/prime editing, and HDR donors are separate skills.
+  zh: Designs and ranks guide RNAs (sgRNAs) for CRISPR-Cas9/Cas12a gene knockout
+    by scanning a target for PAM sites (NGG SpCas9, NNGRRT SaCas9, TTTV Cas12a,
+    NG SpCas9-NG, near-PAMless SpRY), enumerating candidate spacers, applying
+    hard filters (Pol-III TTTT terminator, 5' G, GC), ranking on-target activity
+    with the context-appropriate model (Rule Set 2/Azimuth for U6/lentiviral,
+    CRISPRscan for T7/embryo, DeepHF for high-fidelity variants, DeepCpf1 for
+    Cas12a), and predicting the indel/frameshift outcome (Bae out-of-frame
+    score, inDelphi, FORECasT, Lindel). Use when selecting sgRNAs to knock out a
+    gene, choosing a nuclease/PAM for a constrained locus, picking which exon to
+    target, or shortlisting guides before an off-target check. Off-target
+    specificity, base/prime editing, and HDR donors are separate skills.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-engineering-grna-design#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-engineering-grna-design.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,46 @@
+schema_version: 1
+type: skill
+name: msa-search-nim
+description:
+  en: Generate multiple sequence alignments (MSAs) for protein sequences using the
+    ColabFold MSA-Search NIM. Use for homolog search, UniRef30/ColabFold env
+    searches, A3M or FASTA alignments, paired MSA search for complexes, PDB70
+    structural templates, hosted NVIDIA API calls, or local Docker deployment.
+    For local deployment, download the databases in parallel with aria2c and
+    launch via NIM_MODEL_NAME (the recommended default fast path, ~14 min vs
+    over 80 min for the built-in downloader); a plain docker run uses the slow
+    built-in downloader.
+  zh: Generate multiple sequence alignments (MSAs) for protein sequences using the
+    ColabFold MSA-Search NIM. Use for homolog search, UniRef30/ColabFold env
+    searches, A3M or FASTA alignments, paired MSA search for complexes, PDB70
+    structural templates, hosted NVIDIA API calls, or local Docker deployment.
+    For local deployment, download the databases in parallel with aria2c and
+    launch via NIM_MODEL_NAME (the recommended default fast path, ~14 min vs
+    over 80 min for the built-in downloader); a plain docker run uses the slow
+    built-in downloader.
+source:
+  repository: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+  revision: 0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+install:
+  kind: skill
+  specifier: github:NVIDIA-BioNeMo/bionemo-agent-toolkit?path=nim-skills%2Fmsa-search-nim#0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-30
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:NVIDIA-BioNeMo/bionemo-agent-toolkit:skill:skills/bionemo-agent-toolkit/skills/msa-search-nim.
+    - Existing QA receipt reused; no new installation time is asserted by this
+      Formal review.
+    - "QA installation receipt:
+      /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-late\
+      st/install/qa-home/groups/b8dd7bff4b61092b/skills/msa-search-nim."
+    - Landed source
+      github:NVIDIA-BioNeMo/bionemo-agent-toolkit#0e67a612e4045f007e38fa77adc8f3ebfc5616b6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "chip-seq-read-alignments"
+        },
+        {
+          "format": "bed",
+          "type": "transcription-factor-peak-files"
+        },
+        {
+          "format": "csv",
+          "type": "sample-sheet"
+        },
+        {
+          "format": "count-matrix",
+          "type": "peak-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "differential-binding-results"
+        },
+        {
+          "format": "bed",
+          "type": "upregulated-binding-regions"
+        },
+        {
+          "format": "bed",
+          "type": "downregulated-binding-regions"
+        },
+        {
+          "format": "pdf",
+          "type": "binding-analysis-plots"
+        }
+      ],
+      "subdomain": "transcription-factor-binding",
+      "task": "differential-binding-analysis"
+    }
+  ],
+  "description": "Compare transcription factor binding across experimental conditions using ChIP-seq peak files and BAM alignments, or an existing peak count matrix with a sample sheet. Using DiffBind in R, the pipeline produces differential-binding results, BED files for increased and decreased binding regions, and PCA, volcano, and heatmap plots.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-9.tf-differential-binding",
+  "license": "MIT",
+  "name": "TF differential binding",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:9.TF-differential-binding",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/9.TF-differential-binding/SKILL.md#evidence-c401468dfd00c700",
+  "tags": [
+    "bam",
+    "chip-seq",
+    "diffbind",
+    "differential-binding",
+    "peak-analysis",
+    "transcription-factor-binding"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

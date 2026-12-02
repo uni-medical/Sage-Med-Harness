@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "experimenthub"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "raw-mass-spectrometry-data"
+        },
+        {
+          "format": "cdf",
+          "type": "raw-mass-spectrometry-data"
+        },
+        {
+          "format": "mzml.gz",
+          "type": "compressed-raw-mass-spectrometry-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "spectra-object"
+        }
+      ],
+      "subdomain": "mass-spectrometry-data-access",
+      "task": "raw-ms-data-loading"
+    },
+    {
+      "database": [
+        "experimenthub"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "mzid",
+          "type": "peptide-spectrum-matches"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "peptide-spectrum-match-object"
+        }
+      ],
+      "subdomain": "mass-spectrometry-data-access",
+      "task": "peptide-spectrum-match-loading"
+    },
+    {
+      "database": [
+        "experimenthub"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "tsv",
+          "type": "quantitative-proteomics-table"
+        },
+        {
+          "format": "text",
+          "type": "quantitative-proteomics-table"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "qfeatures-object"
+        },
+        {
+          "format": "r-object",
+          "type": "summarized-experiment-object"
+        }
+      ],
+      "subdomain": "quantitative-proteomics",
+      "task": "quantitative-data-loading"
+    }
+  ],
+  "description": "Access raw mass spectrometry files, peptide spectrum matches, and quantitative proteomics or metabolomics tables distributed through the ExperimentHub infrastructure. The package retrieves cached dataset paths and supports loading them into Spectra, peptide-spectrum-match, QFeatures, or SummarizedExperiment R objects.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-proteomics-msdatahub",
+  "license": null,
+  "name": "Bioconductor MsDataHub",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/proteomics/msdatahub",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/proteomics/msdatahub/SKILL.md#evidence-4caaf86d7c891bc2",
+  "tags": [
+    "experimenthub",
+    "mass-spectrometry",
+    "metabolomics",
+    "proteomics",
+    "qfeatures",
+    "spectra"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chip-atlas"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv-tsv",
+          "type": "differential-expression-results"
+        },
+        {
+          "format": "genome-identifier",
+          "type": "supported-genome"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pickle",
+          "type": "analysis-object"
+        },
+        {
+          "format": "csv",
+          "type": "transcription-factor-regulatory-scores"
+        },
+        {
+          "format": "csv",
+          "type": "target-gene-overlaps"
+        },
+        {
+          "format": "csv",
+          "type": "peak-enrichment-results"
+        },
+        {
+          "format": "png-svg",
+          "type": "regulator-visualizations"
+        }
+      ],
+      "subdomain": "transcription-factor-regulation",
+      "task": "upstream-regulator-analysis"
+    }
+  ],
+  "description": "Integrate bulk RNA-seq differential-expression results with ChIP-Atlas transcription-factor binding data to identify and rank upstream regulators. The analysis evaluates binding enrichment, Fisher's exact test for target-DE overlap, and directional concordance, producing scored transcription-factor tables, overlap and enrichment results, visualizations, and a serialized analysis object.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-knowledge_base-upstream-regulator-analysis",
+  "license": "Apache-2.0",
+  "name": "Upstream Regulator Analysis",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:knowledge_base/upstream-regulator-analysis",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/knowledge_base/upstream-regulator-analysis/SKILL.md#evidence-0b30ea3221f48b6c",
+  "tags": [
+    "chip-atlas",
+    "differential-expression",
+    "multi-omics",
+    "rna-seq",
+    "transcription-factor",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

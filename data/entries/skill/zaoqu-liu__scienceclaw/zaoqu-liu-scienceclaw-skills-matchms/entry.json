@@ -1,0 +1,92 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "mzxml",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "mgf",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "msp",
+          "type": "spectral-library-records"
+        },
+        {
+          "format": "json",
+          "type": "spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mgf",
+          "type": "processed-spectra"
+        },
+        {
+          "format": "msp",
+          "type": "processed-spectra"
+        },
+        {
+          "format": "json",
+          "type": "processed-spectra"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "spectral-data-processing"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mass-spectrum",
+          "type": "query-spectra"
+        },
+        {
+          "format": "mass-spectrum",
+          "type": "reference-spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tabular-scores",
+          "type": "spectral-similarity-scores"
+        },
+        {
+          "format": "tabular-matches",
+          "type": "best-spectral-matches"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "spectral-similarity-and-compound-identification"
+    }
+  ],
+  "description": "Process mass spectrometry spectra by importing supported formats, standardizing metadata, filtering peaks, and exporting processed spectra. Compare query spectra with reference or library spectra using cosine-based and related similarity methods to produce similarity scores and best spectral matches for compound identification.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-matchms",
+  "license": "Apache-2.0 license",
+  "name": "Matchms",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/matchms",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/matchms/SKILL.md#evidence-187148247e243e2a",
+  "tags": [
+    "compound-identification",
+    "mass-spectrometry",
+    "matchms",
+    "metabolomics",
+    "mzml",
+    "spectral-similarity"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

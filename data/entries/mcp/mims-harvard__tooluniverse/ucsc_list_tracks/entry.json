@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ucsc-genome-browser"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "genome-assembly"
+        },
+        {
+          "type": "track-name-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "genome-track-records"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "genome-track-listing"
+    },
+    {
+      "database": [
+        "ucsc-genome-browser"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "genome-assembly"
+        },
+        {
+          "type": "track-name"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "track-column-schema"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "track-schema-inspection"
+    }
+  ],
+  "description": "Lists available UCSC Genome Browser annotation tracks for a specified genome assembly and can return the column schema for a chosen track. Supports substring filtering of track names, short labels, and long labels; outputs track metadata or column schema details.",
+  "id": "mcp:mims-harvard/tooluniverse/ucsc_list_tracks",
+  "license": "Apache-2.0",
+  "name": "UCSC List Tracks",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "UCSC_list_tracks",
+  "source_ref": "src/tooluniverse/data/ucsc_genome_tools.json",
+  "tags": [
+    "annotation-tracks",
+    "genome-annotation",
+    "genomics",
+    "track-discovery",
+    "track-schema",
+    "ucsc-genome-browser"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

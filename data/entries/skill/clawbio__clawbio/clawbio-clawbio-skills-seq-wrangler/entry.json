@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "paired-end-reads"
+        },
+        {
+          "format": "aligner-index",
+          "type": "reference-index"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        },
+        {
+          "format": "html",
+          "type": "quality-control-reports"
+        }
+      ],
+      "subdomain": "read-alignment",
+      "task": "read-to-bam-processing"
+    }
+  ],
+  "description": "Perform NGS read quality control, alignment, and BAM processing from paired-end FASTQ reads and a reference index, producing BAM files and MultiQC quality reports using FastQC, BWA/Bowtie2/Minimap2, SAMtools, and MultiQC.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-seq-wrangler",
+  "license": "MIT",
+  "name": "Seq Wrangler",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/seq-wrangler",
+  "source_ref": "skills/seq-wrangler/SKILL.md",
+  "tags": [
+    "alignment",
+    "bam",
+    "fastq",
+    "multiqc",
+    "paired-end",
+    "read-qc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

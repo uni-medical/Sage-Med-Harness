@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "orthodb"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "ortholog-group-id"
+        },
+        {
+          "type": "species-taxid"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "protein-sequences"
+        }
+      ],
+      "subdomain": "orthology",
+      "task": "ortholog-group-sequence-retrieval"
+    }
+  ],
+  "description": "Retrieves member protein sequences in FASTA format for an OrthoDB orthologous group, optionally restricted to a species by NCBI taxon ID. Returns one record per member protein with parsed metadata from FASTA headers and full amino-acid sequence, suitable for multiple sequence alignment or phylogenetics.",
+  "id": "mcp:mims-harvard/tooluniverse/orthodb_get_group_fasta",
+  "license": "Apache-2.0",
+  "name": "OrthoDB group FASTA retrieval",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "OrthoDB_get_group_fasta",
+  "source_ref": "src/tooluniverse/data/orthodb_tools.json",
+  "tags": [
+    "fasta",
+    "orthodb",
+    "orthology",
+    "phylogenetics",
+    "protein-sequences",
+    "sequence-retrieval"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

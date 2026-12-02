@@ -1,0 +1,99 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "google-scholar",
+        "openalex",
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "literature-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "paper-search-results"
+        }
+      ],
+      "subdomain": "academic-literature",
+      "task": "paper-search"
+    },
+    {
+      "database": [
+        "arxiv",
+        "crossref",
+        "datacite",
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "publication-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "citation-metadata"
+        },
+        {
+          "format": "bibtex",
+          "type": "formatted-citation"
+        }
+      ],
+      "subdomain": "citation-management",
+      "task": "citation-metadata-extraction"
+    },
+    {
+      "database": [
+        "crossref",
+        "openalex",
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "bibtex",
+          "type": "citation-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bibtex",
+          "type": "validated-formatted-citations"
+        },
+        {
+          "format": "json",
+          "type": "citation-validation-results"
+        }
+      ],
+      "subdomain": "citation-management",
+      "task": "citation-validation"
+    }
+  ],
+  "description": "Manage academic citations by searching OpenAlex, PubMed, and Google Scholar, extracting metadata from identifiers such as DOIs, PMIDs, PMCID records, arXiv IDs, and URLs, and generating BibTeX entries. The skill also supports validating citation information, cleaning and formatting BibTeX files, and checking for duplicate citations using sources including CrossRef, PubMed, arXiv, and DataCite.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-citation-management",
+  "license": "MIT License",
+  "name": "Citation management",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/citation-management",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/citation-management/SKILL.md#evidence-ed31278997e6a467",
+  "tags": [
+    "academic-literature",
+    "bibtex",
+    "citation-management",
+    "doi",
+    "openalex",
+    "pubmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

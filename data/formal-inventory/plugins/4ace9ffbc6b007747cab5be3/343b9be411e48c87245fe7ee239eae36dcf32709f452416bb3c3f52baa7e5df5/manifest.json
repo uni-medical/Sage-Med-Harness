@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4ace9ffbc6b007747cab5be3",
+  "entryVersion": "343b9be411e48c87245fe7ee239eae36dcf32709f452416bb3c3f52baa7e5df5",
+  "description": "修复 Popper 序贯证伪编排 Plugin：原版本在真实 DSH 宿主因 AgentFactory 读取未注入的 sessions 服务而启动失败（cannot get property \"sessions\" without inject at createOrchestratorAgent）。修复后 inject 补齐 agents/sessions/llm，宿主侧仅用 ownerCtx 作为 agent.ctx，会话经 prepare/announce/enter 正规发布；每次真实模型请求前按原生规范写入 request/header（config/provider/model），回合边界用 step/start+step/end 记录真实四次模型请求，持久化改用 sessions.flush 屏障避免重复 append，resume 走 persistence.open/read 与中断回合补齐；自检 runtimeCheck 直接使用传入的真实 Profile ctx 与已安装实例，不再另建 mock 宿主。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b40ebc2030eb836d44858fdd36f316bb92cee2f9cd740c90f6ff4a4d4673624c"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "919529d600948a98dce99a2821d95a3098e7c3ee572c0cb8c5707613fab208bb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2dcfac21571c497b789d39245ac608ab74429c760ef328e148fe8f8f1e1417d0"
+    }
+  ]
+}

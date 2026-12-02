@@ -1,0 +1,29 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:ohnlp/omop_mcp
+name: batch_map_concepts_from_csv
+description:
+  en: Process a CSV file of keywords, mapping each row and returning a CSV with mapping results appended as new columns.
+  zh: Process a CSV file of keywords, mapping each row and returning a CSV with mapping results appended as new columns.
+source:
+  repository: https://github.com/OHNLP/omop_mcp
+  revision: 76281557f684677e3a5980403c8c4d3b42d7b841
+install:
+  kind: mcp
+  selector: mcp-0e4760bd01a2
+  specifier: github:OHNLP/omop_mcp?bin=omop_mcp#76281557f684677e3a5980403c8c4d3b42d7b841
+  server_name: omop_mcp-0e4760bd
+  args: []
+  env_refs:
+    - OMOP_DATA_FILE
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA source_ok for entry:OHNLP/omop_mcp:mcp:pypi:omop_mcp:batch_map_concepts_from_csv.
+    - Landed source github:OHNLP/omop_mcp#76281557f684677e3a5980403c8c4d3b42d7b841.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

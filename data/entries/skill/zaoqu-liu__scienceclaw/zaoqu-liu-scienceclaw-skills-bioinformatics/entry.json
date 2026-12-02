@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "geo",
+        "gtex",
+        "tcga"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "raw-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-expression-quantification"
+        },
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "pathway-analysis-results"
+        },
+        {
+          "type": "expression-visualizations"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "rna-seq-analysis"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-data"
+        },
+        {
+          "format": "rds",
+          "type": "single-cell-expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-clusters"
+        },
+        {
+          "type": "cell-type-annotations"
+        },
+        {
+          "type": "trajectory-analysis-results"
+        },
+        {
+          "type": "single-cell-visualizations"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "single-cell-rna-seq-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-calls"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "genome-wide-association-results"
+        },
+        {
+          "type": "manhattan-and-qq-plots"
+        },
+        {
+          "type": "fine-mapping-results"
+        },
+        {
+          "type": "colocalization-results"
+        }
+      ],
+      "subdomain": "statistical-genetics",
+      "task": "gwas-analysis"
+    }
+  ],
+  "description": "Provides computational biology and genomics workflows for RNA-seq, single-cell RNA-seq, and GWAS analysis. It accepts raw sequencing reads, single-cell expression data, or variant calls and produces expression, clustering, association, visualization, pathway, and related analysis results using tools such as Scanpy, Seurat, DESeq2, PLINK, and REGENIE.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-bioinformatics",
+  "license": "MIT",
+  "name": "Bioinformatics analysis",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/bioinformatics",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/bioinformatics/SKILL.md#evidence-10a52709374c7652",
+  "tags": [
+    "bioinformatics",
+    "deseq2",
+    "gwas",
+    "rna-seq",
+    "scanpy",
+    "scrna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

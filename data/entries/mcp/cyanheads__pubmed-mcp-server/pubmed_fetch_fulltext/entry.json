@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "europe-pmc",
+        "pmc",
+        "pubmed",
+        "unpaywall"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "type": "pmcid"
+        },
+        {
+          "type": "pmid"
+        },
+        {
+          "type": "doi"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "article-fulltext"
+        }
+      ],
+      "subdomain": "full-text-retrieval",
+      "task": "article-fulltext-fetch"
+    }
+  ],
+  "description": "Fetch full-text articles from PubMed Central, Europe PMC, and Unpaywall using PMC IDs, PubMed IDs, or DOIs. PubMed IDs and DOIs are automatically resolved to PMC IDs via the NCBI ID Converter before retrieving the article full text.",
+  "id": "mcp:cyanheads/pubmed-mcp-server/pubmed_fetch_fulltext",
+  "license": "Apache-2.0",
+  "name": "PubMed Fetch Fulltext",
+  "provider": "mcp:cyanheads/pubmed-mcp-server",
+  "schema_version": 1,
+  "source_name": "pubmed_fetch_fulltext",
+  "source_ref": "src/mcp-server/tools/definitions/fetch-fulltext.tool.ts",
+  "tags": [
+    "article-retrieval",
+    "europe-pmc",
+    "full-text",
+    "pmc",
+    "pubmed",
+    "unpaywall"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

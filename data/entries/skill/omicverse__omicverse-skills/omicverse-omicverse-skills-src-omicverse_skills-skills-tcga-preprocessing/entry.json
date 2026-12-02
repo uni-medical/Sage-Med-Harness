@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gdc-data-portal"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "tsv",
+          "type": "gdc-sample-sheet"
+        },
+        {
+          "format": "expression-archives",
+          "type": "bulk-rna-seq-expression-data"
+        },
+        {
+          "format": "xml-or-json",
+          "type": "clinical-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-expression-matrix"
+        },
+        {
+          "format": "kaplan-meier-plot",
+          "type": "gene-survival-analysis"
+        },
+        {
+          "format": "survival-statistics",
+          "type": "gene-survival-results"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "tcga-data-preprocessing-and-survival-analysis"
+    }
+  ],
+  "description": "Preprocess TCGA bulk RNA-seq downloads from the GDC Data Portal with OmicVerse and pyTCGA by building expression matrices with counts, FPKM, and TPM layers, attaching gene and clinical metadata, and exporting annotated AnnData files. The workflow also supports median-split Kaplan-Meier survival analysis for individual genes or all genes.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-tcga-preprocessing",
+  "license": "MIT",
+  "name": "TCGA bulk data preprocessing with OmicVerse",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/tcga-preprocessing",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/tcga-preprocessing/SKILL.md#evidence-229d6d8cbd41f35a",
+  "tags": [
+    "anndata",
+    "bulk-rna-seq",
+    "gdc",
+    "kaplan-meier",
+    "omicverse",
+    "tcga"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

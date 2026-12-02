@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: download_geo_expression_matrix
+description:
+  en: 'Download a GEO Series Matrix expression file. Downloads the pre-processed expression matrix from GEO FTP servers. The Series Matrix file contains normalized expression values in a tab-delimited format suitable for downstream analysis. Args: gse_id: GEO Series accession (e.g., "GSE32062"). output_dir: Directory to save the file. Defaults to GEO_CACHE_DIR. normalize: If True, apply quantile normalization after download. Returns: Dictionary with download status, file path, and matrix dimensions.'
+  zh: 'Download a GEO Series Matrix expression file. Downloads the pre-processed expression matrix from GEO FTP servers. The Series Matrix file contains normalized expression values in a tab-delimited format suitable for downstream analysis. Args: gse_id: GEO Series accession (e.g., "GSE32062"). output_dir: Directory to save the file. Defaults to GEO_CACHE_DIR. normalize: If True, apply quantile normalization after download. Returns: Dictionary with download status, file path, and matrix dimensions.'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-9ced0b85da64
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-geodownload&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-9ced0b85
+  args: []
+  env_refs:
+    - GEO_CACHE_DIR
+    - GEO_DRY_RUN
+    - NCBI_API_KEY
+    - NCBI_EMAIL
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-geodownload:download_geo_expression_matrix.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-geodownload#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

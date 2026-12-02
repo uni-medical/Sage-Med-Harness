@@ -1,0 +1,101 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "sdf-csv-smi-txt-or-inline-table",
+          "type": "compound-structure-records"
+        },
+        {
+          "type": "activity-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "analysis-summary",
+          "type": "structure-based-compound-clusters"
+        },
+        {
+          "format": "analysis-summary",
+          "type": "maximum-common-substructure-cores"
+        }
+      ],
+      "subdomain": "medicinal-chemistry",
+      "task": "mcs-based-sar-analysis"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "sdf-csv-smi-txt-or-inline-table",
+          "type": "compound-structure-records"
+        },
+        {
+          "type": "activity-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "analysis-summary",
+          "type": "scaffold-based-core-extraction"
+        },
+        {
+          "format": "analysis-summary",
+          "type": "activity-aware-sar-summary"
+        }
+      ],
+      "subdomain": "medicinal-chemistry",
+      "task": "scaffold-based-sar-analysis"
+    },
+    {
+      "database": [
+        "rcsb-pdb"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "sdf-csv-smi-txt-or-inline-table",
+          "type": "compound-structure-records"
+        },
+        {
+          "type": "target-information"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "three-dimensional-structure",
+          "type": "predicted-binding-modes"
+        },
+        {
+          "format": "analysis-summary",
+          "type": "activity-correlated-conformation-selection"
+        }
+      ],
+      "subdomain": "structure-based-drug-design",
+      "task": "binding-mode-prediction"
+    }
+  ],
+  "description": "Analyze structure–activity relationships from compound structure files or inline tables in SDF, CSV, SMI, or TXT formats using MCS-based clustering, scaffold-based core extraction, and activity-aware summaries. When target information is relevant, predict target-aware 3D binding modes using RCSB PDB template retrieval, AlphaFold3 complex prediction, and Gnina Score conformation selection.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-sar-analysis",
+  "license": null,
+  "name": "SAR Analysis",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:sar-analysis",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/sar-analysis/SKILL.md#evidence-26942fab36ce4257",
+  "tags": [
+    "alphafold3",
+    "mcs",
+    "medicinal-chemistry",
+    "sar",
+    "scaffold-analysis",
+    "structure-activity-relationship"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

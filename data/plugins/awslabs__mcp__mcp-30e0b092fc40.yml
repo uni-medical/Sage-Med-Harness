@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:awslabs/mcp
+name: create_fhir_resource
+description:
+  en: create_fhir_resource
+  zh: create_fhir_resource
+source:
+  repository: https://github.com/awslabs/mcp
+  revision: 2fec2904e21567090fa34412aa17a07d5c57edea
+install:
+  kind: mcp
+  selector: mcp-30e0b092fc40
+  specifier: pypi:awslabs.healthlake-mcp-server@0.0.20?entrypoint=awslabs.healthlake-mcp-server
+  integrities:
+    linux-x64: sha256:c96505166dbe4b825e9c97e6ca86f6d1445dd778f68a1b18bc0627893fbc2fae
+  server_name: awslabs-healthlake-mcp--30e0b092
+  args: []
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:awslabs/mcp:mcp:pypi:awslabs.healthlake-mcp-server:create_fhir_resource.
+    - Landed source pypi:awslabs.healthlake-mcp-server@0.0.20?entrypoint=awslabs.healthlake-mcp-server.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

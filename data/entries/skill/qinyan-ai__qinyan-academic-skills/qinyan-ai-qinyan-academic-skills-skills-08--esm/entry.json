@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "generated-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-engineering",
+      "task": "protein-sequence-generation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        },
+        {
+          "format": "coordinates",
+          "type": "protein-structure-coordinates"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "protein-structure-prediction"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "target-protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "structure-conditioned-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-engineering",
+      "task": "inverse-folding"
+    },
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tensor",
+          "type": "protein-embedding"
+        }
+      ],
+      "subdomain": "protein-representation-learning",
+      "task": "protein-embedding-generation"
+    }
+  ],
+  "description": "Use ESM3 to generate protein sequences, predict structures, and design sequences from target structures, and use ESM C to generate protein embeddings from sequences. The skill supports local model usage and scalable inference through the Forge API.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-08--esm",
+  "license": "MIT license",
+  "name": "ESM",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/08-蛋白质工程与结构生物学/esm",
+  "source_ref": "source:sha256:ce6de3ad78c3e88f746d729e943d87cb0ee76c3dbec5d3db8e8595dc54f484ca",
+  "tags": [
+    "esm",
+    "inverse-folding",
+    "protein-design",
+    "protein-embeddings",
+    "protein-language-model",
+    "structure-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "numpy-array-or-pandas-series",
+          "type": "physiological-signal"
+        },
+        {
+          "type": "sampling-rate"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pandas-dataframe",
+          "type": "cleaned-signal-and-extracted-features"
+        },
+        {
+          "format": "python-dictionary",
+          "type": "detected-signal-events"
+        }
+      ],
+      "subdomain": "neurophysiological-signal-processing",
+      "task": "physiological-signal-processing"
+    }
+  ],
+  "description": "Process ECG, EEG, EMG, EDA, PPG, and RSP signals using NeuroKit2 with a known sampling rate to clean signals, detect physiological events, and extract features such as heart rate, HRV, spectral, complexity, and muscle-activation measures. The toolkit returns processed results as pandas DataFrames and event information as Python dictionaries, and also supports synthetic physiological signal simulation.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-scientific-computing-neurokit2",
+  "license": "MIT",
+  "name": "NeuroKit2",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/scientific-computing-neurokit2",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/scientific-computing-neurokit2/SKILL.md#evidence-9ccfe5a81541b7fd",
+  "tags": [
+    "biosignal-analysis",
+    "ecg",
+    "eeg",
+    "hrv",
+    "neurokit2",
+    "physiological-signal-processing"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

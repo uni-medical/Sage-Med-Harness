@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "amazon-s3",
+        "aws-healthlake"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "fhir-data"
+        },
+        {
+          "type": "s3-uri"
+        },
+        {
+          "type": "healthlake-datastore"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fhir-import-job"
+        }
+      ],
+      "subdomain": "fhir-data",
+      "task": "start-fhir-import-job"
+    }
+  ],
+  "description": "Starts a FHIR import job that loads FHIR data from an S3 location into an AWS HealthLake datastore and configures job output and access settings.",
+  "id": "mcp:awslabs/mcp/start_fhir_import_job",
+  "license": "Apache-2.0",
+  "name": "Start FHIR Import Job",
+  "provider": "mcp:awslabs/mcp",
+  "schema_version": 1,
+  "source_name": "start_fhir_import_job",
+  "source_ref": "https://github.com/awslabs/mcp/blob/2fec2904e21567090fa34412aa17a07d5c57edea/src/healthlake-mcp-server/awslabs/healthlake_mcp_server/server.py#evidence-099bce2a3cbea26f",
+  "tags": [
+    "amazon-s3",
+    "data-import",
+    "fhir",
+    "health-data",
+    "healthlake"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

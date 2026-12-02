@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: model-sourcing
+description:
+  en: "Vet the concrete third-party model a study will be built on — this
+    repository, this revision, this checkpoint — not the architecture family.
+    Records a model dossier (source and version pin, licence and the file it was
+    read from, intended use, pretrained-weight provenance, model task vs study
+    task, reported validation, what the model was developed on, your evaluation
+    arms) and gates it deterministically. Catches what a licence check and a
+    citation count cannot: an evaluation arm sitting on the benchmark the model
+    was developed or tuned on, so the arm reads like validation while being
+    closer to a training-set score. Also an evaluation set inside a pretraining
+    corpus, an unstated or use-incompatible licence, an unpinned revision, and a
+    hardware claim never executed. It vets an artifact; it never downloads or
+    runs one."
+  zh: "Vet the concrete third-party model a study will be built on — this
+    repository, this revision, this checkpoint — not the architecture family.
+    Records a model dossier (source and version pin, licence and the file it was
+    read from, intended use, pretrained-weight provenance, model task vs study
+    task, reported validation, what the model was developed on, your evaluation
+    arms) and gates it deterministically. Catches what a licence check and a
+    citation count cannot: an evaluation arm sitting on the benchmark the model
+    was developed or tuned on, so the arm reads like validation while being
+    closer to a training-set score. Also an evaluation set inside a pretraining
+    corpus, an unstated or use-incompatible licence, an unpinned revision, and a
+    hardware claim never executed. It vets an artifact; it never downloads or
+    runs one."
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fmodel-sourcing#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/model-sourcing.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

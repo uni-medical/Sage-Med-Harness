@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:terilios/smartsheet-server
+name: cancel_batch_analysis
+description:
+  en: Cancel a running batch analysis job
+  zh: Cancel a running batch analysis job
+source:
+  repository: https://github.com/terilios/smartsheet-server
+  revision: 6819cc966a39e77ce882e4e456b59fee4e077fa0
+install:
+  kind: mcp
+  selector: mcp-cc7f9a894d40
+  specifier: github:terilios/smartsheet-server?bin=smartsheet-server#6819cc966a39e77ce882e4e456b59fee4e077fa0
+  server_name: smartsheet-server-cc7f9a89
+  args: []
+  env_refs:
+    - AZURE_OPENAI_API_BASE
+    - AZURE_OPENAI_API_KEY
+    - AZURE_OPENAI_API_VERSION
+    - SMARTSHEET_API_KEY
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:terilios/smartsheet-server:mcp:npm:@terilios/smartsheet-server:cancel_batch_analysis.
+    - Landed source github:terilios/smartsheet-server#6819cc966a39e77ce882e4e456b59fee4e077fa0.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

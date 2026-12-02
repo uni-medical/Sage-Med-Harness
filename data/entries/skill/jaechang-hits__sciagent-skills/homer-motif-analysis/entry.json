@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "jaspar"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "peaks"
+        },
+        {
+          "format": "assembly",
+          "type": "reference-genome"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "html",
+          "type": "motif-enrichment-report"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "motif-enrichment"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "peaks"
+        },
+        {
+          "format": "assembly",
+          "type": "reference-genome"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "annotated-peaks"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "peak-annotation"
+    }
+  ],
+  "description": "Discover de novo and known transcription factor motif enrichment in ChIP-seq/ATAC-seq peaks and annotate peaks with nearest genes, TSS distance, and genomic feature class using HOMER's findMotifsGenome.pl and annotatePeaks.pl. The Skill takes BED-format peak files from peak callers such as MACS3 plus a reference genome assembly, and produces HTML/text reports of enriched motifs and peak annotations.",
+  "id": "skill:jaechang-hits/sciagent-skills/homer-motif-analysis",
+  "license": "GPL-3.0",
+  "name": "HOMER motif analysis",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "homer-motif-analysis",
+  "source_ref": "skills/genomics-bioinformatics/homer-motif-analysis/SKILL.md",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "homer",
+    "jaspar",
+    "motif-enrichment",
+    "peak-annotation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

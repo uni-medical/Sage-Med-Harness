@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/workflow-handoff.schema.json",
+  "title": "DSH execution Agent handoff",
+  "type": "object",
+  "required": ["schemaVersion", "kind", "runId", "round", "contractSha256", "status", "summary"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "dsh-workflow-handoff" },
+    "runId": { "type": "string", "minLength": 1 },
+    "round": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "contractSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "status": { "enum": ["submitted", "blocked", "needs-input", "request-execution"] },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 8000 }
+  },
+  "additionalProperties": false
+}

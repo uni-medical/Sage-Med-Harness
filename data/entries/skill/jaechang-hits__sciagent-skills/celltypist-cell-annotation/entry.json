@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "normalized-scrna-seq-expression"
+        },
+        {
+          "format": "anndata",
+          "type": "cluster-assignments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "anndata",
+          "type": "per-cell-type-labels"
+        },
+        {
+          "format": "anndata",
+          "type": "majority-vote-cluster-labels"
+        },
+        {
+          "format": "anndata",
+          "type": "confidence-scores"
+        }
+      ],
+      "subdomain": "single-cell",
+      "task": "cell-type-annotation"
+    }
+  ],
+  "description": "Automated cell type annotation for single-cell RNA-seq data using CellTypist, a logistic regression classifier trained on curated reference atlases. Given a normalized AnnData object, it predicts per-cell type labels, optional majority-vote cluster labels, and confidence scores, drawing on 45+ pre-trained models spanning pan-immune, organ-specific, and developmental contexts.",
+  "id": "skill:jaechang-hits/sciagent-skills/celltypist-cell-annotation",
+  "license": "MIT",
+  "name": "CellTypist cell type annotation",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "celltypist-cell-annotation",
+  "source_ref": "skills/genomics-bioinformatics/single-cell/celltypist-cell-annotation/SKILL.md",
+  "tags": [
+    "anndata",
+    "cell-type-annotation",
+    "celltypist",
+    "logistic-regression",
+    "scrna-seq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,106 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode",
+        "jaspar",
+        "regulomedb",
+        "ucsc-ccres"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-transcription-factor-name"
+        },
+        {
+          "format": "genomic-coordinates",
+          "type": "genomic-region"
+        },
+        {
+          "format": "variant-identifier-or-coordinates",
+          "type": "non-coding-variant"
+        },
+        {
+          "format": "text",
+          "type": "cell-type-or-tissue"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-annotations",
+          "type": "transcription-factor-motifs"
+        },
+        {
+          "format": "structured-annotations",
+          "type": "chip-seq-binding-evidence"
+        },
+        {
+          "format": "structured-annotations",
+          "type": "ccre-regulatory-element-annotations"
+        },
+        {
+          "type": "regulatory-variant-scores"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "regulatory-element-annotation"
+    },
+    {
+      "database": [
+        "alphagenome",
+        "borzoi",
+        "chrombpnet",
+        "enformer",
+        "evo-2"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "dna-sequence",
+          "type": "raw-dna-sequence"
+        },
+        {
+          "format": "variant-identifier-or-coordinates",
+          "type": "non-coding-variant"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "regulatory-activity-predictions"
+        },
+        {
+          "format": "prediction-results",
+          "type": "non-coding-variant-functional-effect-predictions"
+        },
+        {
+          "format": "prediction-results",
+          "type": "expression-chromatin-accessibility-or-transcription-factor-binding-predictions"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "non-coding-regulatory-effect-prediction"
+    }
+  ],
+  "description": "Investigate transcription factor binding, cis-regulatory elements, chromatin accessibility, and regulatory variant effects using JASPAR, ENCODE, RegulomeDB, UCSC cCREs, and sequence-based predictive models. The Skill accepts gene or transcription factor names, genomic regions, non-coding variants, cell or tissue contexts, and raw DNA sequences, and produces regulatory annotations, experimental binding evidence, variant scores, and predictions of expression, chromatin accessibility, or transcription factor binding.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-regulatory-genomics",
+  "license": "Apache-2.0",
+  "name": "Regulatory genomics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-regulatory-genomics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-regulatory-genomics/SKILL.md#evidence-56620f4fe346c0b2",
+  "tags": [
+    "ccre",
+    "chromatin-accessibility",
+    "jaspar",
+    "non-coding-variants",
+    "regulatory-genomics",
+    "transcription-factor-binding"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

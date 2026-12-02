@@ -1,0 +1,140 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "proprietary-slide-formats",
+          "type": "whole-slide-images"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "image-pyramid",
+          "type": "slide-regions"
+        },
+        {
+          "type": "slide-metadata"
+        }
+      ],
+      "subdomain": "computational-pathology",
+      "task": "whole-slide-image-loading"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "he-image",
+          "type": "pathology-images"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "stain-normalized-images"
+        },
+        {
+          "format": "mask",
+          "type": "tissue-and-nucleus-masks"
+        },
+        {
+          "format": "labels",
+          "type": "quality-control-labels"
+        }
+      ],
+      "subdomain": "computational-pathology",
+      "task": "pathology-image-preprocessing"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "segmentation-masks",
+          "type": "segmented-cell-and-tissue-objects"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "graph",
+          "type": "spatial-cell-and-tissue-graphs"
+        },
+        {
+          "format": "feature-table",
+          "type": "object-features"
+        }
+      ],
+      "subdomain": "spatial-pathology",
+      "task": "spatial-graph-construction"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "pathology-images",
+          "type": "pathology-training-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pytorch-or-onnx",
+          "type": "trained-or-deployed-models"
+        },
+        {
+          "format": "segmentation-and-classification-results",
+          "type": "nucleus-analysis-results"
+        }
+      ],
+      "subdomain": "computational-pathology",
+      "task": "pathology-model-training-and-inference"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "multiplexed-imaging-data",
+          "type": "codex-vectra-and-merfish-images"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "segmentation-results",
+          "type": "cell-segmentation-results"
+        },
+        {
+          "format": "quantification-table",
+          "type": "marker-expression-quantification"
+        },
+        {
+          "format": "spatial-analysis-results",
+          "type": "spatial-proteomics-and-gene-expression-results"
+        }
+      ],
+      "subdomain": "multiparametric-imaging",
+      "task": "multiplexed-pathology-analysis"
+    }
+  ],
+  "description": "PathML is a Python toolkit for computational pathology that loads whole-slide images across more than 160 formats, preprocesses H&E tissue, constructs spatial graphs, and analyzes multiplexed imaging data. It produces normalized images, segmentation and classification results, spatial graph representations, marker-expression quantification, and models or inference outputs using integrated PyTorch and ONNX workflows.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-pathml",
+  "license": "GPL-2.0 license",
+  "name": "PathML",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/pathml",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/pathml/SKILL.md#evidence-0d595fb904aeca82",
+  "tags": [
+    "computational-pathology",
+    "multiplex-imaging",
+    "nucleus-segmentation",
+    "pathml",
+    "spatial-graphs",
+    "whole-slide-imaging"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,67 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "rnaseq-count-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "rnaseq-count-matrix"
+        },
+        {
+          "format": "h5ad",
+          "type": "rnaseq-count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "tsv",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "h5ad",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "differentially-expressed-genes"
+        },
+        {
+          "type": "gene-enrichment-results"
+        }
+      ],
+      "subdomain": "rnaseq",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze RNA-seq count matrices with sample metadata using PyDESeq2 to perform normalization, dispersion estimation, Wald testing, LFC shrinkage, and threshold-based filtering for differential expression results and differentially expressed genes. Optional gseapy enrichment and ToolUniverse gene annotation can be used for requested pathway or gene interpretation.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-tooluniverse-rnaseq-deseq2",
+  "license": null,
+  "name": "RNA-seq Differential Expression Analysis (DESeq2)",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/tooluniverse-rnaseq-deseq2",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/tooluniverse-rnaseq-deseq2/SKILL.md#evidence-2a01e142e84ebe04",
+  "tags": [
+    "deseq2",
+    "differential-expression",
+    "gene-enrichment",
+    "pydeseq2",
+    "rna-seq",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

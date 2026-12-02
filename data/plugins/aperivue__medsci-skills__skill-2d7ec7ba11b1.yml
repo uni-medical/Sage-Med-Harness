@@ -1,0 +1,53 @@
+schema_version: 1
+type: skill
+name: model-scaffold
+description:
+  en: Generate a reproducible, runnable PyTorch training repo for a
+    medical-imaging task — segmentation, classification, detection,
+    image-to-image synthesis, self-supervised pretraining, or fine-tuning a
+    pretrained backbone (transfer learning) — the missing middle link between
+    choosing an architecture and validating a trained model. Emits a
+    patient-level seed-locked split as an auditable artifact, a task-appropriate
+    model, train and evaluate scripts that seed every RNG and infer under eval
+    mode, a config, requirements, a reproducibility record, and a Methods stub
+    with VERIFY placeholders (no fabricated numbers). Fine-tuning mode adds a
+    frozen-then-unfrozen schedule, discriminative learning rates, and a
+    pretrained-weight provenance record. The reproducibility guarantees hold by
+    construction, so the build is leakage-safe before any training runs.
+    Integrates with MONAI, nnU-Net, TorchIO, timm, and torchvision — it does not
+    reimplement them.
+  zh: Generate a reproducible, runnable PyTorch training repo for a
+    medical-imaging task — segmentation, classification, detection,
+    image-to-image synthesis, self-supervised pretraining, or fine-tuning a
+    pretrained backbone (transfer learning) — the missing middle link between
+    choosing an architecture and validating a trained model. Emits a
+    patient-level seed-locked split as an auditable artifact, a task-appropriate
+    model, train and evaluate scripts that seed every RNG and infer under eval
+    mode, a config, requirements, a reproducibility record, and a Methods stub
+    with VERIFY placeholders (no fabricated numbers). Fine-tuning mode adds a
+    frozen-then-unfrozen schedule, discriminative learning rates, and a
+    pretrained-weight provenance record. The reproducibility guarantees hold by
+    construction, so the build is leakage-safe before any training runs.
+    Integrates with MONAI, nnU-Net, TorchIO, timm, and torchvision — it does not
+    reimplement them.
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fmodel-scaffold#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/model-scaffold.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

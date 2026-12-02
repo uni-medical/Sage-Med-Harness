@@ -1,0 +1,93 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "molecule-structures"
+        },
+        {
+          "format": "text",
+          "type": "generation-or-optimization-objective"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecular-structure",
+          "type": "generated-or-optimized-molecules"
+        }
+      ],
+      "subdomain": "drug-design",
+      "task": "small-molecule-generation"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "protein-structure",
+          "type": "protein-structure-file-or-pdb-id"
+        },
+        {
+          "format": "coordinates",
+          "type": "binding-pocket-coordinates"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecular-structure",
+          "type": "pocket-guided-molecules"
+        },
+        {
+          "format": "pocket-coordinates",
+          "type": "predicted-binding-pocket"
+        }
+      ],
+      "subdomain": "structure-based-drug-design",
+      "task": "pocket-guided-molecule-design"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "generated-molecules"
+        },
+        {
+          "format": "protein-structure",
+          "type": "target-receptor-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "molecule-receptor-scores"
+        }
+      ],
+      "subdomain": "molecular-docking",
+      "task": "molecule-scoring"
+    }
+  ],
+  "description": "Generate or optimize small molecules with REINVENT4, design molecules in a protein pocket with PocketXMol, and optionally predict pockets with fpocket when explicit pocket coordinates are unavailable. PocketXMol-generated molecules can be evaluated against the target receptor with Gnina Score.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-small-molecule-design",
+  "license": null,
+  "name": "Small-Molecule Design",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:small-molecule-design",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/small-molecule-design/SKILL.md#evidence-f229ebe14a881c92",
+  "tags": [
+    "drug-design",
+    "fpocket",
+    "gnina-score",
+    "pocketxmol",
+    "reinvent4",
+    "small-molecule-design"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

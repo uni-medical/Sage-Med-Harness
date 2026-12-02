@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "medication-requests"
+        },
+        {
+          "format": "fhir",
+          "type": "medication-statements"
+        },
+        {
+          "format": "fhir",
+          "type": "allergy-intolerances"
+        },
+        {
+          "format": "fhir",
+          "type": "observations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "report",
+          "type": "drug-interaction-report"
+        }
+      ],
+      "subdomain": "drug-interactions",
+      "task": "drug-interaction-checking"
+    }
+  ],
+  "description": "Checks for clinically significant drug-drug interactions across active medications using CYP450 metabolism pathways, pharmacodynamic interactions, and contraindicated combinations. It pulls active MedicationRequest, MedicationStatement, AllergyIntolerance, and relevant Observation resources from FHIR to produce a drug interaction report.",
+  "id": "skill:langcare/langcare-mcp-fhir/drug-interactions",
+  "license": "MIT",
+  "name": "Drug Interaction Checker",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "drug-interactions",
+  "source_ref": "cma/skills/medication-management/drug-interactions/SKILL.md",
+  "tags": [
+    "cyp450",
+    "drug-interactions",
+    "fhir",
+    "medication-reconciliation",
+    "medication-safety",
+    "pharmacodynamics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

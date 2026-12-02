@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "float",
+          "type": "bbb-penetration-probability"
+        },
+        {
+          "format": "list-float",
+          "type": "side-effect-probabilities"
+        },
+        {
+          "format": "float",
+          "type": "caco2-permeability"
+        },
+        {
+          "format": "float",
+          "type": "half-life"
+        },
+        {
+          "format": "float",
+          "type": "ld50-toxicity"
+        }
+      ],
+      "subdomain": "admet",
+      "task": "admet-prediction"
+    }
+  ],
+  "description": "Predict ADMET properties for a drug candidate molecule provided as a SMILES string using GraphMVP ensemble models. The results include blood-brain barrier penetration probability, 27-category side-effect probabilities, Caco-2 permeability, half-life, and LD50 toxicity estimates.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-admet-prediction",
+  "license": "MIT",
+  "name": "ADMET Prediction",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/admet-prediction",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/admet-prediction/SKILL.md#evidence-2b2f4c4006a5b06a",
+  "tags": [
+    "admet",
+    "drug-discovery",
+    "graphmvp",
+    "pharmacokinetics",
+    "smiles",
+    "toxicity"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

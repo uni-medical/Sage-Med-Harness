@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "normalized-single-cell-expression-data"
+        },
+        {
+          "format": "anndata",
+          "type": "leiden-clustered-cells"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-single-cell-expression-data"
+        },
+        {
+          "format": "csv",
+          "type": "cell-level-annotations"
+        },
+        {
+          "format": "csv",
+          "type": "cluster-annotation-evidence"
+        },
+        {
+          "format": "json",
+          "type": "annotation-report"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "cell-state-annotation"
+    }
+  ],
+  "description": "Assign evidence-backed broad immune cell classes and T-cell states to normalized AnnData single-cell data containing Leiden clusters, using expression, gene identifiers, and cluster membership without clinical outcome labels. Produce an annotated H5AD file, cell- and cluster-level CSV annotations and evidence, and a JSON report covering marker scores, thresholds, duplicate resolution, leakage safeguards, and claim boundaries.",
+  "id": "skill:sagirimo/biodsh/sagirimo-biodsh-biodsh-core-skills-scrna-cellstate-annotation",
+  "license": "MIT",
+  "name": "scRNA-seq cell-state annotation",
+  "provider": "skill:sagirimo/biodsh",
+  "schema_version": 1,
+  "source_name": "sagirimo/biodsh:biodsh-core/skills/scrna-cellstate-annotation",
+  "source_ref": "https://github.com/sagirimo/BioDSH/blob/588fb4f44c24ecd2d7c3da6fee8226cbfff81be6/biodsh-core/skills/scrna-cellstate-annotation/SKILL.md#evidence-f41c2a3be2502e5d",
+  "tags": [
+    "anndata",
+    "cell-state-annotation",
+    "h5ad",
+    "immune-cell-annotation",
+    "leiden-clustering",
+    "scrna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

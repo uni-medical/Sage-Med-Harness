@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/25ca30dce47ca2aa24a53b15",
+  "entryVersion": "2d4ecbc08da1733270835499100af3e77fc1dcdc2cd37e58538ff3bdb14e22c0",
+  "description": "事件驱动编排扩展服务（DART 改编）：提供带唯一前缀的 `dartOrchestrator` 服务，实现「发布高层命令 → 等待回执 → 依据回执推进/失败/超时」的确定性状态机。命令携带 commandId、type、timestamp、params，并按 deployment/device/session 三段作用域主题路由，不同作用域互不可见。回执分 status/completion/error 三类；只有 completion 推进步骤，error 使该命令失败，status 仅更新观测。补充了论文未给出的显式完成信号、可配置超时与恢复协议：超时命令进入 timedOut 集合，可通过 retry 重新发布同一 commandId 的新尝试，或通过 abort 终止。所有状态变更通过 `ctx.on('session/event')` 之外的自有事件总线暴露，并注册带前缀的 prompt context 反映当前编排进度。不替换 AgentFactory，仅扩展编排机制。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5f505bddd4eea52762fb4da15c88110c338a4276661185d69f485cc8064b5263"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "eea387648159465ac1e08d137706135551bcd42a2b72fc381288923205992f1d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cc3a30c657df983aace9ac27d3dcb0923cd3283a2eb98b0ed804fa30e8bcdd57"
+    }
+  ]
+}

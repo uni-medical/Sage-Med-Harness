@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/72454be711e09bb052660c4a",
+  "entryVersion": "9053d80631b111b0f853b41aeba77a213dd5f3c9db5964b3242af652990ba14b",
+  "description": "在原生 DSH 回合内供给回合级上下文（话题/最新儿童回应/πpast）与个性化响应分布记忆（θfinal=(1-α)θpersonal+αθglobal、Pseq/Plast、回合内策略约束）；本次修复 F1（runtimeCheck 依赖宿主注入 role）与 F2（apply 未使用带 snapshotIds 的 store）。局限：冻结独立检查第 8 步对同一调用序列同时要求计入与不计入 θpersonal，机制层无法同时满足（证据见 repair.json）。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8577e7db90812e77f2e38030ca44ccae8ce085cde66a74f9d1d3ef302b6d11a2"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "24d80a5a73bd74c0122070e1bb4d02a87d1d8cdaba81a15f486f19943718daa6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "268bd1cbc0e2123d84a1fdd51e66b7adb9cc9d1b22db7bc6a55f35c62e46843b"
+    }
+  ]
+}

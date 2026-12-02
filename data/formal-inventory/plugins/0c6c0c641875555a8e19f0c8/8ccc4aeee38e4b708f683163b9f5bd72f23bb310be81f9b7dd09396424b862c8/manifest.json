@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0c6c0c641875555a8e19f0c8",
+  "entryVersion": "8ccc4aeee38e4b708f683163b9f5bd72f23bb310be81f9b7dd09396424b862c8",
+  "description": "双轨评价反馈扩展服务（evaluationFeedback）：旁路观察真实 DSH session/event（turn/step/tool 与 assistant/message 的 data.usage token 统计），ctx.provide 暴露只读 chemcrowDualTrackEval 服务；接受 LLM 评审轨（任务完成度、推理正确性两维）与专家评审轨（化学正确性、推理质量、任务完成度三维）评分，严格校验维度、0-10 范围与非空 reviewerId，非法输入被拒绝且不进入聚合；逐维比较并计算差值，超过阈值标注分歧，factualityCritical 时以专家评分为准，生成优缺点、改进建议、分歧与缺失证据的结构化反馈。不替换 AgentFactory、不驱动模型或工具调用；仅记录与聚合评分，不评估真实化学正确性，也不构成临床或科学验证。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4ab7753be39ac799aca6a34a13ffc0162a337345a8bac817cef731e13fde47c4"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "6835a59195fe24837847272449aabe4e2b0ff7744810cf0b0da49de475e48631"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4c0f80dac82eb161d5ef4d781f3a27c88a6ff5ec5c1e0412a17ee24f6a65edaa"
+    }
+  ]
+}

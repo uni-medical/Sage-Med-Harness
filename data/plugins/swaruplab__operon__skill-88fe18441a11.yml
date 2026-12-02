@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: expression-matrix-counts-ingest
+description:
+  en: Imports gene expression count matrices from featureCounts, HTSeq, STAR
+    ReadsPerGene, Salmon/kallisto via tximport or tximeta, RSEM, 10X Genomics
+    MTX/H5, AnnData H5AD, and RDS. Handles silent-miscounting traps
+    (featureCounts -p v2.0.2 API break, STAR strandedness column choice, salmon
+    NumReads-sum without tximport, RSEM non-integer expected_count, GENCODE
+    _PAR_Y suffix, zero-length-transcript TPM divide-by-zero), and encodes the
+    tximport countsFromAbundance decision tree with the "lengthScaledTPM is not
+    TPM" warning. Use when assembling a gene-by-sample count matrix from aligner
+    or quantifier output, importing salmon/kallisto for DESeq2 vs limma-voom,
+    choosing strandedness column for STAR, debugging zero-count panics, or
+    building tx2gene mapping.
+  zh: Imports gene expression count matrices from featureCounts, HTSeq, STAR
+    ReadsPerGene, Salmon/kallisto via tximport or tximeta, RSEM, 10X Genomics
+    MTX/H5, AnnData H5AD, and RDS. Handles silent-miscounting traps
+    (featureCounts -p v2.0.2 API break, STAR strandedness column choice, salmon
+    NumReads-sum without tximport, RSEM non-integer expected_count, GENCODE
+    _PAR_Y suffix, zero-length-transcript TPM divide-by-zero), and encodes the
+    tximport countsFromAbundance decision tree with the "lengthScaledTPM is not
+    TPM" warning. Use when assembling a gene-by-sample count matrix from aligner
+    or quantifier output, importing salmon/kallisto for DESeq2 vs limma-voom,
+    choosing strandedness column for STAR, debugging zero-count panics, or
+    building tx2gene mapping.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fexpression-matrix-counts-ingest#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/expression-matrix-counts-ingest.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

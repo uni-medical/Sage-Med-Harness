@@ -1,0 +1,88 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinpgx-api"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-info"
+        }
+      ],
+      "subdomain": "pharmacogenomics",
+      "task": "gene-lookup"
+    },
+    {
+      "database": [
+        "clinpgx-api"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pgx-data"
+        }
+      ],
+      "subdomain": "pharmacogenomics",
+      "task": "drug-lookup"
+    },
+    {
+      "database": [
+        "clinpgx-api"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifier"
+        },
+        {
+          "format": "text",
+          "type": "drug-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-drug-interaction-data"
+        }
+      ],
+      "subdomain": "pharmacogenomics",
+      "task": "gene-drug-pair-analysis"
+    }
+  ],
+  "description": "Query the ClinPGx REST API to retrieve pharmacogenomic gene information, drug-associated PGx data, and gene-drug interaction annotations, including CPIC guidelines and FDA drug labels.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-clinpgx",
+  "license": "MIT",
+  "name": "ClinPGx",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/clinpgx",
+  "source_ref": "skills/clinpgx/SKILL.md",
+  "tags": [
+    "clinpgx",
+    "cpic-guidelines",
+    "fda-drug-labels",
+    "gene-drug-interactions",
+    "pharmacogenomics",
+    "rest-api"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

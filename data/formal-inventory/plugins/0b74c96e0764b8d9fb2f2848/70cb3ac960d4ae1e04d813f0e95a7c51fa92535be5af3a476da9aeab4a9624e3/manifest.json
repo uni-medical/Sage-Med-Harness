@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0b74c96e0764b8d9fb2f2848",
+  "entryVersion": "70cb3ac960d4ae1e04d813f0e95a7c51fa92535be5af3a476da9aeab4a9624e3",
+  "description": "Autoscientists heartbeat orchestration: replaces @deepseek-ai/dsh-agent-loop with a DSH Agent factory whose hosts publish and drive one shared scheduler state (roster, forum, experiment log, conservative noise floor, optimistic claim queue, promotion gate). Heartbeat wakes render the state and the paper branch (discussion / normal / resume-result / no-team), ask the model for bracketed protocol actions ([DISCUSS-START], [DISCUSS-MORE], [DISCUSS-END] votes, [PROPOSAL], [ROSTER], [CLAIM] via the queue version, [RESULT], [NOISE], [DEAD-END]), and write the parsed actions back into that state so the next wake reads them.",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d4561dfb73b60461fac9eb803577f15ed383e2a83bfe75798a2d3390cbffcb01"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "b380e0769b8b1b8c3147e8b088ffa8e2f21158fb4d71396b4b87ede621aa7788"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f537a295b544e4c3c464680cf13a5f4dd67401155fd2f3dd62362c42cd888e47"
+    }
+  ]
+}

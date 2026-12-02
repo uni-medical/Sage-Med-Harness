@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        },
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "smiles",
+          "type": "small-molecule"
+        },
+        {
+          "format": "sdf",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "mol2",
+          "type": "ligand-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sdf",
+          "type": "ranked-binding-poses"
+        },
+        {
+          "format": "numeric-score",
+          "type": "pose-confidence-scores"
+        }
+      ],
+      "subdomain": "structure-based-drug-discovery",
+      "task": "protein-ligand-pose-prediction"
+    }
+  ],
+  "description": "Use DiffDock to predict ranked three-dimensional binding poses for small-molecule ligands against protein structures from PDB files or protein sequences, including single-complex docking and batch virtual screening. The workflow produces SDF pose files with confidence scores; it predicts poses and confidence rather than binding affinity.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-diffdock",
+  "license": "MIT license",
+  "name": "DiffDock molecular docking",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/diffdock",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/diffdock/SKILL.md#evidence-39000123175c2333",
+  "tags": [
+    "binding-pose",
+    "diffdock",
+    "molecular-docking",
+    "protein-ligand",
+    "sdf",
+    "virtual-screening"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

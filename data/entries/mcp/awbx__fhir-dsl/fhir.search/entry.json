@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "taxonomy_version": 1,
+  "id": "mcp:awbx/fhir-dsl/fhir.search",
+  "type": "mcp",
+  "provider": "mcp:awbx/fhir-dsl",
+  "name": "FHIR Search",
+  "source_name": "fhir.search",
+  "source_ref": "packages/mcp/src/dispatcher.ts",
+  "license": "MIT",
+  "support": {
+    "configuration": "data/sources/configuration/m0017.json",
+    "installationObservation": "data/sources/installations/m0017-2026-10-12.json",
+    "configurationSha256": "d31d4dca26c230d9a8c259299c4cf5203f3b79f578970ac6b98020b395f4829a",
+    "installationObservationSha256": "63b8752f23a7a2c054478db1712708cc85ea41a78d97fbda0ed6fceaa147fc0b"
+  },
+  "description": "Search a FHIR server using FHIR search parameters and return matching FHIR resources.",
+  "aliases": [],
+  "tags": [
+    "fhir",
+    "health-data",
+    "interoperability",
+    "search"
+  ],
+  "callable": true,
+  "capabilities": [
+    {
+      "domain": "health-data",
+      "subdomain": "health-data-interoperability",
+      "task": "fhir-search",
+      "inputs": [
+        {
+          "type": "fhir-search-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fhir-resources"
+        }
+      ],
+      "database": []
+    }
+  ]
+}

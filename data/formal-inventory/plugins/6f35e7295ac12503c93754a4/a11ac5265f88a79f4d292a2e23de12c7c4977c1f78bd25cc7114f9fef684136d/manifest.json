@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6f35e7295ac12503c93754a4",
+  "entryVersion": "a11ac5265f88a79f4d292a2e23de12c7c4977c1f78bd25cc7114f9fef684136d",
+  "description": "顺序临床阶段编排器（MedChain 风格，改编版）：一个确定性的、纯逻辑的编排规划器，将临床决策建模为固定的五阶段流水线（specialty referral → history-taking → examination → diagnosis → treatment），其中每个阶段的输出成为下一阶段的输入；每个阶段先由同一一级科室的 3 名专科医生并行产出意见，再由一名 summarizing agent 汇总为单一决策；任务 1 拆分为一级科室和二级科室两个子步骤，任务 2 拆分为体格检查和辅助检查两个子步骤；每个阶段的决策必须经过反馈环节确认后才能推进。该插件暴露一个编排服务（`medchainOrchestrator`），它计算阶段/子步骤计划、并行 fan-out 批次、汇总输入、反馈判定请求、带最大轮次上限的修订循环，以及带明确停止原因的推进/停止决策。它不注册 AgentFactory，也不调用模型；它只计算编排决策，供宿主 agent 循环执行。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f0eece37910e4f72a2e2d9b9fc11c5423ef866ba732498e8db264a84f7306414"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "7c8fb870da86dba255b4eb98f6739dba4f57f7795025d821ce3086a6fa11f5ba"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "21a50f7d0504eb32406b424b40260e358a76da211882183ca2db3594c54a1bf5"
+    }
+  ]
+}

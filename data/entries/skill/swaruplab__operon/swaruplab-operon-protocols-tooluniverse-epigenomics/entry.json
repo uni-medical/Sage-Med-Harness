@@ -1,0 +1,165 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "format": "illumina-manifest",
+          "type": "cpg-probe-annotations"
+        },
+        {
+          "type": "clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-methylation-results"
+        },
+        {
+          "type": "age-related-cpg-results"
+        },
+        {
+          "format": "summary-statistics",
+          "type": "chromosome-level-methylation-density"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "methylation-analysis"
+    },
+    {
+      "database": [
+        "chipatlas",
+        "encode",
+        "jaspar",
+        "remap",
+        "screen"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "chip-seq-peaks"
+        },
+        {
+          "format": "bigwig",
+          "type": "genomic-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "peak-analysis-results"
+        },
+        {
+          "type": "motif-enrichment-results"
+        },
+        {
+          "format": "summary-statistics",
+          "type": "peak-coverage-statistics"
+        },
+        {
+          "type": "regulatory-element-annotations"
+        }
+      ],
+      "subdomain": "histone-and-transcription-factor-binding",
+      "task": "chip-seq-peak-analysis"
+    },
+    {
+      "database": [
+        "encode",
+        "regulomedb",
+        "screen"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "atac-seq-peaks"
+        },
+        {
+          "format": "bigwig",
+          "type": "atac-seq-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "summary-statistics",
+          "type": "chromatin-accessibility-statistics"
+        },
+        {
+          "type": "enhancer-overlap-results"
+        },
+        {
+          "type": "regulatory-element-annotations"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "atac-seq-analysis"
+    },
+    {
+      "database": [
+        "chipatlas",
+        "encode",
+        "ensembl",
+        "regulomedb",
+        "screen"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-expression-data"
+        },
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "format": "bed",
+          "type": "chip-seq-peaks"
+        },
+        {
+          "type": "multi-sample-clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "summary-statistics",
+          "type": "expression-methylation-correlation"
+        },
+        {
+          "format": "summary-statistics",
+          "type": "cross-modality-missing-data-statistics"
+        },
+        {
+          "type": "integrated-regulatory-annotations"
+        }
+      ],
+      "subdomain": "multi-omics-integration",
+      "task": "epigenomic-data-integration"
+    }
+  ],
+  "description": "Process and analyze methylation, ChIP-seq, ATAC-seq, and multi-omics epigenomic data, including beta-value matrices, BED files, BigWig signals, Illumina manifests, expression data, and clinical data. The Skill produces differential methylation, CpG density, peak, motif, chromatin accessibility, correlation, missing-data, and regulatory annotation results using Python libraries and ToolUniverse annotation services.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-tooluniverse-epigenomics",
+  "license": "MIT",
+  "name": "ToolUniverse epigenomics",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/tooluniverse-epigenomics",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/tooluniverse-epigenomics/SKILL.md#evidence-b28fc55bbdfcdefe",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "epigenomics",
+    "methylation",
+    "multi-omics",
+    "tooluniverse"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

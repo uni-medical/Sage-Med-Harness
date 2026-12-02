@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ucsc-genome-browser"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "genomic-coordinates",
+          "type": "variants-or-genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "evolutionary-conservation-scores-and-conserved-elements"
+        }
+      ],
+      "subdomain": "comparative-genomics",
+      "task": "conservation-score-lookup"
+    },
+    {
+      "database": [
+        "ucsc-genome-browser"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "genomic-coordinates",
+          "type": "genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "transcription-factor-binding-sites"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "tfbs-lookup"
+    }
+  ],
+  "description": "Query the UCSC Genome Browser for evolutionary conservation scores and conserved elements at genomic variants or regions, and retrieve transcription factor binding sites. Results are obtained using phyloP and phastCons tracks and the skill's UCSC query scripts, with JSON output supported.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-ucsc_conservation_and_tfbs",
+  "license": "Apache-2.0",
+  "name": "UCSC conservation and TFBS lookup",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/ucsc_conservation_and_tfbs",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/ucsc_conservation_and_tfbs/SKILL.md#evidence-2a360cc8d2388991",
+  "tags": [
+    "conservation-scores",
+    "genomic-coordinates",
+    "phastcons",
+    "phylop",
+    "tfbs",
+    "ucsc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

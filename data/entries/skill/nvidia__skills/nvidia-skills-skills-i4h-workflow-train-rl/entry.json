@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "workflow-profile-and-contracts",
+          "type": "workflow-training-configuration"
+        },
+        {
+          "format": "local-hugging-face-checkpoint",
+          "type": "policy-model-checkpoint"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "torchscript",
+          "type": "trained-policy-artifact"
+        },
+        {
+          "format": "rlinf-run-bundle",
+          "type": "trained-policy-artifact"
+        },
+        {
+          "format": "workflow-run-results",
+          "type": "policy-evaluation-and-validation-results"
+        }
+      ],
+      "subdomain": "healthcare-robotics",
+      "task": "reinforcement-learning-policy-training"
+    }
+  ],
+  "description": "Train, evaluate, export, and validate Workflow policies using maintained online RSL-RL or RLinf profiles after checking their Workflow, Scene, observation, action, reward, reset, termination, trainer, and runtime Task contracts. The skill supports training an ultrasound probe-reach policy from scratch or adapting a local GR00T N1.5 checkpoint for trocar assembly, producing TorchScript or RLinf/GR00T policy artifacts and Workflow validation results.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-i4h-workflow-train-rl",
+  "license": "Apache-2.0",
+  "name": "i4h-workflow-train-rl",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/i4h-workflow-train-rl",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/i4h-workflow-train-rl/SKILL.md#evidence-0ebb1cdb64de8fca",
+  "tags": [
+    "isaac-for-healthcare",
+    "policy-training",
+    "reinforcement-learning",
+    "rlinf",
+    "rsl-rl",
+    "workflow-validation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

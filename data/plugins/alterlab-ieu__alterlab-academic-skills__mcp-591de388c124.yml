@@ -1,0 +1,33 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:alterlab-ieu/alterlab-academic-skills
+name: structures (reviewed GitHub source)
+description:
+  en: Protein and macromolecular structure queries through public structural biology APIs.
+  zh: Protein and macromolecular structure queries through public structural biology APIs.
+source:
+  repository: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills
+  revision: 4a5b75358026b33d3e53101bf551331e12113bee
+install:
+  kind: mcp
+  selector: mcp-591de388c124
+  specifier: github:AlterLab-IEU/AlterLab-Academic-Skills?path=mcp-servers%2Fstructures#4a5b75358026b33d3e53101bf551331e12113bee
+  server_name: structures-591de388
+  args: []
+  source_paths:
+    - mcp-servers/structures/server.py
+  source_integrity: sha256:ca451b0c5567a3ea315332382a31a2b24cade11cbcd0d854a9c8f676b136516f
+  python_requirements:
+    - fastmcp==3.4.7
+  python_path: mcp-servers/structures
+  python_module: server
+  python_object: mcp
+verification:
+  status: source-reviewed
+  checked_at: 2026-08-29
+  runtime_tested: false
+  evidence:
+    - Only the declared source paths were read from Git revision a0064fd54180541785cd1986ad8eb1689b834270; their deterministic tree digest is sha256:ca451b0c5567a3ea315332382a31a2b24cade11cbcd0d854a9c8f676b136516f.
+    - "Direct Python requirements are exact: fastmcp==3.4.7. Dependency wheels are resolved and recorded during isolated installation."
+    - The built-in launcher imports server:mcp; the catalog does not store an arbitrary shell command.
+    - MCP initialize and tools/list are required before the provider is activated. Runtime behavior and scientific or clinical validity are not claimed by source review.

@@ -1,0 +1,120 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pdb",
+        "pfam",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "type": "protein-annotations"
+        },
+        {
+          "format": "mapped-identifiers",
+          "type": "cross-database-identifiers"
+        }
+      ],
+      "subdomain": "protein-analysis",
+      "task": "protein-data-retrieval"
+    },
+    {
+      "database": [
+        "kegg",
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "pathway-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "organism-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathway-data"
+        },
+        {
+          "format": "sif",
+          "type": "protein-interaction-networks"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-discovery"
+    },
+    {
+      "database": [
+        "chebi",
+        "chembl",
+        "kegg",
+        "pubchem",
+        "unichem"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "compound-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "compound-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "compound-information"
+        },
+        {
+          "format": "mapped-identifiers",
+          "type": "compound-database-cross-references"
+        }
+      ],
+      "subdomain": "chemical-informatics",
+      "task": "compound-search-and-mapping"
+    }
+  ],
+  "description": "BioServices provides a unified Python interface for retrieving protein sequences and annotations, analyzing pathways, searching compounds, and mapping identifiers across bioinformatics services including UniProt, KEGG, ChEMBL, Reactome, and related resources. It supports REST and SOAP/WSDL services and returns formats such as FASTA, tabular records, structured pathway data, and cross-database mappings.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-bioservices",
+  "license": "GPLv3 license",
+  "name": "BioServices",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/bioservices",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/bioservices/SKILL.md#evidence-a31a9e771d940764",
+  "tags": [
+    "bioinformatics",
+    "bioservices",
+    "chembl",
+    "identifier-mapping",
+    "kegg",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

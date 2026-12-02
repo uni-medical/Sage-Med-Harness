@@ -1,0 +1,43 @@
+name: CI
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-package:
+    name: Build and package (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Enable long paths on the Windows runner
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.9.0'
+      - name: Enable locked package manager
+        run: corepack enable
+      - name: Install CLI dependencies without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Type check
+        run: pnpm run typecheck
+      - name: Build CLI and generated indexes
+        run: pnpm run build
+      - name: Validate the packaged catalog
+        run: node dist/dsh-med.js catalog validate
+      - name: Install workbench dependencies without native peer installation
+        working-directory: integrations/shusheng-qingnang
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Build the standalone workbench package
+        run: npm run release:standalone -- --out "${{ runner.temp }}/sagemed-standalone"
+      - name: Extract and execute the packaged CLI without a host or configuration
+        run: node scripts/smoke-standalone-package.mjs "${{ runner.temp }}/sagemed-standalone"

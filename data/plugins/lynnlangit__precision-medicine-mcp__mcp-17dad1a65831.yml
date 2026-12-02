@@ -1,0 +1,39 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: perturbation_compute_delta
+description:
+  en: 'Calculate perturbation effect for given treatment. Computes the predicted gene expression changes caused by the perturbation using GEARS graph neural network. Example: {"model_name": "my_model", "source_cell_type": "T_cells", "treatment_key": "CD4"}'
+  zh: 'Calculate perturbation effect for given treatment. Computes the predicted gene expression changes caused by the perturbation using GEARS graph neural network. Example: {"model_name": "my_model", "source_cell_type": "T_cells", "treatment_key": "CD4"}'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-17dad1a65831
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-perturbation&bin=mcp-perturbation#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: mcp-perturbation-17dad1a6
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - perturbation_compute_delta
+    - perturbation_differential_expression
+    - perturbation_get_latent
+    - perturbation_load_dataset
+    - perturbation_predict_response
+    - perturbation_setup_model
+    - perturbation_train_model
+    - perturbation_visualize
+  evidence:
+    - 05 QA source_ok for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-perturbation:perturbation_compute_delta.
+    - QA observed at 2026-09-30T07:43:43.197Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-configure-176/loop/install/qa-home/groups/17dad1a658316427/cordis.patch.yml."
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-perturbation#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

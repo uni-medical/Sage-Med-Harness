@@ -1,0 +1,79 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "sequence-file",
+          "type": "sequence-records"
+        },
+        {
+          "format": "alignment-file",
+          "type": "multiple-sequence-alignments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "alignment-file",
+          "type": "multiple-sequence-alignments"
+        },
+        {
+          "format": "tree-file",
+          "type": "phylogenetic-trees"
+        }
+      ],
+      "subdomain": "phylogenetics",
+      "task": "sequence-alignment-and-tree-building"
+    },
+    {
+      "database": [
+        "scogs_animals.zip",
+        "scogs_fungi.zip"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "alignment-file",
+          "type": "multiple-sequence-alignments"
+        },
+        {
+          "format": "tree-file",
+          "type": "phylogenetic-trees"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tabular-or-text",
+          "type": "phylogenetic-quality-control-metrics"
+        },
+        {
+          "format": "tabular-or-text",
+          "type": "evolutionary-analysis-metrics"
+        }
+      ],
+      "subdomain": "phylogenetics",
+      "task": "phylogenetic-tree-analysis"
+    }
+  ],
+  "description": "Perform phylogenetic analysis on user-provided sequences or alignments, including multiple-sequence alignment, neighbour-joining or UPGMA tree building, and tree or alignment quality analysis. The Skill uses EBI alignment and tree-building tools plus PhyKIT, Biopython, and DendroPy to produce alignments, phylogenetic trees, and metrics such as treeness, saturation, gap statistics, parsimony-informative sites, DVMC, evolutionary rate, and long-branch scores.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-phylogenetics",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Phylogenetics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-phylogenetics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-phylogenetics/SKILL.md#evidence-dc15b6d02083bdab",
+  "tags": [
+    "busco",
+    "comparative-genomics",
+    "phykit",
+    "phylogenetic-trees",
+    "phylogenetics",
+    "sequence-alignment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

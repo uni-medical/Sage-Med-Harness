@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "various",
+          "type": "encode-data-files"
+        },
+        {
+          "format": "json-or-text",
+          "type": "operation-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "experiment-provenance-log"
+        }
+      ],
+      "subdomain": "data-provenance",
+      "task": "provenance-tracking"
+    },
+    {
+      "database": [
+        "encode"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "experiment-provenance-log"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "publication-ready-methods-section"
+        }
+      ],
+      "subdomain": "reproducibility",
+      "task": "methods-generation"
+    }
+  ],
+  "description": "Track provenance for operations on ENCODE data by recording exact tools and versions, reference files, parameters, inputs, outputs, scripts, timestamps, and environment details in a machine-readable experiment log. The logged provenance can also be used to generate publication-ready methods sections.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-data-provenance",
+  "license": null,
+  "name": "Data provenance",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/data-provenance",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/data-provenance/SKILL.md#evidence-be091faddc46d368",
+  "tags": [
+    "data-provenance",
+    "encode",
+    "genomics",
+    "methods-writing",
+    "provenance-tracking",
+    "reproducibility"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

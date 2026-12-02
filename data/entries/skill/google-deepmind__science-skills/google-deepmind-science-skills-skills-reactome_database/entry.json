@@ -1,0 +1,196 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-protein-list"
+        },
+        {
+          "format": "expression-data",
+          "type": "gene-expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pathway-enrichment-results"
+        },
+        {
+          "format": "csv",
+          "type": "pathway-enrichment-report"
+        },
+        {
+          "format": "pdf",
+          "type": "pathway-enrichment-report"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-enrichment"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "analysis-token"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "analysis-results"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "analysis-result-retrieval"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "biological-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "reactome-entity-mappings"
+        },
+        {
+          "format": "json",
+          "type": "cross-reference-mappings"
+        }
+      ],
+      "subdomain": "identifier-mapping",
+      "task": "identifier-mapping"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "reactome-id",
+          "type": "reaction-or-pathway-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "reaction-participants"
+        },
+        {
+          "format": "json",
+          "type": "pathway-hierarchy"
+        }
+      ],
+      "subdomain": "pathway-knowledgebase",
+      "task": "pathway-and-reaction-query"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "reactome-id",
+          "type": "pathway-or-reaction-identifier"
+        },
+        {
+          "format": "identifier-list",
+          "type": "gene-highlighting-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "png",
+          "type": "pathway-or-reaction-diagram"
+        },
+        {
+          "format": "svg",
+          "type": "pathway-or-reaction-diagram"
+        }
+      ],
+      "subdomain": "pathway-visualization",
+      "task": "diagram-export"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "knowledgebase-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "knowledgebase-search-results"
+        }
+      ],
+      "subdomain": "pathway-knowledgebase",
+      "task": "knowledgebase-search"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "reactome-id",
+          "type": "pathway-identifier"
+        },
+        {
+          "format": "species-id",
+          "type": "species-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "cross-species-pathway-comparison"
+        }
+      ],
+      "subdomain": "comparative-pathway-analysis",
+      "task": "pathway-comparison"
+    }
+  ],
+  "description": "Query the Reactome Analysis and Content Services for pathway enrichment of gene, protein, or expression data; identifier and cross-reference mapping; reaction and pathway content; knowledgebase searches; diagram exports; and cross-species pathway comparisons. Results can include enrichment and analysis reports, mapped Reactome entities, reaction participants, pathway hierarchies, search results, and PNG or SVG diagrams.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-reactome_database",
+  "license": "Apache-2.0",
+  "name": "Reactome database",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/reactome_database",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/reactome_database/SKILL.md#evidence-1b9e10d7ec21e8d8",
+  "tags": [
+    "gene-enrichment",
+    "identifier-mapping",
+    "pathway-analysis",
+    "pathway-diagrams",
+    "reaction-participants",
+    "reactome"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

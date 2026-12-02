@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "h-e-histology-image"
+        },
+        {
+          "type": "gene-symbols"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-expression-values"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "gene-expression-prediction"
+    }
+  ],
+  "description": "Predicts spatial gene expression for a single H&E histology tile locally using the DeepSpot-M multimodal foundation model. Takes a 224x224 H&E image path and a list of HGNC gene symbols, and returns predicted expression for those genes in log1p-CPM units.",
+  "id": "mcp:mims-harvard/tooluniverse/deepspotm_predict_gene_expression",
+  "license": "Apache-2.0",
+  "name": "DeepSpotM predict gene expression",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "DeepSpotM_predict_gene_expression",
+  "source_ref": "src/tooluniverse/data/deepspotm_tools.json",
+  "tags": [
+    "deepspotm",
+    "foundation-model",
+    "gene-expression-prediction",
+    "histology-image",
+    "spatial-transcriptomics",
+    "virtual-transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

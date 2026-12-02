@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "sam-bam-cram",
+          "type": "alignment-files"
+        },
+        {
+          "format": "vcf-bcf",
+          "type": "variant-files"
+        },
+        {
+          "format": "fasta-fastq",
+          "type": "sequence-files"
+        },
+        {
+          "format": "tabix",
+          "type": "indexed-genomic-tables"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "file-inspection-qc-and-variant-summaries"
+        },
+        {
+          "format": "sam-bam-cram",
+          "type": "filtered-alignment-files"
+        },
+        {
+          "format": "hts-genomic-file",
+          "type": "queried-or-written-genomic-data"
+        }
+      ],
+      "subdomain": "genomic-file-processing",
+      "task": "genomic-file-reading-querying-filtering-and-writing"
+    }
+  ],
+  "description": "Use Python pysam with HTSlib to read, query, filter, index, and write SAM/BAM/CRAM, VCF/BCF, FASTA/FASTQ, and tabix-indexed genomic files. The workflows can produce metadata, alignment QC, and variant summaries as JSON, as well as filtered alignment files and other written genomic data.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-pysam",
+  "license": "MIT",
+  "name": "Pysam genomic file workflows",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/pysam",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/pysam/SKILL.md#evidence-66a4e4862d35bee8",
+  "tags": [
+    "bam",
+    "genomic-file-processing",
+    "htslib",
+    "pysam",
+    "sam",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

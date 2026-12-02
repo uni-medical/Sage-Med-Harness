@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "loinc"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "loinc-code"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "loinc-answer-list-records"
+        }
+      ],
+      "subdomain": "clinical-terminology",
+      "task": "answer-list-lookup"
+    }
+  ],
+  "description": "Retrieves the published answer lists for a specified LOINC code, returning each matching code with its permissible coded values (answer code, display text, sequence and score where scored), datatype, and answer_lists_found count. Codes whose datatype is not CNE or CWE take free values and return no answer list.",
+  "id": "mcp:mims-harvard/tooluniverse/loinc_get_answer_list",
+  "license": "Apache-2.0",
+  "name": "LOINC answer list lookup",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "LOINC_get_answer_list",
+  "source_ref": "src/tooluniverse/data/loinc_tools.json",
+  "tags": [
+    "answer-lists",
+    "clinical-terminology",
+    "coded-values",
+    "health-data",
+    "loinc",
+    "observation"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

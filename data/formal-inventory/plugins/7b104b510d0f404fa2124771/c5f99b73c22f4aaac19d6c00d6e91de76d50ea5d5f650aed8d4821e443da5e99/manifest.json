@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7b104b510d0f404fa2124771",
+  "entryVersion": "c5f99b73c22f4aaac19d6c00d6e91de76d50ea5d5f650aed8d4821e443da5e99",
+  "description": "反馈驱动的条件化技能演化机制（evaluationFeedback 角色）。插件用 ctx.on('session/event') 观察真实 DSH 会话事件：turn/start 开启一条经验，user/message 记录任务目标（去空白后截断 160 字符），tool/call 记录本步工具身份，step/end 按 'tool:<排序后工具名>' 或 'respond' 记一步并保存真实负载，turn/end 落盘交付物；因此每个真实回合恰好一条经验并绑定真实 Session id。服务 ctx.provide('drugharnessSkillEvolution') 按最近 batchSize 条经验取样，每个动作只在出现的不同任务上计数（同一经验内重复只投一票），只有真正复现该动作的任务进入 sources，无关会话不会污染来源；结合累积洞察、已准入版本与历史归纳条件化动作假设（goal、可观察 condition、currentAction、recommendedAction、sources、unknowns），生成只含单一行为改变的候选版本并保留父版本与预期动作差异；独立评审依次执行 source-verification、condition-observable、action-executable 与可选确定性 targeted-trial（纯函数，不调模型、不联网），给出 admit/reject/defer 与逐项证据；仅 admit 登记活动版本并计数，defer/reject 保留原活动版本；评审记录（含未解决问题）与后续任务反馈写回 insights、history 与经验库的 feedback 字段，供下一轮归纳取样。assessCondition 三值判定（supported/contradicted/unknown）与 reviewCandidate 也可通过服务只读调用，不产生准入或计数副作用。局限：归纳与评审是确定性启发式，不是论文的 LLM 归纳器或 LLM 评审代理；活动版本只登记并可通过 getActiveVersion/getVersions 读回，不自动注入模型提示、不强制绑定到回合（真实绑定需宿主或另一机制插件）；状态仅存于进程内，不持久化、不联网、不调用模型。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9d16d07f7b257b3890888e62fca280a1b3acca801358cdbcf15d3126819b473f"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "dc3c5ab25b33d61fbde595f07296a5a7c1a64079acba32f2e99d8fb9274088ea"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a4d95b6a50c2c03e893ea3bc62472365623b5c79dbf6e316f2150c51d2718f1d"
+    }
+  ]
+}

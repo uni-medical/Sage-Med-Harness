@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: flow-cytometry-clustering-phenotyping
+description:
+  en: Unsupervised clustering and cell-type identification for high-dimensional
+    flow, spectral, and mass cytometry - FlowSOM, PhenoGraph,
+    FlowSOM-via-CATALYST, with UMAP/tSNE for visualization. Covers the
+    type-vs-state marker distinction (cluster on lineage, test state within
+    clusters), over-provision-then-metacluster, the Weber-Robinson benchmark,
+    seed dependence and metacluster stability, why embeddings are for looking
+    not measuring, and median-heatmap annotation/merging. Use when discovering
+    populations without predefined gates, choosing a clustering algorithm,
+    selecting the number of metaclusters, or annotating clusters into cell
+    types.
+  zh: Unsupervised clustering and cell-type identification for high-dimensional
+    flow, spectral, and mass cytometry - FlowSOM, PhenoGraph,
+    FlowSOM-via-CATALYST, with UMAP/tSNE for visualization. Covers the
+    type-vs-state marker distinction (cluster on lineage, test state within
+    clusters), over-provision-then-metacluster, the Weber-Robinson benchmark,
+    seed dependence and metacluster stability, why embeddings are for looking
+    not measuring, and median-heatmap annotation/merging. Use when discovering
+    populations without predefined gates, choosing a clustering algorithm,
+    selecting the number of metaclusters, or annotating clusters into cell
+    types.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fflow-cytometry-clustering-phenotyping#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/flow-cytometry-clustering-phenotyping.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: tooluniverse-biomedical-fact-lookup
+description:
+  en: Answer biomedical FACTUAL / recall / multiple-choice questions by querying
+    ToolUniverse database tools instead of answering from memory. Triggers on
+    any 'which gene/drug/variant/disease/pathway/miRNA/TF...' lookup, any
+    question phrased 'according to <database>' (DisGeNet, OMIM, MSigDB, miRDB,
+    GTRD, MGI, Ensembl, ClinVar, ChEMBL, OpenTargets, Reactome, GtoPdb,
+    UniProt...), and multiple-choice biology/medicine knowledge questions where
+    one option must be verified against an authoritative source. NOT for
+    analyzing user-supplied data files (CSV/VCF/h5ad → use the data-analysis
+    router) and NOT for open-ended literature synthesis. Use whenever a single
+    correct answer exists in a public biomedical database and could be looked up
+    rather than guessed.
+  zh: Answer biomedical FACTUAL / recall / multiple-choice questions by querying
+    ToolUniverse database tools instead of answering from memory. Triggers on
+    any 'which gene/drug/variant/disease/pathway/miRNA/TF...' lookup, any
+    question phrased 'according to <database>' (DisGeNet, OMIM, MSigDB, miRDB,
+    GTRD, MGI, Ensembl, ClinVar, ChEMBL, OpenTargets, Reactome, GtoPdb,
+    UniProt...), and multiple-choice biology/medicine knowledge questions where
+    one option must be verified against an authoritative source. NOT for
+    analyzing user-supplied data files (CSV/VCF/h5ad → use the data-analysis
+    router) and NOT for open-ended literature synthesis. Use whenever a single
+    correct answer exists in a public biomedical database and could be looked up
+    rather than guessed.
+source:
+  repository: https://github.com/mims-harvard/ToolUniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: skill
+  specifier: github:mims-harvard/ToolUniverse?path=skills%2Ftooluniverse-biomedical-fact-lookup#80b9a9331bdb336319c7c69f365e892aec342691
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:mims-harvard/ToolUniverse:skill:skills/tooluniverse-biomedical-fact-lookup.
+    - Landed source
+      github:mims-harvard/ToolUniverse#80b9a9331bdb336319c7c69f365e892aec342691.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

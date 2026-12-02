@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "med-rt",
+        "nlm-rxclass"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "drug-name-or-rxcui"
+        },
+        {
+          "type": "disease-class-id"
+        },
+        {
+          "type": "relation-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-disease-relation-records"
+        }
+      ],
+      "subdomain": "drug-disease-relations",
+      "task": "drug-disease-relation-lookup"
+    }
+  ],
+  "description": "Get MED-RT drug-disease relations from NLM RxClass in either direction: pass a drug name or RxCUI to retrieve related disease classes, or pass a MeSH-style disease class ID to retrieve related ingredient drugs.",
+  "id": "mcp:mims-harvard/tooluniverse/rxclass_get_disease_relations",
+  "license": "Apache-2.0",
+  "name": "RxClass get disease relations",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "RxClass_get_disease_relations",
+  "source_ref": "src/tooluniverse/data/rxclass_tools.json",
+  "tags": [
+    "drug-disease-relations",
+    "med-rt",
+    "pharmacology",
+    "relation-lookup",
+    "rxclass"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

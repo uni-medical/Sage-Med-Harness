@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ncbi-geo"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "accession",
+          "type": "geo-series-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdata",
+          "type": "expression-set"
+        },
+        {
+          "format": "text",
+          "type": "experiment-condition-summary"
+        }
+      ],
+      "subdomain": "gene-expression-data",
+      "task": "geo-series-retrieval"
+    },
+    {
+      "database": [
+        "ncbi-geo"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "search-terms-or-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "geo-search-results"
+        }
+      ],
+      "subdomain": "public-expression-data",
+      "task": "geo-database-search"
+    },
+    {
+      "database": [
+        "ncbi-geo"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "accession",
+          "type": "geo-dataset-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "precomputed-rna-seq-gene-expression-counts"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "rna-seq-count-retrieval"
+    },
+    {
+      "database": [
+        "ncbi-geo"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "accession",
+          "type": "geo-record-accession"
+        },
+        {
+          "format": "regular-expression",
+          "type": "supplementary-file-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mtx-h5-bed-or-other",
+          "type": "geo-supplementary-files"
+        }
+      ],
+      "subdomain": "public-expression-data",
+      "task": "supplementary-file-download"
+    }
+  ],
+  "description": "Retrieve and search transcriptomics datasets from the NCBI Gene Expression Omnibus using the Bioconductor GEOquery R package. Given GEO accessions or search terms, it can return ExpressionSet RData objects with condition summaries, precomputed human or mouse RNA-seq counts, search results, and attached supplementary files.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-geoquery",
+  "license": null,
+  "name": "Bioconductor GEOquery",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/geoquery",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/geoquery/SKILL.md#evidence-132242bec5ab8a77",
+  "tags": [
+    "expression-set",
+    "geo",
+    "geoquery",
+    "ncbi-geo",
+    "rna-seq-counts",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

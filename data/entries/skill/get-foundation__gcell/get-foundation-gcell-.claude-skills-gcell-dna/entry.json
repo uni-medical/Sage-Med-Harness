@@ -1,0 +1,118 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "dna-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "reverse-complement-sequence"
+        },
+        {
+          "format": "scalar",
+          "type": "gc-content"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "dna-sequence-manipulation"
+    },
+    {
+      "database": [
+        "hg19",
+        "hg38",
+        "mm10"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "coordinate-range",
+          "type": "genomic-coordinates"
+        },
+        {
+          "format": "bed",
+          "type": "genomic-regions"
+        },
+        {
+          "format": "narrowpeak",
+          "type": "genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sequence",
+          "type": "genomic-sequences"
+        },
+        {
+          "format": "region-records",
+          "type": "filtered-genomic-regions"
+        },
+        {
+          "format": "region-records",
+          "type": "merged-genomic-regions"
+        }
+      ],
+      "subdomain": "genomic-regions",
+      "task": "genomic-region-processing"
+    },
+    {
+      "database": [
+        "hocomoco-v11"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "dna-sequences"
+        },
+        {
+          "format": "motif-collection",
+          "type": "transcription-factor-motifs"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "transcription-factor-motif-hits"
+        },
+        {
+          "type": "position-weight-matrix"
+        },
+        {
+          "format": "text",
+          "type": "motif-consensus-sequence"
+        },
+        {
+          "format": "scalar",
+          "type": "motif-score"
+        }
+      ],
+      "subdomain": "regulatory-sequence-analysis",
+      "task": "transcription-factor-motif-scanning"
+    }
+  ],
+  "description": "Analyze DNA sequences and genomic regions using gcell, including sequence operations, reference-genome retrieval, region filtering and merging, and transcription-factor motif scanning. It accepts DNA strings, genomic coordinates, BED or narrowPeak files, and HOCOMOCO v11 motifs, producing sequences, processed region collections, motif hits, scores, and motif representations.",
+  "id": "skill:get-foundation/gcell/get-foundation-gcell-.claude-skills-gcell-dna",
+  "license": null,
+  "name": "Gcell DNA",
+  "provider": "skill:get-foundation/gcell",
+  "schema_version": 1,
+  "source_name": "get-foundation/gcell:.claude/skills/gcell-dna",
+  "source_ref": "https://github.com/GET-Foundation/gcell/blob/5a2fac9a8f464cc0b52ee1b7b5aaa59b6c4fe3ff/.claude/skills/gcell-dna/SKILL.md#evidence-2976f1757f396cf5",
+  "tags": [
+    "bed",
+    "dna",
+    "genomic-regions",
+    "hocomoco",
+    "motif-scanning",
+    "transcription-factor-binding"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

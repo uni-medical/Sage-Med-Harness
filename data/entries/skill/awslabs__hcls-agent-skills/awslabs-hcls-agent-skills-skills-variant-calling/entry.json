@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "short-read-sequencing-data"
+        },
+        {
+          "format": "bam",
+          "type": "aligned-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "variant-calls"
+        },
+        {
+          "format": "gvcf",
+          "type": "variant-calls"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "short-variant-calling"
+    }
+  ],
+  "description": "Germline and somatic short-variant calling pipeline for Illumina short-read data. Accepts FASTQ or BAM input and uses BWA-MEM2, GATK4 HaplotypeCaller or Mutect2, and VQSR to produce variant calls in VCF or GVCF format.",
+  "id": "skill:awslabs/hcls-agent-skills/awslabs-hcls-agent-skills-skills-variant-calling",
+  "license": "MIT-0",
+  "name": "Variant Calling",
+  "provider": "skill:awslabs/hcls-agent-skills",
+  "schema_version": 1,
+  "source_name": "awslabs/hcls-agent-skills:skills/variant-calling",
+  "source_ref": "skills/variant-calling/SKILL.md",
+  "tags": [
+    "bwa-mem2",
+    "gatk",
+    "genomics",
+    "short-read",
+    "variant-calling",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

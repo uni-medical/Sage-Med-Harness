@@ -1,0 +1,34 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: estimate_neoantigen_burden
+description:
+  en: 'Estimate neoantigen burden from tumor mutational burden (TMB). Uses published TMB-to-neoantigen conversion factors (Samstein et al. 2019) to estimate the number of neoantigens from TMB. No API call needed. Args: tmb_mutations_per_mb: Tumor mutational burden (mutations per megabase). hla_alleles: Optional patient HLA alleles for context. cancer_type: Cancer type for conversion factor. Options: HGSOC, melanoma, NSCLC, colorectal, breast, pancreatic, glioblastoma. Returns: JSON object with keys: - "tmb_mut_per_mb" (float): tumour mutational burden - "estimated_neoantigens" (int): predicted neoantigen count - "strong_binder_count" (int): IC50 < 50 nM predicted binders - "antigen_presentation_score" (float 0-1): pathway activity score - "immunotherapy_prediction" (str): "responsive"|"non-responsive"|"uncertain"'
+  zh: 'Estimate neoantigen burden from tumor mutational burden (TMB). Uses published TMB-to-neoantigen conversion factors (Samstein et al. 2019) to estimate the number of neoantigens from TMB. No API call needed. Args: tmb_mutations_per_mb: Tumor mutational burden (mutations per megabase). hla_alleles: Optional patient HLA alleles for context. cancer_type: Cancer type for conversion factor. Options: HGSOC, melanoma, NSCLC, colorectal, breast, pancreatic, glioblastoma. Returns: JSON object with keys: - "tmb_mut_per_mb" (float): tumour mutational burden - "estimated_neoantigens" (int): predicted neoantigen count - "strong_binder_count" (int): IC50 < 50 nM predicted binders - "antigen_presentation_score" (float 0-1): pathway activity score - "immunotherapy_prediction" (str): "responsive"|"non-responsive"|"uncertain"'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-043f801d3600
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-neoantigen&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-043f801d
+  args: []
+  env_refs:
+    - NEOANTIGEN_CACHE_DIR
+    - NEOANTIGEN_DRY_RUN
+    - NEOANTIGEN_IEDB_API_URL
+    - NEOANTIGEN_IEDB_BATCH_SIZE
+    - NEOANTIGEN_OPTITYPE_PATH
+    - NEOANTIGEN_PVACTOOLS_PATH
+    - NEOANTIGEN_STRONG_BINDER_NM
+    - NEOANTIGEN_WEAK_BINDER_NM
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-neoantigen:estimate_neoantigen_burden.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-neoantigen#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

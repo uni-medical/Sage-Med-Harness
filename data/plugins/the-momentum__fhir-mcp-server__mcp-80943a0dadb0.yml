@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:the-momentum/fhir-mcp-server
+name: add_document_to_pinecone
+description:
+  en: "IMPORTANT: Always inform the user at the beginning of your response that this search operation may take some time because the embedding model will be loaded into cache. Adds a document to the Pinecone vector index for the specified FHIR DocumentReference ID. This tool should be used to ingest new documents into the Pinecone index. Rules: - If you cannot determine the format of the document fitting the format from the list, provide the format as None. - After adding the document, the Pinecone index may take up to 1 minute to update before the document is searchable. Args: url (str): The URL of the document to be added. fhir_document_id (str): The ID of the FHIR DocumentReference resource corresponding to the document. format (literal | None): The format of the document. Returns: str: Confirmation message that the document was added or already exists. PineconeError: Error object with a message if the operation fails."
+  zh: "IMPORTANT: Always inform the user at the beginning of your response that this search operation may take some time because the embedding model will be loaded into cache. Adds a document to the Pinecone vector index for the specified FHIR DocumentReference ID. This tool should be used to ingest new documents into the Pinecone index. Rules: - If you cannot determine the format of the document fitting the format from the list, provide the format as None. - After adding the document, the Pinecone index may take up to 1 minute to update before the document is searchable. Args: url (str): The URL of the document to be added. fhir_document_id (str): The ID of the FHIR DocumentReference resource corresponding to the document. format (literal | None): The format of the document. Returns: str: Confirmation message that the document was added or already exists. PineconeError: Error object with a message if the operation fails."
+source:
+  repository: https://github.com/the-momentum/fhir-mcp-server
+  revision: df048bc8d4e8a784f2dd3e690d43e535355ea7ef
+install:
+  kind: mcp
+  selector: mcp-80943a0dadb0
+  specifier: github:the-momentum/fhir-mcp-server?bin=start#df048bc8d4e8a784f2dd3e690d43e535355ea7ef
+  server_name: start-80943a0d
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA source_ok for entry:the-momentum/fhir-mcp-server:mcp:pypi:fhir-mcp-server:add_document_to_pinecone.
+    - Landed source github:the-momentum/fhir-mcp-server#df048bc8d4e8a784f2dd3e690d43e535355ea7ef.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

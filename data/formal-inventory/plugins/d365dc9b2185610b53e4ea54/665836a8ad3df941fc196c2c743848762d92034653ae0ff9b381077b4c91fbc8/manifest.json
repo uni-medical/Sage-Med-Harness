@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d365dc9b2185610b53e4ea54",
+  "entryVersion": "665836a8ad3df941fc196c2c743848762d92034653ae0ff9b381077b4c91fbc8",
+  "description": "以原生 DSH ReAct 循环扩展的方式实现 EMR-AGENT 的 CFSA/CMA 编排控制器：真实拦截 agent/pre-step 与 agent/turn-stopping，读取真实 assistant 输出推进 Schema Linking → SQL 充分性评估 → 按预算的观察 SQL（最多 10 次、每次最多 5 条、前 5 次温度 0 后每次 +0.1）→ 数据充分性检查/guideline 更新 → SQL 生成 → 错误反馈（语法错误重生成、schema 不匹配携带真实错误文本回链，各最多 5 次）并用注入的真实用户消息改变下一次模型请求与回合终止，同时以 ctx.provide 暴露同一状态机与 CMA 两轮阈值匹配供检查。限制：本环境未绑定 SQL 执行器，观察分支在生成观察 SQL 后即按明确原因终止、最终 SQL 分支在生成 SQL 后终止，不伪造执行结果；CMA 为确定性字符覆盖启发式而非论文的 LLM 语义打分；不替换 AgentFactory，不声明临床有效性。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cf54c47b2f1cfe5eae5a9589c6b9336702773e67f89ceaed8b0e64ce45d2e401"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "b2d0f86c03b8731156834d6baede050e4040f6b9972c954e716a390141bdd7b7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "759aadcef201899d03485e1ced59f32dc4a727818e2f1cdd3ce44b37372769f7"
+    }
+  ]
+}

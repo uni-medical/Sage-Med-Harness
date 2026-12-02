@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: chipseq-allele-specific-binding
+description:
+  en: Detects allele-specific transcription factor or histone modification binding
+    from heterozygous-variant ChIP-seq using WASP (reference-bias filter;
+    mandatory upstream), RASQUAL (joint QTL + bias-corrected testing), BaalChIP
+    (Bayesian beta-binomial with copy-number-aware overdispersion), and
+    AlleleSeq (personalized diploid genome). Handles imprinted-locus awareness,
+    X-inactivation artifacts, cancer copy-number imbalance, and integration with
+    downstream caQTL / bQTL mapping. Use when identifying variants with allelic
+    effects on TF binding, fine-mapping causal regulatory variants, validating
+    deep-learning variant predictions, or characterizing cis-acting regulatory
+    effects.
+  zh: Detects allele-specific transcription factor or histone modification binding
+    from heterozygous-variant ChIP-seq using WASP (reference-bias filter;
+    mandatory upstream), RASQUAL (joint QTL + bias-corrected testing), BaalChIP
+    (Bayesian beta-binomial with copy-number-aware overdispersion), and
+    AlleleSeq (personalized diploid genome). Handles imprinted-locus awareness,
+    X-inactivation artifacts, cancer copy-number imbalance, and integration with
+    downstream caQTL / bQTL mapping. Use when identifying variants with allelic
+    effects on TF binding, fine-mapping causal regulatory variants, validating
+    deep-learning variant predictions, or characterizing cis-acting regulatory
+    effects.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fchip-seq-allele-specific-binding#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/chip-seq-allele-specific-binding.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

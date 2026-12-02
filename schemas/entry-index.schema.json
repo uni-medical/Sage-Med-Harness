@@ -1,0 +1,682 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/uni-medical/awesome-dsh-med-plugin/schemas/entry-index.schema.json",
+  "title": "DSH Med Entry Index",
+  "type": "object",
+  "required": [
+    "_locked",
+    "schema_version",
+    "artifact",
+    "counting_unit",
+    "mcp_unit",
+    "provider_is_entry",
+    "install_target_is_entry",
+    "provenance",
+    "counts",
+    "entries",
+    "specialized_mcp_inventories",
+    "revision_mismatches",
+    "unmapped_install_targets"
+  ],
+  "properties": {
+    "_locked": {
+      "const": true
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "artifact": {
+      "const": "dsh-med-entry-index"
+    },
+    "counting_unit": {
+      "const": "entry"
+    },
+    "mcp_unit": {
+      "const": "tool"
+    },
+    "provider_is_entry": {
+      "const": false
+    },
+    "install_target_is_entry": {
+      "const": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "inventory_digest",
+        "inventory_schema_version",
+        "source_inventory_digests",
+        "catalog_source_digest",
+        "entry_digest"
+      ],
+      "properties": {
+        "inventory_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "inventory_schema_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_inventory_digests": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/digest"
+          }
+        },
+        "catalog_source_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "entry_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "entries",
+        "formal_entries",
+        "candidate_entries",
+        "by_type",
+        "install_targets",
+        "install_targets_by_type",
+        "mcp"
+      ],
+      "properties": {
+        "entries": {
+          "$ref": "#/$defs/count"
+        },
+        "formal_entries": {
+          "$ref": "#/$defs/count"
+        },
+        "candidate_entries": {
+          "$ref": "#/$defs/count"
+        },
+        "by_type": {
+          "$ref": "#/$defs/entryCountsByType"
+        },
+        "install_targets": {
+          "$ref": "#/$defs/count"
+        },
+        "install_targets_by_type": {
+          "$ref": "#/$defs/countsByType"
+        },
+        "mcp": {
+          "type": "object",
+          "required": [
+            "providers",
+            "providers_with_entries",
+            "static_empty_providers",
+            "formal_providers",
+            "tool_entries",
+            "formal_tool_entries",
+            "specialized_providers",
+            "specialized_tool_entries",
+            "generic_providers",
+            "generic_tool_entries",
+            "revision_mismatch_components",
+            "revision_mismatch_tool_entries",
+            "unknown_providers"
+          ],
+          "properties": {
+            "providers": {
+              "$ref": "#/$defs/count"
+            },
+            "providers_with_entries": {
+              "$ref": "#/$defs/count"
+            },
+            "static_empty_providers": {
+              "$ref": "#/$defs/count"
+            },
+            "formal_providers": {
+              "$ref": "#/$defs/count"
+            },
+            "tool_entries": {
+              "$ref": "#/$defs/count"
+            },
+            "formal_tool_entries": {
+              "$ref": "#/$defs/count"
+            },
+            "specialized_providers": {
+              "$ref": "#/$defs/count"
+            },
+            "specialized_tool_entries": {
+              "$ref": "#/$defs/count"
+            },
+            "generic_providers": {
+              "$ref": "#/$defs/count"
+            },
+            "generic_tool_entries": {
+              "$ref": "#/$defs/count"
+            },
+            "revision_mismatch_components": {
+              "$ref": "#/$defs/count"
+            },
+            "revision_mismatch_tool_entries": {
+              "$ref": "#/$defs/count"
+            },
+            "unknown_providers": {
+              "$ref": "#/$defs/count"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "specialized_mcp_inventories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/specializedMcpInventory"
+      }
+    },
+    "revision_mismatches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/revisionMismatch"
+      }
+    },
+    "unmapped_install_targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "componentType": {
+      "enum": [
+        "dsh-plugin",
+        "skill",
+        "mcp",
+        "cli"
+      ]
+    },
+    "entryCounts": {
+      "type": "object",
+      "required": [
+        "entries",
+        "formal",
+        "candidate"
+      ],
+      "properties": {
+        "entries": {
+          "$ref": "#/$defs/count"
+        },
+        "formal": {
+          "$ref": "#/$defs/count"
+        },
+        "candidate": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "additionalProperties": false
+    },
+    "entryCountsByType": {
+      "type": "object",
+      "required": [
+        "dsh-plugin",
+        "skill",
+        "mcp",
+        "cli"
+      ],
+      "properties": {
+        "dsh-plugin": {
+          "$ref": "#/$defs/entryCounts"
+        },
+        "skill": {
+          "$ref": "#/$defs/entryCounts"
+        },
+        "mcp": {
+          "$ref": "#/$defs/entryCounts"
+        },
+        "cli": {
+          "$ref": "#/$defs/entryCounts"
+        }
+      },
+      "additionalProperties": false
+    },
+    "countsByType": {
+      "type": "object",
+      "required": [
+        "dsh-plugin",
+        "skill",
+        "mcp",
+        "cli"
+      ],
+      "properties": {
+        "dsh-plugin": {
+          "$ref": "#/$defs/count"
+        },
+        "skill": {
+          "$ref": "#/$defs/count"
+        },
+        "mcp": {
+          "$ref": "#/$defs/count"
+        },
+        "cli": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "additionalProperties": false
+    },
+    "install": {
+      "type": "object",
+      "required": [
+        "source",
+        "installability",
+        "verification",
+        "requires_allow_unreviewed",
+        "profile",
+        "server_name"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "installability": {
+          "enum": [
+            "ready",
+            "configure",
+            "inspect",
+            "unsupported"
+          ]
+        },
+        "verification": {
+          "enum": [
+            "listed",
+            "source-reviewed",
+            "runtime-tested",
+            "provider-verified",
+            "unverified"
+          ]
+        },
+        "requires_allow_unreviewed": {
+          "type": "boolean"
+        },
+        "profile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "server_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verified_artifact": {
+          "type": "object",
+          "required": [
+            "type",
+            "repository",
+            "revision",
+            "specifier",
+            "integrity"
+          ],
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/componentType"
+            },
+            "repository": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "specifier": {
+              "type": "string"
+            },
+            "integrity": {
+              "type": "string"
+            },
+            "toolName": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "mcpInventory": {
+      "type": "object",
+      "required": [
+        "mode",
+        "adapter",
+        "completeness"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "generic",
+            "specialized"
+          ]
+        },
+        "adapter": {
+          "type": "string",
+          "minLength": 1
+        },
+        "completeness": {
+          "enum": [
+            "complete",
+            "lower-bound",
+            "empty"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "specializedMcpInventory": {
+      "type": "object",
+      "required": [
+        "repository",
+        "revision",
+        "component_id",
+        "adapter",
+        "tool_entries",
+        "digest"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[^/]+/[^/]+$"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "component_id": {
+          "type": "string",
+          "pattern": "^mcp:"
+        },
+        "adapter": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool_entries": {
+          "$ref": "#/$defs/count"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "additionalProperties": false
+    },
+    "revisionMismatch": {
+      "type": "object",
+      "required": [
+        "install_target",
+        "repository",
+        "component_id",
+        "inventory_revision",
+        "catalog_revision",
+        "affected_entries"
+      ],
+      "properties": {
+        "install_target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[^/]+/[^/]+$"
+        },
+        "component_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inventory_revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "catalog_revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "affected_entries": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "id",
+        "type",
+        "provider",
+        "name",
+        "description",
+        "source",
+        "selection",
+        "source_name",
+        "evidence",
+        "categories",
+        "trust",
+        "install",
+        "popularity",
+        "component_id",
+        "mcp_inventory"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^(?:dsh-plugin|skill|mcp|cli):[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+        },
+        "type": {
+          "$ref": "#/$defs/componentType"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^(?:dsh-plugin|skill|mcp|cli):[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "repository",
+            "revision"
+          ],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "pattern": "^https://github\\.com/[^/]+/[^/]+$"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "selection": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "trust": {
+          "enum": [
+            "formal",
+            "candidate"
+          ]
+        },
+        "install": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/install"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "popularity": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "kind",
+                "value"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "stars"
+                },
+                "value": {
+                  "$ref": "#/$defs/count"
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "component_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mcp_inventory": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/mcpInventory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "support": {
+          "type": "object",
+          "required": [
+            "configuration",
+            "installationObservation"
+          ],
+          "properties": {
+            "configuration": {
+              "type": "string",
+              "pattern": "^data/sources/configuration/[a-z0-9-]+\\.json$"
+            },
+            "installationObservation": {
+              "type": "string",
+              "pattern": "^data/sources/installations/[a-z0-9-]+\\.json$"
+            },
+            "configurationSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "installationObservationSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "harness": {
+          "$ref": "#/$defs/harness"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "harness"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "dsh-plugin"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "environment",
+            "orchestration",
+            "contextMemory",
+            "permissions",
+            "evaluationFeedback"
+          ]
+        },
+        "replaces": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "pattern": "^@deepseek-ai/dsh-[a-z0-9-]+$"
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:intersect-collaborations-llc/research-workflow-assistant
+name: get_author_works
+description:
+  en: "Get an author's profile and publication list. Args: author_id: OpenAlex author ID (e.g., 'A5023888391') or ORCID (e.g., 'https://orcid.org/0000-0002-1825-0097'). Returns: Dictionary with author profile and list of their works."
+  zh: "Get an author's profile and publication list. Args: author_id: OpenAlex author ID (e.g., 'A5023888391') or ORCID (e.g., 'https://orcid.org/0000-0002-1825-0097'). Returns: Dictionary with author profile and list of their works."
+source:
+  repository: https://github.com/Intersect-Collaborations-LLC/research-workflow-assistant
+  revision: 51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+install:
+  kind: mcp
+  selector: mcp-44b03787d0b7
+  specifier: github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fopenalex-server&bin=openalex-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+  server_name: openalex-server-44b03787
+  args: []
+  env_refs:
+    - OPENALEX_API_KEY
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:Intersect-Collaborations-LLC/research-workflow-assistant:mcp:pypi:openalex-server:get_author_works.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/44b03787d0b73fd4/cordis.patch.yml."
+    - Landed source github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fopenalex-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

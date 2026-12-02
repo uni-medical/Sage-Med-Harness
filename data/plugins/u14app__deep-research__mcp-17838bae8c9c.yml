@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:u14app/deep-research
+name: deep-research
+description:
+  en: Use any LLMs (Large Language Models) for Deep Research. Support SSE API and MCP server.
+  zh: Use any LLMs (Large Language Models) for Deep Research. Support SSE API and MCP server.
+source:
+  repository: https://github.com/u14app/deep-research
+  revision: 4a211edd9face54d0786ecf73e69ce5257627e20
+install:
+  kind: mcp
+  selector: mcp-17838bae8c9c
+  specifier: github:u14app/deep-research?bin=deep-research#4a211edd9face54d0786ecf73e69ce5257627e20
+  server_name: deep-research-17838bae
+  args: []
+  env_refs:
+    - MCP_AI_PROVIDER
+    - MCP_SEARCH_PROVIDER
+    - MCP_TASK_MODEL
+    - MCP_THINKING_MODEL
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:u14app/deep-research:mcp:npm:deep-research:deep-research.
+    - Landed source github:u14app/deep-research#4a211edd9face54d0786ecf73e69ce5257627e20.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

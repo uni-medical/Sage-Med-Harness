@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-resources",
+          "type": "patient-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "ccd-style-document",
+          "type": "clinical-summary"
+        }
+      ],
+      "subdomain": "patient-data",
+      "task": "clinical-summary-generation"
+    }
+  ],
+  "description": "Generates a comprehensive clinical summary (CCD-style) from FHIR resources including problems, medications, allergies, labs, vitals, procedures, and immunizations. Uses fhir_read and fhir_search to retrieve patient data and produce a consolidated clinical overview.",
+  "id": "skill:langcare/langcare-mcp-fhir/clinical-summary",
+  "license": "MIT",
+  "name": "Clinical Summary Generator",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "clinical-summary",
+  "source_ref": "cma/skills/patient-data/clinical-summary/SKILL.md",
+  "tags": [
+    "ccd",
+    "chart-review",
+    "clinical-overview",
+    "clinical-summary",
+    "fhir",
+    "patient-data"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

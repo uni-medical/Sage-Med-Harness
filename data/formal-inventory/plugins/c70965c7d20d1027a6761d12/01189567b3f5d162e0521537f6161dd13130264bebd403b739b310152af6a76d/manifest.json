@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c70965c7d20d1027a6761d12",
+  "entryVersion": "01189567b3f5d162e0521537f6161dd13130264bebd403b739b310152af6a76d",
+  "description": "AutoScientists 共享实验状态（contextMemory 纯扩展）：把论文的共享状态 S 与 list–decide–read 访问协议实现为命名空间 prompt 段 autoscientistsSharedState:protocol 与确定性摘要 context autoscientistsSharedState:digest，并通过 cordis 服务 autoscientistsSharedState 暴露可写的 live in-memory store（write/list/read/readMany/remove/size/countsByKind），写入后下一次 assemble 立即反映到摘要。修复点：apply 内用 ctx.provide 发布 store（原实现只 return 句柄，宿主丢弃后状态不可达、摘要恒为空快照）；protocol 文本显式列出七种 artifact kind；tests.mjs 的 runtimeCheck 改为观察已安装实例（不再重复 apply）。限制：不实现论文的去中心化调度（Algorithm 1）、讨论（Algorithm 2）、团队排序（Algorithm 4）与噪声感知晋升门；不替换 agent loop/AgentFactory；不含队列加锁或乐观并发控制。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cdd2c1785c95b7c35aa8aca03c9145ab786ee2c3d27bf7604e18d9c5440eb73d"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "dc6c48148d58df8dce5a37628946c1a0a16a3e6581a7ba882e85843d66160456"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ae0018adbb5a51862bf72361958fdace104544b8c9c279182429b59238b011c6"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "multi-omics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "hdf5",
+          "type": "mofa-model"
+        },
+        {
+          "format": "dataframe",
+          "type": "variance-explained"
+        },
+        {
+          "format": "dataframe",
+          "type": "factor-metadata-correlations"
+        },
+        {
+          "format": "plot",
+          "type": "visualizations"
+        },
+        {
+          "format": "dataframe",
+          "type": "enriched-top-loadings"
+        }
+      ],
+      "subdomain": "multi-omics",
+      "task": "factor-analysis"
+    }
+  ],
+  "description": "Perform Multi-Omics Factor Analysis v2 (MOFA+) using mofapy2 to jointly decompose multiple omics layers (scRNA, ATAC, proteomics, methylation) into latent factors capturing major variation. The skill takes AnnData views as input and produces a MOFA model in HDF5 format, variance explained per factor, correlations with metadata, visualizations, and enriched top loadings.",
+  "id": "skill:jaechang-hits/sciagent-skills/mofaplus-multi-omics",
+  "license": "LGPL-3.0",
+  "name": "MOFA+ Multi-Omics Factor Analysis",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "mofaplus-multi-omics",
+  "source_ref": "skills/systems-biology-multiomics/mofaplus-multi-omics/SKILL.md",
+  "tags": [
+    "bioinformatics",
+    "factor-analysis",
+    "latent-factors",
+    "mofa",
+    "mofapy2",
+    "multi-omics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

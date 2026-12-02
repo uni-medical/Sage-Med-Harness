@@ -1,0 +1,61 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pdb",
+        "rcsb"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure-coordinates"
+        },
+        {
+          "format": "residue-range",
+          "type": "protected-region"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "structural-similarity-hits"
+        },
+        {
+          "format": "m8",
+          "type": "structural-similarity-hit-table"
+        },
+        {
+          "format": "fasta",
+          "type": "structural-similarity-hit-sequences"
+        },
+        {
+          "format": "pdb",
+          "type": "fetched-hit-structures"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "structural-similarity-search"
+    }
+  ],
+  "description": "Search the PDB for fold-level structural homologs and neighbors from a local PDB structure, optionally masking a specified 1-based inclusive residue region such as a catalytic site or epitope. The FoldSeek submit-poll-download pipeline produces rich JSON results with m8 and FASTA files, with optional retrieval of selected hit structures from RCSB.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-foldseek_structural_similarity",
+  "license": "Apache-2.0",
+  "name": "FoldSeek structural similarity",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/foldseek_structural_similarity",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/foldseek_structural_similarity/SKILL.md#evidence-1e93718d2c8473f0",
+  "tags": [
+    "foldseek",
+    "pdb",
+    "protected-region-masking",
+    "protein-structure",
+    "rcsb",
+    "structural-similarity"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

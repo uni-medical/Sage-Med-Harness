@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "depmap"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "crispr-gene-effect-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "table",
+          "type": "per-gene-spearman-correlations"
+        }
+      ],
+      "subdomain": "functional-genomics",
+      "task": "gene-essentiality-analysis"
+    }
+  ],
+  "description": "Analyze DepMap CRISPR gene effect (Chronos) data by loading and aligning the dataset, applying the mandatory sign convention (negating CRISPR scores for essentiality), and computing per-gene NaN-safe Spearman correlations. The guide warns against bulk correlation shortcuts that mishandle per-gene NaN patterns.",
+  "id": "skill:jaechang-hits/sciagent-skills/depmap-crispr-essentiality",
+  "license": "CC-BY-4.0",
+  "name": "DepMap CRISPR gene effect analysis",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "depmap-crispr-essentiality",
+  "source_ref": "skills/genomics-bioinformatics/databases/depmap-crispr-essentiality/SKILL.md",
+  "tags": [
+    "chronos",
+    "crispr",
+    "depmap",
+    "functional-genomics",
+    "gene-essentiality",
+    "spearman-correlation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,32 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: extract_image_features
+description:
+  en: "Extract computer vision features from histology images. Extracts texture, morphological, or intensity features from histology images for downstream analysis and correlation with spatial expression. Args: image_path: Path to histology image feature_type: Type of features - \"texture\", \"morphology\", or \"intensity\" roi_coordinates: Optional list of ROI bounding boxes [(x1,y1,x2,y2), ...] Returns: Dictionary with keys: - features: Extracted feature vectors - feature_names: Names/descriptions of features - roi_count: Number of ROIs processed - processing_time_seconds: Processing duration Raises: IOError: If image not found ValueError: If invalid feature type Example: >>> result = await extract_image_features( ... image_path=\"/images/he/sample_001.tif\", ... feature_type=\"texture\" ... ) >>> print(f\"Extracted {len(result['features'])} features\")"
+  zh: "Extract computer vision features from histology images. Extracts texture, morphological, or intensity features from histology images for downstream analysis and correlation with spatial expression. Args: image_path: Path to histology image feature_type: Type of features - \"texture\", \"morphology\", or \"intensity\" roi_coordinates: Optional list of ROI bounding boxes [(x1,y1,x2,y2), ...] Returns: Dictionary with keys: - features: Extracted feature vectors - feature_names: Names/descriptions of features - roi_count: Number of ROIs processed - processing_time_seconds: Processing duration Raises: IOError: If image not found ValueError: If invalid feature type Example: >>> result = await extract_image_features( ... image_path=\"/images/he/sample_001.tif\", ... feature_type=\"texture\" ... ) >>> print(f\"Extracted {len(result['features'])} features\")"
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-db06a8ab0c03
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-openimagedata&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-db06a8ab
+  args: []
+  env_refs:
+    - IMAGE_CACHE_DIR
+    - IMAGE_DATA_DIR
+    - IMAGE_DRY_RUN
+    - IMAGE_OUTPUT_DIR
+    - JOSERFC
+    - MAX_IMAGE_SIZE_MB
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-openimagedata:extract_image_features.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-openimagedata#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

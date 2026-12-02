@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gwas-catalog",
+        "open-targets-genetics"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "rsid",
+          "type": "dbsnp-variant-identifier"
+        },
+        {
+          "type": "credible-set-option"
+        },
+        {
+          "type": "significance-threshold"
+        },
+        {
+          "type": "association-limit"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "snp-interpretation-report"
+        },
+        {
+          "type": "variant-annotation"
+        },
+        {
+          "type": "trait-associations"
+        },
+        {
+          "type": "fine-mapping-credible-sets"
+        },
+        {
+          "type": "clinical-significance-summary"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "snp-interpretation"
+    }
+  ],
+  "description": "Interpret a dbSNP rs identifier by retrieving variant annotations, GWAS trait and disease associations, and—when enabled—fine-mapping credible sets with locus-to-gene predictions from the GWAS Catalog and Open Targets Genetics. The skill returns an SNPInterpretationReport containing genomic details, associations, credible-set evidence, predicted genes, and a clinical significance summary; credible-set results are optional and API failures may yield partial results.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-gwas-snp-interpretation",
+  "license": "Apache-2.0",
+  "name": "GWAS SNP interpretation",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/gwas-snp-interpretation",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/gwas-snp-interpretation/SKILL.md#fulltext-707274cd4ae16c46",
+  "tags": [
+    "fine-mapping",
+    "gwas",
+    "gwas-catalog",
+    "open-targets-genetics",
+    "snp",
+    "variant-interpretation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

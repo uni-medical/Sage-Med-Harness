@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "string"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "uniprot-accession",
+          "type": "protein-identifier"
+        },
+        {
+          "format": "ncbi-taxonomy-id",
+          "type": "species-identifier"
+        },
+        {
+          "type": "confidence-score-threshold"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-protein-interaction-records"
+        }
+      ],
+      "subdomain": "protein-interaction-networks",
+      "task": "protein-protein-interaction-query"
+    }
+  ],
+  "description": "Query the STRING database with a UniProt protein accession to retrieve protein-protein interaction partners and confidence scores, optionally filtered by species and minimum score threshold. Results are returned as JSON interaction records containing partner identifiers, genes, combined scores, and evidence-specific scores.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-ppi-string-query",
+  "license": "MIT",
+  "name": "PPI STRING Query",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/ppi-string-query",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/ppi-string-query/SKILL.md#evidence-b4ae45dae254e5ed",
+  "tags": [
+    "interactions",
+    "network",
+    "ppi",
+    "protein-protein-interaction",
+    "string",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

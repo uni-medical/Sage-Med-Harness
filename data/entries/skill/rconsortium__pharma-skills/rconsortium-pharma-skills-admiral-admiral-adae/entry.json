@@ -1,0 +1,61 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pharmaversesdtm-ae"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "type": "sdtm-adverse-events"
+        },
+        {
+          "type": "adam-subject-level"
+        },
+        {
+          "type": "medical-history"
+        },
+        {
+          "type": "concomitant-medications"
+        },
+        {
+          "type": "adam-adae-specification"
+        },
+        {
+          "type": "study-context"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adam-adverse-events-dataset"
+        },
+        {
+          "format": "r",
+          "type": "executable-derivation-code"
+        }
+      ],
+      "subdomain": "clinical-trial-data",
+      "task": "adae-derivation"
+    }
+  ],
+  "description": "Derive a CDISC-conformant ADaM Adverse Events Analysis Dataset (ADAE) from SDTM AE, ADSL, an ADaM ADAE specification, and study context, with optional MH and CM domains. The Skill produces executable R code using the admiral package and pharmaverse ecosystem, including derivations for treatment-emergent flags, dates, study days, severity, seriousness, and related analysis variables.",
+  "id": "skill:rconsortium/pharma-skills/rconsortium-pharma-skills-admiral-admiral-adae",
+  "license": "MIT",
+  "name": "Admiral ADAE",
+  "provider": "skill:rconsortium/pharma-skills",
+  "schema_version": 1,
+  "source_name": "rconsortium/pharma-skills:admiral/admiral-adae",
+  "source_ref": "https://github.com/RConsortium/pharma-skills/blob/4bd5632509a343a674d0762266f1cea9a6d382ad/admiral/admiral-adae/SKILL.md#evidence-5168486b0bf69ee8",
+  "tags": [
+    "adae",
+    "adam",
+    "admiral",
+    "adverse-events",
+    "cdisc",
+    "sdtm"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

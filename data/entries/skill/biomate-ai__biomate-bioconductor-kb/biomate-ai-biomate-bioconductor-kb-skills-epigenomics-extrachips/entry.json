@@ -1,0 +1,106 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "grangeslist",
+          "type": "peak-calls"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "granges",
+          "type": "consensus-peak-regions"
+        }
+      ],
+      "subdomain": "chip-seq",
+      "task": "consensus-peak-definition"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "read-alignments"
+        },
+        {
+          "format": "ranged-summarized-experiment",
+          "type": "read-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "granges",
+          "type": "differential-binding-regions"
+        }
+      ],
+      "subdomain": "chip-seq",
+      "task": "differential-signal-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "narrowpeak-or-granges",
+          "type": "peak-regions"
+        },
+        {
+          "format": "gtf-or-gff",
+          "type": "gene-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "granges",
+          "type": "gene-and-promoter-mappings"
+        }
+      ],
+      "subdomain": "chip-seq",
+      "task": "peak-to-gene-mapping"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "grangeslist",
+          "type": "peak-calls"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "peak-overlap-visualization"
+        },
+        {
+          "type": "signal-profile-heatmap"
+        }
+      ],
+      "subdomain": "chip-seq",
+      "task": "peak-visualization"
+    }
+  ],
+  "description": "Analyze existing ChIP-seq peak calls and read-count data to define consensus peaks, identify differential binding windows or regions, map regions to genes and promoters, and visualize overlaps or signal profiles. The workflow uses GRanges-based operations and extraChIPs functions such as makeConsensus, fitAssayDiff, mapByFeature, plotOverlaps, and plotProfileHeatmap.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-epigenomics-extrachips",
+  "license": null,
+  "name": "Bioconductor extraChIPs",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/epigenomics/extrachips",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/epigenomics/extrachips/SKILL.md#evidence-fa0d2090ab2955f4",
+  "tags": [
+    "chip-seq",
+    "consensus-peaks",
+    "differential-binding",
+    "extrachips",
+    "genomic-ranges",
+    "peak-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

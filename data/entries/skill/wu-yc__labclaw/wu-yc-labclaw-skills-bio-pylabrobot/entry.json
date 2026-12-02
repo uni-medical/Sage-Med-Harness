@@ -1,0 +1,112 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "python",
+          "type": "laboratory-protocols"
+        },
+        {
+          "format": "labware",
+          "type": "plates-tips-containers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "device-control",
+          "type": "liquid-handling-operations"
+        }
+      ],
+      "subdomain": "laboratory-automation",
+      "task": "liquid-handling"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "deck-layouts-and-resource-states"
+        },
+        {
+          "format": "labware",
+          "type": "plates-tips-troughs-and-containers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "deck-layouts-and-resource-states"
+        }
+      ],
+      "subdomain": "laboratory-automation",
+      "task": "laboratory-resource-management"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "python",
+          "type": "automation-protocols"
+        },
+        {
+          "format": "hardware-backend",
+          "type": "laboratory-device-connections"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "workflow",
+          "type": "simulated-or-device-executed-laboratory-protocols"
+        }
+      ],
+      "subdomain": "laboratory-automation",
+      "task": "multi-vendor-device-control"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "plate",
+          "type": "microplate"
+        },
+        {
+          "format": "python",
+          "type": "analytical-instrument-protocols"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "measurement",
+          "type": "plate-reader-measurements"
+        }
+      ],
+      "subdomain": "laboratory-automation",
+      "task": "automated-plate-reading"
+    }
+  ],
+  "description": "Use PyLabRobot, a vendor-agnostic pure-Python SDK, to define, simulate, and control laboratory automation workflows across liquid handlers, plate readers, pumps, heater shakers, incubators, centrifuges, and related equipment. It accepts Python protocols and laboratory resource or device configurations and can produce controlled or simulated operations, serialized deck and resource states, and analytical instrument measurements.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-pylabrobot",
+  "license": "MIT license",
+  "name": "PyLabRobot",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/pylabrobot",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/pylabrobot/SKILL.md#evidence-573afffc075a16f0",
+  "tags": [
+    "laboratory-automation",
+    "liquid-handling",
+    "multi-vendor",
+    "plate-readers",
+    "pylabrobot",
+    "simulation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

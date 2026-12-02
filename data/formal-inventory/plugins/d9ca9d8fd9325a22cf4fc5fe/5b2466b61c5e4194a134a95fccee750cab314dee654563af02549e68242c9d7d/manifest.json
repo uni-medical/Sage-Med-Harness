@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d9ca9d8fd9325a22cf4fc5fe",
+  "entryVersion": "5b2466b61c5e4194a134a95fccee750cab314dee654563af02549e68242c9d7d",
+  "description": "GenoMAS 评价反馈循环机制（evaluationFeedback）：为医学数据分析步骤提供 per-step attempt→review→approve/reject→revise 闭环，评审者上下文只含当前尝试与任务历史、不含同步骤反馈，修订者上下文含完整尝试与评审历史并附“评审可能有误”caveat，轮数有界（1..20）并在上限后进入 exhausted 且不再事后批准，专家咨询跨阶段复用同一线程并保留真实执行错误正文。持久化要求：尝试、评审决策与轮次、专家线程必须通过宿主 Session SDK 的 appendPluginRecord 写成可重放的 plugin:genomas-review-loop/<kind> 记录（ignorable、真实 seq），不得追加裸 genomas-review-loop/* 会话事件，写入失败必须上抛。限制：不调用模型、不执行代码、不计算 F1 或基准指标，评审结论由宿主或模型给出；仅验证本地 DSH Profile 中的运行时/集成契约，不构成科学或临床验证。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6b3c30a7b1a7a35983b85f0258efebed2ff891c9a0dc4a82d4f8a01bb661f6c5"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "2cf90aef85a0a4f3ffd79982d260792735ab05f75ed46b3be79fa7d02e2f3318"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "812f1e42eae40adeed1e6c183ebe005e5a8ade841a3e07ae17bae5eddd251e05"
+    }
+  ]
+}

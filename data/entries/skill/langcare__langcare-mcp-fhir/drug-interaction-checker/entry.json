@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "medication-requests"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "interaction-report"
+        }
+      ],
+      "subdomain": "drug-interaction",
+      "task": "interaction-checking"
+    }
+  ],
+  "description": "Checks active medications for drug-drug interactions by pulling all MedicationRequests and cross-referencing known interaction pairs with severity classification and CYP450 pathway analysis, producing an interaction report with severity classifications and therapeutic alternatives.",
+  "id": "skill:langcare/langcare-mcp-fhir/drug-interaction-checker",
+  "license": "MIT",
+  "name": "Drug Interaction Checker",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "drug-interaction-checker",
+  "source_ref": "skills/core/medication-management/drug-interaction-checker/SKILL.md",
+  "tags": [
+    "cyp450",
+    "drug-interaction",
+    "fhir",
+    "medication-management",
+    "pharmacology",
+    "severity-classification"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

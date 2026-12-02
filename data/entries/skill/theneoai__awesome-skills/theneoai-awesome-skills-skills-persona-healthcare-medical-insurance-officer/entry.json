@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "claim-data"
+        },
+        {
+          "format": "text",
+          "type": "clinical-documentation"
+        },
+        {
+          "format": "codes",
+          "type": "cpt-hcpcs-icd-10-codes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "coding-and-billing-guidance"
+        },
+        {
+          "type": "clean-claim"
+        }
+      ],
+      "subdomain": "healthcare-billing",
+      "task": "claims-processing-and-coding"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "denied-claim"
+        },
+        {
+          "format": "text",
+          "type": "clinical-documentation"
+        },
+        {
+          "format": "text",
+          "type": "payer-policy"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "denial-root-cause-analysis"
+        },
+        {
+          "format": "text",
+          "type": "claim-appeal"
+        }
+      ],
+      "subdomain": "healthcare-billing",
+      "task": "denial-management"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "patient-insurance-information"
+        },
+        {
+          "format": "codes",
+          "type": "procedure-and-diagnosis-codes"
+        },
+        {
+          "format": "text",
+          "type": "clinical-rationale"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "eligibility-and-coverage-assessment"
+        },
+        {
+          "format": "text",
+          "type": "prior-authorization-request"
+        }
+      ],
+      "subdomain": "insurance-coverage",
+      "task": "coverage-verification"
+    }
+  ],
+  "description": "Apply medical insurance expertise to healthcare claims processing, CPT, HCPCS, and ICD-10 coding, denial management, eligibility verification, prior authorization, and billing compliance. The skill uses claim details, insurance information, clinical documentation, and payer policies to produce coding and coverage guidance, clean claims, denial analyses, appeals, and prior-authorization requests.",
+  "id": "skill:theneoai/awesome-skills/theneoai-awesome-skills-skills-persona-healthcare-medical-insurance-officer",
+  "license": "MIT",
+  "name": "Medical insurance officer",
+  "provider": "skill:theneoai/awesome-skills",
+  "schema_version": 1,
+  "source_name": "theneoai/awesome-skills:skills/persona/healthcare/medical-insurance-officer",
+  "source_ref": "https://github.com/theneoai/awesome-skills/blob/61fe4f2bb47d6b61505b1b78c2b8ae5fd1ca38dd/skills/persona/healthcare/medical-insurance-officer/SKILL.md#evidence-094eee1ed9c9dd13",
+  "tags": [
+    "claims-processing",
+    "cpt",
+    "denial-management",
+    "healthcare-billing",
+    "icd-10",
+    "medical-coding"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

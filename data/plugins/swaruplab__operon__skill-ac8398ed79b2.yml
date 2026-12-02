@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: genome-assembly-scaffolding
+description:
+  en: Orders and orients assembled contigs into chromosome-scale scaffolds from
+    long-range linking data, inserting N-gap spacers (adds no sequence). Covers
+    Hi-C/Omni-C scaffolding (YaHS, SALSA2, 3D-DNA/Juicer), Hi-C read-mapping
+    prerequisites (map each end separately, no mate rescue, dedup,
+    enzyme-aware), reading the contact map for
+    misjoins/inversions/false-duplications, manual curation in
+    Juicebox/PretextView (the VGP/DToL standard), reference-guided scaffolding
+    (RagTag) and its karyotype-erasure hazard, genetic-map (ALLMAPS) and Bionano
+    optical-map integration, chimera-breaking before scaffolding, gap-filling,
+    and telomere/contig-vs-scaffold-N50 QC (tidk). Use when turning contigs into
+    chromosomes with Hi-C, integrating a linkage map or optical map, choosing a
+    scaffolder by available linking data, or judging whether a chromosome-scale
+    assembly is trustworthy.
+  zh: Orders and orients assembled contigs into chromosome-scale scaffolds from
+    long-range linking data, inserting N-gap spacers (adds no sequence). Covers
+    Hi-C/Omni-C scaffolding (YaHS, SALSA2, 3D-DNA/Juicer), Hi-C read-mapping
+    prerequisites (map each end separately, no mate rescue, dedup,
+    enzyme-aware), reading the contact map for
+    misjoins/inversions/false-duplications, manual curation in
+    Juicebox/PretextView (the VGP/DToL standard), reference-guided scaffolding
+    (RagTag) and its karyotype-erasure hazard, genetic-map (ALLMAPS) and Bionano
+    optical-map integration, chimera-breaking before scaffolding, gap-filling,
+    and telomere/contig-vs-scaffold-N50 QC (tidk). Use when turning contigs into
+    chromosomes with Hi-C, integrating a linkage map or optical map, choosing a
+    scaffolder by available linking data, or judging whether a chromosome-scale
+    assembly is trustworthy.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-assembly-scaffolding#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-assembly-scaffolding.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

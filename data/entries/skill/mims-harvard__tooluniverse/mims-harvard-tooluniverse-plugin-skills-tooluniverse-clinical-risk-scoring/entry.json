@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "structured-clinical-data",
+          "type": "individual-patient-scenario"
+        },
+        {
+          "format": "structured-clinical-data",
+          "type": "demographics-history-vitals-and-laboratory-values"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-calculator-result",
+          "type": "clinical-risk-score-or-pretest-probability"
+        },
+        {
+          "format": "structured-calculator-result",
+          "type": "score-interpretation-components-and-clinical-action"
+        }
+      ],
+      "subdomain": "clinical-risk-assessment",
+      "task": "clinical-risk-scoring"
+    }
+  ],
+  "description": "Compute and interpret documented bedside clinical risk scores and pretest probabilities for an individual patient, including cardiovascular, bleeding, pneumonia, sepsis, cirrhosis, venous thromboembolism, kidney function, and ASCVD assessments. The skill maps a clinical scenario to the appropriate deterministic calculator, gathers required patient data, and returns a structured score with components and interpretation.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-clinical-risk-scoring",
+  "license": "Apache-2.0",
+  "name": "Clinical Risk Scoring",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-clinical-risk-scoring",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-clinical-risk-scoring/SKILL.md#evidence-3c8fbad90894587d",
+  "tags": [
+    "cha2ds2-vasc",
+    "clinical-medicine",
+    "clinical-risk-scoring",
+    "has-bled",
+    "risk-assessment",
+    "wells-score"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

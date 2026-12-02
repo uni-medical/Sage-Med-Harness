@@ -1,0 +1,101 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nci-imaging-data-commons"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "sql",
+          "type": "cohort-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "imaging-metadata-cohort"
+        }
+      ],
+      "subdomain": "cancer-imaging",
+      "task": "imaging-cohort-query"
+    },
+    {
+      "database": [
+        "nci-imaging-data-commons"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [],
+      "outputs": [
+        {
+          "format": "python-list",
+          "type": "collection-identifiers"
+        },
+        {
+          "type": "patient-study-series-records"
+        }
+      ],
+      "subdomain": "cancer-imaging",
+      "task": "imaging-data-browsing"
+    },
+    {
+      "database": [
+        "nci-imaging-data-commons"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "selection",
+          "type": "dicom-series-selection"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dicom",
+          "type": "dicom-series-files"
+        }
+      ],
+      "subdomain": "cancer-imaging",
+      "task": "dicom-series-download"
+    },
+    {
+      "database": [
+        "nci-imaging-data-commons"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "type": "dicom-series-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "url",
+          "type": "ohif-slim-viewer-links"
+        }
+      ],
+      "subdomain": "cancer-imaging",
+      "task": "imaging-viewer-link-generation"
+    }
+  ],
+  "description": "Query and browse NCI Imaging Data Commons cancer radiology and pathology datasets using the idc-index Python client, with SQL cohort selection over a bundled parquet index through local DuckDB. The Skill also downloads selected DICOM series from public storage and generates OHIF or Slim viewer URLs.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-medical-imaging-imaging-data-commons",
+  "license": "MIT",
+  "name": "Imaging Data Commons",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/medical-imaging-imaging-data-commons",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/medical-imaging-imaging-data-commons/SKILL.md#evidence-c6ec99eef3a09373",
+  "tags": [
+    "cohort-selection",
+    "dicom",
+    "duckdb",
+    "idc-index",
+    "imaging-data-commons",
+    "medical-imaging"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

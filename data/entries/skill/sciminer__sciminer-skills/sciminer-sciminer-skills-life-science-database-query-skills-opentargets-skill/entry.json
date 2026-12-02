@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "open-targets-platform"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "graphql-query-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "open-targets-summary"
+        }
+      ],
+      "subdomain": "drug-target-disease-data",
+      "task": "graphql-database-query"
+    },
+    {
+      "database": [
+        "open-targets-platform"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "target-disease-heatmap-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "datasource-evidence-matrix"
+        }
+      ],
+      "subdomain": "drug-target-disease-data",
+      "task": "disease-evidence-matrix-generation"
+    }
+  ],
+  "description": "Query the Open Targets Platform with compact GraphQL requests for target, disease, drug, variant, study, and search data, returning concise summaries. For a target, the bundled heatmap helper can also paginate associated diseases and produce a disease-by-datasource evidence matrix with datasource scores.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-life-science-database-query-skills-opentargets-skill",
+  "license": null,
+  "name": "Open Targets query",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:life-science-database-query/skills/opentargets-skill",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/life-science-database-query/skills/opentargets-skill/SKILL.md#evidence-25c3a4666eb2f4c9",
+  "tags": [
+    "disease-association",
+    "drug-target",
+    "evidence-matrix",
+    "graphql",
+    "open-targets",
+    "pharmacology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

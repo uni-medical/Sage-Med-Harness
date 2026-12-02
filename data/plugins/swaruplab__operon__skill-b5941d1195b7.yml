@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: flow-cytometry-cytometry-qc
+description:
+  en: Quality control for flow, spectral, and mass cytometry - time-based anomaly
+    cleaning (flowAI, flowCut, PeacoQC, flowClean), margin/boundary event
+    removal, signal-drift detection, dead-cell exclusion, CyTOF
+    Gaussian/DNA/event-length checks, instrument calibration/standardization
+    (MESF, CS&T, peak-2), and batch-level outlier flagging. Use when assessing
+    acquisition quality, choosing a cleaning tool, ordering QC relative to
+    compensation, deciding margin removal before density-based steps, or
+    flagging problematic samples before clustering or differential analysis.
+  zh: Quality control for flow, spectral, and mass cytometry - time-based anomaly
+    cleaning (flowAI, flowCut, PeacoQC, flowClean), margin/boundary event
+    removal, signal-drift detection, dead-cell exclusion, CyTOF
+    Gaussian/DNA/event-length checks, instrument calibration/standardization
+    (MESF, CS&T, peak-2), and batch-level outlier flagging. Use when assessing
+    acquisition quality, choosing a cleaning tool, ordering QC relative to
+    compensation, deciding margin removal before density-based steps, or
+    flagging problematic samples before clustering or differential analysis.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fflow-cytometry-cytometry-qc#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/flow-cytometry-cytometry-qc.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

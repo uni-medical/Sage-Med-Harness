@@ -1,0 +1,60 @@
+# LOCKED: false
+description:
+  en: A Model Context Protocol (MCP) server that provides seamless, standardized
+    access to Fast Healthcare Interoperability Resources (FHIR) data from any
+    compatible FHIR server. Designed for easy integration with AI tools,
+    developer workflows, and healthcare applications, it enables natural
+    language and programmatic search, retrieval, and analysis of clinical data.
+  zh: A Model Context Protocol (MCP) server that provides seamless, standardized
+    access to Fast Healthcare Interoperability Resources (FHIR) data from any
+    compatible FHIR server. Designed for easy integration with AI tools,
+    developer workflows, and healthcare applications, it enables natural
+    language and programmatic search, retrieval, and analysis of clinical data.
+install:
+  args:
+    - --transport
+    - stdio
+  env_refs:
+    - FHIR_SERVER_BASE_URL
+    - FHIR_SERVER_ACCESS_TOKEN
+    - FHIR_SERVER_DISABLE_AUTHORIZATION
+  kind: mcp
+  selector: mcp-616781542a67
+  server_name: fhir-mcp-server
+  specifier: github:wso2/fhir-mcp-server#5bdbeebaad55c144a218a8515d6ae6bac7f1588f
+name: fhir-mcp-server (fhir-mcp-server)
+provider_ref: mcp:wso2/fhir-mcp-server
+schema_version: 1
+source:
+  repository: https://github.com/wso2/fhir-mcp-server
+  revision: 5bdbeebaad55c144a218a8515d6ae6bac7f1588f
+type: mcp
+verification:
+  checked_at: 2026-11-06
+  evidence:
+    - The registry package links back to https://github.com/wso2/fhir-mcp-server.
+    - The package name, version, and selected executable match pyproject.toml at
+      source revision 5bdbeebaad55c144a218a8515d6ae6bac7f1588f.
+    - The win32-x64 top-level wheel hash and console script were checked without
+      executing package code; wheel-only dependencies are resolved and recorded
+      during isolated installation.
+    - MCP runtime behavior and scientific or clinical validity are not claimed
+      by this record.
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/wso2-admission-evidence-r3/result.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/wso2-admission-evidence-r3/trace.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/wso2-admission-evidence-r3/cases.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/wso2-admission-evidence-r3/metadata.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/wso2-admission-evidence-r3/container.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/wso2-admission-evidence-r3/launch.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/wso2-admission-evidence-r3/check.py
+  runtime_tested: true
+  runtime_tool_names:
+    - create
+    - delete
+    - get_capabilities
+    - read
+    - search
+    - update
+  status: runtime-tested
+  tested_platforms:
+    - linux-x64

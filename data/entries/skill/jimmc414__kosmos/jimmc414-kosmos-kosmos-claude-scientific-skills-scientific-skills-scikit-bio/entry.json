@@ -1,0 +1,133 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta-fastq-genbank-embl",
+          "type": "biological-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sequence-object",
+          "type": "transformed-sequences"
+        },
+        {
+          "type": "motif-positions"
+        },
+        {
+          "type": "sequence-distances"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-manipulation"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "sequence-records"
+        },
+        {
+          "format": "sequence-object",
+          "type": "paired-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "alignment-object",
+          "type": "pairwise-alignment"
+        },
+        {
+          "format": "alignment-object",
+          "type": "multiple-sequence-alignment"
+        },
+        {
+          "format": "fasta",
+          "type": "alignment-consensus"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-alignment"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "newick",
+          "type": "phylogenetic-tree"
+        },
+        {
+          "format": "distance-matrix",
+          "type": "taxon-distances"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "newick",
+          "type": "phylogenetic-tree"
+        },
+        {
+          "format": "tree-object",
+          "type": "tree-analysis-results"
+        }
+      ],
+      "subdomain": "phylogenetics",
+      "task": "phylogenetic-tree-analysis"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "biom-tabular",
+          "type": "community-data"
+        },
+        {
+          "format": "distance-matrix",
+          "type": "ecological-distances"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "alpha-beta-diversity-metrics"
+        },
+        {
+          "format": "ordination-results",
+          "type": "pcoa-cca-rda-results"
+        },
+        {
+          "format": "statistical-results",
+          "type": "permanova-anosim-mantel-tests"
+        }
+      ],
+      "subdomain": "microbiome-analysis",
+      "task": "community-ecology-analysis"
+    }
+  ],
+  "description": "Use the scikit-bio Python library to manipulate biological sequences, perform pairwise or multiple sequence alignments, analyze phylogenetic trees, and calculate microbiome or community-ecology metrics. It accepts biological sequence, alignment, tree, distance-matrix, and community-data formats including FASTA, FASTQ, GenBank, EMBL, Newick, and BIOM, and produces transformed sequences, alignments, trees, diversity metrics, ordinations, and statistical test results.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-scikit-bio",
+  "license": "MIT",
+  "name": "Scikit-bio",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/scikit-bio",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/scikit-bio/SKILL.md#evidence-1544b7c4647b894a",
+  "tags": [
+    "bioinformatics",
+    "microbiome",
+    "phylogenetics",
+    "scikit-bio",
+    "sequence-alignment",
+    "sequence-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

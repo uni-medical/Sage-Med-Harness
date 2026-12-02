@@ -1,0 +1,42 @@
+schema_version: 1
+type: skill
+name: mllm-eval
+description:
+  en: Design or audit a model-agnostic evaluation harness for an LLM or multimodal
+    LLM on a clinical task (radiology report generation, visual question
+    answering, clinical text extraction/classification) — the adjudicated
+    reference standard, clinical-efficacy metrics (RadGraph-F1 / CheXbert-F1
+    beyond BLEU/ROUGE), faithfulness and hallucination,
+    pretraining-contamination of public benchmarks, prompt-sensitivity and
+    determinism, answer-matching, and a reader study — and gate the plan for
+    those axes. Works on a closed API or open weights. Never fabricates outputs
+    or scores, and never reports n-gram overlap as clinical correctness.
+  zh: Design or audit a model-agnostic evaluation harness for an LLM or multimodal
+    LLM on a clinical task (radiology report generation, visual question
+    answering, clinical text extraction/classification) — the adjudicated
+    reference standard, clinical-efficacy metrics (RadGraph-F1 / CheXbert-F1
+    beyond BLEU/ROUGE), faithfulness and hallucination,
+    pretraining-contamination of public benchmarks, prompt-sensitivity and
+    determinism, answer-matching, and a reader study — and gate the plan for
+    those axes. Works on a closed API or open weights. Never fabricates outputs
+    or scores, and never reports n-gram overlap as clinical correctness.
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fmllm-eval#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:Aperivue/medsci-skills:skill:skills/mllm-eval.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

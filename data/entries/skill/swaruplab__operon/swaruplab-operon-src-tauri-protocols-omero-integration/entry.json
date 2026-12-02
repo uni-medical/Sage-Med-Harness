@@ -1,0 +1,170 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "credentials-or-session"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero",
+          "type": "authenticated-session"
+        }
+      ],
+      "subdomain": "microscopy-data-management",
+      "task": "session-management"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "projects-datasets-images-or-screening-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero",
+          "type": "retrieved-microscopy-objects-and-metadata"
+        }
+      ],
+      "subdomain": "microscopy-data-management",
+      "task": "image-data-retrieval"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "microscopy-images-and-pixel-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numpy",
+          "type": "pixel-arrays"
+        },
+        {
+          "format": "omero",
+          "type": "derived-images-and-rendering-settings"
+        }
+      ],
+      "subdomain": "microscopy-image-processing",
+      "task": "image-processing-and-rendering"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "microscopy-images"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero",
+          "type": "regions-of-interest-and-intensity-statistics"
+        }
+      ],
+      "subdomain": "microscopy-image-analysis",
+      "task": "roi-analysis"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "images-datasets-and-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero",
+          "type": "tags-key-value-metadata-file-attachments-and-comments"
+        }
+      ],
+      "subdomain": "microscopy-metadata",
+      "task": "annotation-management"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "type": "measurements-and-analysis-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero-table",
+          "type": "structured-measurement-data"
+        }
+      ],
+      "subdomain": "microscopy-data-management",
+      "task": "measurement-storage"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "images-datasets-and-screening-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero-script",
+          "type": "server-side-batch-processing-script"
+        },
+        {
+          "type": "summary-statistics-or-analysis-results"
+        }
+      ],
+      "subdomain": "high-content-screening",
+      "task": "batch-analysis"
+    }
+  ],
+  "description": "Access and manage microscopy images, datasets, screening data, metadata, annotations, and regions of interest in OMERO, including pixel analysis and storage of measurement results. The skill uses the OMERO Python API (omero-py) and supports derived images, OMERO tables, and server-side batch-processing scripts.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-omero-integration",
+  "license": null,
+  "name": "OMERO Integration",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/omero-integration",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/omero-integration/SKILL.md#evidence-ebe126dd40890dda",
+  "tags": [
+    "high-content-screening",
+    "image-processing",
+    "microscopy",
+    "omero",
+    "omero-py",
+    "regions-of-interest"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

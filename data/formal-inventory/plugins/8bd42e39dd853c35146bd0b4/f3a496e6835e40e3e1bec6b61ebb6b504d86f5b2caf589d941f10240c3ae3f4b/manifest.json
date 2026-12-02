@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8bd42e39dd853c35146bd0b4",
+  "entryVersion": "f3a496e6835e40e3e1bec6b61ebb6b504d86f5b2caf589d941f10240c3ae3f4b",
+  "description": "Planner-executor 编排扩展服务（不替换 AgentFactory）：planner 按配置化模板库把目标文本分解为长度区间/motif/二级结构配对串/目标子序列等约束，做冲突分类的可行性校验并输出步骤与模态；executor 对候选按几何合理性（相邻距离 + 基于核苷酸坐标的非相邻冲突计数 clashCount）、二级结构碱基对召回率、可选三级回调三级加权排序，缺省三级标记未验证且不伪造分数。所有计算为纯函数、无网络、无模型调用；宿主 Agent 负责消费规格与排序结论。局限：coords 为每核苷酸粗粒度坐标，冲突计数是粗粒度代理而非全原子 clash 检测；未实现 motif 与配对串位置冲突（输入无位置语义）；不替代 agent-loop，未实现 RDiff 扩散生成、全原子重建或论文式 critic/planner 实验反馈双环。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bae90219eb27b4fbfabf1493e0f07ee2197ba8438bcd860d83d1be6d3acb41eb"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "448f2b2c6e55fda4b5a9fe054695fcf6745ba0b1c34fe2c12731b6645a0c0ed0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5020af68090b13ba8bfa5205dec0430883495910254088c07bfbe2c199da04ed"
+    }
+  ]
+}

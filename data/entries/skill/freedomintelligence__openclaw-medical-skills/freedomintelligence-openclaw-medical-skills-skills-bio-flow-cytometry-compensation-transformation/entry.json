@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-data"
+        },
+        {
+          "format": "fcs",
+          "type": "single-stained-controls"
+        },
+        {
+          "format": "csv",
+          "type": "compensation-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "spillover-compensation-matrix"
+        },
+        {
+          "format": "flowframe-flowset",
+          "type": "compensated-transformed-flow-data"
+        },
+        {
+          "type": "before-after-compensation-visualization"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "compensation-and-transformation"
+    }
+  ],
+  "description": "Correct spectral overlap in flow cytometry data by calculating or loading a spillover compensation matrix, applying compensation, and transforming marker measurements with biexponential, arcsinh, or log methods. The workflow uses R packages including flowCore, flowStats, flowWorkspace, and ggcyto to produce compensated and transformed flow data, compensation matrices, and comparison visualizations.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-flow-cytometry-compensation-transformation",
+  "license": null,
+  "name": "Bio Flow Cytometry Compensation Transformation",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-flow-cytometry-compensation-transformation",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-flow-cytometry-compensation-transformation/SKILL.md#evidence-1650c36cf35c0a6e",
+  "tags": [
+    "compensation",
+    "cytof",
+    "data-transformation",
+    "fcs",
+    "flow-cytometry",
+    "flowcore"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

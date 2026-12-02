@@ -1,0 +1,104 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "cran-style-layout",
+          "type": "package-repository-directory"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "repository-control-files",
+          "type": "package-index-files"
+        },
+        {
+          "format": "html",
+          "type": "repository-html-views"
+        }
+      ],
+      "subdomain": "bioconductor-repository-infrastructure",
+      "task": "repository-metadata-generation"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "source-package",
+          "type": "bioconductor-source-packages"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vignette-files",
+          "type": "extracted-package-vignettes"
+        }
+      ],
+      "subdomain": "bioconductor-package-documentation",
+      "task": "vignette-extraction"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "repository-url-or-file-path",
+          "type": "package-repository"
+        },
+        {
+          "format": "graphnel",
+          "type": "biocviews-vocabulary"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object-list",
+          "type": "biocviews-objects"
+        }
+      ],
+      "subdomain": "bioconductor-package-classification",
+      "task": "biocviews-subview-query"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "graphnel",
+          "type": "controlled-vocabulary-graph"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "term-list",
+          "type": "vocabulary-subterms"
+        }
+      ],
+      "subdomain": "controlled-vocabulary",
+      "task": "vocabulary-term-query"
+    }
+  ],
+  "description": "Use the biocViews R package to generate CRAN-style repository control files and HTML views, extract vignettes from source packages, and query Bioconductor vocabulary terms or repository subviews. Inputs include package repository directories or URLs and graphNEL vocabulary objects, with outputs such as repository metadata, HTML views, extracted vignettes, BiocViews objects, and vocabulary term lists.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-biocviews",
+  "license": null,
+  "name": "Bioconductor biocViews",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/biocviews",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/biocviews/SKILL.md#evidence-6db4cf8cd74588d8",
+  "tags": [
+    "bioconductor",
+    "biocviews",
+    "controlled-vocabulary",
+    "graphnel",
+    "package-vignettes",
+    "repository-html"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

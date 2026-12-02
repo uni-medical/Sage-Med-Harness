@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b991a5fdea60ca3a4442ff0b",
+  "entryVersion": "fec44c64688440a0c6e4701c389d53dc8805193e376dd067014fec92d7c08b05",
+  "description": "EMR-AGENT 执行错误反馈与离线评测层：从真实 tool/result 会话事件解析 SQL 报错，语法错误路由为 regenerate、schema 不匹配路由为回退 Schema Linking 并携带错误文本重连（受论文 §5.1 有限重试预算约束，预算耗尽时 give_up 且为终态），同时提供队列 F1、映射 F1/平衡准确率、重复实验 mean±SEM、两阶段相似度阈值（首轮 80，再按用户阈值如 90）的确定性计算，并通过一个 runtime prompt context 暴露实时计数、预算与最近恢复动作。限制：仅为确定性决策与指标层加上下文提示，不驱动宿主 Agent 循环、不调用模型、不执行 SQL、不连接真实数据库；计数是会话内累加而非按任务重置；无临床验证，不是诊断工具。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b7ed52ec44c12ed48d969cc94e58bb1e6cb8c4ac7195547b156c2bd55b08d468"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "f63dd24fde693b0f8b79c1bbea6c59f4edb5a62e36598b09c06242a6029d3ce6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8e834ee59ce6e0369405662a178a3002536597e1229ed6b8ecd63eab8393d831"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "model-config-override"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "nifti",
+          "type": "synthetic-mr-volumes"
+        },
+        {
+          "format": "json",
+          "type": "result-summary"
+        }
+      ],
+      "subdomain": "mri",
+      "task": "synthetic-mri-generation"
+    }
+  ],
+  "description": "Generate image-only synthetic body MRI volumes from a model configuration override and summarize the generated NIfTI volume in JSON. The workflow uses the documented NV-Generate-CTMR rflow-mr wrapper and does not produce paired segmentation masks.",
+  "id": "skill:nvidia-medtech/medical-ai-skills/nvidia-medtech-medical-ai-skills-skills-nv-generate-mr",
+  "license": "Apache-2.0",
+  "name": "NV Generate MR",
+  "provider": "skill:nvidia-medtech/medical-ai-skills",
+  "schema_version": 1,
+  "source_name": "nvidia-medtech/medical-ai-skills:skills/nv-generate-mr",
+  "source_ref": "https://github.com/NVIDIA-Medtech/medical-AI-skills/blob/354aecf4c0eb9ff0370ec68299b02363f3404384/skills/nv-generate-mr/SKILL.md#evidence-191f0f1e6abc7943",
+  "tags": [
+    "image-generation",
+    "medical-imaging",
+    "mri",
+    "nifti",
+    "nv-generate-ctmr",
+    "synthetic-mri"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

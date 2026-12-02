@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "epic",
+        "fasten",
+        "flexpa",
+        "health-bank-one",
+        "healthex",
+        "medent",
+        "wearables"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "natural-language",
+          "type": "patient-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "source-status-record-counts"
+        }
+      ],
+      "subdomain": "health-data-integration",
+      "task": "connected-source-survey"
+    }
+  ],
+  "description": "Survey all connected health data sources in one call using fhir_get_token and sources_check, then present connection status and record counts by type, without clinical values.",
+  "id": "skill:aks129/healthclawguardrails/aks129-healthclawguardrails-skills-check-sources",
+  "license": "MIT",
+  "name": "Check Sources",
+  "provider": "skill:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "aks129/healthclawguardrails:skills/check-sources",
+  "source_ref": "skills/check-sources/SKILL.md",
+  "tags": [
+    "check-sources",
+    "connected-sources",
+    "fhir-get-token",
+    "health-data",
+    "record-counts",
+    "sources-check"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

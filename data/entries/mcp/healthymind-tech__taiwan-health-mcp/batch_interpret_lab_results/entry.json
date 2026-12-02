@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "loinc"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "laboratory-results-json"
+        },
+        {
+          "type": "age"
+        },
+        {
+          "type": "gender"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "laboratory-result-interpretation"
+        }
+      ],
+      "subdomain": "laboratory-medicine",
+      "task": "lab-results-interpretation"
+    }
+  ],
+  "description": "Interpret a full panel of laboratory results against LOINC reference ranges in one call. The tool accepts a JSON array of LOINC-coded values together with age and gender, and returns the batch interpretation.",
+  "id": "mcp:healthymind-tech/taiwan-health-mcp/batch_interpret_lab_results",
+  "license": null,
+  "name": "Batch Interpret Lab Results",
+  "provider": "mcp:healthymind-tech/taiwan-health-mcp",
+  "schema_version": 1,
+  "source_name": "batch_interpret_lab_results",
+  "source_ref": "https://github.com/healthymind-tech/taiwan-health-mcp/blob/18935bebcce96dca729efa771b79fa224a347b48/node-server/src/mcp.ts#tool-batch_interpret_lab_results",
+  "tags": [
+    "clinical-data",
+    "lab-interpretation",
+    "laboratory-results",
+    "loinc",
+    "reference-ranges"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

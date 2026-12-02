@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "yaml",
+          "type": "structured-clinical-artifact"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "cql",
+          "type": "authored-cql-source"
+        }
+      ],
+      "subdomain": "clinical-quality-language",
+      "task": "cql-authoring"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "cql",
+          "type": "existing-cql-source"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "cql-review-findings"
+        }
+      ],
+      "subdomain": "clinical-quality-language",
+      "task": "cql-review"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "cql",
+          "type": "existing-cql-source"
+        },
+        {
+          "format": "text",
+          "type": "error-message-or-failing-test"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "cql-debugging-guidance"
+        }
+      ],
+      "subdomain": "clinical-quality-language",
+      "task": "cql-debugging"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "cql",
+          "type": "existing-cql-source"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-or-yaml",
+          "type": "cql-test-plan-and-fixtures"
+        }
+      ],
+      "subdomain": "clinical-quality-language",
+      "task": "cql-test-planning"
+    }
+  ],
+  "description": "Author, review, debug, and plan tests for Clinical Quality Language (CQL) used in FHIR-based clinical quality workflows. The skill works from structured artifact YAML, existing CQL source, error messages, or failing tests and uses the rh-skills CLI for validation, translation, and test execution when applicable.",
+  "id": "skill:reason-healthcare/rh-skills/reason-healthcare-rh-skills-skills-.curated-rh-inf-cql",
+  "license": null,
+  "name": "Rh CQL authoring and testing",
+  "provider": "skill:reason-healthcare/rh-skills",
+  "schema_version": 1,
+  "source_name": "reason-healthcare/rh-skills:skills/.curated/rh-inf-cql",
+  "source_ref": "https://github.com/reason-healthcare/rh-skills/blob/78d8a8cef055df358c7353151ee47a57a60fb25f/skills/.curated/rh-inf-cql/SKILL.md#evidence-8e5a9f0233503825",
+  "tags": [
+    "clinical-quality",
+    "cql",
+    "cql-testing",
+    "fhir",
+    "health-data",
+    "rh-skills"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

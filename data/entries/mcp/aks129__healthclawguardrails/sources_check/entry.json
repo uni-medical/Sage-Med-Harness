@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "epic-health-skillz",
+        "fasten",
+        "flexpa",
+        "health-bank-one",
+        "healthex",
+        "medent",
+        "wearables"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "tenant-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "connection-status"
+        },
+        {
+          "type": "patient-record-counts"
+        }
+      ],
+      "subdomain": "health-data-integration",
+      "task": "data-source-status-check"
+    }
+  ],
+  "description": "Survey all connected health data sources (Fasten, HealthEx, Health Bank One, MEDENT, Flexpa, Epic/Health Skillz, wearables) at once and return each source's connection status and patient record counts by type.",
+  "id": "mcp:aks129/healthclawguardrails/sources_check",
+  "license": "MIT",
+  "name": "Check Data Sources",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "sources_check",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "connection-status",
+    "data-sources",
+    "health-data",
+    "integration",
+    "patient-records",
+    "record-counts"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        },
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "smiles",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "sdf",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "mol2",
+          "type": "ligand-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sdf",
+          "type": "ranked-binding-poses"
+        },
+        {
+          "format": "text",
+          "type": "confidence-scores"
+        }
+      ],
+      "subdomain": "molecular-docking",
+      "task": "binding-pose-prediction"
+    }
+  ],
+  "description": "Predict three-dimensional binding poses for small-molecule ligands against protein structures or sequences using the DiffDock diffusion-based docking tool. It accepts PDB or amino acid sequence protein inputs and SMILES, SDF, or MOL2 ligands, producing ranked SDF poses and confidence scores for single complexes or batch virtual screening.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-pharma-diffdock",
+  "license": "MIT license",
+  "name": "DiffDock molecular docking",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/pharma/diffdock",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/pharma/diffdock/SKILL.md#evidence-3726c1cb6648a9b3",
+  "tags": [
+    "binding-pose-prediction",
+    "diffdock",
+    "molecular-docking",
+    "protein-ligand-docking",
+    "sdf",
+    "virtual-screening"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

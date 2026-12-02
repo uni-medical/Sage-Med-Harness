@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-matrix"
+        },
+        {
+          "format": "10x",
+          "type": "single-cell-count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "single-cell-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "quality-control-metrics-and-cell-filters"
+        },
+        {
+          "format": "annotated-matrix",
+          "type": "normalized-single-cell-expression-data"
+        },
+        {
+          "format": "embedding",
+          "type": "pca-umap-or-tsne-coordinates"
+        },
+        {
+          "type": "cell-clusters-and-cell-type-annotations"
+        },
+        {
+          "type": "marker-gene-and-differential-expression-results"
+        },
+        {
+          "type": "pseudotime-or-trajectory-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "single-cell-expression-analysis"
+    }
+  ],
+  "description": "Analyze single-cell RNA-seq data loaded from h5ad, 10X, or CSV count matrices using scanpy and anndata. The workflow supports quality-control filtering, normalization, dimensionality reduction, clustering, marker-gene identification, cell-type annotation, differential expression, and trajectory analysis, producing filtered and annotated expression results with analysis summaries.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-single-cell",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse single-cell",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-single-cell",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-single-cell/SKILL.md#evidence-4c53be0ddc8ca2ad",
+  "tags": [
+    "anndata",
+    "clustering",
+    "quality-control",
+    "scanpy",
+    "scrna-seq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "trial-protocol"
+        },
+        {
+          "format": "narrative",
+          "type": "patient-summary"
+        },
+        {
+          "format": "fhir",
+          "type": "patient-record"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "criterion-eligibility-matrix"
+        },
+        {
+          "format": "json",
+          "type": "eligibility-recommendation"
+        },
+        {
+          "format": "json",
+          "type": "data-gap-checklist"
+        }
+      ],
+      "subdomain": "clinical-trial-matching",
+      "task": "trial-eligibility-screening"
+    }
+  ],
+  "description": "Parse a clinical trial protocol and patient data to evaluate each inclusion and exclusion criterion as MET, NOT, or UNKNOWN, with evidence snippets and confidence. The skill produces a structured eligibility matrix, an overall recommendation, and a checklist of missing labs, imaging, or biomarkers, using protocol information from ClinicalTrials.gov or a sponsor document and optional FHIR data.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-clinical-trial_eligibility_agent",
+  "license": null,
+  "name": "Trial Eligibility Agent",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Clinical/Trial_Eligibility_Agent",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Clinical/Trial_Eligibility_Agent/SKILL.md#evidence-04967cf475a0f6c5",
+  "tags": [
+    "clinical-trial-eligibility",
+    "clinicaltrials.gov",
+    "data-gaps",
+    "evidence",
+    "fhir",
+    "trial-matching"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

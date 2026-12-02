@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "filtered-single-cell-rna-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-anndata"
+        },
+        {
+          "format": "csv",
+          "type": "doublet-call-tables"
+        },
+        {
+          "format": "png",
+          "type": "doublet-score-and-call-figures"
+        },
+        {
+          "format": "text",
+          "type": "analysis-summary"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "doublet-detection-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-sequencing",
+      "task": "doublet-detection"
+    }
+  ],
+  "description": "Annotate filtered or quality-controlled single-cell RNA-seq barcodes with per-cell doublet scores and binary calls using Scrublet, DoubletDetection, DoubletFinder, scDblFinder, or scds. The skill writes annotations to an AnnData object and produces doublet-call tables, summary reports, result metadata, and diagnostic figures; it does not remove cells.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-doublet-detection",
+  "license": "MIT",
+  "name": "scRNA-seq doublet detection",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-doublet-detection",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-doublet-detection/SKILL.md#evidence-56f3cb5826a23efb",
+  "tags": [
+    "doublet",
+    "doubletfinder",
+    "scdblfinder",
+    "scrna",
+    "scrublet",
+    "singlecell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

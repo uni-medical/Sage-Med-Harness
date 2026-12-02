@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cb51e52bf0ae11a5b961fd50",
+  "entryVersion": "790f52cb6b5759f181f8dc15cdd0daf4744a976d61150473752c0d64d7579af8",
+  "description": "Self-iterative evaluation-feedback loop for biomedical analysis Executors: maintains per-subtask candidate submissions, scores them with weighted multi-metric normalization (maximize/minimize bounds, missing-metric penalty), ranks candidates, decides accept/optimize/exhausted against a score threshold and iteration budget, and injects the resulting optimization directive into the next model-visible system prompt through a DSH systemPrompt section; also keeps statistics of real session tool failures. Repair over the previous version: failure statistics now also count a genuine non-zero command exit reported inside a tool result body (e.g. [exit code: 7]), not only isError/error fields, while successful results and exit code 0 stay uncounted. Limitations: extension-only (no AgentFactory/agent-loop replacement), no clinical or scientific validation, scores are only as meaningful as the metrics the Executor reports, and the loop cannot verify that an optimization directive actually improved the candidate.",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "944dead376df3281adfe85a62d16ef17832c690d55d0e69a6858e90b18bb0e42"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "210a8106dddce5bb96302de2a228b3bbbf34e27afcbe2ea29ea22c92b523c8ab"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1e51954c0ecc57db8994cacb54da428699bd8cb23186691a64ab821e989faf7b"
+    }
+  ]
+}

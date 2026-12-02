@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: model-validation
+description:
+  en: Design or audit the clinical-validation study for an engineer-built
+    medical-imaging model (segmentation, classification, or detection) before
+    the validation report or manuscript is written. Covers patient-level split
+    disjointness and the data-leakage taxonomy, tuning-on-test, internal versus
+    genuine external validation, comparator design, single-run versus multi-seed
+    variance, task-correct metric selection, test-set sizing, and CLAIM 2024 /
+    TRIPOD+AI / STARD-AI reporting fit. Ships a deterministic split-leakage gate
+    that proves patient disjointness by set arithmetic on the emitted
+    split-assignment table. Does not build or train models — it integrates with
+    MONAI / nnU-Net, it does not replace them.
+  zh: Design or audit the clinical-validation study for an engineer-built
+    medical-imaging model (segmentation, classification, or detection) before
+    the validation report or manuscript is written. Covers patient-level split
+    disjointness and the data-leakage taxonomy, tuning-on-test, internal versus
+    genuine external validation, comparator design, single-run versus multi-seed
+    variance, task-correct metric selection, test-set sizing, and CLAIM 2024 /
+    TRIPOD+AI / STARD-AI reporting fit. Ships a deterministic split-leakage gate
+    that proves patient disjointness by set arithmetic on the emitted
+    split-assignment table. Does not build or train models — it integrates with
+    MONAI / nnU-Net, it does not replace them.
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fmodel-validation#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/model-validation.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

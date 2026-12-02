@@ -1,0 +1,32 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: approve_patient_report
+description:
+  en: 'Approve a draft patient report after clinician review. This tool marks a draft report as reviewed and approved, removing the draft watermark and updating the report status. The original draft is preserved for audit purposes. IMPORTANT: Reports should NEVER be shared with patients without clinician review and approval through this tool. Args: report_file_path: Path to the draft report file reviewer_name: Name of the clinician who reviewed the report review_notes: Optional notes from the review Returns: Dictionary with: - status: "success" or "error" - original_file: Path to original draft (preserved) - approved_file: Path to approved report (watermark removed) - reviewer: Name of reviewer - review_date: Date/time of approval - message: Human-readable status message Example: >>> result = await approve_patient_report( ... report_file_path="/reports/PAT001_full_report_DRAFT.pdf", ... reviewer_name="Dr. Jane Smith", ... review_notes="Reviewed genomic findings, treatment plan appropriate" ... )'
+  zh: 'Approve a draft patient report after clinician review. This tool marks a draft report as reviewed and approved, removing the draft watermark and updating the report status. The original draft is preserved for audit purposes. IMPORTANT: Reports should NEVER be shared with patients without clinician review and approval through this tool. Args: report_file_path: Path to the draft report file reviewer_name: Name of the clinician who reviewed the report review_notes: Optional notes from the review Returns: Dictionary with: - status: "success" or "error" - original_file: Path to original draft (preserved) - approved_file: Path to approved report (watermark removed) - reviewer: Name of reviewer - review_date: Date/time of approval - message: Human-readable status message Example: >>> result = await approve_patient_report( ... report_file_path="/reports/PAT001_full_report_DRAFT.pdf", ... reviewer_name="Dr. Jane Smith", ... review_notes="Reviewed genomic findings, treatment plan appropriate" ... )'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-df31eaeb5b7e
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-patient-report&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-df31eaeb
+  args: []
+  env_refs:
+    - MCP_BASE_URL
+    - MCP_PORT
+    - MCP_TRANSPORT
+    - PATIENT_REPORT_DRY_RUN
+    - PATIENT_REPORT_OUTPUT_DIR
+    - PATIENT_REPORT_TEMPLATES_DIR
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-patient-report:approve_patient_report.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-patient-report#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

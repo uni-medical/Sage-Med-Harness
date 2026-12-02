@@ -1,0 +1,119 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "zinc22"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "zinc-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text-or-json",
+          "type": "compound-records"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "compound-retrieval"
+    },
+    {
+      "database": [
+        "zinc22"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "chemical-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text-or-json",
+          "type": "similar-compound-records"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "structure-similarity-search"
+    },
+    {
+      "database": [
+        "zinc22"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "supplier-code"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text-or-json",
+          "type": "supplier-compound-records"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "supplier-compound-search"
+    },
+    {
+      "database": [
+        "zinc22"
+      ],
+      "domain": "pharmacology",
+      "inputs": [],
+      "outputs": [
+        {
+          "format": "text-or-json",
+          "type": "random-compound-sets"
+        }
+      ],
+      "subdomain": "virtual-screening",
+      "task": "compound-sampling"
+    },
+    {
+      "database": [
+        "zinc22"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "compound-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structure-file",
+          "type": "3d-ready-molecular-structures"
+        }
+      ],
+      "subdomain": "molecular-docking",
+      "task": "structure-download"
+    }
+  ],
+  "description": "Access the ZINC22 repository of purchasable compounds to retrieve molecules by ZINC ID or supplier code, search by SMILES for exact or similar structures, sample compounds, and download 3D-ready structures for virtual screening and docking. Searches can be performed through the ZINC web interfaces or the CartBlanche22 API, which returns text or JSON fields.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-databases-zinc-database",
+  "license": "MIT",
+  "name": "ZINC database",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-databases/zinc-database",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-databases/zinc-database/SKILL.md#evidence-69cf6642e360abb8",
+  "tags": [
+    "drug-discovery",
+    "molecular-docking",
+    "smiles",
+    "virtual-screening",
+    "zinc-database",
+    "zinc22"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source-reviewed model composition candidates v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "artifact",
+    "registryDigest",
+    "candidates",
+    "interfaces",
+    "artifacts"
+  ],
+  "properties": {
+    "quality": {"$ref": "composition-quality.schema.json"},
+    "schemaVersion": {
+      "const": 1
+    },
+    "artifact": {
+      "const": "dsh-med-composition-candidates"
+    },
+    "registryDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["interfaceStoreRef", "sourceRegistryDigest", "scopeDigest", "registry"],
+        "properties": {
+          "interfaceStoreRef": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "sourceRegistryDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "scopeDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "registry": {"$ref": "capability-registry.schema.json"}
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "case",
+          "proposal",
+          "interfaceStoreRef",
+          "actorInputRef",
+          "actorResultRef",
+          "reviewerInputRef",
+          "reviewerResultRef"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^composition:[a-f0-9]{40}$"
+          },
+          "case": {
+            "$ref": "relation-agent.schema.json#/$defs/plan/properties/cases/items"
+          },
+          "proposal": {
+            "$ref": "relation-agent.schema.json#/$defs/proposal"
+          },
+          "interfaceStoreRef": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "actorInputRef": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "actorResultRef": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "reviewerInputRef": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "reviewerResultRef": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "digest",
+          "store"
+        ],
+        "properties": {
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "store": {
+            "$ref": "interface-contracts.schema.json"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "digest",
+          "value"
+        ],
+        "properties": {
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "value": {}
+        }
+      }
+    }
+  }
+}

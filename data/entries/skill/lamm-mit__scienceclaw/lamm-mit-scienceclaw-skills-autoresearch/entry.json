@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "python",
+          "type": "language-model-training-setup"
+        },
+        {
+          "format": "text",
+          "type": "language-model-training-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "python",
+          "type": "modified-training-setup"
+        },
+        {
+          "format": "scalar",
+          "type": "validation-bits-per-byte"
+        }
+      ],
+      "subdomain": "language-model-training",
+      "task": "training-experiment-optimization"
+    }
+  ],
+  "description": "Iteratively modify a GPT language-model training setup and run fixed five-minute experiments to evaluate changes using validation bits per byte. The workflow produces modified training code and validation metrics, retaining or discarding changes based on the measured result.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-autoresearch",
+  "license": "Apache-2.0",
+  "name": "Autoresearch",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/autoresearch",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/autoresearch/SKILL.md#evidence-a236c6c217f529f2",
+  "tags": [
+    "autoresearch",
+    "gpt",
+    "hyperparameter-optimization",
+    "language-model-training",
+    "training-experiments",
+    "validation-bits-per-byte"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

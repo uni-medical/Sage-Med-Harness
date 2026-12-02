@@ -1,0 +1,66 @@
+{
+  "source": {
+    "repository": "https://github.com/drug-discovery-ai/deda-drug-evaluation-and-discovery-agent",
+    "revision": "5efde180de1e0e8311a0415a9d64ccadbb3dde12",
+    "componentId": "drug-discovery-ai/deda-drug-evaluation-and-discovery-agent:mcp:python:drug-discovery-agent"
+  },
+  "kind": "http-service",
+  "requirements": [
+    {
+      "name": "endpoint_url",
+      "scope": "client",
+      "kind": "endpoint",
+      "required": true,
+      "secret": false,
+      "description": "Actual deployed service URL ending in /sse; source dependency installation does not deploy this service."
+    },
+    {
+      "name": "SERVER_HOST",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "description": "Server bind address; upstream defaults to 127.0.0.1."
+    },
+    {
+      "name": "SERVER_PORT",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "description": "Server port; upstream defaults to 8080."
+    },
+    {
+      "name": "OPENAI_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "description": "Credential for the accompanying OpenAI chat client; not required to install the MCP source package.",
+      "condition": "Using the accompanying OpenAI chat client."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "README.md",
+      "sha256": "54ff67476b2770a8660330e83833140e8a546893a922ff40b55810b07fcf186c"
+    },
+    {
+      "path": ".env.example",
+      "sha256": "c57879a799f62146d95937707423fa6e8a50d9b9f57a22e20a1819d333345630"
+    },
+    {
+      "path": "src/drug_discovery_agent/config.py",
+      "sha256": "cfe71fd1cbc840d8dec05036e3625725c80aefb481d5e4d6fbdeea0d67b9aea2"
+    },
+    {
+      "path": "src/drug_discovery_agent/interfaces/mcp/server.py",
+      "sha256": "712c0a3b80654419558dc3c9f98482c4e2619a866dc75d9e4b4284ce0171792c"
+    },
+    {
+      "path": "src/drug_discovery_agent/interfaces/mcp/client.py",
+      "sha256": "3f6ba1d1a2f367018e7566256ef183eb4f40d4f623b70ae5c7b0efb9c58cc593"
+    }
+  ],
+  "transport": "sse"
+}

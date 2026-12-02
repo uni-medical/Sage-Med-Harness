@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-db"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-id"
+        },
+        {
+          "format": "json",
+          "type": "metadata-file"
+        },
+        {
+          "format": "json",
+          "type": "pae-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-structure-coordinates"
+        },
+        {
+          "format": "mmcif",
+          "type": "predicted-structure-coordinates"
+        },
+        {
+          "format": "json",
+          "type": "prediction-metadata"
+        },
+        {
+          "format": "json",
+          "type": "plddt-confidence-analysis"
+        },
+        {
+          "format": "json",
+          "type": "pae-domain-analysis"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "structure-retrieval-and-confidence-analysis"
+    }
+  ],
+  "description": "Retrieve AlphaFold DB predicted protein structures and metadata by UniProt ID, saving coordinates as PDB or mmCIF and metadata as JSON. Analyze local metadata or PAE files to produce pLDDT confidence fractions, verdicts, domains, and PAE statistics using VenusFactory tools.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-alphafold_database",
+  "license": null,
+  "name": "AlphaFold Database",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/alphafold_database",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/alphafold_database/SKILL.md#evidence-444b7c3fa76afed3",
+  "tags": [
+    "alphafold",
+    "alphafold-db",
+    "pae",
+    "plddt",
+    "protein-structure",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

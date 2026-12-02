@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/582dc08796af5c636bb05588",
+  "entryVersion": "dccfd3b9d52be21c24ee14d5f27f78080d2b6511129ccdce60490014dd52bf51",
+  "description": "决策轨迹记录器（evaluationFeedback 机制扩展）：通过 ctx.on('session/event') 观察真实 DSH 会话事件，为每个病例累积一条可审计的 JSON 轨迹，包含病例标识、时间戳、模型与工具版本、阈值、不确定性信号（yconfidence、yMahalanobis）、按序列记录的工具调用及关键输出（σTTA、MoE 一致率 a、VLM 标签与理由）、最终决策与 deciding agent。提供带插件前缀的只读评价服务（getTrace/listTraces/summarize），用于复现、审计与人工复核。仅做记录与事后审计，不实现自动阈值回写或在线学习。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ec95fa8dfa22809f6cabed9c7accd9c7153d202f552445bfefcc2626e67615ca"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "108477b9d197ffa5baf23a919b57f1d37ffdfb15c679a7ed3470743e10ee0aac"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f57483527c597565b80f5adcf7e61e91f0e0834d12a69ee353fe4f1f540b0243"
+    }
+  ]
+}

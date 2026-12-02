@@ -1,0 +1,123 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "wsi",
+          "type": "whole-slide-images"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "image-pyramid",
+          "type": "slide-regions-and-metadata"
+        }
+      ],
+      "subdomain": "computational-pathology",
+      "task": "slide-loading"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "histopathology-image",
+          "type": "he-tissue-images"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "stain-normalized-images"
+        },
+        {
+          "format": "mask",
+          "type": "tissue-and-nucleus-segmentation-masks"
+        }
+      ],
+      "subdomain": "computational-pathology",
+      "task": "pathology-image-preprocessing"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "segmentation-data",
+          "type": "segmented-cells-and-tissues"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "graph",
+          "type": "spatial-cell-and-tissue-graphs"
+        },
+        {
+          "type": "object-features"
+        }
+      ],
+      "subdomain": "spatial-analysis",
+      "task": "tissue-graph-construction"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "pathology-image",
+          "type": "nucleus-and-tissue-imaging-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "model-predictions",
+          "type": "nucleus-segmentation-and-classification-results"
+        }
+      ],
+      "subdomain": "computational-pathology",
+      "task": "pathology-model-training-and-inference"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "multiplex-image",
+          "type": "multiparametric-imaging-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "segmentation",
+          "type": "cell-segmentation-results"
+        },
+        {
+          "type": "marker-expression-quantifications"
+        }
+      ],
+      "subdomain": "spatial-proteomics",
+      "task": "multiplex-imaging-analysis"
+    }
+  ],
+  "description": "PathML is a Python toolkit for computational pathology workflows on whole-slide images and multiparametric imaging data. It loads formats such as Aperio SVS, NDPI, DICOM, and OME-TIFF, and supports preprocessing, segmentation, spatial graph construction, pathology model inference, and multiplex marker-expression quantification.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-pathml",
+  "license": "MIT",
+  "name": "PathML",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/pathml",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/pathml/SKILL.md#evidence-68ac3e1c0383de4a",
+  "tags": [
+    "computational-pathology",
+    "histopathology",
+    "multiplex-imaging",
+    "pathml",
+    "spatial-proteomics",
+    "whole-slide-imaging"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

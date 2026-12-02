@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "rcsb-pdb",
+        "uniprot"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "target-or-disease"
+        },
+        {
+          "format": "json",
+          "type": "property-constraints"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sdf",
+          "type": "three-dimensional-molecular-structures"
+        },
+        {
+          "format": "png",
+          "type": "molecule-and-complex-visualizations"
+        },
+        {
+          "format": "markdown",
+          "type": "drug-candidate-discovery-report"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "drug-candidate-generation"
+    }
+  ],
+  "description": "Generate candidate molecules for a specified protein target or disease, optionally subject to LogP, QED, docking-score, and synthetic-accessibility constraints. The workflow identifies target information, retrieves ligand-bound structures from UniProt and RCSB PDB resources, performs structure-based generation and in silico evaluation, and produces 3D molecular structures, PNG visualizations, and a Markdown report.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-drug-candidate-discovery",
+  "license": "MIT",
+  "name": "Drug Candidate Discovery",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/drug-candidate-discovery",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/drug-candidate-discovery/SKILL.md#evidence-bd97e3d8557ec7ea",
+  "tags": [
+    "drug-design",
+    "drug-discovery",
+    "molecule-generation",
+    "rcsb-pdb",
+    "structure-based-design",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

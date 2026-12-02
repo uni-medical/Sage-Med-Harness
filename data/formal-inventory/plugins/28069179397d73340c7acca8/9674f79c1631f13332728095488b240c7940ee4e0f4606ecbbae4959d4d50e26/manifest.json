@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/28069179397d73340c7acca8",
+  "entryVersion": "9674f79c1631f13332728095488b240c7940ee4e0f4606ecbbae4959d4d50e26",
+  "description": "RareAgents 式动态长期记忆扩展服务（role=contextMemory，不替换原生 Agent）：按命名空间记忆库做诊断余弦 Top-K 检索（默认 k=5，同分按 id 升序，精确命中优先于双精度无法区分的近似同分项，重复 (id,diagnosis) 判重；命中返回 id/label/score/exact/entry），按患者做纵向治疗检索（第 n 次就诊只取前 n-1 次，既往用药去重保序），检索结果作为 advisory systemPrompt 动态上下文注入，决策后由调用方显式 recordDecision 以 (R,A) 写回，容量上限 500 并保留最近写入；无向量写回不参与向量检索、不破坏既有病例。所有核心逻辑为纯函数并有 node:test 自测。局限：不自动监听会话事件写回，pending 未按 Agent/session 隔离，仅为提示上下文，不构成临床验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6962ec9663793b018ef6a4610c94ada31056c5769f683ef067212485b3544e74"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "134678722b95bdc03e6f12460f5cd07fb3566f8f19289a3348065511c7754d07"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6c3ed088e4ac3cc927ca1b045997f2fdfe99ca51e56fbcb72896c25669addb24"
+    }
+  ]
+}

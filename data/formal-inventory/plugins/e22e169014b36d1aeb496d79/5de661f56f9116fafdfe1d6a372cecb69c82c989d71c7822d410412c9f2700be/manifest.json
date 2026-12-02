@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e22e169014b36d1aeb496d79",
+  "entryVersion": "5de661f56f9116fafdfe1d6a372cecb69c82c989d71c7822d410412c9f2700be",
+  "description": "修复后的离线评价反馈扩展：观察真实 DSH session/event（读取 event.data）摄取诊断答案、双评审与偏差/幻觉记录，按 scenarioId+configId 聚合重复运行（n、top-1/top-2、一致性与正确率），确定性 exact/normalized 评分（空或含糊答案判错），人类基线与双侧 Fisher 精确检验，经带插件前缀的只读服务暴露且不回灌模型上下文；只通过宿主 appendPluginRecord 写入被标记为可忽略的 plugin: 记录，并拒绝会令会话日志无法回放的裸事件名；不接管 Agent 控制流，未做临床验证，不进行在线学习。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "aad644c09d44cd3f4f66c62a59a6cff26082f522a68c79e484cb11222a04a3a6"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "07e3f2be1c4964251f6852d8f0bba07b13648680e642d03c927051b4eb30a903"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "787bcaab28aa0d7bf328431e517076d94abb579dd9d9f130834ef234b4290a46"
+    }
+  ]
+}

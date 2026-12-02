@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "meta",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "paper-query-or-task"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "directory",
+          "type": "tuned-skill-workspace"
+        }
+      ],
+      "subdomain": "skill-engineering",
+      "task": "skill-tuning"
+    }
+  ],
+  "description": "Given a paper query or freeform task description and an LLM-judge rubric, iteratively rewrites a SKILL.md until a downstream executor agent performs well against the judge, producing a workspace directory with the tuned SKILL.md, history.jsonl, snapshots, and executor_runs. Uses python3 and claude for LLM-as-judge evaluation.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-clawpathy-autoresearch",
+  "license": "MIT",
+  "name": "Clawpathy Autoresearch",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/clawpathy-autoresearch",
+  "source_ref": "skills/clawpathy-autoresearch/SKILL.md",
+  "tags": [
+    "autoresearch",
+    "clawbio",
+    "eval-driven",
+    "llm-as-judge",
+    "meta",
+    "skill-tuning"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

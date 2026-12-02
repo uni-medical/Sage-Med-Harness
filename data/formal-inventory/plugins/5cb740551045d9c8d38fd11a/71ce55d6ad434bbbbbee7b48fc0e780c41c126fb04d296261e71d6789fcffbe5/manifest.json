@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5cb740551045d9c8d38fd11a",
+  "entryVersion": "71ce55d6ad434bbbbbee7b48fc0e780c41c126fb04d296261e71d6789fcffbe5",
+  "description": "修复 contextMemory 插件安装期自检缺陷：仅改 tests.mjs，runtimeCheck 不再二次 apply 插件，改为经 ctx.reflect.get 读取已挂载的 ctxmemory-case-anchor 服务并断言真实 systemPrompt.assemble 装配（锚定文本、观察摘要头、条数/字符裁剪、防御性拷贝、默认 full/grounded）；带 caseInfo/maxObservations/lean/ungrounded 的定制场景保留为 node:test 假 ctx 用例。保持服务名、上下文名、摘要头文案与 grounding 约束语义不变；不替换 AgentFactory，不新增工具。限制：lean 与 ungrounded 的提示文本变换仍无法在真实 Profile 自检中触发，只由单元测试覆盖；确定性适配器回合不构成医学有效性证据。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f453b5e39cc3eff078e1f8f0d6849403b4364ab1b37bba3a1d0a08502d74c5ab"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8da04e986c033ebf2302ffdb96f6b1ca2413162f2d9f30790ae624a78be239f0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b0d96898fc989327c643703c77db0d1806fa58ad869ed9f1cf789435048d6839"
+    }
+  ]
+}

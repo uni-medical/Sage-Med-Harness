@@ -1,0 +1,19 @@
+{
+  "name": "输入事实结构化提取",
+  "tasks": [
+    {
+      "id": "year-2024",
+      "input": "从输入文本提取年份，只返回JSON对象：该研究发表于2024年。要求键名year、整数值。",
+      "checks": [{ "type": "json-equals", "value": { "year": 2024 }, "required": true }]
+    },
+    {
+      "id": "year-2021",
+      "input": "从输入文本提取年份，只返回JSON对象：该研究发表于2021年。要求键名year、整数值。",
+      "checks": [{ "type": "json-equals", "value": { "year": 2021 }, "required": true }]
+    }
+  ],
+  "evaluation": { "mode": "checks", "qualityFloor": 1, "minGain": 0.01 },
+  "maxRounds": 3,
+  "patience": 1,
+  "paidServices": []
+}

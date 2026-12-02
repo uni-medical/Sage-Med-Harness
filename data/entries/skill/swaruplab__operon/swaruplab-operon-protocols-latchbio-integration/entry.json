@@ -1,0 +1,80 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "python-nextflow-snakemake",
+          "type": "workflow-source"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-platform",
+          "type": "deployed-serverless-workflow"
+        }
+      ],
+      "subdomain": "workflow-engineering",
+      "task": "workflow-deployment"
+    },
+    {
+      "database": [
+        "latch-registry"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "latchfile-latchdir",
+          "type": "bioinformatics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-registry",
+          "type": "organized-project-table-record-data"
+        }
+      ],
+      "subdomain": "data-management",
+      "task": "bioinformatics-data-organization"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "workflow-definition",
+          "type": "task-resource-requirements"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-workflow-configuration",
+          "type": "resource-configured-workflow"
+        }
+      ],
+      "subdomain": "cloud-computing",
+      "task": "workflow-resource-configuration"
+    }
+  ],
+  "description": "Build and deploy serverless bioinformatics workflows on Latch from Python, Nextflow, or Snakemake sources, configure compute resources, and manage cloud data with LatchFile, LatchDir, and Latch Registry. The skill uses the Latch SDK and workflow/task decorators to support workflow registration, data organization, and resource configuration.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-latchbio-integration",
+  "license": null,
+  "name": "LatchBio Integration",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/latchbio-integration",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/latchbio-integration/SKILL.md#evidence-958ffb0747cc633e",
+  "tags": [
+    "bioinformatics-workflows",
+    "latch",
+    "latchfile",
+    "nextflow",
+    "snakemake",
+    "workflow-deployment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

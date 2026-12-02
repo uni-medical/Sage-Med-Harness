@@ -1,0 +1,29 @@
+description:
+  en: |-
+    Generates a C-CDA compliant transition of care document by pulling active problems, medications, allergies,
+    recent procedures, pending results, code status, and follow-up needs from FHIR resources.
+    Use when user asks to "generate TOC", "create transfer summary", "discharge summary", "handoff document",
+    "transition of care", "care summary for transfer", or needs documentation for "sending patient to another facility".
+    Do NOT use for discharge readiness checks, referral generation, or routine clinical summaries.
+  zh: |-
+    Generates a C-CDA compliant transition of care document by pulling active problems, medications, allergies,
+    recent procedures, pending results, code status, and follow-up needs from FHIR resources.
+    Use when user asks to "generate TOC", "create transfer summary", "discharge summary", "handoff document",
+    "transition of care", "care summary for transfer", or needs documentation for "sending patient to another facility".
+    Do NOT use for discharge readiness checks, referral generation, or routine clinical summaries.
+install:
+  kind: skill
+  specifier: github:langcare/langcare-mcp-fhir?path=skills%2Fcore%2Fcare-coordination%2Ftransition-of-care-summary#430598bb5a76619ef55fa34fb1fd90c65f3d4783
+name: transition-of-care-summary
+schema_version: 1
+source:
+  repository: https://github.com/langcare/langcare-mcp-fhir
+  revision: 430598bb5a76619ef55fa34fb1fd90c65f3d4783
+type: skill
+verification:
+  checked_at: 2026-09-08
+  evidence:
+    - Complete selected Skill directory passed the lightweight static audit (3 files, 35507 bytes).
+    - "Reviewed content digest: sha256:c8362425a178de46b4cc8822128ae91ce7dd72040552997a34217244293fddd7"
+  runtime_tested: false
+  status: source-reviewed

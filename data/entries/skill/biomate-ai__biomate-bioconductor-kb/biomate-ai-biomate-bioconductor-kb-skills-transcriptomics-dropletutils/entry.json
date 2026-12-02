@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "10x-cellranger",
+          "type": "raw-unfiltered-droplet-count-matrix"
+        },
+        {
+          "type": "raw-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "barcode-rank-results"
+        },
+        {
+          "type": "empty-droplet-results"
+        },
+        {
+          "format": "r-object",
+          "type": "filtered-single-cell-experiment"
+        }
+      ],
+      "subdomain": "single-cell-droplet-rna-seq",
+      "task": "droplet-filtering"
+    }
+  ],
+  "description": "Load raw unfiltered 10x Genomics CellRanger droplet RNA-seq output, inspect barcode-rank knee and inflection points, and distinguish real cells from empty droplets using DropletUtils barcodeRanks and emptyDrops. The workflow produces barcode-rank and empty-droplet results and a filtered SingleCellExperiment containing retained cells.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-dropletutils",
+  "license": null,
+  "name": "Bioconductor DropletUtils",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/dropletutils",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/dropletutils/SKILL.md#evidence-744e9b45af4ded04",
+  "tags": [
+    "10x",
+    "ambient-rna",
+    "cellranger",
+    "dropletutils",
+    "emptydrops",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

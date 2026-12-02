@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "duckdb"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "health-record-type"
+        },
+        {
+          "type": "aggregation-interval"
+        },
+        {
+          "type": "date-range"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "health-trend-records"
+        }
+      ],
+      "subdomain": "personal-health-data",
+      "task": "trend-data-retrieval"
+    }
+  ],
+  "description": "Retrieves trend data for a specified Apple Health record type over time using DuckDB date histogram aggregation. Supports aggregation interval and optional ISO8601 date range filters.",
+  "id": "mcp:the-momentum/apple-health-mcp-server/get_trend_data_duckdb",
+  "license": "MIT",
+  "name": "Get trend data DuckDB",
+  "provider": "mcp:the-momentum/apple-health-mcp-server",
+  "schema_version": 1,
+  "source_name": "get_trend_data_duckdb",
+  "source_ref": "app/mcp/v1/tools/duckdb_reader.py",
+  "tags": [
+    "aggregation",
+    "apple-health",
+    "duckdb",
+    "health-data",
+    "time-series",
+    "trend-data"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

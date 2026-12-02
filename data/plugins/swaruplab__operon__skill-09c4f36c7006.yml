@@ -1,0 +1,53 @@
+schema_version: 1
+type: skill
+name: experimental-design-sample-size
+description:
+  en: Estimates the minimum biological replicates (or cells/events) for a target
+    power at a target FDR in genomics experiments using ssizeRNA, PROPER,
+    powsimR for scRNA-seq, and pilot-data dispersion estimation from
+    DESeq2/edgeR. Covers the biological-versus-technical replication distinction
+    (technical replicates do not add degrees of freedom for biological
+    inference), replicate-number-versus-sequencing-depth budgeting, scRNA-seq
+    sample-versus-cell allocation under a pseudobulk model, and the critique
+    that "n=3" is a publication convention rather than a power calculation. Use
+    when budgeting a sequencing experiment, writing the sample-size
+    justification in a grant, estimating replicates from pilot data, allocating
+    a fixed budget between samples and depth, or planning scRNA-seq cohort size.
+    For clinical-trial sample size see
+    clinical-biostatistics/power-and-sample-size; for the power-given-n
+    direction see experimental-design/power-analysis.
+  zh: Estimates the minimum biological replicates (or cells/events) for a target
+    power at a target FDR in genomics experiments using ssizeRNA, PROPER,
+    powsimR for scRNA-seq, and pilot-data dispersion estimation from
+    DESeq2/edgeR. Covers the biological-versus-technical replication distinction
+    (technical replicates do not add degrees of freedom for biological
+    inference), replicate-number-versus-sequencing-depth budgeting, scRNA-seq
+    sample-versus-cell allocation under a pseudobulk model, and the critique
+    that "n=3" is a publication convention rather than a power calculation. Use
+    when budgeting a sequencing experiment, writing the sample-size
+    justification in a grant, estimating replicates from pilot data, allocating
+    a fixed budget between samples and depth, or planning scRNA-seq cohort size.
+    For clinical-trial sample size see
+    clinical-biostatistics/power-and-sample-size; for the power-given-n
+    direction see experimental-design/power-analysis.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fexperimental-design-sample-size#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/experimental-design-sample-size.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

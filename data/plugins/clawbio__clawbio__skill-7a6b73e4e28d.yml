@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: ukb-ppp-region-fetch
+description:
+  en: "Fetch a regional slice of plasma pQTL summary statistics from the UK
+    Biobank Pharma Proteomics Project (UKB-PPP; Sun 2023 Nature) for a specific
+    (protein, ancestry) measurement. Use when an agent needs per-variant beta /
+    SE / p-value around a coloc-lead variant for downstream colocalisation,
+    Mendelian randomisation, or regional plotting against a pQTL exposure. The
+    canonical use case is the cis-window around the protein's coding gene TSS,
+    but UKB-PPP releases full-genome summary stats per protein so any GRCh38
+    window (including trans loci) is supported when the user supplies an
+    explicit (chromosome, start_bp, end_bp). Input: protein_label (HGNC or
+    UniProt), ancestry, chromosome, start_bp, end_bp. Output: harmonised TSV
+    slice + manifest + human-readable report."
+  zh: "Fetch a regional slice of plasma pQTL summary statistics from the UK
+    Biobank Pharma Proteomics Project (UKB-PPP; Sun 2023 Nature) for a specific
+    (protein, ancestry) measurement. Use when an agent needs per-variant beta /
+    SE / p-value around a coloc-lead variant for downstream colocalisation,
+    Mendelian randomisation, or regional plotting against a pQTL exposure. The
+    canonical use case is the cis-window around the protein's coding gene TSS,
+    but UKB-PPP releases full-genome summary stats per protein so any GRCh38
+    window (including trans loci) is supported when the user supplies an
+    explicit (chromosome, start_bp, end_bp). Input: protein_label (HGNC or
+    UniProt), ancestry, chromosome, start_bp, end_bp. Output: harmonised TSV
+    slice + manifest + human-readable report."
+source:
+  repository: https://github.com/ClawBio/ClawBio
+  revision: ed313b5a295cdb55d388156a33fa1b5b68d122a6
+install:
+  kind: skill
+  specifier: github:ClawBio/ClawBio?path=skills%2Fukb-ppp-region-fetch#ed313b5a295cdb55d388156a33fa1b5b68d122a6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:ClawBio/ClawBio:skill:skills/ukb-ppp-region-fetch.
+    - Landed source
+      github:ClawBio/ClawBio#ed313b5a295cdb55d388156a33fa1b5b68d122a6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

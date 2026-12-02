@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: gene-regulatory-networks-perturbation-simulation
+description:
+  en: Simulate transcription factor perturbation effects on cell state in silico
+    with CellOracle and Dynamo, and predict transcriptional responses to genetic
+    perturbations with GEARS, scGen, and CPA. Covers the direction-not-magnitude
+    principle, local-linear validity, the GRN/velocity error it inherits,
+    baseline discipline (mean and additive baselines), and the validation gap.
+    Use when predicting TF knockout or overexpression effects, ranking driver
+    TFs for fate transitions, or planning perturbation experiments. For GRN
+    construction see multiomics-grn; for experimental Perturb-seq see
+    single-cell/perturb-seq.
+  zh: Simulate transcription factor perturbation effects on cell state in silico
+    with CellOracle and Dynamo, and predict transcriptional responses to genetic
+    perturbations with GEARS, scGen, and CPA. Covers the direction-not-magnitude
+    principle, local-linear validity, the GRN/velocity error it inherits,
+    baseline discipline (mean and additive baselines), and the validation gap.
+    Use when predicting TF knockout or overexpression effects, ranking driver
+    TFs for fate transitions, or planning perturbation experiments. For GRN
+    construction see multiomics-grn; for experimental Perturb-seq see
+    single-cell/perturb-seq.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgene-regulatory-networks-perturbation-simulation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/gene-regulatory-networks-perturbation-simulation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

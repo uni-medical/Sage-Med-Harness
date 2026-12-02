@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "solvated-protein-ligand-topology"
+        },
+        {
+          "format": "dcd",
+          "type": "protein-ligand-md-trajectory"
+        },
+        {
+          "format": "sdf",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "sdf",
+          "type": "optional-cofactor-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "relative-binding-free-energy-estimates"
+        },
+        {
+          "type": "optional-energy-decomposition"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "binding-free-energy-estimation"
+    }
+  ],
+  "description": "Estimate relative protein-ligand binding free energies from a single protein-ligand molecular dynamics trajectory using MM-GBSA and/or MM-PBSA. The workflow evaluates complex, receptor, and ligand energies after solvent stripping and can provide energy decompositions through the AmberTools MMPBSA.py backend.",
+  "id": "skill:learningmatter-mit/atomisticskills/learningmatter-mit-atomisticskills-.agents-skills-drug-mmpbsa-gbsa",
+  "license": "MIT",
+  "name": "Drug MM-GBSA / MM-PBSA",
+  "provider": "skill:learningmatter-mit/atomisticskills",
+  "schema_version": 1,
+  "source_name": "learningmatter-mit/atomisticskills:.agents/skills/drug-mmpbsa-gbsa",
+  "source_ref": "https://github.com/learningmatter-mit/AtomisticSkills/blob/a5eb457f47026f2bef2cde347cb62b404ff83453/.agents/skills/drug-mmpbsa-gbsa/SKILL.md#evidence-883cdfaa54e5f8b7",
+  "tags": [
+    "ambertools",
+    "binding-free-energy",
+    "drug-discovery",
+    "mm-gbsa",
+    "mm-pbsa",
+    "molecular-dynamics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

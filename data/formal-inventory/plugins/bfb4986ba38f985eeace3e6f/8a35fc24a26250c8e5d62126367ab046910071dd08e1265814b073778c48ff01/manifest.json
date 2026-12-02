@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bfb4986ba38f985eeace3e6f",
+  "entryVersion": "8a35fc24a26250c8e5d62126367ab046910071dd08e1265814b073778c48ff01",
+  "description": "管理者状态机编排的多智能体顺序对话：manager 按 speakerOrder 每步选择唯一发言者，每步输出广播给其余全部角色，确定性停止条件（最大步数、token 预算、顺序耗尽）与失败重试上限、最终发言者校验；状态以 ctx.provide 服务承载并投影为动态 systemPrompt.context，随真实模型请求更新。局限：仅扩展 orchestration 编排，不替代 ReAct 或 AgentFactory；确定性检查不证明临床有效性。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "438f9d2973745057fd9ec776b1b3d8fffe4218b1d671802be9cb26bf7413629f"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "0a2d91f0b2d2659c928767bfc02d69e127f18b59624a71ecd7a6acbc41b548fd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "13173cb856e00ef887164712547894199b5b263fa609dc8a202b570a5b1b6a4c"
+    }
+  ]
+}

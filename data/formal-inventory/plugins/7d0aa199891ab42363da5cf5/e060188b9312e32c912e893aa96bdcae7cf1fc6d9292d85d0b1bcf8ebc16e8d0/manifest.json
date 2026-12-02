@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7d0aa199891ab42363da5cf5",
+  "entryVersion": "e060188b9312e32c912e893aa96bdcae7cf1fc6d9292d85d0b1bcf8ebc16e8d0",
+  "description": "AutoBA 沙箱策略扩展（role=permissions）：在宿主原生 sandboxPolicy 服务实例上原地扩展，保留 resolve/overrideOf/registerWritableRoot 契约，按会话 cwd 计算 workspace-write 边界并支持 read-only 与 danger-full-access；追加确定性命令/路径判定（白名单、黑名单、shell 元字符、路径逃逸）与 Docker 隔离包装命令生成，并通过 ctx.tools.guard 在真实工具执行前拒绝违规调用。改编自 AutoBA 论文 §2.7 的沙箱与命令限制描述，未复现论文的 LLM 规划/代码生成/ACR，也未做模型遵循度或临床验证。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d213a79ce305dbd7f66c0a241756988c0f7296b7941829b8815bca461b2565f9"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "26c36b2d822cf7c61f82a4ccfe2454b852ec73dbc288c1cd02591f567602e4e2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "69c8f5d399efdbc9b75707dad29ff69bc40de59422117e28d08a808977631df3"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:augmented-nature/pubmed-mcp-server
+name: advanced_search
+description:
+  en: Perform advanced search with field-specific queries and boolean operators
+  zh: Perform advanced search with field-specific queries and boolean operators
+source:
+  repository: https://github.com/Augmented-Nature/PubMed-MCP-Server
+  revision: 8fd044db123af9b0cb399ca18e6ab9b8c225e5ee
+install:
+  kind: mcp
+  selector: mcp-04a7eb2d0693
+  specifier: github:Augmented-Nature/PubMed-MCP-Server?bin=pubmed-server#8fd044db123af9b0cb399ca18e6ab9b8c225e5ee
+  server_name: pubmed-server-04a7eb2d
+  args: []
+  env_refs:
+    - NCBI_API_KEY
+    - NCBI_EMAIL
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA source_ok for entry:Augmented-Nature/PubMed-MCP-Server:mcp:npm:pubmed-server:advanced_search.
+    - Landed source github:Augmented-Nature/PubMed-MCP-Server#8fd044db123af9b0cb399ca18e6ab9b8c225e5ee.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

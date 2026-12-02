@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "bisulfite-cfdna-alignments"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bedgraph",
+          "type": "methylation-calls"
+        },
+        {
+          "type": "methylation-beta-values"
+        },
+        {
+          "type": "differentially-methylated-regions"
+        },
+        {
+          "type": "tissue-of-origin-deconvolution"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "methylation-based-cancer-detection"
+    }
+  ],
+  "description": "Analyze cell-free DNA methylation from bisulfite-sequencing or related methylation data to detect cancer-associated methylation patterns, identify differentially methylated regions, and support tissue-of-origin deconvolution. The workflow uses MethylDackel to extract methylation calls from bisulfite BAM files and can calculate beta values from the resulting BedGraph data.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-bio-methylation-based-detection",
+  "license": null,
+  "name": "Bio methylation-based detection",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/bio-methylation-based-detection",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/bio-methylation-based-detection/SKILL.md#evidence-440cbb147c93eb62",
+  "tags": [
+    "bisulfite-sequencing",
+    "cancer-detection",
+    "cfdna",
+    "dna-methylation",
+    "methyldackel",
+    "tissue-of-origin"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

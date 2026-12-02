@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "crispr-screen-data",
+          "type": "gene-level-essentiality-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "crispr-screen-data",
+          "type": "copy-number-corrected-essentiality-scores"
+        }
+      ],
+      "subdomain": "crispr-screens",
+      "task": "copy-number-correction"
+    }
+  ],
+  "description": "Corrects the gene-independent copy-number artifact in CRISPR-Cas9 screens where amplified loci appear essential due to DNA-damage burden from simultaneous cuts. The skill covers the p53-dependent G2-arrest mechanism, CRISPRcleanR unsupervised pre-hoc correction, CERES joint CN + gene-effect model, Chronos population-dynamics + CN model, and a decision tree for choosing the appropriate method based on data availability. It also includes a Spearman LFC-vs-CN diagnostic and discusses CRISPRi/a alternatives that bypass the artifact.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-crispr-screens-copy-number-correction",
+  "license": "MIT",
+  "name": "CRISPR screens copy number correction",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/crispr-screens-copy-number-correction",
+  "source_ref": "protocols/crispr-screens-copy-number-correction/SKILL.md",
+  "tags": [
+    "ceres",
+    "chronos",
+    "copy-number",
+    "crispr-cas9",
+    "crisprcleanr",
+    "essentiality"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

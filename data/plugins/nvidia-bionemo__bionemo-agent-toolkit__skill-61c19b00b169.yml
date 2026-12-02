@@ -1,0 +1,54 @@
+schema_version: 1
+type: skill
+name: complexa-setup
+description:
+  en: First-time setup, environment configuration, and model-weight installation
+    for Proteina-Complexa. Reach for this skill whenever the user says "set up
+    complexa", "install complexa", "configure my environment file", "first-time
+    setup", "what models do I have installed", "what's in my environment file",
+    "download model weights", "download Complexa / AF2 / RF3 / ProteinMPNN /
+    LigandMPNN / ESM2 / ESMFold checkpoints", "preflight my GPU", "verify
+    environment", "complexa init", "complexa download", "complexa download
+    --status", "complexa validate env", or any time a fresh checkout needs to be
+    made runnable. This is the first skill to run on a new clone — it drives
+    `complexa init`, `complexa download`, and `complexa validate env`
+    end-to-end, edits the required `.env` keys, picks the right runtime (UV vs
+    Docker), and emits a replayable setup artifact.
+  zh: First-time setup, environment configuration, and model-weight installation
+    for Proteina-Complexa. Reach for this skill whenever the user says "set up
+    complexa", "install complexa", "configure my environment file", "first-time
+    setup", "what models do I have installed", "what's in my environment file",
+    "download model weights", "download Complexa / AF2 / RF3 / ProteinMPNN /
+    LigandMPNN / ESM2 / ESMFold checkpoints", "preflight my GPU", "verify
+    environment", "complexa init", "complexa download", "complexa download
+    --status", "complexa validate env", or any time a fresh checkout needs to be
+    made runnable. This is the first skill to run on a new clone — it drives
+    `complexa init`, `complexa download`, and `complexa validate env`
+    end-to-end, edits the required `.env` keys, picks the right runtime (UV vs
+    Docker), and emits a replayable setup artifact.
+source:
+  repository: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+  revision: 0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+install:
+  kind: skill
+  specifier: github:NVIDIA-BioNeMo/bionemo-agent-toolkit?path=open-models-skills%2Fproteina-complexa%2Fcomplexa-setup#0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-30
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:NVIDIA-BioNeMo/bionemo-agent-toolkit:skill:skills/bionemo-agent-toolkit/skills/complexa-setup.
+    - Existing QA receipt reused; no new installation time is asserted by this
+      Formal review.
+    - "QA installation receipt:
+      /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-late\
+      st/install/qa-home/groups/61c19b00b169a524/skills/complexa-setup."
+    - Landed source
+      github:NVIDIA-BioNeMo/bionemo-agent-toolkit#0e67a612e4045f007e38fa77adc8f3ebfc5616b6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

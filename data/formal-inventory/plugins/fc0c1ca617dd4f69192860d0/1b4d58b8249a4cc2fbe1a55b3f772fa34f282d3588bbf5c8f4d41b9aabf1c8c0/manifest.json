@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fc0c1ca617dd4f69192860d0",
+  "entryVersion": "1b4d58b8249a4cc2fbe1a55b3f772fa34f282d3588bbf5c8f4d41b9aabf1c8c0",
+  "description": "修复并重新登记 GenoMAS 权限治理机制：按论文附录 C.3 的有向拓扑（六角色，出边 6/4/4/3/4/3，非对称咨询边禁止 Domain Expert→Statistician 等四条）校验消息收发；按 C.4/C.5 维护 FIFO 消息队列并允许自消息自规划；按 C.6 实施每 Agent 与全局两层超时，超时清空待投递队列并返回已累积的部分结果；按 E.3 在规划输出无法解析时返回确定性回退动作。实现为命名空间服务 genoMAS-permissions:router，由调用方在投递前查询准入；仅治理智能体间通信与执行时限，不替代原生 sandbox-policy，不处理文件/网络/工具沙箱，不调用模型、不读写外部文件。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "43767f18e9fa794b3bab6f945ae8bfba25abb2ff7c1fa044220dad62a2f6f766"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "e77b557a90178b293efe14488ed36014acf5ce5a8c069cb1545558583d999734"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1c277ac4dff6dd404f8ff995ad4ac72658312544fa8dbc92be5a315c5926d599"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c39e4f1721ae8f52086e559d",
+  "entryVersion": "2d37b792f79ed757c4260170b5ec4f4fcaf2c58a9afad4b6a1295371b58e44a2",
+  "description": "受治理经验记忆（contextMemory 机制）：注册带唯一前缀的 system-prompt section/context，把记忆库的检索结果注入真实 prompt 组装结果。纯逻辑实现 HealthFlow 式记忆治理：每条记忆含 type（safeguard/workflow/dataset_anchor/code_snippet）、routingCategory、scope、taskFamily、datasetSignature、schemaTags、riskTags、confidence、outcome。检索按 Score=Σ wu·su（task/dataset/schema/risk/conf 五项，默认均匀权重）排序，先做类型化准入（safeguard 需风险标签重叠、dataset_anchor 需数据集精确匹配、workflow 需任务族匹配、code_snippet 需 schema 或操作标签重叠），再在相同 type+routingCategory+scope 的冲突集内只保留最高分项，最后受全局预算 K 与每类预算 Ktype 约束。写回按终止结果类别限定可写类型：success 写 workflow/dataset_anchor/code_snippet，failed 只写 safeguard，recovered 写 safeguard 加受支持的程序性记忆。生命周期按先退休 Dt、再对存活项应用 Update（置信度增减）、最后追加新记忆三步执行。插件通过 ctx.systemPrompt.section/context 把当前检索结果与治理摘要接入 prompt，并在每次 assemble 时动态反映最新状态。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "221b0ab575fb0d9ec1a68fb29d7d57f22dac64c49b67e33fe2d0fbe497fcca4e"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "a07c1b527b250d24d9ea146db7a49257b64dec1ea890a0a462f7972a6d2d5271"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c625408a3a041f4820215b7c268b607a1003adb918e10d4f01905296bf798a72"
+    }
+  ]
+}

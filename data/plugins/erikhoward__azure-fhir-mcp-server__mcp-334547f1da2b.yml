@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:erikhoward/azure-fhir-mcp-server
+name: azure-fhir-mcp-server (azure-fhir-mcp-server)
+description:
+  en: Azure AHDS FHIR MCP Server
+  zh: Azure AHDS FHIR MCP Server
+source:
+  repository: https://github.com/erikhoward/azure-fhir-mcp-server
+  revision: cab0bb5b846acf7cc278d4062a37fbacf423999a
+install:
+  kind: mcp
+  selector: mcp-334547f1da2b
+  specifier: pypi:azure-fhir-mcp-server@1.2.0?entrypoint=azure-fhir-mcp-server
+  integrities:
+    win32-x64: sha256:839d24ac5621c834cfb07dc7d0ad6486914d8043a90e858f0bd42ea155cee35a
+  server_name: azure-fhir-334547f1
+  args: []
+verification:
+  status: source-reviewed
+  checked_at: 2026-08-29
+  runtime_tested: false
+  evidence:
+    - The registry package links back to https://github.com/erikhoward/azure-fhir-mcp-server.
+    - The package name, version, and selected executable match pyproject.toml at source revision cab0bb5b846acf7cc278d4062a37fbacf423999a.
+    - The win32-x64 top-level wheel hash and console script were checked without executing package code; wheel-only dependencies are resolved and recorded during isolated installation.
+    - MCP runtime behavior and scientific or clinical validity are not claimed by this record.

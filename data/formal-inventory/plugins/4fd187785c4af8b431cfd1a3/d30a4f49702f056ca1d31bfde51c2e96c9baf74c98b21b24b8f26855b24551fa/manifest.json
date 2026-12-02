@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4fd187785c4af8b431cfd1a3",
+  "entryVersion": "d30a4f49702f056ca1d31bfde51c2e96c9baf74c98b21b24b8f26855b24551fa",
+  "description": "MedGuards 风格的仲裁上下文组装器（contextMemory 机制）。它把一次仲裁调用所需的提示上下文组装成结构化片段：原始临床文本，加上每个候选智能体的结果、推理轨迹和置信度；并可按消融实验的结论，选择性地注入检测置信度、定位推理等信号。该插件通过 ctx.systemPrompt.context 注册一个动态上下文，其 text 由 assembleContext 回调在每次组装时生成，因此更新后的观测会立即出现在实际组装结果中。它只做单次请求内的拼接，不写入持久存储，不做压缩、检索或跨轮记忆。所有名称都带插件唯一前缀 medguardsArbiter。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ea824d071c72cd2c86b727a911a0c3961a67fc4eb779506ecc4d8a931da8cacb"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "4e681dcd8934e5b27c4e04526a835dfd1d9cfe5776d7bd4d62e8a7f0cafa5de7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0266e48627a79d34b3dc921a715a1047d01a9b0fc0cd10f11b168735bbfafaf6"
+    }
+  ]
+}

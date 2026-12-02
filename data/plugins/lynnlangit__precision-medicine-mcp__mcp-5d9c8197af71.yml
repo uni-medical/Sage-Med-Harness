@@ -1,0 +1,28 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: classify_cell_states
+description:
+  en: "Classify cells into functional states based on marker intensity. Classifies cells as proliferating, quiescent, or intermediate based on marker expression (e.g., Ki67 for proliferation). Args: segmentation_mask_path: Path to segmentation mask (TIFF from segment_cells) intensity_image_path: Path to marker intensity image (TIFF, PNG, etc.) marker_name: Name of the marker (default: \"Ki67\") threshold_proliferating: Intensity threshold for proliferating cells (default: 50) threshold_quiescent: Intensity threshold for quiescent cells (default: 20) Returns: Dictionary with: - classifications: List of cell states with cell_id, state, confidence - total_cells: Total number of cells classified - state_counts: Number of cells in each state - classifications_csv: Path to exported CSV file - description: Summary description Example: >>> result = await classify_cell_states( ... segmentation_mask_path=\"/output/segmentations/DAPI_nuclear_seg.tif\", ... intensity_image_path=\"/data/Ki67_intensity.tiff\", ... marker_name=\"Ki67\", ... threshold_proliferating=50, ... threshold_quiescent=20 ... ) >>> print(f\"{result['state_counts']['proliferating']} proliferating cells\")"
+  zh: "Classify cells into functional states based on marker intensity. Classifies cells as proliferating, quiescent, or intermediate based on marker expression (e.g., Ki67 for proliferation). Args: segmentation_mask_path: Path to segmentation mask (TIFF from segment_cells) intensity_image_path: Path to marker intensity image (TIFF, PNG, etc.) marker_name: Name of the marker (default: \"Ki67\") threshold_proliferating: Intensity threshold for proliferating cells (default: 50) threshold_quiescent: Intensity threshold for quiescent cells (default: 20) Returns: Dictionary with: - classifications: List of cell states with cell_id, state, confidence - total_cells: Total number of cells classified - state_counts: Number of cells in each state - classifications_csv: Path to exported CSV file - description: Summary description Example: >>> result = await classify_cell_states( ... segmentation_mask_path=\"/output/segmentations/DAPI_nuclear_seg.tif\", ... intensity_image_path=\"/data/Ki67_intensity.tiff\", ... marker_name=\"Ki67\", ... threshold_proliferating=50, ... threshold_quiescent=20 ... ) >>> print(f\"{result['state_counts']['proliferating']} proliferating cells\")"
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-5d9c8197af71
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-cell-classify&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-5d9c8197
+  args: []
+  env_refs:
+    - CELL_CLASSIFY_DRY_RUN
+    - CELL_CLASSIFY_OUTPUT_DIR
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-cell-classify:classify_cell_states.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-cell-classify#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

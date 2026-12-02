@@ -1,0 +1,122 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "labarchives"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "yaml",
+          "type": "api-configuration"
+        },
+        {
+          "format": "text",
+          "type": "api-and-user-credentials"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "yaml",
+          "type": "api-configuration-file"
+        },
+        {
+          "format": "xml-or-json",
+          "type": "user-id-and-user-information"
+        }
+      ],
+      "subdomain": "electronic-lab-notebooks",
+      "task": "labarchives-authentication-and-user-retrieval"
+    },
+    {
+      "database": [
+        "labarchives"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "api-request",
+          "type": "notebook-access-context"
+        },
+        {
+          "format": "api-request",
+          "type": "notebook-entry-and-attachment-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "notebook-list-and-metadata"
+        },
+        {
+          "format": "download",
+          "type": "notebook-backup-with-optional-attachments"
+        },
+        {
+          "format": "api-response",
+          "type": "notebook-members-and-settings"
+        },
+        {
+          "type": "site-reports-and-analytics"
+        }
+      ],
+      "subdomain": "electronic-lab-notebooks",
+      "task": "notebook-management-and-reporting"
+    },
+    {
+      "database": [
+        "jupyter",
+        "labarchives",
+        "protocols.io",
+        "redcap"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "api-request",
+          "type": "research-data-and-attachments"
+        },
+        {
+          "format": "api-credentials",
+          "type": "third-party-integration-configuration"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "managed-notebook-entries-and-attachments"
+        },
+        {
+          "format": "api-response",
+          "type": "uploaded-research-data"
+        },
+        {
+          "format": "integration-record",
+          "type": "third-party-tool-integration"
+        }
+      ],
+      "subdomain": "research-data-management",
+      "task": "eln-data-upload-and-integration"
+    }
+  ],
+  "description": "Integrate programmatically with the LabArchives electronic lab notebook REST API to configure access, retrieve user and notebook information, manage entries and attachments, back up notebooks, generate reports, and upload data. The documented workflow uses API credentials and user login credentials and supports integrations with Protocols.io, Jupyter, and REDCap.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-research_tools-claude_scientific_skills--6eacc5e5098e3de6",
+  "license": null,
+  "name": "LabArchives Integration",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Claude_Scientific_Skills/labarchive-integration",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/labarchive-integration/SKILL.md#evidence-4c6357182a8cd6ce",
+  "tags": [
+    "electronic-lab-notebook",
+    "labarchives",
+    "notebook-backup",
+    "redcap",
+    "research-data-management",
+    "rest-api"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

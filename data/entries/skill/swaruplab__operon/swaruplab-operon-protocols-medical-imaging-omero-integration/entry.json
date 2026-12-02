@@ -1,0 +1,91 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "microscopy-images"
+        },
+        {
+          "format": "credentials",
+          "type": "omero-server-credentials"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numpy",
+          "type": "image-arrays"
+        }
+      ],
+      "subdomain": "bio-image-data-management",
+      "task": "image-retrieval"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "images-and-datasets"
+        },
+        {
+          "type": "image-analysis-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero",
+          "type": "tags-and-key-value-annotations"
+        }
+      ],
+      "subdomain": "bio-image-data-management",
+      "task": "image-annotation"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero",
+          "type": "segmentation-rois"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "roi",
+          "type": "roi-shapes"
+        }
+      ],
+      "subdomain": "image-segmentation",
+      "task": "roi-management"
+    }
+  ],
+  "description": "Use the omero-py BlitzGateway client to connect to an OMERO server, retrieve microscopy images as NumPy arrays, access and manage segmentation ROIs, and attach tags or structured key-value annotations to OMERO images and datasets. The workflow requires credentials for a running OMERO server and supports integration with Python image-analysis pipelines.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-medical-imaging-omero-integration",
+  "license": "GPL-2.0",
+  "name": "OMERO integration",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/medical-imaging-omero-integration",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/medical-imaging-omero-integration/SKILL.md#evidence-286d5747cf101f89",
+  "tags": [
+    "image-annotation",
+    "medical-imaging",
+    "microscopy",
+    "numpy",
+    "omero",
+    "roi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

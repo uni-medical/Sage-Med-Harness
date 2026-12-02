@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "model",
+          "type": "medical-imaging-model"
+        },
+        {
+          "format": "annotations",
+          "type": "ground-truth-localizations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "manifest",
+          "type": "explainability-report"
+        },
+        {
+          "format": "gate",
+          "type": "rigor-gate"
+        }
+      ],
+      "subdomain": "model-interpretability",
+      "task": "explainability-analysis"
+    }
+  ],
+  "description": "Produce or audit interpretability/explainability analysis of a medical-imaging model using Grad-CAM, Grad-CAM++, attention rollout, saliency, or integrated gradients. The skill enforces Adebayo sanity checks, quantitative localization metrics against ground truth (IoU/pointing game/Dice), cohort-level results, and emits an explainability-report manifest and deterministic rigor gate.",
+  "id": "skill:aperivue/medsci-skills/aperivue-medsci-skills-skills-explainability",
+  "license": "MIT",
+  "name": "Explainability",
+  "provider": "skill:aperivue/medsci-skills",
+  "schema_version": 1,
+  "source_name": "aperivue/medsci-skills:skills/explainability",
+  "source_ref": "skills/explainability/SKILL.md",
+  "tags": [
+    "captum",
+    "explainability",
+    "grad-cam",
+    "medical-imaging",
+    "model-interpretability",
+    "pytorch-grad-cam"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

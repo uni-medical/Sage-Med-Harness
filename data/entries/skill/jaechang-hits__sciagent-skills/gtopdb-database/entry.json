@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gtopdb"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "target-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "ligand-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "receptor-ligand-interactions"
+        },
+        {
+          "format": "json",
+          "type": "target-ligand-metadata"
+        },
+        {
+          "format": "json",
+          "type": "family-hierarchies"
+        },
+        {
+          "format": "json",
+          "type": "approved-drugs"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "pharmacology-database-query"
+    }
+  ],
+  "description": "Query the IUPHAR/BPS Guide to Pharmacology (GtoPdb) REST API at guidetopharmacology.org to retrieve receptor-ligand interactions with quantitative affinities (pKi/pIC50/pKd), action, and species, plus target/ligand metadata, family hierarchies, and approved drugs. Targets are resolved via gene symbol or accession, with database links, synonyms, and SMILES/InChI structures retrieved from sub-resources such as /databaseLinks, /synonyms, and /structure.",
+  "id": "skill:jaechang-hits/sciagent-skills/gtopdb-database",
+  "license": "ODbL-1.0",
+  "name": "GtoPdb database query",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "gtopdb-database",
+  "source_ref": "skills/structural-biology-drug-discovery/gtopdb-database/SKILL.md",
+  "tags": [
+    "affinity-data",
+    "drug-targets",
+    "gtopdb",
+    "guide-to-pharmacology",
+    "pharmacology",
+    "receptor-ligand-interactions"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

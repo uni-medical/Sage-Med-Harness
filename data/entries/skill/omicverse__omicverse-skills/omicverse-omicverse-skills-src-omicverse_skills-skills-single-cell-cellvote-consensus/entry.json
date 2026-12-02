@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "annotated-single-cell-data"
+        },
+        {
+          "format": "mapping",
+          "type": "cluster-marker-genes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "anndata",
+          "type": "consensus-cell-type-labels"
+        }
+      ],
+      "subdomain": "single-cell-annotation",
+      "task": "cell-type-consensus-labeling"
+    }
+  ],
+  "description": "Combine labels from two or more annotators on an AnnData object with cluster marker genes to produce one consensus cell-type label per cluster in obs['CellVote_celltype']. Consensus can be resolved through LLM arbitration or deterministic local-majority voting using OmicVerse's CellVote.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-single-cell-cellvote-consensus",
+  "license": "MIT",
+  "name": "OmicVerse Single-Cell CellVote Consensus",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/single-cell-cellvote-consensus",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/single-cell-cellvote-consensus/SKILL.md#evidence-05897bce7a257fae",
+  "tags": [
+    "anndata",
+    "cell-type-annotation",
+    "cellvote",
+    "consensus-labeling",
+    "omicverse",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

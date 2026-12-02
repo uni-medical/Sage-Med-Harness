@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: reasonhub-terminology-crossmap
+description:
+  en: Map a code from any clinical terminology (ICD-10-CM, LOINC, RxNorm) to its
+    SNOMED CT equivalent in order to unlock SNOMED's rich semantic attribute
+    relationships. Use when the user has a code in a non-SNOMED system and wants
+    to explore related concepts, find clinically adjacent codes, understand the
+    semantic meaning, or build a SNOMED-based ValueSet from a non-SNOMED
+    starting point. Always propose this when a user asks about relationships or
+    "what is related to X" and the code is not already in SNOMED.
+  zh: Map a code from any clinical terminology (ICD-10-CM, LOINC, RxNorm) to its
+    SNOMED CT equivalent in order to unlock SNOMED's rich semantic attribute
+    relationships. Use when the user has a code in a non-SNOMED system and wants
+    to explore related concepts, find clinically adjacent codes, understand the
+    semantic meaning, or build a SNOMED-based ValueSet from a non-SNOMED
+    starting point. Always propose this when a user asks about relationships or
+    "what is related to X" and the code is not already in SNOMED.
+source:
+  repository: https://github.com/reason-healthcare/rh-skills
+  revision: 78d8a8cef055df358c7353151ee47a57a60fb25f
+install:
+  kind: skill
+  specifier: github:reason-healthcare/rh-skills?path=.agents%2Fskills%2Freasonhub-terminology-crossmap#78d8a8cef055df358c7353151ee47a57a60fb25f
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:reason-healthcare/rh-skills:skill:.agents/skills/reasonhub-terminology-crossmap.
+    - Landed source
+      github:reason-healthcare/rh-skills#78d8a8cef055df358c7353151ee47a57a60fb25f.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

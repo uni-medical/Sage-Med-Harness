@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "gene-symbol",
+          "type": "gene-identifier"
+        },
+        {
+          "format": "genomic-region",
+          "type": "genomic-coordinates"
+        },
+        {
+          "format": "fasta",
+          "type": "dna-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "regulatory-feature-predictions"
+        },
+        {
+          "format": "json",
+          "type": "gene-structure-predictions"
+        },
+        {
+          "format": "json",
+          "type": "expression-predictions"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "genomic-feature-prediction"
+    }
+  ],
+  "description": "Predict regulatory features, gene structure, and expression directly from DNA sequence using Genomic Intelligence's hosted transformer DNA models. Accepts a gene symbol, genomic region, or DNA/FASTA sequence and returns structured predictions for promoter, splice-site, enhancer, chromatin, expression (log TPM), or de-novo gene annotation.",
+  "id": "skill:runchuan-bu/bioclaw/query-genomic-intelligence",
+  "license": "MIT",
+  "name": "Query Genomic Intelligence",
+  "provider": "skill:runchuan-bu/bioclaw",
+  "schema_version": 1,
+  "source_name": "query-genomic-intelligence",
+  "source_ref": "container/skills/query-genomic-intelligence/SKILL.md",
+  "tags": [
+    "chromatin-state",
+    "dna-sequence",
+    "enhancer-activity",
+    "expression-prediction",
+    "gene-annotation",
+    "genomic-intelligence"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

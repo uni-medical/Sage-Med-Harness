@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dentategyrus"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "count-matrix",
+          "type": "bulk-rna-seq-cohort"
+        },
+        {
+          "format": "h5ad",
+          "type": "reference-scrna-seq-atlas"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "estimated-cell-fraction-table"
+        },
+        {
+          "format": "h5ad",
+          "type": "filtered-synthetic-single-cell-dataset"
+        },
+        {
+          "type": "cell-composition-correlation-and-embedding-comparisons"
+        }
+      ],
+      "subdomain": "bulk-to-single-cell-reconstruction",
+      "task": "bulk-rna-seq-deconvolution"
+    }
+  ],
+  "description": "Reconstruct synthetic single-cell profiles from bulk RNA-seq cohorts using a matched reference scRNA-seq atlas with omicverse's Bulk2Single workflow. The workflow estimates cell fractions, trains or loads a beta-VAE generator, produces and filters an AnnData dataset, and compares generated cells with the reference atlas using composition, correlation, and embedding visualisations.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-bulk-to-single-deconvolution",
+  "license": "MIT",
+  "name": "Bulk RNA-seq deconvolution with Bulk2Single",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/bulk-to-single-deconvolution",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/bulk-to-single-deconvolution/SKILL.md#evidence-91b9b43e8e550564",
+  "tags": [
+    "beta-vae",
+    "bulk-rna-seq",
+    "bulk2single",
+    "deconvolution",
+    "dentategyrus",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

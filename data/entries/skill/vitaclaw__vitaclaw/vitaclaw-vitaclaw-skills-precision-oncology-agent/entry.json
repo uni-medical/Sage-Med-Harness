@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nccn",
+        "oncokb"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "genomic-variants"
+        },
+        {
+          "format": "text",
+          "type": "pathology-report"
+        },
+        {
+          "format": "dict",
+          "type": "clinical-context"
+        },
+        {
+          "format": "summary",
+          "type": "cnv-and-fusion-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "ranked-list",
+          "type": "treatment-options"
+        },
+        {
+          "type": "variant-interpretation"
+        },
+        {
+          "format": "summary-and-checklist",
+          "type": "biomarker-summary-and-missing-tests"
+        }
+      ],
+      "subdomain": "precision-oncology",
+      "task": "therapy-ranking"
+    }
+  ],
+  "description": "Fuse genomic variants, pathology findings, and clinical context to draft ranked approved, off-label, and clinical-trial therapy options for tumor board review. The workflow interprets variants and biomarkers using OncoKB and NCCN evidence, and produces a variant interpretation table plus a checklist of missing tests and confirmations.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-precision-oncology-agent",
+  "license": null,
+  "name": "Precision oncology agent",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/precision-oncology-agent",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/precision-oncology-agent/SKILL.md#evidence-e4b3cb467a260aa4",
+  "tags": [
+    "genomics",
+    "nccn",
+    "oncokb",
+    "oncology",
+    "therapy-ranking",
+    "tumor-board"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

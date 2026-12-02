@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-rest"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "genomic-region-query"
+        },
+        {
+          "type": "population-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ld-pairs"
+        }
+      ],
+      "subdomain": "linkage-disequilibrium",
+      "task": "linkage-disequilibrium-region-lookup"
+    }
+  ],
+  "description": "Get region-wide pairwise linkage disequilibrium (r-squared and D') among all variants within a genomic region from the Ensembl REST API for a specified 1000 Genomes Phase 3 population. Region format is chr:start..end with max 1 Mb, returning LD pairs for fine-mapping and LD-aware clumping at GWAS loci.",
+  "id": "mcp:mims-harvard/tooluniverse/ensemblld_get_ld_region",
+  "license": "Apache-2.0",
+  "name": "Ensembl LD region lookup",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "EnsemblLD_get_ld_region",
+  "source_ref": "src/tooluniverse/data/ensembl_ld_tools.json",
+  "tags": [
+    "ensembl-rest",
+    "fine-mapping",
+    "genomics",
+    "gwas",
+    "ld-matrix",
+    "linkage-disequilibrium"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

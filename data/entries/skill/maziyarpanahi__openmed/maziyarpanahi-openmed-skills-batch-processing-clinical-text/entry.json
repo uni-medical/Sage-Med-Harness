@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-notes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "jsonl",
+          "type": "clinical-entity-results"
+        }
+      ],
+      "subdomain": "clinical-text-processing",
+      "task": "clinical-named-entity-recognition"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-notes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "jsonl",
+          "type": "clinical-pii-span-results"
+        }
+      ],
+      "subdomain": "clinical-text-processing",
+      "task": "clinical-pii-extraction"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-notes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "jsonl",
+          "type": "deidentified-clinical-text"
+        }
+      ],
+      "subdomain": "clinical-text-processing",
+      "task": "clinical-text-de-identification"
+    }
+  ],
+  "description": "Process large corpora, folders, or datasets of clinical notes on-device with OpenMed to perform named-entity recognition, extract PII spans, or de-identify text. The batch workflow supports sharding, checkpointing, resumability, streaming, per-item error isolation, and append-only JSONL results.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-batch-processing-clinical-text",
+  "license": "Apache-2.0",
+  "name": "Batch processing clinical text",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/batch-processing-clinical-text",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/batch-processing-clinical-text/SKILL.md#evidence-496967900e44055d",
+  "tags": [
+    "clinical-text",
+    "de-identification",
+    "jsonl",
+    "named-entity-recognition",
+    "openmed",
+    "pii-extraction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

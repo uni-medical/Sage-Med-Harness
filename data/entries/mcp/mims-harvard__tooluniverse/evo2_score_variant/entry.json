@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nvidia-nim-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "reference-dna-window"
+        },
+        {
+          "type": "alternate-dna-window"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "variant-effect-score"
+        }
+      ],
+      "subdomain": "variant-effect-prediction",
+      "task": "variant-effect-scoring"
+    }
+  ],
+  "description": "Score variant effects using the NVIDIA-hosted Evo 2 genome foundation model. Accepts reference and alternate DNA windows and returns a delta log-likelihood score (alt - ref), where negative values indicate variants disfavored by the model; supports evo2-40b and evo2-7b model sizes.",
+  "id": "mcp:mims-harvard/tooluniverse/evo2_score_variant",
+  "license": "Apache-2.0",
+  "name": "Evo2 Score Variant",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "Evo2_score_variant",
+  "source_ref": "src/tooluniverse/data/evo2_variant_effect_tools.json",
+  "tags": [
+    "delta-log-likelihood",
+    "evo2",
+    "genome-foundation-model",
+    "nvidia-nim",
+    "variant-effect-scoring",
+    "zero-shot"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

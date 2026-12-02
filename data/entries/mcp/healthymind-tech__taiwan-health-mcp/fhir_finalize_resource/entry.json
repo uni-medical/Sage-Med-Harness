@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "fhir-profile"
+        },
+        {
+          "type": "fhir-resource-draft"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fhir-resource"
+        }
+      ],
+      "subdomain": "clinical-records",
+      "task": "fhir-resource-finalization"
+    }
+  ],
+  "description": "Finalize an LLM-filled FHIR resource draft using a specified profile by pinning mechanical fields, inferring single-system codings, wiring references, optionally generating narrative, and validating the result. The operation does not automatically loop.",
+  "id": "mcp:healthymind-tech/taiwan-health-mcp/fhir_finalize_resource",
+  "license": null,
+  "name": "FHIR Resource Finalization",
+  "provider": "mcp:healthymind-tech/taiwan-health-mcp",
+  "schema_version": 1,
+  "source_name": "fhir_finalize_resource",
+  "source_ref": "https://github.com/healthymind-tech/taiwan-health-mcp/blob/18935bebcce96dca729efa771b79fa224a347b48/node-server/src/mcp.ts#tool-fhir_finalize_resource",
+  "tags": [
+    "clinical-records",
+    "fhir",
+    "health-data",
+    "narrative-generation",
+    "resource-finalization",
+    "validation"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

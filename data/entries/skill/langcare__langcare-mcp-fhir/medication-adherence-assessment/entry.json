@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "medication-dispense-records",
+        "medication-request-records"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "medication-dispense-records"
+        },
+        {
+          "format": "fhir",
+          "type": "medication-request-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "metrics",
+          "type": "medication-possession-ratio"
+        },
+        {
+          "format": "metrics",
+          "type": "proportion-of-days-covered"
+        },
+        {
+          "format": "report",
+          "type": "adherence-assessment"
+        }
+      ],
+      "subdomain": "medication-management",
+      "task": "medication-adherence-assessment"
+    }
+  ],
+  "description": "Assesses medication adherence by analyzing fill patterns from MedicationDispense and MedicationRequest records, calculating Medication Possession Ratio (MPR) and Proportion of Days Covered (PDC) metrics, and flagging gaps in refills, early refill patterns, and polypharmacy burden.",
+  "id": "skill:langcare/langcare-mcp-fhir/medication-adherence-assessment",
+  "license": "MIT",
+  "name": "Medication Adherence Assessment",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "medication-adherence-assessment",
+  "source_ref": "skills/core/medication-management/medication-adherence-assessment/SKILL.md",
+  "tags": [
+    "fhir",
+    "medication-adherence",
+    "medication-dispense",
+    "medication-possession-ratio",
+    "medication-request",
+    "proportion-of-days-covered"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

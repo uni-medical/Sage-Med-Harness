@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cistarget"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "count-matrix",
+          "type": "raw-single-cell-gene-expression"
+        },
+        {
+          "format": "annotation-table",
+          "type": "cell-type-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "tf-target-edge-list-with-importance-scores"
+        },
+        {
+          "format": "regulon-set",
+          "type": "transcription-factor-regulons"
+        },
+        {
+          "type": "per-cell-regulon-activity-scores"
+        },
+        {
+          "format": "module-set",
+          "type": "coexpression-modules"
+        }
+      ],
+      "subdomain": "gene-regulatory-network-analysis",
+      "task": "scenic-regulon-inference"
+    }
+  ],
+  "description": "Infer transcription factor gene-regulatory networks and regulons from raw, highly variable gene-filtered scRNA-seq counts, then score regulon activity per cell. The OmicVerse SCENIC workflow uses RegDiffusion for TF–target inference, cisTarget motif enrichment for regulon pruning, and AUCell for activity scoring.",
+  "id": "skill:omicverse/omicverse/omicverse-omicverse-.claude-skills-single-scenic-grn",
+  "license": null,
+  "name": "SCENIC gene regulatory network",
+  "provider": "skill:omicverse/omicverse",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse:.claude/skills/single-scenic-grn",
+  "source_ref": "https://github.com/omicverse/omicverse/blob/f23beefa76f633bbc41f77bb493b810ffb960208/.claude/skills/single-scenic-grn/SKILL.md#evidence-cd2acd420e72183e",
+  "tags": [
+    "aucell",
+    "cistarget",
+    "gene-regulatory-network",
+    "regulon",
+    "scenic",
+    "scrna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

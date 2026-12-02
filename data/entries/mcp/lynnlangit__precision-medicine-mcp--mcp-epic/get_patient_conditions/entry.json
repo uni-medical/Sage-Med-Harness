@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "epic-fhir"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "patient-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "condition-records"
+        }
+      ],
+      "subdomain": "ehr-data",
+      "task": "condition-lookup"
+    }
+  ],
+  "description": "Retrieves de-identified patient conditions/diagnoses from Epic FHIR API using a patient ID and optional category filter, returning Condition resources with ICD-10 diagnosis codes, clinical status, and severity.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-epic/get_patient_conditions",
+  "license": "MIT",
+  "name": "Get patient conditions",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-epic",
+  "schema_version": 1,
+  "source_name": "get_patient_conditions",
+  "source_ref": "servers/mcp-epic/src/mcp_epic/server.py",
+  "tags": [
+    "de-identified",
+    "diagnoses",
+    "ehr",
+    "epic-fhir",
+    "icd-10",
+    "patient-conditions"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

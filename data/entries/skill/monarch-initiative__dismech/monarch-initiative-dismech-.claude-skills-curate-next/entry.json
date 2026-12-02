@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "github"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "type": "curation-count"
+        },
+        {
+          "format": "github-issue-records",
+          "type": "assigned-disease-curation-issues"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "parallel-agent-dispatches",
+          "type": "disease-curation-workflows"
+        }
+      ],
+      "subdomain": "disease-curation",
+      "task": "curation-queue-processing"
+    }
+  ],
+  "description": "Select the next 1–8 open GitHub disease curation issues assigned solely to the current user and without linked pull requests, then dispatch a /curate workflow for each selected disease in parallel.",
+  "id": "skill:monarch-initiative/dismech/monarch-initiative-dismech-.claude-skills-curate-next",
+  "license": null,
+  "name": "Curate next",
+  "provider": "skill:monarch-initiative/dismech",
+  "schema_version": 1,
+  "source_name": "monarch-initiative/dismech:.claude/skills/curate-next",
+  "source_ref": "https://github.com/monarch-initiative/dismech/blob/d5f9baddec88d0020275614c6f2ae4570ecfb5da/.claude/skills/curate-next/SKILL.md#evidence-1cfef10ae932f73a",
+  "tags": [
+    "curate-next",
+    "curation-issues",
+    "disease-curation",
+    "github",
+    "parallel-curation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ebi-proteins-api",
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "type": "taxonomy-id"
+        },
+        {
+          "type": "genomic-location"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "protein-records"
+        }
+      ],
+      "subdomain": "protein-coordinate-mapping",
+      "task": "genomic-position-to-protein-lookup"
+    }
+  ],
+  "description": "Reverse genome-to-protein coordinate lookup: given a genomic position (taxonomy ID + chromosome:position), returns all UniProt proteins whose coding sequence overlaps that position, with exon-level mapping including accession, Ensembl gene/transcript/translation IDs, protein start/end residue, amino acid, chromosome, strand, and assembly.",
+  "id": "mcp:mims-harvard/tooluniverse/ebiproteins_get_proteins_by_genomic_loc",
+  "license": "Apache-2.0",
+  "name": "EBI Proteins get proteins by genomic location",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "EBIProteins_get_proteins_by_genomic_loc",
+  "source_ref": "src/tooluniverse/data/ebi_proteins_coordinates_tools.json",
+  "tags": [
+    "exon-mapping",
+    "genomic-mapping",
+    "protein-coordinate-lookup",
+    "proteomics",
+    "uniprot",
+    "variant-effect"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

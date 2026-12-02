@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: statistical-reviewer
+description:
+  en: Simulates an independent statistical reviewer auditing a clinical trial
+    submission package (SDTM, ADaM, TLG/TLF, SAP, CSR). Use when the user
+    provides clinical trial datasets, tables, listings, figures, analysis
+    outputs, or submission materials and wants an independent check of
+    correctness, consistency, traceability, or data realism. Reviews
+    denominators, populations, endpoints, multiplicity, safety summaries,
+    cross-layer links from TLF to ADaM to SDTM/source, and whether data looks
+    clinically plausible. Trigger on requests to review TLFs, audit a submission
+    package, verify an analysis, reproduce endpoints, check SDTM/ADaM, assess
+    data quality, or detect fabricated or unrealistic trial data across any
+    therapeutic area.
+  zh: Simulates an independent statistical reviewer auditing a clinical trial
+    submission package (SDTM, ADaM, TLG/TLF, SAP, CSR). Use when the user
+    provides clinical trial datasets, tables, listings, figures, analysis
+    outputs, or submission materials and wants an independent check of
+    correctness, consistency, traceability, or data realism. Reviews
+    denominators, populations, endpoints, multiplicity, safety summaries,
+    cross-layer links from TLF to ADaM to SDTM/source, and whether data looks
+    clinically plausible. Trigger on requests to review TLFs, audit a submission
+    package, verify an analysis, reproduce endpoints, check SDTM/ADaM, assess
+    data quality, or detect fabricated or unrealistic trial data across any
+    therapeutic area.
+source:
+  repository: https://github.com/RConsortium/pharma-skills
+  revision: 4bd5632509a343a674d0762266f1cea9a6d382ad
+install:
+  kind: skill
+  specifier: github:RConsortium/pharma-skills?path=statistical-reviewer#4bd5632509a343a674d0762266f1cea9a6d382ad
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:RConsortium/pharma-skills:skill:statistical-reviewer.
+    - Landed source
+      github:RConsortium/pharma-skills#4bd5632509a343a674d0762266f1cea9a6d382ad.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

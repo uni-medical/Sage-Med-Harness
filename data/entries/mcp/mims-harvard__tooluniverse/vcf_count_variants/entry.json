@@ -1,0 +1,40 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "vcf-file"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "variant-counts"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-counting"
+    }
+  ],
+  "description": "Counts variants in a local VCF/BCF file after applying filters via bcftools, returning total records plus SNP/indel/MNP breakdown. Supports PASS-only, region, min QUAL, and custom bcftools include expressions.",
+  "id": "mcp:mims-harvard/tooluniverse/vcf_count_variants",
+  "license": "Apache-2.0",
+  "name": "VCF count variants",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "VCF_count_variants",
+  "source_ref": "src/tooluniverse/data/vcf_stats_tools.json",
+  "tags": [
+    "bcftools",
+    "indel",
+    "mnp",
+    "snp",
+    "variant-counting",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

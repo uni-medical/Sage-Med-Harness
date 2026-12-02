@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "simons-genome-diversity-project"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-or-vcf-gz",
+          "type": "genotype-data"
+        },
+        {
+          "format": "tsv-or-txt",
+          "type": "population-map"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "png-or-pdf",
+          "type": "multi-panel-pca-figure"
+        },
+        {
+          "format": "markdown",
+          "type": "ancestry-analysis-report"
+        }
+      ],
+      "subdomain": "population-genetics",
+      "task": "ancestry-decomposition-pca"
+    }
+  ],
+  "description": "Compute a joint ancestry-decomposition PCA for a study cohort against the bundled Simons Genome Diversity Project reference panel using a VCF and sample population map. The skill uses PLINK PCA after common-variant filtering and relatedness checks, then produces a multi-panel PCA figure and a Markdown report with variance explained, population assignments, and reproducibility information.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-claw-ancestry-pca",
+  "license": "MIT",
+  "name": "Ancestry Decomposition PCA",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/claw-ancestry-pca",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/claw-ancestry-pca/SKILL.md#evidence-acdf83a263ba08ad",
+  "tags": [
+    "ancestry",
+    "pca",
+    "plink",
+    "population-genetics",
+    "sgdp",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

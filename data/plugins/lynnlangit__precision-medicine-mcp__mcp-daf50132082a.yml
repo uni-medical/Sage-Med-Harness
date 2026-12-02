@@ -1,0 +1,38 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: align_spatial_data
+description:
+  en: "Align reads to reference genome using STAR aligner. Performs splice-aware alignment of spatial transcriptomics reads to a reference genome, producing BAM files with spatial barcode tags. Args: fastq_r1: Path to Read 1 FASTQ file (spatial barcodes) fastq_r2: Path to Read 2 FASTQ file (cDNA) reference_genome: Path to STAR genome index directory output_dir: Directory for alignment output files threads: Number of threads for alignment (default: 8) Returns: Dictionary with keys: - aligned_bam: Path to sorted BAM file - alignment_stats: Alignment statistics - log_file: Path to STAR log file Raises: IOError: If input files or genome index not found subprocess.CalledProcessError: If STAR fails Example: >>> result = await align_spatial_data( ... fastq_r1=\"/data/sample_R1.fastq.gz\", ... fastq_r2=\"/data/sample_R2.fastq.gz\", ... reference_genome=\"/ref/hg38_star_index\", ... output_dir=\"/data/aligned\" ... ) >>> print(f\"Alignment rate: {result['alignment_stats']['alignment_rate']:.2%}\")"
+  zh: "Align reads to reference genome using STAR aligner. Performs splice-aware alignment of spatial transcriptomics reads to a reference genome, producing BAM files with spatial barcode tags. Args: fastq_r1: Path to Read 1 FASTQ file (spatial barcodes) fastq_r2: Path to Read 2 FASTQ file (cDNA) reference_genome: Path to STAR genome index directory output_dir: Directory for alignment output files threads: Number of threads for alignment (default: 8) Returns: Dictionary with keys: - aligned_bam: Path to sorted BAM file - alignment_stats: Alignment statistics - log_file: Path to STAR log file Raises: IOError: If input files or genome index not found subprocess.CalledProcessError: If STAR fails Example: >>> result = await align_spatial_data( ... fastq_r1=\"/data/sample_R1.fastq.gz\", ... fastq_r2=\"/data/sample_R2.fastq.gz\", ... reference_genome=\"/ref/hg38_star_index\", ... output_dir=\"/data/aligned\" ... ) >>> print(f\"Alignment rate: {result['alignment_stats']['alignment_rate']:.2%}\")"
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-daf50132082a
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-spatialtools&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-daf50132
+  args: []
+  env_refs:
+    - BEDTOOLS_PATH
+    - JOSERFC
+    - MAX_MT_PERCENT
+    - MIN_GENES_PER_BARCODE
+    - MIN_READS_PER_BARCODE
+    - SAMTOOLS_PATH
+    - SPATIAL_CACHE_DIR
+    - SPATIAL_DATA_DIR
+    - SPATIAL_DRY_RUN
+    - SPATIAL_OUTPUT_DIR
+    - SPATIAL_THREADS
+    - STAR_PATH
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-spatialtools:align_spatial_data.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-spatialtools#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

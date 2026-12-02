@@ -1,0 +1,149 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pdb",
+        "pfam",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "tabular-or-xml",
+          "type": "protein-annotations"
+        }
+      ],
+      "subdomain": "protein-analysis",
+      "task": "protein-data-retrieval"
+    },
+    {
+      "database": [
+        "kegg",
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "pathway-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "organism-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathway-data"
+        },
+        {
+          "type": "pathway-interactions"
+        },
+        {
+          "format": "sif",
+          "type": "protein-interaction-networks"
+        }
+      ],
+      "subdomain": "systems-biology",
+      "task": "pathway-analysis"
+    },
+    {
+      "database": [
+        "chebi",
+        "chembl",
+        "kegg",
+        "pubchem",
+        "unichem"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "compound-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "compound-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "compound-information"
+        },
+        {
+          "format": "text",
+          "type": "cross-database-compound-identifiers"
+        }
+      ],
+      "subdomain": "chemical-informatics",
+      "task": "compound-search-and-cross-reference"
+    },
+    {
+      "database": [
+        "kegg",
+        "quickgo",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "biological-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "gene-ontology-search-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "mapped-biological-identifiers"
+        },
+        {
+          "type": "gene-ontology-annotations"
+        }
+      ],
+      "subdomain": "biological-knowledge-integration",
+      "task": "identifier-mapping-and-ontology-query"
+    }
+  ],
+  "description": "Use the BioServices Python package to query approximately 40 bioinformatics web services and databases, including UniProt, KEGG, ChEMBL, PubChem, Reactome, and QuickGO. It accepts biological search terms, identifiers, genes, compounds, and organisms to produce protein data, pathway and interaction results, compound information, ontology annotations, and cross-database identifier mappings.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-bioservices",
+  "license": "MIT",
+  "name": "BioServices",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/bioservices",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/bioservices/SKILL.md#evidence-10c9c9bef664e294",
+  "tags": [
+    "bioinformatics",
+    "bioservices",
+    "identifier-mapping",
+    "kegg",
+    "pathway-analysis",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

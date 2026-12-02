@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "matrix",
+          "type": "gene-expression-matrix"
+        },
+        {
+          "format": "list",
+          "type": "tf-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "network",
+          "type": "tf-target-importance-links"
+        }
+      ],
+      "subdomain": "gene-regulatory-networks",
+      "task": "grn-inference"
+    }
+  ],
+  "description": "Infer gene regulatory networks from bulk or single-cell gene expression data using GRNBoost2 (gradient boosting) or GENIE3 (Random Forest) tree-based regression, emitting TF-target-importance links and saving the resulting network. Computation is Dask-parallelized and the Skill is a core SCENIC component.",
+  "id": "skill:jaechang-hits/sciagent-skills/arboreto-grn-inference",
+  "license": "BSD-3-Clause",
+  "name": "Arboreto GRN inference",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "arboreto-grn-inference",
+  "source_ref": "skills/genomics-bioinformatics/arboreto-grn-inference/SKILL.md",
+  "tags": [
+    "arboreto",
+    "expression-data",
+    "gene-regulatory-network",
+    "genie3",
+    "grnboost2",
+    "scenic"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

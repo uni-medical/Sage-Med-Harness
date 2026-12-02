@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "gene-expression-matrix"
+        },
+        {
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-level-statistics"
+        }
+      ],
+      "subdomain": "expression-analysis",
+      "task": "anova-fold-change"
+    }
+  ],
+  "description": "Computes per-gene one-way ANOVA or log2 fold change between groups on a gene-by-sample expression matrix, using gene-level means per group. Accepts CSV count matrix and sample metadata files and returns gene-level expression statistics.",
+  "id": "mcp:mims-harvard/tooluniverse/expression_anova_per_gene",
+  "license": "Apache-2.0",
+  "name": "Expression ANOVA per gene",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "expression_anova_per_gene",
+  "source_ref": "src/tooluniverse/data/expression_anova_tools.json",
+  "tags": [
+    "anova",
+    "csv",
+    "expression-analysis",
+    "fold-change",
+    "gene-expression",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

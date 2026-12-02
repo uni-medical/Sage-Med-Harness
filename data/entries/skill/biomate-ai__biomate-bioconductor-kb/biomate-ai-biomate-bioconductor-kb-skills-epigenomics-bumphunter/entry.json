@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "genomic-signal-matrix"
+        },
+        {
+          "type": "design-matrix"
+        },
+        {
+          "format": "vectors",
+          "type": "genomic-coordinates"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "genomic-regions",
+          "type": "differentially-associated-genomic-bumps"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "clustered-region-detection"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vectors",
+          "type": "genomic-positions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "clusters",
+          "type": "genomic-location-clusters"
+        }
+      ],
+      "subdomain": "genomic-region-analysis",
+      "task": "genomic-location-clustering"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "test-statistics"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "segments",
+          "type": "positive-near-zero-negative-segments"
+        }
+      ],
+      "subdomain": "genomic-region-analysis",
+      "task": "statistic-segmentation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "segmented-regions",
+          "type": "genomic-segments"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "bump-characteristics"
+        }
+      ],
+      "subdomain": "genomic-region-analysis",
+      "task": "region-characterization"
+    }
+  ],
+  "description": "Use the Bioconductor bumphunter tools to analyze genomic signal matrices with experimental design and genomic coordinates, identifying spatially clustered regions that differ between conditions. The tools also cluster genomic locations, segment test statistics, and summarize segmented regions in a table of bump characteristics.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-epigenomics-bumphunter",
+  "license": null,
+  "name": "Bioconductor bumphunter",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/epigenomics/bumphunter",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/epigenomics/bumphunter/SKILL.md#evidence-c72c9b439c9f04f2",
+  "tags": [
+    "bioconductor",
+    "bumphunter",
+    "clustered-region-detection",
+    "epigenomics",
+    "genomic-region-analysis",
+    "genomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

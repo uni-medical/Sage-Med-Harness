@@ -1,0 +1,27 @@
+description:
+  en: |-
+    Generates a comprehensive CCD-style clinical summary from multiple FHIR resources following US Core and C-CDA structure.
+    Use when user asks to "generate a clinical summary", "create a CCD", "summarize the chart", "give me the full picture",
+    "comprehensive summary", "patient overview", "transition of care summary", or needs a consolidated clinical view.
+    Do NOT use for single-domain queries like "just allergies" or "just meds" -- use domain-specific skills instead.
+  zh: |-
+    Generates a comprehensive CCD-style clinical summary from multiple FHIR resources following US Core and C-CDA structure.
+    Use when user asks to "generate a clinical summary", "create a CCD", "summarize the chart", "give me the full picture",
+    "comprehensive summary", "patient overview", "transition of care summary", or needs a consolidated clinical view.
+    Do NOT use for single-domain queries like "just allergies" or "just meds" -- use domain-specific skills instead.
+install:
+  kind: skill
+  specifier: github:langcare/langcare-mcp-fhir?path=skills%2Fcore%2Fpatient-data-summary%2Fclinical-summary-generator#430598bb5a76619ef55fa34fb1fd90c65f3d4783
+name: clinical-summary-generator
+schema_version: 1
+source:
+  repository: https://github.com/langcare/langcare-mcp-fhir
+  revision: 430598bb5a76619ef55fa34fb1fd90c65f3d4783
+type: skill
+verification:
+  checked_at: 2026-09-08
+  evidence:
+    - Complete selected Skill directory passed the lightweight static audit (3 files, 28837 bytes).
+    - "Reviewed content digest: sha256:d4ea735f6fbac89d3fa17e3440c01283d4438fd209452a1b647ffa698bbfff86"
+  runtime_tested: false
+  status: source-reviewed

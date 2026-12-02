@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: genome-assembly-genome-profiling
+description:
+  en: Profiles a genome from raw reads BEFORE assembly with a k-mer spectrum (KMC
+    or Jellyfish histogram), then models it with GenomeScope2 to estimate genome
+    size, heterozygosity, repeat content, and ploidy, and Smudgeplot to infer
+    ploidy from heterozygous k-mer pairs (diploid AB vs triploid AAB vs
+    tetraploid AABB). Covers choosing k via Merqury best_k.sh, the
+    k-mer-coverage vs sequencing-coverage confusion, reading
+    het/repeat/contamination/organelle peaks, why noisy ONT must not be used for
+    counting, and how the estimate becomes the NG50 denominator, the Flye -g
+    value, the hifiasm --hom-cov/purge setting, and the 1.5-2x-too-big haplotig
+    sanity check. Use when starting any de novo assembly, deciding whether short
+    reads can work, estimating genome size for an unknown organism, diagnosing
+    ploidy, or sanity-checking an assembly's size against expectation.
+  zh: Profiles a genome from raw reads BEFORE assembly with a k-mer spectrum (KMC
+    or Jellyfish histogram), then models it with GenomeScope2 to estimate genome
+    size, heterozygosity, repeat content, and ploidy, and Smudgeplot to infer
+    ploidy from heterozygous k-mer pairs (diploid AB vs triploid AAB vs
+    tetraploid AABB). Covers choosing k via Merqury best_k.sh, the
+    k-mer-coverage vs sequencing-coverage confusion, reading
+    het/repeat/contamination/organelle peaks, why noisy ONT must not be used for
+    counting, and how the estimate becomes the NG50 denominator, the Flye -g
+    value, the hifiasm --hom-cov/purge setting, and the 1.5-2x-too-big haplotig
+    sanity check. Use when starting any de novo assembly, deciding whether short
+    reads can work, estimating genome size for an unknown organism, diagnosing
+    ploidy, or sanity-checking an assembly's size against expectation.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-assembly-genome-profiling#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-assembly-genome-profiling.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

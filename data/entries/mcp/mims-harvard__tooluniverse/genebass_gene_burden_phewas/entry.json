@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl",
+        "genebass",
+        "uk-biobank"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-identifier"
+        },
+        {
+          "type": "burden-set"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-burden-associations"
+        }
+      ],
+      "subdomain": "gene-burden-analysis",
+      "task": "gene-burden-phewas"
+    }
+  ],
+  "description": "Queries Genebass (UK Biobank ~394K exomes, SAIGE-GENE+) to perform a gene-level burden PheWAS for a given gene, returning rare-variant burden associations across ~4,500 phenotypes. Accepts an Ensembl gene ID or gene symbol and a burden_set choice (pLoF, missense|LC, or synonymous).",
+  "id": "mcp:mims-harvard/tooluniverse/genebass_gene_burden_phewas",
+  "license": "Apache-2.0",
+  "name": "Genebass gene burden PheWAS",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "Genebass_gene_burden_phewas",
+  "source_ref": "src/tooluniverse/data/pheweb_phewas_tools.json",
+  "tags": [
+    "exome",
+    "gene-burden",
+    "genebass",
+    "phewas",
+    "rare-variant",
+    "uk-biobank"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

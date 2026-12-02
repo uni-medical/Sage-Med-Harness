@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "type": "single-cell-h5ad-file"
+        },
+        {
+          "type": "sample-column"
+        },
+        {
+          "type": "condition-column"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-abundance-summary"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "differential-abundance-analysis"
+    }
+  ],
+  "description": "Tests single-cell differential abundance using Milo: builds a kNN graph, assigns cells to overlapping neighbourhoods, counts cells per biological sample, and fits a negative-binomial GLM to test abundance shifts across a condition. Takes a server-accessible .h5ad file and returns summary counts of significant, enriched, and depleted neighbourhoods at SpatialFDR<0.1.",
+  "id": "mcp:mims-harvard/tooluniverse/run_milo_differential_abundance",
+  "license": "Apache-2.0",
+  "name": "Run Milo differential abundance",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "run_milo_differential_abundance",
+  "source_ref": "src/tooluniverse/data/remote_tools/milo_tools.json",
+  "tags": [
+    "anndata",
+    "differential-abundance",
+    "milo",
+    "pertpy",
+    "single-cell",
+    "statistical-testing"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

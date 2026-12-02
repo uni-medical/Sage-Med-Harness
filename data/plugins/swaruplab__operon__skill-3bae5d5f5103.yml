@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: genome-assembly-long-read-assembly
+description:
+  en: Assembles genomes de novo from noisy long reads (Oxford Nanopore
+    R9/R10/Dorado, PacBio CLR) with Flye (repeat graph), Canu
+    (correct-trim-assemble OLC), NextDenovo, Shasta, Raven, wtdbg2, or miniasm,
+    and reconciles bacterial assemblies into a consensus with
+    Trycycler/Autocycler. Covers matching the input flag to the basecaller era
+    (--nano-hq vs --nano-raw), why a raw long-read assembly is contiguous but
+    low-QV and not finished until polished, haplotig false-duplication and
+    purge_dups, coverage and read-N50 as non-substitutable inputs, and mid-read
+    adapter de-chimerization. Use when assembling a bacterial or eukaryotic
+    genome from ONT or PacBio noisy reads, choosing a long-read assembler, or
+    diagnosing an over-collapsed or duplicated assembly. For PacBio HiFi use
+    hifi-assembly instead.
+  zh: Assembles genomes de novo from noisy long reads (Oxford Nanopore
+    R9/R10/Dorado, PacBio CLR) with Flye (repeat graph), Canu
+    (correct-trim-assemble OLC), NextDenovo, Shasta, Raven, wtdbg2, or miniasm,
+    and reconciles bacterial assemblies into a consensus with
+    Trycycler/Autocycler. Covers matching the input flag to the basecaller era
+    (--nano-hq vs --nano-raw), why a raw long-read assembly is contiguous but
+    low-QV and not finished until polished, haplotig false-duplication and
+    purge_dups, coverage and read-N50 as non-substitutable inputs, and mid-read
+    adapter de-chimerization. Use when assembling a bacterial or eukaryotic
+    genome from ONT or PacBio noisy reads, choosing a long-read assembler, or
+    diagnosing an over-collapsed or duplicated assembly. For PacBio HiFi use
+    hifi-assembly instead.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-assembly-long-read-assembly#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-assembly-long-read-assembly.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

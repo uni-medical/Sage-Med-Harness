@@ -1,0 +1,36 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:alterlab-ieu/alterlab-academic-skills
+name: variants (reviewed GitHub source)
+description:
+  en: Genetic variant queries through public NCBI and related variation APIs.
+  zh: Genetic variant queries through public NCBI and related variation APIs.
+source:
+  repository: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills
+  revision: 4a5b75358026b33d3e53101bf551331e12113bee
+install:
+  kind: mcp
+  selector: mcp-b4f1e7c843e6
+  specifier: github:AlterLab-IEU/AlterLab-Academic-Skills?path=mcp-servers%2Fvariants#4a5b75358026b33d3e53101bf551331e12113bee
+  server_name: variants-b4f1e7c8
+  args: []
+  source_paths:
+    - mcp-servers/variants/server.py
+  source_integrity: sha256:94f38adba04b4b074b369665509774cb5cb9417edb72364ffa8926403625171b
+  python_requirements:
+    - fastmcp==3.4.7
+  python_path: mcp-servers/variants
+  python_module: server
+  python_object: mcp
+  env_refs:
+    - NCBI_API_KEY
+    - NCBI_EMAIL
+verification:
+  status: source-reviewed
+  checked_at: 2026-08-29
+  runtime_tested: false
+  evidence:
+    - Only the declared source paths were read from Git revision a0064fd54180541785cd1986ad8eb1689b834270; their deterministic tree digest is sha256:94f38adba04b4b074b369665509774cb5cb9417edb72364ffa8926403625171b.
+    - "Direct Python requirements are exact: fastmcp==3.4.7. Dependency wheels are resolved and recorded during isolated installation."
+    - The built-in launcher imports server:mcp; the catalog does not store an arbitrary shell command.
+    - MCP initialize and tools/list are required before the provider is activated. Runtime behavior and scientific or clinical validity are not claimed by source review.

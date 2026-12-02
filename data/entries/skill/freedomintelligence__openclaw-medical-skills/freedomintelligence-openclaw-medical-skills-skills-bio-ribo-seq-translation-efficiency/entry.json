@@ -1,0 +1,63 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "ribo-seq-alignments"
+        },
+        {
+          "format": "bam",
+          "type": "rna-seq-alignments"
+        },
+        {
+          "format": "gtf",
+          "type": "transcript-annotations"
+        },
+        {
+          "format": "csv",
+          "type": "ribo-seq-count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "rna-seq-count-matrix"
+        },
+        {
+          "type": "sample-condition-information"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-gene-translation-efficiency-results"
+        },
+        {
+          "type": "differential-translation-efficiency-results"
+        }
+      ],
+      "subdomain": "translational-regulation",
+      "task": "translation-efficiency-analysis"
+    }
+  ],
+  "description": "Calculate translation efficiency per gene from Ribo-seq and RNA-seq measurements by comparing normalized ribosome occupancy with mRNA abundance, using transcript annotations or count matrices. The Skill also supports testing differential translation efficiency between conditions with riborex or a DESeq2 interaction model and producing tabular results, including significant differential TE genes.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-ribo-seq-translation-efficiency",
+  "license": null,
+  "name": "Bio Ribo-seq Translation Efficiency",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-ribo-seq-translation-efficiency",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-ribo-seq-translation-efficiency/SKILL.md#evidence-5b0cd6ff41ef32d5",
+  "tags": [
+    "deseq2",
+    "differential-translation",
+    "ribo-seq",
+    "riborex",
+    "rna-seq",
+    "translation-efficiency"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

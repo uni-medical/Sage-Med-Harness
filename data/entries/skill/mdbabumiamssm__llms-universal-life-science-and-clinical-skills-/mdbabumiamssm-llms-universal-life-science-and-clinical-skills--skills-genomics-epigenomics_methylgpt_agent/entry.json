@@ -1,0 +1,116 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "beta-values",
+          "type": "methylation-data"
+        },
+        {
+          "format": "wgbs-bam",
+          "type": "methylation-data"
+        },
+        {
+          "format": "raw-intensity",
+          "type": "methylation-data"
+        },
+        {
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "methylation-profile"
+        },
+        {
+          "format": "heatmap",
+          "type": "methylation-heatmap"
+        },
+        {
+          "type": "epigenetic-age-estimates"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "methylation-profiling"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "beta-values",
+          "type": "methylation-data"
+        },
+        {
+          "format": "wgbs-bam",
+          "type": "methylation-data"
+        },
+        {
+          "format": "raw-intensity",
+          "type": "methylation-data"
+        },
+        {
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "dmr-report"
+        },
+        {
+          "type": "pathway-enrichment"
+        },
+        {
+          "type": "genomic-feature-annotations"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "differential-methylation-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "beta-values",
+          "type": "incomplete-methylation-data"
+        },
+        {
+          "format": "raw-intensity",
+          "type": "incomplete-methylation-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "methylation-data",
+          "type": "imputed-methylation-data"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "methylation-data-imputation"
+    }
+  ],
+  "description": "Analyze DNA methylation data from beta values, WGBS BAM files, raw intensity data, and sample metadata for methylation profiling, differential methylation region detection, and cancer epigenome characterization. The workflow uses MethylGPT and DiffuCpG to produce DMR reports, methylation heatmaps, pathway enrichment results, genomic feature annotations, epigenetic age estimates, and imputed methylation data.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-genomics-epigenomics_methylgpt_agent",
+  "license": null,
+  "name": "Epigenomics MethylGPT Agent",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Genomics/Epigenomics_MethylGPT_Agent",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Genomics/Epigenomics_MethylGPT_Agent/SKILL.md#evidence-3639042974b7dfef",
+  "tags": [
+    "diffucpg",
+    "dmr",
+    "dna-methylation",
+    "epigenomics",
+    "methylgpt",
+    "wgbs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

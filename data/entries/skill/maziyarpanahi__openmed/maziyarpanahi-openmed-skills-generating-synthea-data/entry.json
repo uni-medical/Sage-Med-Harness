@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "configuration",
+          "type": "population-geography-seed-and-module-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir-r4-json",
+          "type": "synthetic-patient-bundles"
+        },
+        {
+          "format": "c-cda-xml",
+          "type": "synthetic-clinical-documents"
+        },
+        {
+          "format": "csv",
+          "type": "synthetic-patient-records"
+        }
+      ],
+      "subdomain": "synthetic-health-data",
+      "task": "synthetic-patient-data-generation"
+    }
+  ],
+  "description": "Generate reproducible synthetic patient populations from population, geography, seed, module, and export-format parameters using MITRE Synthea. The skill produces synthetic FHIR R4 bundles, C-CDA documents, and CSV records for development fixtures, CI, demos, and de-identification leakage-gate test corpora.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-generating-synthea-data",
+  "license": "Apache-2.0",
+  "name": "Generating Synthea Data",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/generating-synthea-data",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/generating-synthea-data/SKILL.md#evidence-09b7232a90a69fda",
+  "tags": [
+    "c-cda",
+    "csv",
+    "fhir",
+    "synthea",
+    "synthetic-patient-data",
+    "test-fixtures"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,124 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "target-molecule-name"
+        },
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "synthesis-route"
+        }
+      ],
+      "subdomain": "medicinal-chemistry",
+      "task": "synthesis-planning"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles",
+          "type": "modified-molecular-structure"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecule-manipulation"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "molecular-property-prediction"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "property-prediction"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "reaction-and-reagents"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "chemical-safety-assessment"
+        }
+      ],
+      "subdomain": "chemical-safety",
+      "task": "safety-assessment"
+    },
+    {
+      "database": [
+        "arxiv",
+        "google",
+        "patents"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "chemical-literature-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "chemical-literature-results"
+        }
+      ],
+      "subdomain": "chemical-literature",
+      "task": "literature-search"
+    }
+  ],
+  "description": "ChemCrow integrates an LLM with chemistry tools to support synthesis planning, molecular structure manipulation, property prediction, chemical safety assessment, and chemical literature searches. It accepts chemical names, molecular structures, reactions, reagents, or literature queries and produces synthesis routes, modified structures, property predictions, safety assessments, or search results.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-chemcrow-drug-discovery",
+  "license": null,
+  "name": "ChemCrow Drug Discovery",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/chemcrow-drug-discovery",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/chemcrow-drug-discovery/SKILL.md#evidence-cc7849c0f174dd31",
+  "tags": [
+    "chemcrow",
+    "drug-discovery",
+    "literature-search",
+    "pubchem",
+    "rdkit",
+    "synthesis-planning"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: splice-variant-prediction
+description:
+  en: Predicts whether a DNA variant alters mRNA splicing using sequence-based
+    deep-learning tools — SpliceAI (10kb context dilated CNN, clinical default),
+    Pangolin (multi-tissue), MMSplice (modular per-region CNN with calibrated
+    ΔPSI), SpliceTransformer/TrASPr (tissue-aware transformers), SpliceVault
+    (empirical 300K-RNA lookup of likely mis-splicing outcomes), CADD-Splice
+    (composite score). Applies the ClinGen SVI 2023 framework for ACMG/AMP
+    variant interpretation (PVS1, PP3, BP4 evidence codes), HGVS splicing
+    nomenclature (c.123+1G>A, c.123-3T>G, r.spl?), extended-window scoring for
+    deep-intronic pseudoexons, tissue-specific predictions, branchpoint variant
+    detection (BPHunter, LaBranchoR), and splice-switching ASO design. Use when
+    interpreting splice impact of clinical variants, prioritizing VUS,
+    identifying deep-intronic pathogenic variants, or designing ASOs.
+  zh: Predicts whether a DNA variant alters mRNA splicing using sequence-based
+    deep-learning tools — SpliceAI (10kb context dilated CNN, clinical default),
+    Pangolin (multi-tissue), MMSplice (modular per-region CNN with calibrated
+    ΔPSI), SpliceTransformer/TrASPr (tissue-aware transformers), SpliceVault
+    (empirical 300K-RNA lookup of likely mis-splicing outcomes), CADD-Splice
+    (composite score). Applies the ClinGen SVI 2023 framework for ACMG/AMP
+    variant interpretation (PVS1, PP3, BP4 evidence codes), HGVS splicing
+    nomenclature (c.123+1G>A, c.123-3T>G, r.spl?), extended-window scoring for
+    deep-intronic pseudoexons, tissue-specific predictions, branchpoint variant
+    detection (BPHunter, LaBranchoR), and splice-switching ASO design. Use when
+    interpreting splice impact of clinical variants, prioritizing VUS,
+    identifying deep-intronic pathogenic variants, or designing ASOs.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Falternative-splicing-splice-variant-prediction#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/alternative-splicing-splice-variant-prediction.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

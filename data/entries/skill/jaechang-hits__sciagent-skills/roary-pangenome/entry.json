@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "gff3",
+          "type": "genome-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "gene-presence-absence-matrix"
+        },
+        {
+          "format": "fasta",
+          "type": "core-gene-alignments"
+        },
+        {
+          "format": "fasta",
+          "type": "pan-genome-reference"
+        }
+      ],
+      "subdomain": "pan-genomics",
+      "task": "pan-genome-analysis"
+    }
+  ],
+  "description": "Compute the bacterial pan-genome from Prokka/Bakta GFF3 annotations using Roary's CD-HIT + BLAST + MCL clustering pipeline, producing gene presence/absence matrices, core/soft-core/shell/cloud partitions, multi-FASTA core gene alignments, and a pan-genome reference.",
+  "id": "skill:jaechang-hits/sciagent-skills/roary-pangenome",
+  "license": "GPL-3.0",
+  "name": "Roary Pan-Genome Pipeline",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "roary-pangenome",
+  "source_ref": "skills/genomics-bioinformatics/annotation/roary-pangenome/SKILL.md",
+  "tags": [
+    "bacterial-genomics",
+    "bakta",
+    "gff3",
+    "pan-genome",
+    "prokka",
+    "roary"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

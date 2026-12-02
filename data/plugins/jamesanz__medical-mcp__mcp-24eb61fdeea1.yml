@@ -1,0 +1,30 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:jamesanz/medical-mcp
+name: get-article-details
+description:
+  en: Get detailed information about a specific medical article by PMID. Full text is attached only when the PMC record's PMID/DOI matches this article.
+  zh: Get detailed information about a specific medical article by PMID. Full text is attached only when the PMC record's PMID/DOI matches this article.
+source:
+  repository: https://github.com/JamesANZ/medical-mcp
+  revision: 97ce2a3b165418b14e33bc5414e5800969ea3ad3
+install:
+  kind: mcp
+  selector: mcp-24eb61fdeea1
+  specifier: github:JamesANZ/medical-mcp?bin=medical-mcp#97ce2a3b165418b14e33bc5414e5800969ea3ad3
+  server_name: medical-mcp-24eb61fd
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:JamesANZ/medical-mcp:mcp:npm:medical-mcp:get-article-details.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/24eb61fdeea119a5/cordis.patch.yml."
+    - Landed source github:JamesANZ/medical-mcp#97ce2a3b165418b14e33bc5414e5800969ea3ad3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

@@ -1,0 +1,85 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cellxgene",
+        "chipatlas",
+        "clinvar",
+        "gtex",
+        "hpo",
+        "intact",
+        "kegg",
+        "omim",
+        "opentargets",
+        "orphanet",
+        "reactome"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "phenotype-descriptions"
+        },
+        {
+          "type": "genetic-data"
+        },
+        {
+          "format": "variant-data",
+          "type": "genetic-variants"
+        },
+        {
+          "format": "text",
+          "type": "family-history-and-inheritance-hints"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "rare-disease-diagnosis-report"
+        },
+        {
+          "format": "ranked-list",
+          "type": "differential-diagnosis"
+        },
+        {
+          "format": "csv",
+          "type": "prioritized-gene-panel"
+        },
+        {
+          "format": "csv",
+          "type": "variant-interpretation"
+        },
+        {
+          "format": "structured-summary",
+          "type": "expression-and-tissue-context"
+        },
+        {
+          "format": "structured-summary",
+          "type": "pathway-and-protein-interaction-context"
+        }
+      ],
+      "subdomain": "rare-disease-diagnosis",
+      "task": "phenotype-matching-and-genetic-interpretation"
+    }
+  ],
+  "description": "Support rare-disease diagnosis by converting phenotype descriptions to HPO terms, matching them against Orphanet, OMIM, and OpenTargets, prioritizing genes for testing, and interpreting provided variants of uncertain significance. The skill produces a cited Markdown report, ranked differential diagnosis, gene-panel CSV, and—when variants are provided—variant-interpretation CSV, with additional expression, tissue, pathway, and interaction context.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-tooluniverse-rare-disease-diagnosis",
+  "license": "MIT",
+  "name": "Rare Disease Diagnosis Advisor",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/tooluniverse-rare-disease-diagnosis",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/tooluniverse-rare-disease-diagnosis/SKILL.md#evidence-e01705c5deddea90",
+  "tags": [
+    "clinvar",
+    "gene-panel",
+    "hpo",
+    "phenotype-matching",
+    "rare-disease",
+    "variant-interpretation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

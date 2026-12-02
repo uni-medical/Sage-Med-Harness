@@ -1,0 +1,118 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-interval-files"
+        },
+        {
+          "format": "bed",
+          "type": "consensus-universe"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "genomic-region-embeddings"
+        },
+        {
+          "type": "embedding-model"
+        }
+      ],
+      "subdomain": "genomic-interval-machine-learning",
+      "task": "region-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "query-genomic-intervals"
+        },
+        {
+          "type": "trained-embedding-model"
+        },
+        {
+          "type": "embedding-index"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "nearest-neighbor-dataset-similarity-results"
+        }
+      ],
+      "subdomain": "genomic-interval-machine-learning",
+      "task": "genomic-dataset-similarity-search"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "labeled-genomic-interval-files"
+        },
+        {
+          "type": "sample-labels"
+        },
+        {
+          "format": "bed",
+          "type": "consensus-universe"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pytorch-compatible-genomic-interval-dataset"
+        },
+        {
+          "type": "sample-embedding-dataset"
+        }
+      ],
+      "subdomain": "genomic-interval-machine-learning",
+      "task": "ml-dataset-construction"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-interval-files"
+        },
+        {
+          "type": "trained-embedding-model"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "embedding-quality-metrics"
+        }
+      ],
+      "subdomain": "genomic-interval-machine-learning",
+      "task": "embedding-evaluation"
+    }
+  ],
+  "description": "Geniml uses BED genomic intervals and an optional consensus universe to train region2vec representations, encode regions, search embedding space with BEDSpace, construct PyTorch-compatible datasets, and evaluate embeddings with neighborhood-overlap and other metrics. It also supports loading pre-trained region2vec models for encoding and downstream genomic interval machine-learning workflows; basic BED parsing and set operations are outside its stated ML-focused use.",
+  "id": "skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-genomics-bioinformatics-interval-ops-geniml",
+  "license": "BSD-2-Clause",
+  "name": "Geniml",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "jaechang-hits/sciagent-skills:skills/genomics-bioinformatics/interval-ops/geniml",
+  "source_ref": "https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/interval-ops/geniml/SKILL.md#fulltext-28b9e67b4a3a0d78",
+  "tags": [
+    "bed",
+    "bedspace",
+    "embeddings",
+    "geniml",
+    "genomic-intervals",
+    "region2vec"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

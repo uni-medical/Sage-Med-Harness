@@ -1,0 +1,142 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "region-notation",
+          "type": "genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "regulatory-feature-annotations"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "regulatory-feature-overlap"
+    },
+    {
+      "database": [
+        "ensembl-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "variant-description",
+          "type": "genetic-variants"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-consequence-predictions"
+        }
+      ],
+      "subdomain": "variant-annotation",
+      "task": "variant-effect-prediction"
+    },
+    {
+      "database": [
+        "ensembl-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "genomic-coordinates",
+          "type": "assembly-specific-coordinates"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "lifted-genomic-coordinates"
+        }
+      ],
+      "subdomain": "genome-coordinates",
+      "task": "coordinate-liftover"
+    },
+    {
+      "database": [
+        "ensembl-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-identifier-mappings"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-identifier-resolution"
+    },
+    {
+      "database": [
+        "ensembl-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-phenotype-associations"
+        }
+      ],
+      "subdomain": "gene-phenotype-annotation",
+      "task": "phenotype-association-lookup"
+    },
+    {
+      "database": [
+        "encode",
+        "ensembl-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "encode-targets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "cross-reference-annotations"
+        }
+      ],
+      "subdomain": "database-cross-referencing",
+      "task": "annotation-cross-referencing"
+    }
+  ],
+  "description": "Query the Ensembl REST API to annotate genomic regions and variants, identify regulatory feature overlaps, predict variant consequences, convert coordinates between GRCh37 and GRCh38, resolve gene identifiers, retrieve gene phenotype associations, and cross-reference ENCODE targets. Results are returned as Ensembl API annotations, including regulatory features, consequence predictions and documented scores such as CADD, REVEL and SpliceAI.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-ensembl-annotation",
+  "license": null,
+  "name": "Ensembl Annotation",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/ensembl-annotation",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/ensembl-annotation/SKILL.md#evidence-bdf80a24a151b638",
+  "tags": [
+    "encode",
+    "ensembl",
+    "liftover",
+    "regulatory-build",
+    "variant-annotation",
+    "vep"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

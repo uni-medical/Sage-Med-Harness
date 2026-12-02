@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: chipseq-qc
+description:
+  en: Assesses ChIP-seq quality across antibody specificity, fragmentation,
+    enrichment, replicate concordance, and library complexity. Computes FRiP,
+    NSC/RSC (phantompeakqualtools), library complexity (NRF/PBC1/PBC2),
+    deepTools plotFingerprint (JS distance, AUC, synthetic JS), ChIPQC, IDR with
+    ENCODE Nself/Nt rules, and detects hyper-ChIPable artifacts. Use when
+    validating an antibody, diagnosing failed peak calls, deciding whether to
+    proceed with downstream analysis, grading against ENCODE thresholds, or
+    auditing replicate concordance.
+  zh: Assesses ChIP-seq quality across antibody specificity, fragmentation,
+    enrichment, replicate concordance, and library complexity. Computes FRiP,
+    NSC/RSC (phantompeakqualtools), library complexity (NRF/PBC1/PBC2),
+    deepTools plotFingerprint (JS distance, AUC, synthetic JS), ChIPQC, IDR with
+    ENCODE Nself/Nt rules, and detects hyper-ChIPable artifacts. Use when
+    validating an antibody, diagnosing failed peak calls, deciding whether to
+    proceed with downstream analysis, grading against ENCODE thresholds, or
+    auditing replicate concordance.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fchip-seq-chipseq-qc#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/chip-seq-chipseq-qc.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "preprocessed-metabolomics-data"
+        },
+        {
+          "type": "binary-group-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "vip-ranked-feature-list"
+        },
+        {
+          "type": "multivariate-model-quality-metrics"
+        },
+        {
+          "type": "per-feature-roc-auc-results"
+        },
+        {
+          "type": "multi-metabolite-biomarker-panel"
+        },
+        {
+          "type": "vip-and-s-plot-visualizations"
+        },
+        {
+          "type": "held-out-roc-curve"
+        }
+      ],
+      "subdomain": "multivariate-metabolomics",
+      "task": "discrimination-and-biomarker-selection"
+    }
+  ],
+  "description": "Analyze a preprocessed metabolomics AnnData with PLS-DA and OPLS-DA to discriminate two groups, rank features by VIP, inspect S-plots, and evaluate biomarkers with per-feature ROC AUC and nested-CV multi-metabolite panels. Produces model-quality metrics, ranked features, ROC results, visualizations, and a permutation-tested biomarker panel; the input is expected to be PQN-normalized, log-transformed, and Pareto-scaled.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-bulk-metabol-multivariate",
+  "license": "MIT",
+  "name": "OmicVerse Bulk Metabolomics Multivariate and Biomarker Analysis",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/bulk-metabol-multivariate",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/bulk-metabol-multivariate/SKILL.md#evidence-ee3c74d1fe6e4b92",
+  "tags": [
+    "anndata",
+    "biomarker-selection",
+    "metabolomics",
+    "nested-cross-validation",
+    "opls-da",
+    "pls-da"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

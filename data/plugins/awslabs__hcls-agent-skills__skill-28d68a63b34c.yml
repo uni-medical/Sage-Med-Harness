@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: clinical-data-standards
+description:
+  en: Reason about clinical data terminology standards — MedDRA hierarchy
+    (LLT→PT→HLT→HLGT→SOC), ICD-10 code structure and grouping, SNOMED CT concept
+    model, LOINC panel relationships, and mapping decisions between systems. Use
+    when the user asks to code adverse events, map diagnoses to ICD-10, choose a
+    coding granularity level, group AEs by SOC or PT, interpret SNOMED CT
+    relationships, select LOINC codes for lab panels, convert between
+    terminology systems, or decide when to aggregate at HLT vs PT level.
+    Triggers include "MedDRA coding", "ICD-10 grouping", "SNOMED CT", "LOINC
+    panel", "adverse event coding", "terminology mapping", "SOC table",
+    "preferred term", "code hierarchy", "clinical coding", "AE frequency table",
+    "diagnosis grouping", "lab code selection", "cross-walk between
+    terminologies".
+  zh: Reason about clinical data terminology standards — MedDRA hierarchy
+    (LLT→PT→HLT→HLGT→SOC), ICD-10 code structure and grouping, SNOMED CT concept
+    model, LOINC panel relationships, and mapping decisions between systems. Use
+    when the user asks to code adverse events, map diagnoses to ICD-10, choose a
+    coding granularity level, group AEs by SOC or PT, interpret SNOMED CT
+    relationships, select LOINC codes for lab panels, convert between
+    terminology systems, or decide when to aggregate at HLT vs PT level.
+    Triggers include "MedDRA coding", "ICD-10 grouping", "SNOMED CT", "LOINC
+    panel", "adverse event coding", "terminology mapping", "SOC table",
+    "preferred term", "code hierarchy", "clinical coding", "AE frequency table",
+    "diagnosis grouping", "lab code selection", "cross-walk between
+    terminologies".
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fclinical-data-standards#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/clinical-data-standards.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

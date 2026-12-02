@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "type": "ct-image"
+        },
+        {
+          "type": "nifti-or-dicom-zip"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "contrast-phase-estimate"
+        }
+      ],
+      "subdomain": "contrast-enhanced-imaging",
+      "task": "contrast-phase-estimation"
+    }
+  ],
+  "description": "Estimate the contrast phase of a CT image provided as a NIfTI file or DICOM ZIP. The tool returns a model-derived contrast-phase result and internally runs anatomical segmentation, with support for GPU, CPU, or MPS execution.",
+  "id": "mcp:wasserth/totalsegmentator/detect_contrast_phase",
+  "license": "Apache-2.0",
+  "name": "Detect contrast phase",
+  "provider": "mcp:wasserth/totalsegmentator",
+  "schema_version": 1,
+  "source_name": "detect_contrast_phase",
+  "source_ref": "https://github.com/wasserth/TotalSegmentator/blob/bf691a6b22acba1ee1d5a75585755023bec2c367/totalsegmentator_mcp/mcp_server.py#evidence-c1b495883faad102",
+  "tags": [
+    "anatomical-segmentation",
+    "contrast-phase",
+    "ct-imaging",
+    "dicom",
+    "medical-imaging",
+    "nifti"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

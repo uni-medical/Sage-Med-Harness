@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "raw-count-single-cell-expression-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "qc-clustering-marker-report"
+        },
+        {
+          "format": "json",
+          "type": "analysis-results"
+        },
+        {
+          "format": "csv-tsv",
+          "type": "marker-and-differential-expression-tables"
+        },
+        {
+          "format": "png",
+          "type": "qc-embedding-marker-and-optional-de-figures"
+        },
+        {
+          "format": "files",
+          "type": "reproducibility-bundle"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "single-cell-rna-seq-analysis"
+    }
+  ],
+  "description": "Run a local Scanpy workflow on raw-count AnnData .h5ad data, including QC filtering, normalization, highly variable gene selection, PCA, UMAP, Leiden clustering, and Wilcoxon marker discovery. The workflow produces a Markdown report, machine-readable results, marker and optional two-group differential-expression tables, figures, and reproducibility files.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-scrna-orchestrator",
+  "license": "MIT",
+  "name": "scRNA Orchestrator",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/scrna-orchestrator",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/scrna-orchestrator/SKILL.md#evidence-228fd554b69ce753",
+  "tags": [
+    "clustering",
+    "differential-expression",
+    "h5ad",
+    "scanpy",
+    "scrna",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

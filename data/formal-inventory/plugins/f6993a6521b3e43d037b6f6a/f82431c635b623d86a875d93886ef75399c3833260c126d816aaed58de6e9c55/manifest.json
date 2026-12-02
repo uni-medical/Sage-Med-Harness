@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f6993a6521b3e43d037b6f6a",
+  "entryVersion": "f82431c635b623d86a875d93886ef75399c3833260c126d816aaed58de6e9c55",
+  "description": "结构化外部证据记忆（contextMemory 扩展）：以 PMID 与 gene–drug–phenotype 三元组为键保存文档、结构化注释、按等位基因聚合证据（支持/冲突 PMID、证据类型、High/Moderate/Weak 等级）与推荐，并把当前证据块动态注入 systemPrompt context；增量扫描新文献时标记受影响三元组 stale、重置五阶段并写审计。对外读取返回快照。局限：内存态无持久化，阶段推进与刷新由调用方驱动，等级为确定性保守合并而非论文的 LLM 评估。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7975d741da408ce80b73ffc195157dc6cbfe3af44605b1f98ef995006082b5ce"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "117c9eaca4fd93ed617cca0e92cdea01367b7e9a92893ecb4dc75f511bbab874"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "73419fe17f8fd959554e7772b9fa66ca37ecae7afcd3c45574006f4737c1dfcc"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9bc3421708965b45da178c7c",
+  "entryVersion": "499246ad1431f49818ef5a4ce8bb5dced92b51cf284e2b16cf98c4707e170012",
+  "description": "评估反馈数据产品门禁（修复版）：performer 提交代码/数值/表格/文本/引用数据产品后，规则层先做确定性检查（空内容、危险调用、无输出、非数组、非有限数值、参差表格、占位符、引用缺 id/重复），规则失败时给出编号问题清单，并把该反馈通过 Agent 的 next-step 输入回注到 performer 的模型可见上下文（无 Agent 的会话则追加 user/message 到真实会话表面），同时步骤保持阻塞；规则通过后进入评审层，接受 approve/reject 结论，拒绝意见同样回注 performer 并保持步骤阻塞，重新提交计为新尝试，评审通过后步骤才推进，超过最大尝试次数进入 exhausted。适用边界：只检查产品结构与可核验性，不判断统计/临床正确性，不替换原生 Agent 循环，不实施或改写 DSH 权限与工具策略。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ba1faa126a9030007e4f6f49877955acd86df4e2176eab53c837798b2fc138db"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "83a7b8c805e785841e17476480a5915948c09cd53bb84001796511b20badc4e0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4306940c215296a9613f21bdce6e493c7b1ee7d93b6ed5552b7046e775f2bdf5"
+    }
+  ]
+}

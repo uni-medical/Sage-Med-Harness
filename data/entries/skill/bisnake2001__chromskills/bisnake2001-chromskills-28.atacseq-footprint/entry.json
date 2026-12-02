@@ -1,0 +1,94 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "atac-seq-alignments"
+        },
+        {
+          "format": "bai",
+          "type": "alignment-index"
+        },
+        {
+          "format": "bed-or-narrowpeak",
+          "type": "peak-regions"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "fai",
+          "type": "reference-genome-index"
+        },
+        {
+          "format": "jaspar",
+          "type": "motif-pwms"
+        },
+        {
+          "format": "bed",
+          "type": "motif-sites"
+        },
+        {
+          "format": "metadata-sheet",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bigwig",
+          "type": "bias-corrected-insertion-signal"
+        },
+        {
+          "format": "text",
+          "type": "tn5-bias-report"
+        },
+        {
+          "format": "bed",
+          "type": "motif-coordinates"
+        },
+        {
+          "format": "bigwig",
+          "type": "footprint-scores"
+        },
+        {
+          "format": "bed",
+          "type": "tf-binding-calls"
+        },
+        {
+          "format": "text",
+          "type": "differential-tf-activity"
+        },
+        {
+          "format": "pdf",
+          "type": "aggregate-footprint-plots"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "tf-footprinting"
+    }
+  ],
+  "description": "Analyze ATAC-seq data with TOBIAS to correct Tn5 sequence bias, scan motif regions, score transcription factor footprints, and detect TF occupancy. The workflow accepts aligned ATAC-seq BAM and BAI files, peak regions, a reference genome, and motif PWMs, and produces corrected signal and footprint bigWigs, motif and binding BED files, optional differential TF activity results, and aggregate footprint plots.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-28.atacseq-footprint",
+  "license": "MIT",
+  "name": "ATAC-seq footprint analysis",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:28.ATACseq-footprint",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/28.ATACseq-footprint/SKILL.md#evidence-6a7c6fbfd1d4b8ca",
+  "tags": [
+    "atac-seq",
+    "chromatin-accessibility",
+    "differential-binding",
+    "motif-scanning",
+    "tobias",
+    "transcription-factor-footprinting"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

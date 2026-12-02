@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "healthex-api"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "clinical-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "phi-redacted-clinical-records"
+        },
+        {
+          "format": "ndjson",
+          "type": "phi-redacted-clinical-records"
+        }
+      ],
+      "subdomain": "clinical-data-export",
+      "task": "phi-redacted-data-export"
+    }
+  ],
+  "description": "Exports clinical data from HealthEx through the official MCP Python SDK, applies PHI redaction, and writes a single-file JSON or NDJSON bundle for downstream import via /import.",
+  "id": "skill:aks129/healthclawguardrails/aks129-healthclawguardrails-skills-healthex-export-redacted",
+  "license": "MIT",
+  "name": "HealthEx Export Redacted",
+  "provider": "skill:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "aks129/healthclawguardrails:skills/healthex-export-redacted",
+  "source_ref": "skills/healthex-export-redacted/SKILL.md",
+  "tags": [
+    "clinical-data-export",
+    "healthex",
+    "json",
+    "mcp",
+    "ndjson",
+    "phi-redaction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

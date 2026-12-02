@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pbmc3k"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "10x-mtx",
+          "type": "single-cell-gene-expression-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "anndata",
+          "type": "quality-controlled-single-cell-expression-data"
+        },
+        {
+          "type": "normalized-expression-data"
+        },
+        {
+          "type": "principal-component-coordinates"
+        },
+        {
+          "format": "graph",
+          "type": "cell-neighbor-graph"
+        },
+        {
+          "format": "embedding-matrix",
+          "type": "umap-tsne-or-mde-embeddings"
+        },
+        {
+          "format": "cell-annotations",
+          "type": "leiden-clusters"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "single-cell-preprocessing"
+    }
+  ],
+  "description": "Preprocess single-cell gene-expression counts from a 10x Genomics PBMC3k matrix with omicverse, including quality control, count storage, normalization, highly variable gene detection, scaling, PCA, neighborhood graph construction, and low-dimensional embeddings. The workflow produces an AnnData object containing processed expression data, embeddings, neighborhood graphs, and optional Leiden cluster annotations.",
+  "id": "skill:omicverse/omicverse/omicverse-omicverse-.claude-skills-single-preprocessing",
+  "license": null,
+  "name": "Single-cell preprocessing with omicverse",
+  "provider": "skill:omicverse/omicverse",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse:.claude/skills/single-preprocessing",
+  "source_ref": "https://github.com/omicverse/omicverse/blob/f23beefa76f633bbc41f77bb493b810ffb960208/.claude/skills/single-preprocessing/SKILL.md#evidence-8bbf0164cb5ef133",
+  "tags": [
+    "normalization",
+    "omicverse",
+    "pbmc3k",
+    "quality-control",
+    "single-cell",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

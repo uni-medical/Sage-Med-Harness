@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "smiles",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "yaml",
+          "type": "complex-configuration"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structure-file",
+          "type": "predicted-complex-structure"
+        },
+        {
+          "type": "confidence-scores"
+        },
+        {
+          "type": "binding-affinity-predictions"
+        }
+      ],
+      "subdomain": "structure-based-drug-discovery",
+      "task": "protein-ligand-cofolding"
+    }
+  ],
+  "description": "Use Boltz-2 to cofold protein-ligand, protein-protein, or nucleic-acid complexes from sequence and ligand inputs, producing predicted complex structures with confidence scores and, when affinity prediction is enabled, binder probability and converted potency estimates such as pIC50 and IC50. The workflow builds a Boltz YAML input, runs the model, and collects the prediction results.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-boltz",
+  "license": "MIT",
+  "name": "Boltz",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/boltz",
+  "source_ref": "https://github.com/K-Dense-AI/drug-discovery-agent-skills/blob/f67572246d9bccc1514d3ece453da18987d77c91/skills/boltz/SKILL.md#evidence-5505f2ea901ff508",
+  "tags": [
+    "binding-affinity",
+    "boltz-2",
+    "cofolding",
+    "complex-structure-prediction",
+    "drug-discovery",
+    "protein-ligand"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

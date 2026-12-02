@@ -1,0 +1,134 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "sequence-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "qc-report",
+          "type": "read-quality-summary"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-quality-control"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "sequence-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fastq",
+          "type": "trimmed-sequence-reads"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "adapter-trimming"
+    },
+    {
+      "database": [
+        "grch38"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "sequence-reads"
+        },
+        {
+          "format": "reference-genome",
+          "type": "reference-genome"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "aligned-read-file"
+        }
+      ],
+      "subdomain": "sequence-alignment",
+      "task": "read-alignment"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "alignment-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "processed-alignment-file"
+        },
+        {
+          "type": "coverage-statistics"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "bam-processing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [],
+      "outputs": [
+        {
+          "type": "aggregated-quality-report"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "quality-reporting"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [],
+      "outputs": [
+        {
+          "format": "shell",
+          "type": "workflow-script"
+        },
+        {
+          "format": "nextflow",
+          "type": "workflow-pipeline"
+        }
+      ],
+      "subdomain": "workflow-automation",
+      "task": "pipeline-generation"
+    }
+  ],
+  "description": "Documents planned workflows for FASTQ quality control, adapter trimming, reference alignment, BAM processing, QC reporting, and pipeline export. Named tools include FastQC, fastp or Trimmomatic, BWA, Bowtie2, Minimap2, SAMtools, and MultiQC.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-seq-wrangler",
+  "license": null,
+  "name": "Seq Wrangler",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/seq-wrangler",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/seq-wrangler/SKILL.md#evidence-92f178598ba6709e",
+  "tags": [
+    "bam",
+    "fastq",
+    "multiqc",
+    "read-alignment",
+    "samtools",
+    "sequence-qc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar",
+        "ensembl-vep-rest",
+        "gnomad"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        },
+        {
+          "format": "vcf.gz",
+          "type": "variant-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "variant-annotation-report"
+        },
+        {
+          "format": "json",
+          "type": "variant-annotation-results"
+        },
+        {
+          "format": "tsv",
+          "type": "per-variant-annotation-table"
+        },
+        {
+          "format": "directory",
+          "type": "reproducibility-bundle"
+        }
+      ],
+      "subdomain": "variant-annotation",
+      "task": "variant-annotation"
+    }
+  ],
+  "description": "Annotate VCF or VCF.GZ variant records using Ensembl VEP REST, ClinVar significance, and gnomAD or population-frequency context, then prioritize variants with scores and tiers. The Skill produces a Markdown report, machine-readable JSON results, a per-variant TSV annotation table, and a reproducibility bundle.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-variant-annotation",
+  "license": "MIT",
+  "name": "Variant Annotation",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/variant-annotation",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/variant-annotation/SKILL.md#evidence-90fe32e46128d7ff",
+  "tags": [
+    "clinvar",
+    "gnomad",
+    "variant-annotation",
+    "variant-prioritization",
+    "vcf",
+    "vep"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

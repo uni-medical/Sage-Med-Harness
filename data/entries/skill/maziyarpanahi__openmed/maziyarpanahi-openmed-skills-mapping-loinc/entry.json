@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "loinc",
+        "regenstrief-fhir-terminology-api"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "free-text",
+          "type": "laboratory-and-clinical-observation-names"
+        },
+        {
+          "format": "structured-attributes",
+          "type": "specimen-and-method"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "loinc",
+          "type": "observation-codes"
+        },
+        {
+          "format": "ucum",
+          "type": "measurement-units"
+        },
+        {
+          "format": "fhir-json",
+          "type": "us-core-laboratory-result-observations"
+        }
+      ],
+      "subdomain": "clinical-terminology",
+      "task": "loinc-mapping"
+    }
+  ],
+  "description": "Map free-text laboratory and clinical observation names, including specimen and method details, to fully specified LOINC codes using the Regenstrief LOINC and FHIR terminology APIs. The Skill can also attach UCUM units and construct US Core Laboratory Result FHIR Observations, while distinguishing panels from individual analytes.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-mapping-loinc",
+  "license": "Apache-2.0",
+  "name": "Mapping LOINC",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/mapping-loinc",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/mapping-loinc/SKILL.md#evidence-282159c6dfdcab6b",
+  "tags": [
+    "clinical-observations",
+    "fhir",
+    "laboratory-coding",
+    "loinc",
+    "regenstrief",
+    "ucum"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,40 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:intersect-collaborations-llc/research-workflow-assistant
+name: export_prisma_checklist
+description:
+  en: "Generate a PRISMA reporting checklist with completion status. Args: standard: Checklist standard: 'prisma-2020', 'prisma-scr' (scoping reviews), or 'moose'. Default 'prisma-2020'. project_path: Path to the project directory. Leave empty to use the active project. Returns: Dictionary with checklist items, each showing section, item, and completion status."
+  zh: "Generate a PRISMA reporting checklist with completion status. Args: standard: Checklist standard: 'prisma-2020', 'prisma-scr' (scoping reviews), or 'moose'. Default 'prisma-2020'. project_path: Path to the project directory. Leave empty to use the active project. Returns: Dictionary with checklist items, each showing section, item, and completion status."
+source:
+  repository: https://github.com/Intersect-Collaborations-LLC/research-workflow-assistant
+  revision: 51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+install:
+  kind: mcp
+  selector: mcp-9380de2a0b58
+  specifier: github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fprisma-tracker&bin=prisma-tracker#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+  server_name: prisma-tracker-9380de2a
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - export_prisma_checklist
+    - generate_prisma_diagram
+    - get_prisma_status
+    - init_review
+    - list_reviews
+    - record_deduplication
+    - record_screening
+    - record_search
+    - set_active_review
+  evidence:
+    - 05 QA source_ok for entry:Intersect-Collaborations-LLC/research-workflow-assistant:mcp:pypi:prisma-tracker:export_prisma_checklist.
+    - QA observed at 2026-09-30T07:58:09.207Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-configure-176/compat-loop/install/qa-home/groups/9380de2a0b58ad93/cordis.patch.yml."
+    - Landed source github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fprisma-tracker#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

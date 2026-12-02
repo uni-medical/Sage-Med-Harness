@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ac58ab54d0e62933f52b6f42",
+  "entryVersion": "356a41473833070b78eeba4746ab8ff8c9fa788a17ed7b2b37790af6f6388b16",
+  "description": "修复 ColaCare 三阶段多智能体会诊编排扩展：阶段一并行初始评审、阶段二 MetaAgent 先判 high/low 风险再纳入证据合成、阶段三逐轮表态与确定性一致判定/maxRounds 闸门，全部通过真实注册的 colacare_start/colacare_vote/colacare_finalize 工具在宿主上执行；保留 colacareConsultService（consult+config）供非 Agent 调用；不替换原生 AgentFactory，不发起外部或嵌套模型请求，未做临床有效性验证。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "82e41ed92362bffb28ec33a273664dfe35e6f963bcaee7f3e9ec0e0ddf8ccb98"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "73d78d3ecc883e4e7a1a75144ded644bcd159d7c69b70da187fc95b8a82c6926"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "50b1c2fa535f79d8df29225b153a91cc9cc6144f6df0c757d511b24b462e097d"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:navisbio/aact_clinicaltrials_mcp
+name: database_info
+description:
+  en: database_info
+  zh: database_info
+source:
+  repository: https://github.com/navisbio/AACT_clinicaltrials_MCP
+  revision: 7999a7a03e4972bdb59bd5c7961f6a5388a28e72
+install:
+  kind: mcp
+  selector: mcp-821e510a12a5
+  specifier: pypi:mcp-server-aact@0.5.0?entrypoint=mcp-server-aact
+  integrities:
+    linux-x64: sha256:6fa74f1d92fc512f65a737c2b701ad95deb134ef9e97e0a8b5465c8d8cd04111
+  server_name: mcp-server-aact-821e510a
+  args: []
+  env_refs:
+    - DB_USER
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:navisbio/AACT_clinicaltrials_MCP:mcp:pypi:mcp-server-aact:database_info.
+    - Landed source pypi:mcp-server-aact@0.5.0?entrypoint=mcp-server-aact.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

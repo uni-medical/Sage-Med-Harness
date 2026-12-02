@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: copy-number-cnv-annotation
+description:
+  en: Annotate copy number variant segments with overlapping genes,
+    dosage-sensitivity scores, cancer driver databases, population frequencies,
+    and clinical-variant content. Covers bedtools/pybedtools interval
+    intersection, AnnotSV comprehensive annotation and ranking, ClinGen
+    haploinsufficiency/triplosensitivity scoring, gnomAD-SV/DGV frequency
+    filtering, COSMIC Cancer Gene Census, and ClinVar overlap. Use when
+    interpreting which genes a CNV affects, distinguishing the driver gene of a
+    focal event from passengers, filtering against population CNVs, separating
+    whole-gene from partial-gene overlap, or preparing CNVs for clinical
+    classification.
+  zh: Annotate copy number variant segments with overlapping genes,
+    dosage-sensitivity scores, cancer driver databases, population frequencies,
+    and clinical-variant content. Covers bedtools/pybedtools interval
+    intersection, AnnotSV comprehensive annotation and ranking, ClinGen
+    haploinsufficiency/triplosensitivity scoring, gnomAD-SV/DGV frequency
+    filtering, COSMIC Cancer Gene Census, and ClinVar overlap. Use when
+    interpreting which genes a CNV affects, distinguishing the driver gene of a
+    focal event from passengers, filtering against population CNVs, separating
+    whole-gene from partial-gene overlap, or preparing CNVs for clinical
+    classification.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcopy-number-cnv-annotation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/copy-number-cnv-annotation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

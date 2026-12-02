@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b229a4c9362fdf6f55b6def3",
+  "entryVersion": "83bcdb191c94c8d1346d9c44de7ac038cd28be324792db7ad89bc3aa5c58c8b1",
+  "description": "Robin 发现流水线编排扩展：12 阶段固定顺序状态机（轮次仅在 insights->questions 回绕时递增；达到 maxRounds 以终态记录结束且不可再推进；advance({wrap:true}) 补完本轮剩余阶段后回绕，普通 advance 一次一阶），≤25 候选全组合、>25 确定性种子抽样至多 maxComparisons 对，以及 BTL(MM) 强度排序；并以唯一前缀上下文把当前阶段、轮次预算与待办阶段注入真实 systemPrompt 组装结果。扩展服务，不替换 AgentFactory，不自主调用模型或工具；阶段推进由外部显式调用驱动，BTL 仅使用插件自身确定性计算，未做临床或科学有效性验证。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "aa08fe35dc8bc042ad271385134909eba05074d40cfe534a631c780b9d906091"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "f8e319d748e070edf99c2f147ad4ef9b3532f7af0e2154c72463ad567d558aae"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "191628d42a736ce1e942e6cf383c2e507ec097e353dccf6f06fc47786f314eac"
+    }
+  ]
+}

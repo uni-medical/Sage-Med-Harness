@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar",
+        "dbgap",
+        "ensembl-rest-api",
+        "gwas-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "phenotype-term"
+        },
+        {
+          "type": "ontology-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "variant-records"
+        },
+        {
+          "type": "gene-records"
+        }
+      ],
+      "subdomain": "gwas",
+      "task": "reverse-phenotype-lookup"
+    }
+  ],
+  "description": "Reverse phenotype lookup from Ensembl REST API: accepts a trait/disease name or ontology accession (EFO, HP, MONDO) and returns associated variants and genes with risk allele, p-value, beta, clinical significance, and source from NHGRI-EBI GWAS Catalog, ClinVar, and dbGaP.",
+  "id": "mcp:mims-harvard/tooluniverse/ensemblpheno_get_by_term",
+  "license": "Apache-2.0",
+  "name": "Ensembl Phenotype Get by Term",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "EnsemblPheno_get_by_term",
+  "source_ref": "src/tooluniverse/data/ensembl_phenotype_tools.json",
+  "tags": [
+    "clinvar",
+    "ensembl",
+    "gwas",
+    "ontology-accession",
+    "reverse-phenotype-lookup",
+    "variant-association"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

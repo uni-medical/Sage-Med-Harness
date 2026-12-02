@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cms-icd-10-code-files",
+        "nlm-clinical-tables"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "structured-text",
+          "type": "diagnosis-procedure-spans"
+        },
+        {
+          "format": "code-list",
+          "type": "legacy-icd-9-codes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-list",
+          "type": "candidate-icd-10-cm-pcs-codes-with-rationale"
+        }
+      ],
+      "subdomain": "medical-coding",
+      "task": "icd-10-code-suggestion"
+    }
+  ],
+  "description": "Suggest candidate ICD-10-CM diagnosis and ICD-10-PCS inpatient procedure codes for diagnosis and procedure spans extracted by OpenMed, with rationale and chapter routing. The skill can use CMS code files or the NLM Clinical Tables terminology service and is intended for certified-coder review, including approximate ICD-9 GEM cross-walks.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-coding-icd10",
+  "license": "Apache-2.0",
+  "name": "ICD-10 coding",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/coding-icd10",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/coding-icd10/SKILL.md#evidence-eed18c9090a7c3a6",
+  "tags": [
+    "diagnosis-coding",
+    "gem-crosswalk",
+    "icd-10-cm",
+    "icd-10-pcs",
+    "medical-coding",
+    "openmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

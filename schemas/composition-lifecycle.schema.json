@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Composition applicability transition ledger v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "artifact", "registryDigest", "storeDigest", "events"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "artifact": {"const": "dsh-med-composition-lifecycle"},
+    "registryDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "storeDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "events": {
+      "type": "array", "maxItems": 10000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "candidateId", "from", "to", "reasons", "registryDigest", "storeDigest", "previousEvent"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "candidateId": {"type": "string", "pattern": "^composition:[a-f0-9]{40}$"},
+          "from": {"enum": [null, "active", "needs-revalidation", "withdrawn", "superseded", "missing-from-store"]},
+          "to": {"enum": ["active", "needs-revalidation", "withdrawn", "superseded", "missing-from-store"]},
+          "reasons": {"type": "array", "items": {"type": "string"}},
+          "registryDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "storeDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "previousEvent": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    }
+  }
+}

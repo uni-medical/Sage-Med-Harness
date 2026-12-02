@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "atc",
+        "icd-10",
+        "icd-11",
+        "mesh",
+        "rxnorm"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "medical-code"
+        },
+        {
+          "type": "terminology"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-result"
+        }
+      ],
+      "subdomain": "medical-terminologies",
+      "task": "medical-code-validation"
+    }
+  ],
+  "description": "Validates a mixed batch of medical codes against source terminologies, returning whether each code exists, is active, and any ICD-10 to ICD-11 replacement information.",
+  "id": "mcp:sidneybissoli/medical-terminologies-mcp/validate_codes",
+  "license": "MIT",
+  "name": "Validate Medical Codes",
+  "provider": "mcp:sidneybissoli/medical-terminologies-mcp",
+  "schema_version": 1,
+  "source_name": "validate_codes",
+  "source_ref": "src/tools/crosswalk.ts",
+  "tags": [
+    "code-validation",
+    "icd-10",
+    "icd-11",
+    "legacy-database",
+    "medical-codes",
+    "terminology"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

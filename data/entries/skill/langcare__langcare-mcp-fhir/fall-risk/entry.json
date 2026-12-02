@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-demographics"
+        },
+        {
+          "format": "fhir",
+          "type": "condition-resources"
+        },
+        {
+          "format": "fhir",
+          "type": "medication-request-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "fall-risk-assessment"
+        }
+      ],
+      "subdomain": "fall-risk-assessment",
+      "task": "fall-risk-evaluation"
+    }
+  ],
+  "description": "Assesses fall risk for hospitalized or ambulatory patients using the Morse Fall Scale and medication-related risk factors from FHIR data. Identifies high-risk medications, environmental factors, and mobility impairments to produce a fall risk assessment.",
+  "id": "skill:langcare/langcare-mcp-fhir/fall-risk",
+  "license": "MIT",
+  "name": "Fall Risk",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "fall-risk",
+  "source_ref": "cma/skills/clinical-decision-support/fall-risk/SKILL.md",
+  "tags": [
+    "clinical-decision-support",
+    "fall-risk",
+    "fhir",
+    "medication-review",
+    "morse-fall-scale",
+    "patient-safety"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

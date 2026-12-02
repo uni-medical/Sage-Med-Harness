@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "preprocessed-aligned-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "bed",
+          "type": "target-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "low-frequency-somatic-variants"
+        },
+        {
+          "format": "python-list",
+          "type": "somatic-and-chip-variant-records"
+        }
+      ],
+      "subdomain": "circulating-tumor-dna",
+      "task": "somatic-variant-detection"
+    }
+  ],
+  "description": "Detect somatic mutations in targeted-panel or whole-exome cfDNA from preprocessed BAM data, using VarDict and optional UMI-consensus error suppression for low variant allele fractions. Produces VCF variant calls and can separate candidate somatic variants from potential clonal hematopoiesis (CHIP) variants.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-bio-ctdna-mutation-detection",
+  "license": null,
+  "name": "ctDNA mutation detection",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/bio-ctdna-mutation-detection",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/bio-ctdna-mutation-detection/SKILL.md#evidence-c69d0bc85b6935ff",
+  "tags": [
+    "cfdna",
+    "chip-filtering",
+    "ctdna",
+    "somatic-variant-detection",
+    "umi",
+    "vardict"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

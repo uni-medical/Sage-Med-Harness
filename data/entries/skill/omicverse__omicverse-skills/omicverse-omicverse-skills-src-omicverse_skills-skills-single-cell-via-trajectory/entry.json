@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "preprocessed-single-cell-expression-data"
+        },
+        {
+          "format": "anndata",
+          "type": "cell-type-labels"
+        },
+        {
+          "format": "anndata",
+          "type": "low-dimensional-representation"
+        },
+        {
+          "format": "anndata-layer",
+          "type": "optional-rna-velocity-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "graph",
+          "type": "cell-state-transition-topology"
+        },
+        {
+          "format": "numeric-array",
+          "type": "pseudotime-and-lineage-probabilities"
+        },
+        {
+          "format": "annotations",
+          "type": "automatically-detected-terminal-states"
+        },
+        {
+          "type": "trajectory-and-gene-trend-visualizations"
+        }
+      ],
+      "subdomain": "single-cell-trajectory-analysis",
+      "task": "trajectory-inference"
+    }
+  ],
+  "description": "Run VIA through OmicVerse's pyVIA wrapper on preprocessed annotated single-cell AnnData with cell labels and a low-dimensional representation to construct cell-state topology, infer pseudotime and terminal states, and visualize lineage probabilities and temporal gene trends. An optional RNA-velocity matrix enables velocity-guided transition probabilities.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-single-cell-via-trajectory",
+  "license": "MIT",
+  "name": "OmicVerse Single-Cell VIA Trajectory",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/single-cell-via-trajectory",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/single-cell-via-trajectory/SKILL.md#evidence-6ce6ec850e70c994",
+  "tags": [
+    "anndata",
+    "pseudotime",
+    "rna-velocity",
+    "single-cell",
+    "trajectory-inference",
+    "via"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

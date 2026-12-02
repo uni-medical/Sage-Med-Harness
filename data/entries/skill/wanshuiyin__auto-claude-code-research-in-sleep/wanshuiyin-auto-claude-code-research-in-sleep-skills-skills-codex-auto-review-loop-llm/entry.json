@@ -1,0 +1,63 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "llm-chat"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "research-project-context"
+        },
+        {
+          "format": "text",
+          "type": "prior-reviews"
+        },
+        {
+          "format": "text",
+          "type": "project-changes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "review-assessment"
+        },
+        {
+          "format": "text",
+          "type": "implemented-fixes"
+        },
+        {
+          "format": "markdown",
+          "type": "cumulative-review-log"
+        },
+        {
+          "format": "json",
+          "type": "review-state"
+        }
+      ],
+      "subdomain": "research-review",
+      "task": "autonomous-review-loop"
+    }
+  ],
+  "description": "Run an autonomous research improvement loop that submits project context to an OpenAI-compatible LLM for review, implements the minimum fixes for identified weaknesses, and repeats until the configured readiness threshold or maximum round count is reached. The skill records cumulative assessments in AUTO_REVIEW.md and persists recovery state in REVIEW_STATE.json using the llm-chat MCP server or a compatible API.",
+  "id": "skill:wanshuiyin/auto-claude-code-research-in-sleep/wanshuiyin-auto-claude-code-research-in-sleep-skills-skills-codex-auto-review-loop-llm",
+  "license": "MIT",
+  "name": "Auto Review Loop LLM",
+  "provider": "skill:wanshuiyin/auto-claude-code-research-in-sleep",
+  "schema_version": 1,
+  "source_name": "wanshuiyin/auto-claude-code-research-in-sleep:skills/skills-codex/auto-review-loop-llm",
+  "source_ref": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/blob/341f914024d270dc5c8fa51337d1ad38829273aa/skills/skills-codex/auto-review-loop-llm/SKILL.md#evidence-4168580041d386bf",
+  "tags": [
+    "autonomous-review",
+    "iterative-review",
+    "llm",
+    "llm-chat",
+    "research-improvement"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,67 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "1000g",
+        "dbsnp",
+        "hapmap",
+        "omni"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "sequencing-alignments"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "interval-list",
+          "type": "target-regions"
+        },
+        {
+          "format": "vcf",
+          "type": "known-variant-sites"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "small-variant-calls"
+        },
+        {
+          "format": "gvcf",
+          "type": "genomic-variant-calls"
+        },
+        {
+          "format": "vcf",
+          "type": "filtered-variant-calls"
+        }
+      ],
+      "subdomain": "small-variant-analysis",
+      "task": "variant-calling"
+    }
+  ],
+  "description": "Call germline or somatic SNVs and indels from BAM sequencing alignments against a reference genome, with optional target intervals and known variant resources. The workflow supports GATK HaplotypeCaller, Mutect2, DeepVariant, and FreeBayes, and produces VCF or GVCF calls with VQSR or hard-filtered variants.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-genomics-genomics-variant-calling--2d3d4bb7795ee8e2",
+  "license": "MIT",
+  "name": "Genomics variant calling",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/genomics/genomics-variant-calling",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/genomics/genomics-variant-calling/SKILL.md#evidence-8440511c4df10025",
+  "tags": [
+    "deepvariant",
+    "freebayes",
+    "gatk",
+    "genomics",
+    "variant-calling",
+    "vqsr"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

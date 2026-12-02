@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "variant-count-matrices"
+        },
+        {
+          "type": "prior-clonal-tree-configuration"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "posterior-cell-clone-assignment-probabilities"
+        },
+        {
+          "type": "updated-clonal-configuration"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "clone-assignment"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "sparse-matrix",
+          "type": "alternative-allele-counts"
+        },
+        {
+          "format": "sparse-matrix",
+          "type": "total-coverage-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "de-novo-cell-clone-assignments"
+        },
+        {
+          "type": "inferred-clonal-configuration"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "de-novo-clonal-inference"
+    }
+  ],
+  "description": "Use Cardelino to assign single-cell RNA-seq cells to clones from variant allele counts and total coverage, either with a predefined clonal tree configuration or de novo. The workflows produce posterior cell-to-clone assignment probabilities and clonal configuration matrices using Bayesian clustering.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-cardelino",
+  "license": null,
+  "name": "Bioconductor Cardelino",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/cardelino",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/cardelino/SKILL.md#evidence-5aaa604fd7f87058",
+  "tags": [
+    "bayesian-clustering",
+    "cardelino",
+    "clonal-tree",
+    "clone-assignment",
+    "single-cell-rna-seq",
+    "variant-counts"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

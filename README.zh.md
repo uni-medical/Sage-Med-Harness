@@ -1,0 +1,178 @@
+<p align="center"><img src="assets/readme/logo.png" width="96" height="96" alt="书生·青囊 · SageMed Harness 标志" /></p>
+
+<h1 align="center">SageMed Harness</h1>
+
+<p align="center"><strong>面向医学智能体的开放组件生态</strong><br />发现医学能力，构建智能体，在任务反馈中持续改进。</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/sagemed-cli"><img src="https://img.shields.io/npm/v/sagemed-cli?style=flat-square&amp;logo=npm&amp;label=npm&amp;color=2f6f5e" alt="sagemed-cli npm 包" /></a>
+  <img src="https://img.shields.io/badge/Stars-pending-7b858d?style=flat-square&amp;logo=github" alt="GitHub Stars：待接入" title="仓库公开后接入实时 Stars" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/CLI_%26_catalog-CC0--1.0-426f9b?style=flat-square" alt="CLI 与目录许可证：CC0-1.0" /></a>
+  <a href="docs/ecosystem-licenses.md"><img src="https://img.shields.io/badge/Workbench-MIT-426f9b?style=flat-square" alt="工作台自有代码许可证：MIT" /></a>
+  <a href="docs/ecosystem-release.zh.md#安装-cli"><img src="https://img.shields.io/badge/Node.js-24.9%2B-43853d?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="使用环境：Node.js 24.9+" /></a>
+  <a href="https://uni-medical.github.io/sage-med-harness-homepage/"><img src="https://img.shields.io/badge/Website-SageMed_Harness-2f6f5e?style=flat-square" alt="SageMed Harness 官网" /></a>
+</p>
+
+<!-- 论文和 Hugging Face 地址确认后补充链接；仓库公开后将 Stars 占位替换为实时徽章。插件版本保留在包元数据中，不写入徽章。 -->
+<p align="center">
+  <img src="https://img.shields.io/badge/arXiv-coming_soon-7b858d?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="论文：链接待补充" title="论文链接待补充" />
+  <img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-coming_soon-7b858d?style=flat-square" alt="Hugging Face：链接待补充" title="Hugging Face 链接待补充" />
+</p>
+
+<p align="center"><a href="README.md">English</a> · 中文</p>
+
+<p align="center"><a href="#快速开始">快速开始</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">浏览生态</a> · <a href="#文档">文档</a> · <a href="#智能体工作台">智能体工作台</a></p>
+
+书生·青囊（SageMed Harness）汇集 **Skill、MCP、CLI 和 DSH 插件**，让医学能力可以被发现、理解、组合与复用。通过 **sagemed-cli** 检索组件、构建任务工作流、创造新能力并评估质量；通过**智能体工作台**，在对话中创建和改进医学智能体。
+
+## 核心能力
+
+| 能力 | 入口 | 可以做什么 |
+| :--- | :--- | :--- |
+| **发现组件** | `search` | 按任务检索，结合元数据与关联关系找到合适的能力。 |
+| **理解组件** | `inspect` | 查看接口、配置、来源与质量信息。 |
+| **探索关系** | `neighbors` | 查找依赖、上下游、替代与配套组件。 |
+| **任务驱动执行** | `metaharness` | Agent 按任务检索、组合、安装并运行能力，依据反馈迭代。 |
+| **创造组件** | `create` | 从需求或论文创造可复用组件，扩展生态能力。 |
+| **评估质量** | `evaluate` | 对组件进行六维评估，生成包含理由与证据的质量卡。 |
+
+## 快速开始
+
+### 一行安装工作台
+
+**DSH Desktop：**打开 **插件 → 添加插件**，输入包名安装：
+
+```text
+sagemed-harness
+```
+
+**DSH Web / 命令行：**
+
+```bash
+dsh plugin --profile web add sagemed-harness
+```
+
+安装包自带 CLI 和组件目录，装完即可检索，无需额外配置。要求 DSH `0.2.2-alpha.2`。
+
+> **状态：尚未发布到 npm。** 首次公开发布计划使用 `sagemed-harness` 包名。发布前请用下方独立 `.tgz` 安装，或先单独使用 CLI。
+
+<details>
+<summary>从本地安装包安装</summary>
+
+打开 **插件 → 添加插件**，输入独立 `.tgz` 文件的完整路径；该包自带检索所需的 CLI 和组件目录。从设置过 `catalogDir` 的旧版升级？插件会识别旧目录并自动改用内置 CLI。如果拿到的是旧版分体生态包，请按[工作台安装指南](docs/ecosystem-release.zh.md#安装智能体工作台)连接外部目录。
+
+</details>
+
+<p align="center"><img src="assets/readme/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
+
+### 安装 CLI
+
+需要 **Node.js 24.9+**：
+
+```bash
+npm install -g sagemed-cli
+```
+
+[安装与目录设置](docs/ecosystem-release.zh.md#安装-cli) · [离线生态包](docs/ecosystem-release.zh.md#离线生态包)
+
+### 把任务交给 Agent
+
+完成[首次配置](README.metaharness.zh.md#开始使用)后，将任务用自然语言写入 `task.md`，运行：
+
+```bash
+sagemed-cli metaharness agent --prompt-file task.md
+```
+
+Agent 找到合适的组件，完成组合、安装和运行，再依据任务反馈改进，保留版本与修改依据。[使用指南](README.metaharness.zh.md)
+
+<details>
+<summary>自然语言快捷入口（0.1.1 起）</summary>
+
+sagemed-cli 0.1.1 还支持直接在命令中描述任务；npm 0.1.0 使用上面的文件入口：
+
+```bash
+sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的证据表和中文简报"
+```
+
+</details>
+
+### 检索与探索组件
+
+也可以独立检索组件、查看详情与关联关系：
+
+```bash
+sagemed-cli search "PubMed 文献检索" --limit 5
+sagemed-cli inspect "<entry-id>"
+sagemed-cli neighbors "<entry-id>"
+```
+
+### 安装组件
+
+把 Entry 直接安装到你的 DSH Profile。先预览计划，再安装、查看已安装列表、按安装 ID 卸载：
+
+```bash
+sagemed-cli install "<entry-id>" --dry-run        # 只看计划：来源、目标位置、验证级别
+sagemed-cli install "<entry-id>"                  # 安装（加 --install-only 跳过启动检查）
+sagemed-cli install --list                       # 已安装组件、安装路径与安装时间
+sagemed-cli install --status <installation-id>   # 查看单个安装回执
+sagemed-cli uninstall "<installation-id>"
+```
+
+`install --list` / `--status` 读取 `DSH_HOME/dsh-med/receipts` 下的安装回执，只报告每个记录的安装路径是否仍然存在，不会重新运行启动或业务检查。安装回执如实标注实际执行到哪个验证阶段（`installation`、`activation`、`startup`、`business`）——未执行的阶段标为未验证，不会冒充通过。
+
+### 创造新组件
+
+从需求或论文方法扩充生态：
+
+```bash
+sagemed-cli create "整理文献中的研究设计、样本量与主要结论"
+sagemed-cli create --paper paper.pdf
+```
+
+[生成配置与用法](README.metaharness.zh.md#创造组件)
+
+### 评估组件质量
+
+组件作者配置[评估引擎](docs/ecosystem-qc.zh.md#环境与使用)、组件清单与模型接口后运行：
+
+```bash
+sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-sources
+```
+
+评估风险披露、文档完备、接口一致性、可维护性、成本意识和医学相关性，生成带理由与证据的质量卡。[评估指南](docs/ecosystem-qc.zh.md)
+
+## 智能体工作台
+
+基于 DeepSeek Harness，从一个任务出发，在对话中**创建、运行、改进并复用医学智能体**。
+
+- **按需创建**：描述任务，检索和组合所需组件，在当前对话中直接运行。
+- **持续改进**：按反馈调整提示词、技能和工具流程。开启对比优化时，在同批任务上验证新旧版本，保留有效提升，回退无效改动。
+- **保存复用**：将满意的智能体保存到「我的智能体」，后续任务直接使用，也可继续改进，积累自己的医学智能体库。
+
+[安装智能体工作台](docs/ecosystem-release.zh.md#安装智能体工作台)
+
+| 组件生态 | 能力星图 |
+| :---: | :---: |
+| <a href="assets/readme/catalog.zh.png"><img src="assets/readme/catalog.zh.png" alt="组件生态：检索组件、查看质量信息并接入任务。" /></a> | <a href="assets/readme/atlas.zh.png"><img src="assets/readme/atlas.zh.png" alt="能力星图：探索依赖、配套、替代与共现关系。" /></a> |
+| 检索组件、查看质量信息并接入任务。 | 探索依赖、配套、替代与共现关系。 |
+
+## 文档
+
+| 想做什么 | 阅读文档 |
+| :--- | :--- |
+| 安装 CLI 或工作台 | [安装指南](docs/ecosystem-release.zh.md) |
+| 检索、理解和创造组件 | [CLI 使用指南](CLI.zh.md) |
+| 执行任务、改进并复用智能体 | [Meta Harness](README.metaharness.zh.md) |
+| 为组件评分并生成质量卡 | [组件质量评估](docs/ecosystem-qc.zh.md) |
+| 开发与接入 | [架构说明](docs/architecture.zh.md) |
+| 了解使用与分发许可 | [许可证与来源范围](docs/ecosystem-licenses.md) |
+
+欢迎通过 [Issues](https://github.com/uni-medical/Sage-Med-Harness/issues) 和 [Pull Requests](https://github.com/uni-medical/Sage-Med-Harness/pulls) 贡献组件、改进文档或反馈问题。
+
+## 致谢
+
+书生·青囊基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 构建。感谢 DeepSeek Harness 团队、[Model Context Protocol](https://modelcontextprotocol.io/) 社区，以及目录中各上游组件的作者和维护者。
+
+## 许可
+
+SageMed Harness 自有代码与目录贡献采用 **[CC0-1.0](LICENSE)**；书生·青囊插件自有代码采用 **MIT**。第三方组件、依赖与服务保留各自的许可证和条款，详见[许可范围](docs/ecosystem-licenses.md)。

@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "cell-ranger-alignment"
+        },
+        {
+          "format": "fastq",
+          "type": "paired-single-cell-rna-reads"
+        },
+        {
+          "format": "loom",
+          "type": "velocity-count-matrix"
+        },
+        {
+          "format": "directory",
+          "type": "cellranger-or-starsolo-output"
+        },
+        {
+          "format": "gtf",
+          "type": "gene-annotation"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-anndata-with-spliced-unspliced-layers"
+        },
+        {
+          "format": "csv",
+          "type": "velocity-summary-tables"
+        },
+        {
+          "format": "png",
+          "type": "velocity-layer-figures"
+        },
+        {
+          "format": "html",
+          "type": "analysis-report"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "result-summary"
+        }
+      ],
+      "subdomain": "single-cell-rna",
+      "task": "velocity-layer-preparation"
+    }
+  ],
+  "description": "Prepare single-cell RNA-seq velocity inputs from Cell Ranger BAM output, paired FASTQs, STARsolo output, or velocyto loom files. The workflow uses velocyto or STARsolo to produce processed AnnData with spliced, unspliced, and optionally ambiguous layers, along with velocity summary tables, figures, and reports; layers can also be merged into an existing AnnData file.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-velocity-prep",
+  "license": "MIT",
+  "name": "sc Velocity Prep",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-velocity-prep",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-velocity-prep/SKILL.md#evidence-d395ddb83e6f42be",
+  "tags": [
+    "scrna",
+    "singlecell",
+    "spliced-unspliced",
+    "starsolo",
+    "velocity-prep",
+    "velocyto"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

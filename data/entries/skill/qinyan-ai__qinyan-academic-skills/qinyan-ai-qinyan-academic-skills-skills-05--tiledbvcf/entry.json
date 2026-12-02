@@ -1,0 +1,85 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "indexed-single-sample-variant-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tiledb",
+          "type": "genomic-variant-dataset"
+        }
+      ],
+      "subdomain": "variant-storage",
+      "task": "variant-data-ingestion"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "tiledb",
+          "type": "genomic-variant-dataset"
+        },
+        {
+          "format": "region-and-sample-filters",
+          "type": "query-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "queried-variant-records"
+        }
+      ],
+      "subdomain": "variant-querying",
+      "task": "variant-data-querying"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "tiledb",
+          "type": "genomic-variant-dataset"
+        },
+        {
+          "format": "region-and-sample-filters",
+          "type": "export-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "exported-variant-records"
+        }
+      ],
+      "subdomain": "variant-export",
+      "task": "variant-data-export"
+    }
+  ],
+  "description": "Use TileDB-VCF to ingest indexed single-sample VCF/BCF files into scalable genomic variant datasets, incrementally add samples, query variants by genomic regions and samples, and export selected subsets to VCF.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-05--tiledbvcf",
+  "license": "MIT license",
+  "name": "TileDB-VCF",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/05-生物信息与基因组学/tiledbvcf",
+  "source_ref": "source:sha256:3d65f6baccbbb27c22eb5f8c1a44cbd3f2297eea86439a09e79d0bcf39cff76e",
+  "tags": [
+    "bcf",
+    "genomic-variants",
+    "population-genomics",
+    "tiledbvcf",
+    "variant-querying",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

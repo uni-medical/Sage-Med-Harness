@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "arxiv",
+        "crossref",
+        "openalex",
+        "pmc",
+        "unpaywall"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "doi-list"
+        },
+        {
+          "format": "csv-tsv-markdown-table",
+          "type": "doi-metadata-table"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdf",
+          "type": "open-access-full-text-papers"
+        },
+        {
+          "format": "json",
+          "type": "retrieval-report"
+        },
+        {
+          "format": "text",
+          "type": "unretrieved-doi-list"
+        }
+      ],
+      "subdomain": "open-access-literature",
+      "task": "fulltext-retrieval"
+    }
+  ],
+  "description": "Batch retrieve open-access full-text PDFs from DOI worklists, optionally using PMID, title, and author metadata for corroboration. The workflow queries arXiv, Unpaywall, PMC, OpenAlex, and Crossref, then produces DOI-named PDF files, a structured retrieval report, and a list of DOIs requiring manual retrieval.",
+  "id": "skill:aperivue/medsci-skills/aperivue-medsci-skills-skills-fulltext-retrieval",
+  "license": "MIT",
+  "name": "Fulltext retrieval",
+  "provider": "skill:aperivue/medsci-skills",
+  "schema_version": 1,
+  "source_name": "aperivue/medsci-skills:skills/fulltext-retrieval",
+  "source_ref": "https://github.com/Aperivue/medsci-skills/blob/d7df5142971efe58ef40b1986711fabc50ebc6ec/skills/fulltext-retrieval/SKILL.md#evidence-3202deb615249648",
+  "tags": [
+    "doi",
+    "literature",
+    "open-access",
+    "pdf",
+    "pmc",
+    "unpaywall"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

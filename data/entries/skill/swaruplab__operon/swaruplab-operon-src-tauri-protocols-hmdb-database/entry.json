@@ -1,0 +1,111 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "human-metabolome-database"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "metabolite-query"
+        },
+        {
+          "format": "chemical-structure",
+          "type": "structure-query"
+        },
+        {
+          "format": "spectral-data",
+          "type": "spectral-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "search-results",
+          "type": "metabolite-matches"
+        }
+      ],
+      "subdomain": "metabolite-identification",
+      "task": "metabolite-searching"
+    },
+    {
+      "database": [
+        "human-metabolome-database"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "hmdb-identifier",
+          "type": "metabolite-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metabolite-information"
+        },
+        {
+          "format": "spectral-data",
+          "type": "metabolite-spectra"
+        }
+      ],
+      "subdomain": "metabolite-annotation",
+      "task": "metabolite-information-retrieval"
+    },
+    {
+      "database": [
+        "human-metabolome-database"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "download-request",
+          "type": "metabolite-dataset-selection"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "xml",
+          "type": "metabolite-dataset"
+        },
+        {
+          "format": "sdf",
+          "type": "metabolite-structure-dataset"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-sequence-dataset"
+        },
+        {
+          "format": "text",
+          "type": "spectra-peak-list"
+        },
+        {
+          "format": "csv-tsv",
+          "type": "tabular-metabolite-dataset"
+        }
+      ],
+      "subdomain": "metabolomics-data",
+      "task": "metabolite-dataset-download"
+    }
+  ],
+  "description": "Access the Human Metabolome Database to search for metabolites by name, identifier, structure, properties, specimen, pathway, disease association, or spectra, and retrieve chemical, biological, clinical, and analytical information. The Skill also supports downloading HMDB metabolite, protein, structure, pathway, and spectral datasets in XML, SDF, FASTA, TXT, CSV, and TSV formats.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-hmdb-database",
+  "license": null,
+  "name": "HMDB database",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/hmdb-database",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/hmdb-database/SKILL.md#evidence-7653d4b623dfedd2",
+  "tags": [
+    "chemical-properties",
+    "hmdb",
+    "metabolite-identification",
+    "metabolomics",
+    "pathways",
+    "spectra"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

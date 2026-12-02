@@ -1,0 +1,144 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "sequence-records"
+        },
+        {
+          "format": "genbank",
+          "type": "sequence-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "sequence-records"
+        },
+        {
+          "format": "genbank",
+          "type": "sequence-records"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-file-io"
+    },
+    {
+      "database": [
+        "ncbi-blast"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "query-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "blast-results"
+        }
+      ],
+      "subdomain": "sequence-similarity",
+      "task": "blast-search"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "sequence-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "sequence-alignment"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-alignment"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "pdb-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "structural-data"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "pdb-parsing"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "sequence-alignment"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "newick",
+          "type": "phylogenetic-tree"
+        }
+      ],
+      "subdomain": "phylogenetics",
+      "task": "phylogenetic-tree-construction"
+    },
+    {
+      "database": [
+        "ncbi-entrez"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "query-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "genbank",
+          "type": "database-records"
+        }
+      ],
+      "subdomain": "data-retrieval",
+      "task": "entrez-query"
+    }
+  ],
+  "description": "Use Biopython in Python to read and write FASTA/GenBank sequence files, run BLAST searches, align sequences, parse PDB structures, construct phylogenetic trees, and query NCBI Entrez databases, producing sequence records, alignment results, BLAST reports, structural data, trees, and database records.",
+  "id": "skill:beita6969/scienceclaw/biopython-bio",
+  "license": "MIT",
+  "name": "Biopython Bio",
+  "provider": "skill:beita6969/scienceclaw",
+  "schema_version": 1,
+  "source_name": "biopython-bio",
+  "source_ref": "skills/biopython-bio/SKILL.md",
+  "tags": [
+    "bioinformatics",
+    "biopython",
+    "blast",
+    "fasta",
+    "genbank",
+    "pdb"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

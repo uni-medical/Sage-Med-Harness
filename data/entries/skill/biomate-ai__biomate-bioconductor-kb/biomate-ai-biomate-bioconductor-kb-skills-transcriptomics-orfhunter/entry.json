@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "bsgenome.hsapiens.ucsc.hg38",
+        "ncbi-refseq-release-109"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "transcript-sequences"
+        },
+        {
+          "format": "rds",
+          "type": "pretrained-random-forest-model"
+        },
+        {
+          "format": "gtf",
+          "type": "transcript-annotation"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "reference-genome",
+          "type": "genome-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "predicted-orf-coordinates"
+        },
+        {
+          "format": "fasta",
+          "type": "orf-nucleotide-sequences"
+        },
+        {
+          "type": "premature-termination-codon-status"
+        },
+        {
+          "format": "fasta",
+          "type": "translated-protein-sequences"
+        },
+        {
+          "type": "orf-annotation"
+        }
+      ],
+      "subdomain": "open-reading-frame-analysis",
+      "task": "orf-prediction-and-annotation"
+    }
+  ],
+  "description": "Use the R and C++ ORFhunteR package to predict and annotate open reading frames from transcript sequences using a pretrained or trained random forest model. The workflow produces ORF coordinates, extracted nucleotide sequences, premature termination codon status, translated proteins, and a comprehensive annotation table.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-orfhunter",
+  "license": null,
+  "name": "Bioconductor ORFhunteR",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/orfhunter",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/orfhunter/SKILL.md#evidence-9d216f59e7cce8dc",
+  "tags": [
+    "open-reading-frame-analysis",
+    "orf",
+    "orfhunter",
+    "random-forest",
+    "rna",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

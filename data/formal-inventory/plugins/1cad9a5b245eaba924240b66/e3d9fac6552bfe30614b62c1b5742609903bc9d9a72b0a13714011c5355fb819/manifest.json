@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1cad9a5b245eaba924240b66",
+  "entryVersion": "e3d9fac6552bfe30614b62c1b5742609903bc9d9a72b0a13714011c5355fb819",
+  "description": "MedCase-RAG 病例记忆上下文机制（contextMemory）：按 primaryDepartment 分区的既往病例库，用确定性哈希词袋嵌入与余弦相似度做 top-k 检索，verified 病例优先于 pseudo 病例；通过动态 systemPrompt.context 在每个 assemble 重渲染注入，并在真实 turn/end 从该回合的用户/助手文本派生本例、以伪数据写回。限制：纯内存、无网络与模型调用，嵌入不是语义模型，只回放既有病例摘要，不校验临床有效性、不做诊断推理。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "48f88f73942792cf7f761c9047f5e855281f9938b6a6ccac02d42f816b64bc8b"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "7806c22e5422ec336b0d0b803929a8ca188d5a367f4fa89528085be7f37d09dc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "436bd09172435fac0cb2398d2be569fce1b0b2aa616270ff193ac1bcac337d62"
+    }
+  ]
+}

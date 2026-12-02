@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nvidia-nim"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "type": "contigs-dsl"
+        },
+        {
+          "type": "pdb-structure"
+        },
+        {
+          "type": "hotspot-residues"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "protein-sequences"
+        },
+        {
+          "type": "per-residue-log-probabilities"
+        }
+      ],
+      "subdomain": "protein-design",
+      "task": "de-novo-protein-design"
+    }
+  ],
+  "description": "Generates de novo protein designs, binders, or scaffold motifs using RFdiffusion via NVIDIA NIM. Accepts contig DSL, optional input PDB for scaffolding, and hotspot residues for binding site design, and returns designed sequences in Multi-FASTA format with per-residue log-probabilities.",
+  "id": "mcp:mims-harvard/tooluniverse/nvidianim_rfdiffusion",
+  "license": "Apache-2.0",
+  "name": "NVIDIA NIM RFdiffusion",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "NvidiaNIM_rfdiffusion",
+  "source_ref": "src/tooluniverse/data/nvidia_nim_tools.json",
+  "tags": [
+    "binder-design",
+    "de-novo-design",
+    "nvidia-nim",
+    "protein-design",
+    "protein-structure",
+    "rfdiffusion"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

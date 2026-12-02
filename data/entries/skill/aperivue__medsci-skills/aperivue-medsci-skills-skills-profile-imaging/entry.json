@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "unknown",
+          "type": "medical-imaging-dataset"
+        },
+        {
+          "format": "unknown",
+          "type": "declared-research-plan"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "dataset-profile"
+        },
+        {
+          "format": "script",
+          "type": "deterministic-gate"
+        }
+      ],
+      "subdomain": "data-profiling",
+      "task": "dataset-profiling-and-plan-gating"
+    }
+  ],
+  "description": "Profiles a medical-imaging dataset to summarize acquisition grid, voxel spacing and orientation, intensity domain, label values, target volume and size in millilitres, then gates that profile against a researcher's declared plan, emitting a dataset-profile JSON and a deterministic stdlib-only gate. It describes the data and audits the plan fit; it does not preprocess, split, or train.",
+  "id": "skill:aperivue/medsci-skills/aperivue-medsci-skills-skills-profile-imaging",
+  "license": "MIT",
+  "name": "Profile imaging",
+  "provider": "skill:aperivue/medsci-skills",
+  "schema_version": 1,
+  "source_name": "aperivue/medsci-skills:skills/profile-imaging",
+  "source_ref": "skills/profile-imaging/SKILL.md",
+  "tags": [
+    "audit",
+    "dataset-profile",
+    "dataset-profiling",
+    "json",
+    "medical-imaging",
+    "plan-gating"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

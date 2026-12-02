@@ -1,0 +1,36 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:cyanheads/pubmed-mcp-server
+name: pubmed_convert_ids
+description:
+  en: Convert between article identifiers (DOI, PMID, PMCID). Accepts up to 50 IDs of a single type per request. Only resolves articles indexed in PubMed Central — for articles not in PMC, use pubmed_search_articles instead.
+  zh: Convert between article identifiers (DOI, PMID, PMCID). Accepts up to 50 IDs of a single type per request. Only resolves articles indexed in PubMed Central — for articles not in PMC, use pubmed_search_articles instead.
+source:
+  repository: https://github.com/cyanheads/pubmed-mcp-server
+  revision: 0fdcdaf72ea728197dc6a8b333195adcd8e77b94
+install:
+  kind: mcp
+  selector: mcp-9c065cde972b
+  specifier: npm:@cyanheads/pubmed-mcp-server@2.10.14?bin=pubmed-mcp-server
+  integrity: sha512-WJ+2V+Pwmnw6cOr2TsRS64GzfgcxItdlYHtNj2U/kYCCu8k8qgGjnNhDngniH+WUZ1kJmBUcjZVysWgzOKNMFg==
+  server_name: pubmed-mcp-server-9c065cde
+  args: []
+  env_refs:
+    - ABSTRACT_SNIPPET_LIMIT
+    - BDATA_FIELD_HINT
+    - OFFSET_MAX
+    - SUMMARY_COUNT_MAX
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:cyanheads/pubmed-mcp-server:mcp:npm:@cyanheads/pubmed-mcp-server:pubmed_convert_ids.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/9c065cde972bc623/cordis.patch.yml."
+    - Landed source npm:@cyanheads/pubmed-mcp-server@2.10.14?bin=pubmed-mcp-server.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

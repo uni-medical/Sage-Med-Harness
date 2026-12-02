@@ -1,0 +1,40 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "csv-file-path"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "csv-mapping-results"
+        }
+      ],
+      "subdomain": "terminology-mapping",
+      "task": "concept-mapping-from-csv"
+    }
+  ],
+  "description": "Processes a CSV file of keywords, maps each row to standardized OMOP concepts, and returns a CSV with appended mapping columns such as concept_id, code, name, domain, and vocabulary.",
+  "id": "mcp:ohnlp/omop_mcp/batch_map_concepts_from_csv",
+  "license": "Apache-2.0",
+  "name": "Batch map concepts from CSV",
+  "provider": "mcp:ohnlp/omop_mcp",
+  "schema_version": 1,
+  "source_name": "batch_map_concepts_from_csv",
+  "source_ref": "src/omop_mcp/server.py",
+  "tags": [
+    "batch-processing",
+    "concept-mapping",
+    "csv",
+    "health-data",
+    "omop",
+    "standardized-vocabularies"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

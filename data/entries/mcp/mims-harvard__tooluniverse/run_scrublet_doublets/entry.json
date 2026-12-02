@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "single-cell-rna-seq-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "doublet-scores"
+        },
+        {
+          "type": "doublet-calls"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "doublet-detection"
+    }
+  ],
+  "description": "Run Scrublet doublet detection on a single-cell RNA-seq count matrix in H5AD format. The tool simulates synthetic doublets from observed transcriptomes and returns per-cell doublet scores and boolean predicted doublet calls for filtering before clustering or annotation.",
+  "id": "mcp:mims-harvard/tooluniverse/run_scrublet_doublets",
+  "license": "Apache-2.0",
+  "name": "Run Scrublet doublets",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "run_scrublet_doublets",
+  "source_ref": "src/tooluniverse/data/remote_tools/scrublet_tools.json",
+  "tags": [
+    "doublet-detection",
+    "h5ad",
+    "raw-counts",
+    "scrublet",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

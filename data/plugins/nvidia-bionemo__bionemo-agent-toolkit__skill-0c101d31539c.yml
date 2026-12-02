@@ -1,0 +1,54 @@
+schema_version: 1
+type: skill
+name: complexa-target
+description:
+  en: Use this skill whenever the user wants to add, register, edit, list, show,
+    or validate a Proteina-Complexa design target for any pipeline — protein
+    binder (default), ligand binder, or AME / enzyme scaffolding. Triggers
+    include "add a target", "define a new target for binder design", "register a
+    hotspot", "set up a PDL1 binder target", "ligand binder pocket", "SMILES
+    target", "AME task", "enzyme motif", "M0024_1nzy", "complexa target add",
+    "complexa target show", "configure target X", "what targets are available",
+    "where do hotspots live", "what does target_input mean", "chain-spec
+    syntax", "binder length range", or any question about
+    `configs/targets/{,ligand_}targets_dict.yaml` and
+    `configs/design_tasks/ame_dict_v2.yaml`. Also covers `complexa validate
+    target`. This is the only skill that touches the three targets dict files.
+  zh: Use this skill whenever the user wants to add, register, edit, list, show,
+    or validate a Proteina-Complexa design target for any pipeline — protein
+    binder (default), ligand binder, or AME / enzyme scaffolding. Triggers
+    include "add a target", "define a new target for binder design", "register a
+    hotspot", "set up a PDL1 binder target", "ligand binder pocket", "SMILES
+    target", "AME task", "enzyme motif", "M0024_1nzy", "complexa target add",
+    "complexa target show", "configure target X", "what targets are available",
+    "where do hotspots live", "what does target_input mean", "chain-spec
+    syntax", "binder length range", or any question about
+    `configs/targets/{,ligand_}targets_dict.yaml` and
+    `configs/design_tasks/ame_dict_v2.yaml`. Also covers `complexa validate
+    target`. This is the only skill that touches the three targets dict files.
+source:
+  repository: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+  revision: 0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+install:
+  kind: skill
+  specifier: github:NVIDIA-BioNeMo/bionemo-agent-toolkit?path=open-models-skills%2Fproteina-complexa%2Fcomplexa-target#0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-30
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:NVIDIA-BioNeMo/bionemo-agent-toolkit:skill:skills/bionemo-agent-toolkit/skills/complexa-target.
+    - Existing QA receipt reused; no new installation time is asserted by this
+      Formal review.
+    - "QA installation receipt:
+      /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-late\
+      st/install/qa-home/groups/0c101d31539c3811/skills/complexa-target."
+    - Landed source
+      github:NVIDIA-BioNeMo/bionemo-agent-toolkit#0e67a612e4045f007e38fa77adc8f3ebfc5616b6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

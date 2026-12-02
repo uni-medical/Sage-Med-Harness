@@ -1,0 +1,160 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-genome-database-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-annotations"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-information-retrieval"
+    },
+    {
+      "database": [
+        "ensembl-genome-database-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers-or-genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "dna-transcript-or-protein-sequences"
+        },
+        {
+          "format": "json",
+          "type": "sequence-records"
+        },
+        {
+          "format": "text",
+          "type": "sequence-records"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-retrieval"
+    },
+    {
+      "database": [
+        "ensembl-genome-database-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "variant-identifiers-genomic-coordinates-or-hgvs-notations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-consequence-predictions"
+        },
+        {
+          "format": "json",
+          "type": "variant-frequency-and-phenotype-annotations"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-annotation"
+    },
+    {
+      "database": [
+        "ensembl-genome-database-rest-api"
+      ],
+      "domain": "comparative-genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers-and-target-species"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ortholog-and-paralog-results"
+        },
+        {
+          "format": "json",
+          "type": "gene-trees-and-family-information"
+        }
+      ],
+      "subdomain": "evolutionary-genomics",
+      "task": "homology-analysis"
+    },
+    {
+      "database": [
+        "ensembl-genome-database-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "genomic-region"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "regional-genomic-feature-annotations"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "regional-feature-analysis"
+    },
+    {
+      "database": [
+        "ensembl-genome-database-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "genomic-coordinates-and-assembly-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "converted-genomic-coordinates"
+        }
+      ],
+      "subdomain": "genome-assembly",
+      "task": "coordinate-conversion"
+    }
+  ],
+  "description": "Query the Ensembl genome database REST API across more than 250 species using gene identifiers, genomic regions, or variant representations. The Skill retrieves gene annotations and DNA, transcript, or protein sequences, and returns variant predictions, comparative-genomics results, regional features, or converted coordinates in documented formats.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-ensembl-database",
+  "license": null,
+  "name": "Ensembl database",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/ensembl-database",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/ensembl-database/SKILL.md#evidence-18ae902828a798f5",
+  "tags": [
+    "comparative-genomics",
+    "ensembl",
+    "gene-annotation",
+    "genomics",
+    "sequence-retrieval",
+    "variant-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DSH Med workflow trajectory v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "runId",
+    "attemptId",
+    "taskDigest",
+    "planDigest",
+    "profileDigest",
+    "capture",
+    "calls",
+    "flows",
+    "assertions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "dsh-med-workflow-trajectory"
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+    },
+    "attemptId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+    },
+    "taskDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "planDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "profileDigest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "capture": {
+      "enum": [
+        "instrumented",
+        "reported",
+        "replay",
+        "synthetic"
+      ]
+    },
+    "calls": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/call"
+      }
+    },
+    "flows": {
+      "type": "array",
+      "maxItems": 4000,
+      "items": {
+        "$ref": "#/$defs/flow"
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "maxItems": 4000,
+      "items": {
+        "$ref": "#/$defs/assertion"
+      }
+    }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entryId",
+        "repository",
+        "revision"
+      ],
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "pattern": "^(mcp|cli|skill|dsh-plugin):[^\\s]{1,300}$"
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[\\w.-]+/[\\w.-]+/?$"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "interfaceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "type"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(?:/(?:[^~/]|~[01])+)+$"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "object",
+            "array",
+            "null",
+            "missing"
+          ]
+        }
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outputPath",
+        "inputPath",
+        "decode",
+        "coercion",
+        "conditions"
+      ],
+      "properties": {
+        "outputPath": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(?:/(?:[^~/]|~[01])+)+$"
+        },
+        "inputPath": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(?:/(?:[^~/]|~[01])+)+$"
+        },
+        "decode": {
+          "enum": [
+            "none",
+            "json-string",
+            "mcp-text-json"
+          ]
+        },
+        "coercion": {
+          "enum": [
+            "none",
+            "number-to-string"
+          ]
+        },
+        "conditions": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "enum": [
+              "producer-success",
+              "valid-plan-branch",
+              "explicit-selection",
+              "lossless-integer"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sequence",
+        "entry",
+        "outcome",
+        "inputs",
+        "outputs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entry": {
+          "$ref": "#/$defs/endpoint"
+        },
+        "skill": {
+          "$ref": "#/$defs/endpoint"
+        },
+        "outcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "blocked"
+          ]
+        },
+        "failureKind": {
+          "enum": [
+            "environment",
+            "execution",
+            "input",
+            "unknown"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/shape"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/shape"
+          }
+        }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fromCallId",
+        "toCallId",
+        "mapping",
+        "valueMatch"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+        },
+        "fromCallId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+        },
+        "toCallId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+        },
+        "mapping": {
+          "$ref": "#/$defs/mapping"
+        },
+        "valueMatch": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scope",
+        "flowIds",
+        "status",
+        "evidenceDigest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+        },
+        "scope": {
+          "enum": [
+            "mapping",
+            "task"
+          ]
+        },
+        "flowIds": {
+          "type": "array",
+          "maxItems": 4000,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,199}$"
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed"
+          ]
+        },
+        "evidenceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

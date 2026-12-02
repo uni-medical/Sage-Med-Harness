@@ -1,0 +1,41 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "preprocessing-manifest"
+        },
+        {
+          "format": "text",
+          "type": "data-stage-leakage-gate"
+        }
+      ],
+      "subdomain": "data-preprocessing",
+      "task": "preprocessing-pipeline-design-and-audit"
+    }
+  ],
+  "description": "Design or audit the data-preparation stage of a medical-imaging model, covering DICOM/NIfTI intake, resampling, intensity normalisation and augmentation planning, and emit a declarative preprocessing manifest plus a deterministic data-stage leakage gate. Integrates MONAI/Torchio transforms and detects leaks such as dataset-level normaliser fit on non-train data and patient slices crossing splits.",
+  "id": "skill:aperivue/medsci-skills/aperivue-medsci-skills-skills-preprocess-imaging",
+  "license": "MIT",
+  "name": "Preprocess imaging",
+  "provider": "skill:aperivue/medsci-skills",
+  "schema_version": 1,
+  "source_name": "aperivue/medsci-skills:skills/preprocess-imaging",
+  "source_ref": "skills/preprocess-imaging/SKILL.md",
+  "tags": [
+    "data-leakage",
+    "dicom",
+    "medical-imaging",
+    "monai",
+    "nifti",
+    "preprocessing"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

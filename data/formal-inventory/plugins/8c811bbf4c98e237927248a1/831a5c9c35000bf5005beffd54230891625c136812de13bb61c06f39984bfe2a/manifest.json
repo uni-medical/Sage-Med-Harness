@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8c811bbf4c98e237927248a1",
+  "entryVersion": "831a5c9c35000bf5005beffd54230891625c136812de13bb61c06f39984bfe2a",
+  "description": "扩展型 evaluationFeedback 机制（不替换原生 AgentFactory/ReAct，仅观察 session/event 并注册 discoveryagentEvalFeedback 服务）：按会话隔离维护真实 DSH 会话的事件计数、查询索引、累计报告、评审记录与声明审计账本。(1) 审计器：把声明标为 supported / misrepresented / uncertain，只把 misrepresented 记为阳性，用精确 claim id 集合计算 precision/recall/F1（空 flagged 集合精度为 0，空目录召回为 0，重复 id 报错），支持 with-trace 与 report-only 两条件对照及 F1 差值。(2) 评审调度：按可配置 reviewFrequency 在查询索引达到频率倍数时触发；submitReview 记录 critique 并写入 pendingFeedback，下一次 recordQueryReport 以 feedback 字段一次性交付给下一轮（服务读回契约，不自动改写宿主系统提示），评审记录携带 reviewerPromptUsed 与触发时的 queryIndex。(3) 提示设计器：按数据集描述与任务关键词确定性地选择强调点（因果严谨性、预测效度与留出评估等），生成任务特定评审提示并在会话内检查点保存（setReviewerPrompt / getReviewerPrompt / snapshot 可读回，缺 text 拒绝）。所有纯函数导出以便独立断言；插件不合成事件、不修改宿主循环。限制：未实现自动系统提示注入，评审批评需由调用方在下一轮通过 pendingFeedback / recordQueryReport.feedback 消费；审计与评审为确定性记录器，不进行 LLM 判断，不代表医学有效性。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cfda4ee94ec301c45571c51dd9578191c3a37fc917d28698964651dd63f2be86"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "f2830f035b3350223d4ca4c8faf1f191b1b12bad5172984980a94e91b51febcd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "80a57bdf73471048082dd295c999521db0d83fea9878600e5b98cb82e8a4a763"
+    }
+  ]
+}

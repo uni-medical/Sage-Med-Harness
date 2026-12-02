@@ -1,0 +1,50 @@
+schema_version: 1
+type: skill
+name: radiomics-ml
+description:
+  en: "Produce or audit a radiomics / tabular clinical-ML study — imaging or
+    clinical features → any classical learner (penalised logistic [LASSO / ridge
+    / elastic-net], SVM, k-NN, naive Bayes, LDA/QDA, decision tree, random
+    forest, gradient boosting [XGBoost / LightGBM / CatBoost], shallow MLP,
+    stacked ensembles) → a clinical outcome — so it clears the rigor bar
+    reviewers expect: nested cross-validation (tuning never on the reported
+    folds), dimensionality control for the features-far-exceed-events regime,
+    feature selection inside the fold, feature-stability (ICC / test-retest)
+    filtering, calibration, and external/temporal validation. The deterministic
+    gate is learner-agnostic (it audits the pipeline, not the algorithm). Emits
+    a pipeline manifest and the gate. The most common solo-doable clinical-ML
+    workflow — no GPU, no engineer. Integrates scikit-learn / xgboost / lightgbm
+    / catboost / pyradiomics; it does not reimplement them."
+  zh: "Produce or audit a radiomics / tabular clinical-ML study — imaging or
+    clinical features → any classical learner (penalised logistic [LASSO / ridge
+    / elastic-net], SVM, k-NN, naive Bayes, LDA/QDA, decision tree, random
+    forest, gradient boosting [XGBoost / LightGBM / CatBoost], shallow MLP,
+    stacked ensembles) → a clinical outcome — so it clears the rigor bar
+    reviewers expect: nested cross-validation (tuning never on the reported
+    folds), dimensionality control for the features-far-exceed-events regime,
+    feature selection inside the fold, feature-stability (ICC / test-retest)
+    filtering, calibration, and external/temporal validation. The deterministic
+    gate is learner-agnostic (it audits the pipeline, not the algorithm). Emits
+    a pipeline manifest and the gate. The most common solo-doable clinical-ML
+    workflow — no GPU, no engineer. Integrates scikit-learn / xgboost / lightgbm
+    / catboost / pyradiomics; it does not reimplement them."
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fradiomics-ml#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:Aperivue/medsci-skills:skill:skills/radiomics-ml.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

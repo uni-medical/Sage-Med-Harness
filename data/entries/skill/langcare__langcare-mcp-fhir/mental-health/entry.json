@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir-condition",
+        "fhir-observation"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-observation",
+          "type": "screening-scores"
+        },
+        {
+          "format": "fhir-condition",
+          "type": "mental-health-diagnoses"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "clinical-report",
+          "type": "mental-health-screening-assessment"
+        }
+      ],
+      "subdomain": "mental-health",
+      "task": "mental-health-screening"
+    }
+  ],
+  "description": "Performs mental health screening using PHQ-9, GAD-7, AUDIT-C, and Columbia Suicide Severity Rating Scale from FHIR Observation data, and tracks symptom trends and treatment response using historical screening scores and active mental health conditions.",
+  "id": "skill:langcare/langcare-mcp-fhir/mental-health",
+  "license": "MIT",
+  "name": "Mental health screening",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "mental-health",
+  "source_ref": "cma/skills/specialty/mental-health/SKILL.md",
+  "tags": [
+    "audit-c",
+    "columbia-suicide-severity-rating-scale",
+    "fhir",
+    "gad-7",
+    "mental-health",
+    "phq-9"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

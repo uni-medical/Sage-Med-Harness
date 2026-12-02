@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "corpus"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "model",
+          "type": "pretrained-kermt-model"
+        }
+      ],
+      "subdomain": "model-pretraining",
+      "task": "pretrain-model-from-scratch"
+    }
+  ],
+  "description": "Pretrain a fresh KERMT model from scratch on a user-provided corpus. Builds a new vocabulary from the corpus, instantiates the model architecture from defaults, and launches pretrain_ddp.py inside the kermt container (detached for long runs). Unlike kermt-continue-pretrain, no starting checkpoint is loaded — the model is randomly initialized.",
+  "id": "skill:nvidia-bionemo/bionemo-agent-toolkit/nvidia-bionemo-bionemo-agent-toolkit-open-models-skills-kermt-kermt-pretrain-scratch",
+  "license": "Apache-2.0",
+  "name": "KERMT pretrain from scratch",
+  "provider": "skill:nvidia-bionemo/bionemo-agent-toolkit",
+  "schema_version": 1,
+  "source_name": "nvidia-bionemo/bionemo-agent-toolkit:open-models-skills/kermt/kermt-pretrain-scratch",
+  "source_ref": "open-models-skills/kermt/kermt-pretrain-scratch/SKILL.md",
+  "tags": [
+    "corpus",
+    "docker",
+    "kermt",
+    "model-training",
+    "molecular-biology",
+    "pretraining"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,29 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:grll/pubmedmcp
+name: search_abstracts
+description:
+  en: "Search abstracts on PubMed database based on the request parameters. While it returns a free-form text in practice this is a list of strings containing: * the title of the article * the abstract content * the authors * the journal name * the publication date * the DOI * the PMID Args: request: SearchAbstractsRequest"
+  zh: "Search abstracts on PubMed database based on the request parameters. While it returns a free-form text in practice this is a list of strings containing: * the title of the article * the abstract content * the authors * the journal name * the publication date * the DOI * the PMID Args: request: SearchAbstractsRequest"
+source:
+  repository: https://github.com/grll/pubmedmcp
+  revision: b50dd67f949876bad0f8ffeee9aab31f8c113149
+install:
+  kind: mcp
+  selector: mcp-01df665af3e2
+  specifier: pypi:pubmedmcp@0.1.4?entrypoint=pubmedmcp
+  integrities:
+    win32-x64: sha256:2ca828e1353f4b7858d8a6077e585e9c80aab9c1be05c971ad9008c2a291a709
+  server_name: pubmedmcp-01df665a
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA registry_ok for entry:grll/pubmedmcp:mcp:pypi:pubmedmcp:search_abstracts.
+    - Landed source pypi:pubmedmcp@0.1.4?entrypoint=pubmedmcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

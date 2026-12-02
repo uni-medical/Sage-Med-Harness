@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "compound-name-or-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structure-file"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "structure-retrieval"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecule-object-list",
+          "type": "similar-compounds"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "compound-similarity-search"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "compound-id"
+        },
+        {
+          "type": "assay-id"
+        },
+        {
+          "format": "text",
+          "type": "gene-symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "identifier-list",
+          "type": "bioactivity-assay-ids"
+        },
+        {
+          "format": "identifier-list",
+          "type": "bioactive-compound-ids"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "bioactivity-query"
+    }
+  ],
+  "description": "Query the PubChem database to retrieve molecular structures from compound names or identifiers, find similar compounds from a molecular structure, and retrieve bioactivity records for compounds, assays, or gene targets. Results include SMILES and SDF structures, similar molecule records, and lists of PubChem assay or compound identifiers.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-pubchem-query",
+  "license": "MIT",
+  "name": "PubChem query",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/pubchem-query",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/pubchem-query/SKILL.md#evidence-41bc0b0416bfe1e2",
+  "tags": [
+    "bioactivity",
+    "compound-search",
+    "drug-discovery",
+    "molecular-structure",
+    "pubchem",
+    "similarity-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

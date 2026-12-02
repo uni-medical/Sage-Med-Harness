@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "iedb"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "type": "vcf-file"
+        },
+        {
+          "type": "hla-alleles"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "neoantigen-predictions"
+        }
+      ],
+      "subdomain": "immunoinformatics",
+      "task": "neoantigen-prediction"
+    }
+  ],
+  "description": "Runs the pVACseq neoantigen prediction pipeline using a somatic VCF file and patient HLA alleles. The tool predicts neoantigens locally with pVACtools or via the IEDB API.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-neoantigen/run_pvacseq",
+  "license": "Apache-2.0",
+  "name": "pVACseq neoantigen prediction",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-neoantigen",
+  "schema_version": 1,
+  "source_name": "run_pvacseq",
+  "source_ref": "servers/mcp-neoantigen/src/mcp_neoantigen/server.py",
+  "tags": [
+    "hla",
+    "iedb",
+    "neoantigen-prediction",
+    "pvacseq",
+    "somatic-variants",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

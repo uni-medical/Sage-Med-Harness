@@ -1,0 +1,28 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:gscfwid/nccn_guidelines_mcp
+name: download_pdf
+description:
+  en: "Download a PDF file from the specified URL, with optional NCCN login credentials. Args: url: The URL of the PDF file to download filename: Optional custom filename for the downloaded file username: Optional NCCN username/email for authentication (defaults to NCCN_USERNAME env var) password: [REDACTED] NCCN password for authentication (defaults to NCCN_PASSWORD env var) Returns: String indicating success/failure and the path to the downloaded file"
+  zh: "Download a PDF file from the specified URL, with optional NCCN login credentials. Args: url: The URL of the PDF file to download filename: Optional custom filename for the downloaded file username: Optional NCCN username/email for authentication (defaults to NCCN_USERNAME env var) password: [REDACTED] NCCN password for authentication (defaults to NCCN_PASSWORD env var) Returns: String indicating success/failure and the path to the downloaded file"
+source:
+  repository: https://github.com/gscfwid/NCCN_guidelines_MCP
+  revision: dcc65a6392a67ba26eab697c1d87f446dc1cfc21
+install:
+  kind: mcp
+  selector: mcp-d63235585db6
+  specifier: github:gscfwid/NCCN_guidelines_MCP?bin=mcp#dcc65a6392a67ba26eab697c1d87f446dc1cfc21
+  server_name: mcp-d6323558
+  args: []
+  env_refs:
+    - NCCN_PASSWORD
+    - NCCN_USERNAME
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:gscfwid/NCCN_guidelines_MCP:mcp:pypi:nccn-mcp:download_pdf.
+    - Landed source github:gscfwid/NCCN_guidelines_MCP#dcc65a6392a67ba26eab697c1d87f446dc1cfc21.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

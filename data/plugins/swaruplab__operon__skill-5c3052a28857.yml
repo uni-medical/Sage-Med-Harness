@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: causal-genomics-genetic-correlation
+description:
+  en: Estimate bivariate genetic correlation (rg) between traits from GWAS summary
+    statistics or individual-level genotypes using cross-trait LDSC, HDL, LAVA,
+    rho-HESS, GREML-bivariate, Popcorn, and HDL-L. Use when quantifying shared
+    genetic architecture between two traits, screening MR validity before causal
+    inference, distinguishing global from locus-level rg, estimating
+    trans-ancestry rg, separating partial from full causation via LCV gcp, or
+    producing a STROBE-MR-compliant cross-trait sensitivity battery. Cross-trait
+    LDSC intercept absorbs sample overlap and is NOT a bias; HDL is biased under
+    sample overlap above ~5%. High rg between exposure and outcome motivates
+    CHP-aware MR sensitivity (CAUSE, LHC-MR).
+  zh: Estimate bivariate genetic correlation (rg) between traits from GWAS summary
+    statistics or individual-level genotypes using cross-trait LDSC, HDL, LAVA,
+    rho-HESS, GREML-bivariate, Popcorn, and HDL-L. Use when quantifying shared
+    genetic architecture between two traits, screening MR validity before causal
+    inference, distinguishing global from locus-level rg, estimating
+    trans-ancestry rg, separating partial from full causation via LCV gcp, or
+    producing a STROBE-MR-compliant cross-trait sensitivity battery. Cross-trait
+    LDSC intercept absorbs sample overlap and is NOT a bias; HDL is biased under
+    sample overlap above ~5%. High rg between exposure and outcome motivates
+    CHP-aware MR sensitivity (CAUSE, LHC-MR).
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcausal-genomics-genetic-correlation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/causal-genomics-genetic-correlation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

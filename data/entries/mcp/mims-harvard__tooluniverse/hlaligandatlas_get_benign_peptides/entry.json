@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hla-ligand-atlas"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "type": "peptide-sequence"
+        },
+        {
+          "type": "hla-class"
+        },
+        {
+          "type": "hla-allele"
+        },
+        {
+          "type": "tissue"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "hla-peptide-records"
+        }
+      ],
+      "subdomain": "immunopeptidomics",
+      "task": "benign-hla-peptide-lookup"
+    }
+  ],
+  "description": "Retrieves benign-tissue HLA-presented peptides (immunopeptidome) from the HLA Ligand Atlas (release 2020.12), supporting filtering by peptide sequence, HLA class, donor allele, and tissue of origin. Each returned record includes the peptide, HLA class, donor-allele presentation flags, and detected tissues.",
+  "id": "mcp:mims-harvard/tooluniverse/hlaligandatlas_get_benign_peptides",
+  "license": "Apache-2.0",
+  "name": "HLA Ligand Atlas benign peptide retrieval",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "HLALigandAtlas_get_benign_peptides",
+  "source_ref": "src/tooluniverse/data/hlaligandatlas_tools.json",
+  "tags": [
+    "cancer-neoantigen",
+    "hla-ligand-atlas",
+    "hla-peptides",
+    "immunopeptidome",
+    "peptide-filtering",
+    "self-peptides"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

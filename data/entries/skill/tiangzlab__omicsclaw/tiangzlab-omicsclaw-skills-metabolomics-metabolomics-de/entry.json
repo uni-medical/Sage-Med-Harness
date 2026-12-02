@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "metabolomics-feature-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "differential-features-table"
+        },
+        {
+          "format": "csv",
+          "type": "significant-features-table"
+        },
+        {
+          "format": "png",
+          "type": "pca-score-plot"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "analysis-result"
+        }
+      ],
+      "subdomain": "differential-analysis",
+      "task": "two-group-differential-analysis"
+    }
+  ],
+  "description": "Perform two-group differential analysis on a feature-by-sample metabolomics CSV whose sample columns use group prefixes, producing differential and significant feature tables, a PCA score plot, a Markdown report, and a JSON result. The workflow uses univariate Welch t-tests, log2 fold change, Benjamini-Hochberg FDR adjustment with an FDR cutoff of 0.05, and best-effort PCA.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-metabolomics-metabolomics-de",
+  "license": "MIT",
+  "name": "Metabolomics differential analysis",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/metabolomics/metabolomics-de",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/metabolomics/metabolomics-de/SKILL.md#evidence-c566c22cc8016a2c",
+  "tags": [
+    "bh-fdr",
+    "differential-analysis",
+    "log2fc",
+    "metabolomics",
+    "pca",
+    "t-test"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

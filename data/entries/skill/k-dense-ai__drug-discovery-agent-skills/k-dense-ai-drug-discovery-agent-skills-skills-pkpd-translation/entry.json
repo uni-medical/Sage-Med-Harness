@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "concentration-time-profile",
+          "type": "pharmacokinetic-data"
+        },
+        {
+          "format": "dose-regimen",
+          "type": "dosing-schedule"
+        },
+        {
+          "format": "toxicology-no-effect-level",
+          "type": "safety-threshold"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pharmacokinetic-parameters",
+          "type": "non-compartmental-analysis-results"
+        },
+        {
+          "format": "simulated-concentration-time-profile",
+          "type": "compartmental-simulation-results"
+        },
+        {
+          "format": "human-equivalent-dose",
+          "type": "dose-projection"
+        },
+        {
+          "format": "exposure-margin",
+          "type": "safety-assessment"
+        }
+      ],
+      "subdomain": "pkpd-translation",
+      "task": "human-dose-projection"
+    }
+  ],
+  "description": "Translate in vitro potency and animal pharmacokinetic data into a defensible human dose projection by performing non-compartmental analysis (AUC, Cmax, terminal half-life, clearance, volume of distribution), one- and two-compartment simulation of dosing regimens, interspecies allometric scaling, human-equivalent dose conversion by body surface area, and calculation of exposure margins between projected therapeutic concentrations and toxicology no-effect levels.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-pkpd-translation",
+  "license": "MIT",
+  "name": "PK/PD Translation",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/pkpd-translation",
+  "source_ref": "skills/pkpd-translation/SKILL.md",
+  "tags": [
+    "allometric-scaling",
+    "exposure-margin",
+    "human-equivalent-dose",
+    "non-compartmental-analysis",
+    "pharmacology",
+    "pkpd"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

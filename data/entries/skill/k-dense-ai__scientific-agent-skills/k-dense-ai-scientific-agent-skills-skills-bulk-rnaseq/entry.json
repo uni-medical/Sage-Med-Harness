@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "bulk-rna-seq-reads"
+        },
+        {
+          "format": "samplesheet",
+          "type": "sample-metadata-and-experimental-design"
+        },
+        {
+          "format": "quantification-output",
+          "type": "transcript-quantification-results"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-level-counts-matrix"
+        },
+        {
+          "type": "differentially-expressed-genes"
+        },
+        {
+          "type": "pathway-and-gsea-enrichment-results"
+        },
+        {
+          "format": "figures",
+          "type": "rna-seq-publication-figures"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze bulk RNA-seq data from raw FASTQ reads or quantification output through quality control, trimming, alignment or quantification, counts-matrix construction, differential expression, pathway or GSEA enrichment, and figure generation. The workflow uses tools including FastQC, fastp or Trim Galore, STAR, Salmon, featureCounts, pydeseq2, pathway-enrichment, and scientific-visualization.",
+  "id": "skill:k-dense-ai/scientific-agent-skills/k-dense-ai-scientific-agent-skills-skills-bulk-rnaseq",
+  "license": "MIT",
+  "name": "Bulk RNA-seq",
+  "provider": "skill:k-dense-ai/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/scientific-agent-skills:skills/bulk-rnaseq",
+  "source_ref": "https://github.com/K-Dense-AI/scientific-agent-skills/blob/49c6e97775eaa18ba791bebe23162a70ae601c18/skills/bulk-rnaseq/SKILL.md#evidence-4a481c91b69792f6",
+  "tags": [
+    "bulk-rna-seq",
+    "differential-expression",
+    "fastq",
+    "nf-core-rnaseq",
+    "pathway-enrichment",
+    "pydeseq2"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

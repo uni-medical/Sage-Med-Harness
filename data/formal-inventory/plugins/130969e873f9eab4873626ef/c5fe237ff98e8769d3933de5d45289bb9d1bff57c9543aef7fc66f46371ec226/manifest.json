@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/130969e873f9eab4873626ef",
+  "entryVersion": "c5fe237ff98e8769d3933de5d45289bb9d1bff57c9543aef7fc66f46371ec226",
+  "description": "BioResearcher 固定四阶段流水线编排扩展（orchestration 角色，不替换原生 AgentFactory）：注册 bioresearcherPipeline 服务与模型可见工具 bioresearcher_pipeline，由机制自身通过 Agent.followup 驱动 Search→Literature Processing→Experimental Design→Programming 四个真实 DSH 阶段回合，阶段产物结构化后传给下一阶段，有界自评审稿记录轮次与接受原因，阶段状态/产物/失败原因对宿主可读。本次修复真实宿主集成失败：阶段提示不再在 session append 发布过程中同步调用 agent.followup（宿主拒绝重入 append，实测只完成 2 个阶段即失败），改由 createStageDriver 的 schedule（默认 queueMicrotask）在发布结束后投递，并保留同步调度注入以便单测断言；新增“延迟投递”和“延迟投递失败入账”两个 node:test 用例。模块仅使用 node 内置模块，不改变四阶段顺序、有界评审与宿主可读状态。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a3125a5243d944d2a26b93c92a1fad7caabde530cbc147daa1d5c7a33ec6884f"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "157ff444b30ea74fe82c555054e43ed9088f886d269c61a7fab6e5f9009e46e2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cada3d71fc70aecd734fc60a1f1d0ecdbb0dc5f0b59b2a15d00873c9195bb9b5"
+    }
+  ]
+}

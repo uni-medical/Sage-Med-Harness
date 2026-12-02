@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "normalized-single-cell-anndata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "pseudotime-and-trajectory-tables"
+        },
+        {
+          "format": "csv",
+          "type": "fate-probability-tables"
+        },
+        {
+          "format": "csv",
+          "type": "trajectory-gene-tables"
+        },
+        {
+          "format": "png",
+          "type": "trajectory-figures"
+        },
+        {
+          "format": "h5ad",
+          "type": "processed-anndata-with-pseudotime-and-fate-probabilities"
+        },
+        {
+          "format": "markdown",
+          "type": "trajectory-report"
+        },
+        {
+          "format": "json",
+          "type": "trajectory-result-summary"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "pseudotime-trajectory-ordering"
+    }
+  ],
+  "description": "Order cells from a clustered, normalized scRNA AnnData along developmental trajectories using DPT, Palantir, VIA, CellRank, Slingshot, or Monocle3. The skill produces pseudotime, optional fate probabilities, trajectory-gene analyses, processed AnnData, tables, figures, and a report.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-pseudotime",
+  "license": "MIT",
+  "name": "scRNA pseudotime",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-pseudotime",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-pseudotime/SKILL.md#evidence-49943fe3136bc3ba",
+  "tags": [
+    "cellrank",
+    "pseudotime",
+    "scanpy",
+    "scrna",
+    "singlecell",
+    "trajectory"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

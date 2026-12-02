@@ -1,0 +1,128 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "numeric-lab-result",
+          "type": "serum-creatinine"
+        },
+        {
+          "format": "profile-data",
+          "type": "sex"
+        },
+        {
+          "format": "profile-data",
+          "type": "age"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-estimate",
+          "type": "egfr"
+        }
+      ],
+      "subdomain": "kidney-function",
+      "task": "egfr-calculation"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "numeric-lab-result",
+          "type": "egfr"
+        },
+        {
+          "format": "numeric-lab-result",
+          "type": "urine-albumin-creatinine-ratio"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "clinical-classification",
+          "type": "ckd-stage"
+        },
+        {
+          "format": "clinical-classification",
+          "type": "albuminuria-category"
+        },
+        {
+          "format": "alert",
+          "type": "stage-or-albuminuria-progression"
+        }
+      ],
+      "subdomain": "kidney-function",
+      "task": "ckd-classification"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "lab-history",
+          "type": "dated-egfr-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-rate",
+          "type": "annual-egfr-decline"
+        },
+        {
+          "format": "clinical-classification",
+          "type": "decline-rate-grade"
+        }
+      ],
+      "subdomain": "kidney-function",
+      "task": "egfr-decline-monitoring"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "clinical-classification",
+          "type": "ckd-stage"
+        },
+        {
+          "format": "dated-health-record",
+          "type": "latest-kidney-test-date"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "schedule",
+          "type": "kidney-monitoring-frequency"
+        },
+        {
+          "format": "reminder",
+          "type": "follow-up-test-reminder"
+        }
+      ],
+      "subdomain": "kidney-function",
+      "task": "follow-up-monitoring"
+    }
+  ],
+  "description": "Track kidney function from creatinine, eGFR, albuminuria, demographic data, and dated test history. The Skill applies the race-free CKD-EPI 2021 formula, classifies CKD and albuminuria stages, calculates eGFR decline rates, and produces progression alerts and stage-based follow-up reminders.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-kidney-function-tracker",
+  "license": null,
+  "name": "Kidney Function Tracker",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/kidney-function-tracker",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/kidney-function-tracker/SKILL.md#evidence-66029fdfa848d39c",
+  "tags": [
+    "albuminuria",
+    "ckd-epi-2021",
+    "ckd-staging",
+    "egfr",
+    "health-monitoring",
+    "kidney-function"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

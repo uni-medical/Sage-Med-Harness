@@ -1,0 +1,116 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "masked-amino-acid-sequence",
+          "type": "partial-protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "generated-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-language-modeling",
+      "task": "protein-sequence-generation"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        },
+        {
+          "format": "amino-acid-sequence",
+          "type": "inverse-folded-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-structure-prediction",
+      "task": "structure-prediction-and-inverse-folding"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embedding-vector",
+          "type": "protein-embedding"
+        },
+        {
+          "format": "embedding-matrix",
+          "type": "per-residue-protein-embeddings"
+        }
+      ],
+      "subdomain": "protein-representation-learning",
+      "task": "protein-embedding-generation"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "mutation-specification",
+          "type": "protein-variant"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "likelihood-scores",
+          "type": "variant-effect-scores"
+        }
+      ],
+      "subdomain": "protein-variant-analysis",
+      "task": "mutational-scanning"
+    }
+  ],
+  "description": "Use EvolutionaryScale ESM models through the esm Python SDK to generate and complete protein sequences, predict or design structures, compute protein embeddings, and score variants from model likelihoods. The skill supports local or hosted inference with ESM3, ESM C, and ESMFold2.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-esm",
+  "license": "MIT",
+  "name": "ESM protein modeling",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/esm",
+  "source_ref": "https://github.com/K-Dense-AI/drug-discovery-agent-skills/blob/f67572246d9bccc1514d3ece453da18987d77c91/skills/esm/SKILL.md#evidence-4a56c383231a5148",
+  "tags": [
+    "esm",
+    "esmfold2",
+    "protein-embeddings",
+    "protein-language-models",
+    "sequence-generation",
+    "structure-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecule-list"
+        },
+        {
+          "format": "python-list",
+          "type": "fingerprint-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "torch-tensor",
+          "type": "morgan-fingerprints"
+        },
+        {
+          "format": "torch-tensor",
+          "type": "molecular-similarity-results"
+        },
+        {
+          "format": "rdkit-mol",
+          "type": "embedded-conformers"
+        },
+        {
+          "format": "rdkit-mol",
+          "type": "optimized-conformers"
+        },
+        {
+          "format": "python-array",
+          "type": "conformer-comparison-results"
+        },
+        {
+          "format": "python-object",
+          "type": "molecule-clusters-or-substructure-matches"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "batched-molecular-operations"
+    }
+  ],
+  "description": "Use the installed nvMolKit Python API to perform GPU-accelerated, batched RDKit-style operations on lists of RDKit Mol objects or fingerprints, including Morgan fingerprints, similarity calculations, conformer generation and optimization, conformer comparisons, clustering, and substructure search. Results can include GPU-backed torch tensors and RDKit molecular objects; the API requires a CUDA-capable NVIDIA GPU and a CUDA-enabled torch installation.",
+  "id": "skill:nvidia-bionemo/bionemo-agent-toolkit/nvidia-bionemo-bionemo-agent-toolkit-library-skills-nvmolkit-usage",
+  "license": "Apache-2.0",
+  "name": "nvMolKit usage",
+  "provider": "skill:nvidia-bionemo/bionemo-agent-toolkit",
+  "schema_version": 1,
+  "source_name": "nvidia-bionemo/bionemo-agent-toolkit:library-skills/nvmolkit-usage",
+  "source_ref": "https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit/blob/0e67a612e4045f007e38fa77adc8f3ebfc5616b6/library-skills/nvmolkit-usage/SKILL.md#evidence-dfd297deea655f0a",
+  "tags": [
+    "cheminformatics",
+    "gpu",
+    "molecular-similarity",
+    "morgan-fingerprints",
+    "nvmolkit",
+    "rdkit"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

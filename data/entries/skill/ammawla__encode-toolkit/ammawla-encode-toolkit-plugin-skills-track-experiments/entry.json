@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode-portal-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "encode-experiment-metadata"
+        },
+        {
+          "format": "text",
+          "type": "encode-experiment-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sqlite",
+          "type": "tracked-experiment-collection"
+        },
+        {
+          "format": "json-bibtex-ris",
+          "type": "publication-citations"
+        },
+        {
+          "format": "json",
+          "type": "experiment-compatibility-results"
+        },
+        {
+          "format": "json",
+          "type": "collection-statistics"
+        },
+        {
+          "format": "csv-tsv-json",
+          "type": "exported-experiment-data"
+        }
+      ],
+      "subdomain": "experiment-management",
+      "task": "experiment-tracking"
+    }
+  ],
+  "description": "Track and manage ENCODE experiments locally by storing experiment metadata and associated publications retrieved from the ENCODE Portal API. The skill maintains a SQLite collection and supports citation exports, experiment compatibility comparisons, collection summaries, provenance tracking, and CSV, TSV, or JSON data exports.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-track-experiments",
+  "license": null,
+  "name": "Track ENCODE Experiments",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/track-experiments",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/track-experiments/SKILL.md#evidence-c4e2ec0a6a3f0cfa",
+  "tags": [
+    "citations",
+    "encode",
+    "experiment-tracking",
+    "genomics",
+    "provenance",
+    "sqlite"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

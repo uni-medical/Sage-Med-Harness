@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "structured-text",
+          "type": "synthetic-pii-fixtures"
+        },
+        {
+          "format": "model-artifact",
+          "type": "candidate-pii-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pii-recall-metrics"
+        },
+        {
+          "format": "json",
+          "type": "release-gate-result"
+        }
+      ],
+      "subdomain": "privacy-evaluation",
+      "task": "pii-recall-benchmarking"
+    }
+  ],
+  "description": "Benchmark an OpenMed PII model against synthetic fixtures with canonical labels and exact offsets, reporting label-aware exact-span and grapheme recall together with false-positive and false-negative counts. The workflow uses OpenMed extraction and evaluation functions, aggregates counts without emitting identifier surfaces, and can apply a configured recall floor and critical-identifier release gate.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-benchmark-pii-recall",
+  "license": null,
+  "name": "Benchmark PII recall",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/benchmark-pii-recall",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/benchmark-pii-recall/SKILL.md#evidence-81e61f70c80f4671",
+  "tags": [
+    "exact-span",
+    "grapheme-recall",
+    "openmed",
+    "pii",
+    "recall",
+    "release-gates"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

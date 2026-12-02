@@ -1,0 +1,96 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-scrna-seq-ann-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "cluster-marker-gene-tables"
+        },
+        {
+          "format": "png",
+          "type": "marker-ranking-figures"
+        },
+        {
+          "format": "h5ad",
+          "type": "processed-ann-data"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "analysis-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "cluster-marker-identification"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-scrna-seq-ann-data-with-raw-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "condition-differential-expression-tables"
+        },
+        {
+          "format": "csv",
+          "type": "pseudobulk-summary-tables"
+        },
+        {
+          "format": "png",
+          "type": "differential-expression-figures"
+        },
+        {
+          "format": "h5ad",
+          "type": "processed-ann-data"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "analysis-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "condition-differential-expression"
+    }
+  ],
+  "description": "Analyze preprocessed single-cell RNA-seq AnnData files to identify genes marking clusters or genes changing between conditions. Exploratory marker ranking uses Scanpy methods, while replicate-aware condition comparisons use DESeq2 pseudobulk with raw counts aggregated by sample and cell type, producing CSV tables, figures, processed AnnData, and analysis reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-de",
+  "license": "MIT",
+  "name": "scRNA-seq differential expression",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-de",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-de/SKILL.md#evidence-4a61cedacf1e257a",
+  "tags": [
+    "deseq2",
+    "differential-expression",
+    "markers",
+    "pseudobulk",
+    "singlecell",
+    "wilcoxon"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "phased-variant-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "phased-variants-table"
+        },
+        {
+          "format": "csv",
+          "type": "phase-blocks-table"
+        },
+        {
+          "format": "markdown",
+          "type": "phasing-qc-report"
+        },
+        {
+          "format": "json",
+          "type": "phasing-summary"
+        }
+      ],
+      "subdomain": "genome-phasing",
+      "task": "phasing-quality-control"
+    }
+  ],
+  "description": "Summarize an already phased VCF by detecting pipe-delimited genotypes and populated PS fields, then calculate heterozygote counts, phased fraction, phase-block counts, per-block sizes, and phase-block N50. The skill produces phased-variant and phase-block CSV tables, a Markdown report, and a JSON summary; it does not phase variants.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-genomics-genomics-phasing",
+  "license": "MIT",
+  "name": "Genomics phasing",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/genomics/genomics-phasing",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/genomics/genomics-phasing/SKILL.md#evidence-77d9b804eea21c44",
+  "tags": [
+    "genomics",
+    "haplotype",
+    "phase-blocks",
+    "phasing",
+    "vcf",
+    "whatshap"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

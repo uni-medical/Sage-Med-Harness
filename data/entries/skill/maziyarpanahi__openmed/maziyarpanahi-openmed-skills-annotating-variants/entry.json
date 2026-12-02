@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar",
+        "ensembl-vep-rest-api",
+        "gnomad"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        },
+        {
+          "format": "hgvs",
+          "type": "variant-descriptions"
+        },
+        {
+          "format": "rsid",
+          "type": "variant-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "annotated-variant-records"
+        },
+        {
+          "format": "hgvs",
+          "type": "normalized-variant-coordinates"
+        }
+      ],
+      "subdomain": "variant-annotation",
+      "task": "variant-consequence-prediction"
+    }
+  ],
+  "description": "Annotate VCF variants, HGVS strings, or rsIDs with predicted consequences, affected transcripts, protein changes, and population allele frequencies, while normalizing HGVS to genomic coordinates on GRCh38 or GRCh37. Uses the Ensembl VEP REST API or offline VEP, SnpEff, and ANNOVAR, with optional gnomAD and ClinVar annotations.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-annotating-variants",
+  "license": "Apache-2.0",
+  "name": "Annotating variants",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/annotating-variants",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/annotating-variants/SKILL.md#evidence-2ac2f74b1a67042d",
+  "tags": [
+    "ensembl-vep",
+    "genomics",
+    "gnomad",
+    "hgvs",
+    "variant-annotation",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

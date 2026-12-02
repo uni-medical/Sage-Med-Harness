@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cbioportal",
+        "tcga"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "gene-symbol"
+        },
+        {
+          "type": "cancer-study"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-expression-records"
+        }
+      ],
+      "subdomain": "gene-expression",
+      "task": "gene-expression-lookup"
+    }
+  ],
+  "description": "Fetch gene expression values (RNA-seq) for a specified gene across cancer samples in TCGA or cBioPortal studies. Returns per-sample expression values with summary statistics and supports 33 TCGA cancer types and any cBioPortal study with mRNA expression data.",
+  "id": "mcp:mims-harvard/tooluniverse/cancerprognosis_get_gene_expression",
+  "license": "Apache-2.0",
+  "name": "CancerPrognosis get gene expression",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "CancerPrognosis_get_gene_expression",
+  "source_ref": "src/tooluniverse/data/cancer_prognosis_tools.json",
+  "tags": [
+    "cancer",
+    "cbioportal",
+    "expression-data",
+    "gene-expression",
+    "rna-seq",
+    "tcga"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4d014a3a93df7a3592b3a983",
+  "entryVersion": "cbf39765b5764e2a99be32ca5545737cfbed6a01d6e908a5463a3622cfd4ad69",
+  "description": "会话级上下文记忆与累积风险治理：按真实 DSH 会话维护 user_role/consent_status/phi_access_count，记录 PHI 访问（类型、敏感度 1-5），以 risk_score=Σ(敏感度)×访问次数 按角色阈值（cardiologist 20、billing_clerk 10）阻断并终止会话，revoked 时清空缓存 PHI；动态 systemPrompt 段落绑定宿主 assemble 传入的 agent/scope 会话，状态即时进入真实模型请求，并通过 ctx.provide 暴露只读查询服务。仅限会话内非持久状态，不含 ABAC 时间/环境属性、预/后推理脱敏、审计账本、BAA 校验与会话持久化重放，不代表完整论文复现或临床验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "43600dd058ebfbca26ee3c13ff49fc3a1b38d709ca870dd5e59648d5db529de4"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "090a5245b23eb3e9b54d1bfc9be6c426a71d19803fc70fb9646cfbf2caf91036"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c4b9245cd0eb22600a7f903903dec07ceb54ec70c74c5097fa7aa817e4958ceb"
+    }
+  ]
+}

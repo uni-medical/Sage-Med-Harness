@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "keyword-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "paper-record-list"
+        }
+      ],
+      "subdomain": "biomedical-literature",
+      "task": "literature-search"
+    },
+    {
+      "database": [
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "pmid-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "article-abstract-metadata"
+        }
+      ],
+      "subdomain": "biomedical-literature",
+      "task": "abstract-retrieval"
+    }
+  ],
+  "description": "Search PubMed by keyword to return paper records inline, or batch-fetch full abstracts and metadata for a known list of PMIDs as normalized JSON. Batch retrieval uses a single NCBI E-utilities efetch request and includes titles, authors, journals, years, DOIs, and abstracts when available.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-pubmed",
+  "license": null,
+  "name": "PubMed",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/pubmed",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/pubmed/SKILL.md#evidence-f1aaa145d58978f6",
+  "tags": [
+    "abstract-retrieval",
+    "biomedical-literature",
+    "literature-search",
+    "ncbi",
+    "pmid",
+    "pubmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

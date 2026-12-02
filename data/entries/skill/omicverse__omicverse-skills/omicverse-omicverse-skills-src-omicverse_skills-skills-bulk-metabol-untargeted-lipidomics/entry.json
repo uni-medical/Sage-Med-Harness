@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "lc-ms-peak-table"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "pathway-enrichment-results"
+        },
+        {
+          "format": "dataframe",
+          "type": "peak-compound-annotations"
+        }
+      ],
+      "subdomain": "untargeted-lc-ms",
+      "task": "peak-annotation-and-pathway-inference"
+    },
+    {
+      "database": [
+        "lion"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "wide-lipidomics-matrix"
+        },
+        {
+          "format": "anndata",
+          "type": "lipidomics-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "anndata",
+          "type": "annotated-lipid-matrix"
+        },
+        {
+          "type": "class-aggregated-lipid-matrix"
+        },
+        {
+          "format": "dataframe",
+          "type": "lipid-ontology-enrichment-results"
+        }
+      ],
+      "subdomain": "lipidomics",
+      "task": "lipid-class-annotation-and-enrichment"
+    }
+  ],
+  "description": "Process m/z- and RT-coded LC-MS peak tables or LIPID MAPS shorthand lipidomics matrices in AnnData. The workflows produce mummichog pathway hits and optional adduct-resolved compound annotations for untargeted metabolomics, or parsed and class-aggregated lipid matrices with LION ontology enrichment results for lipidomics.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-bulk-metabol-untargeted-lipidomics",
+  "license": "MIT",
+  "name": "Bulk metabolomics: untargeted LC-MS and lipidomics",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/bulk-metabol-untargeted-lipidomics",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/bulk-metabol-untargeted-lipidomics/SKILL.md#evidence-31ce4daecdc71cac",
+  "tags": [
+    "lion",
+    "lipid-class-aggregation",
+    "lipidomics",
+    "metabolomics",
+    "mummichog",
+    "untargeted-lc-ms"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: crispr-screens-base-editing-analysis
+description:
+  en: Analyzes base-editing screens for variant function. Covers library design
+    (Sanson 2020 GRACE, Hanna 2021 BRCA1/2 SNV scanning, Cuella-Martin 2021),
+    CBE vs ABE chemistry choice (BE3/BE4 vs ABE7.10/ABE8.20/ABE8e),
+    editing-window math (positions 4-8 from PAM-distal end, wider for ABE8e),
+    bystander-edit quantification and the variant-call ambiguity it creates,
+    sgRNA-efficiency filtering before hit calling, indel byproduct
+    interpretation, the substitution-vs-indel diagnostic, variant annotation
+    against ClinVar / COSMIC, and the Broad be-validation-pipeline. Use when
+    designing a BE variant screen, choosing CBE vs ABE for a specific edit,
+    interpreting bystander-confounded hits, distinguishing functional signal
+    from indel artifact, integrating CRISPResso2 output with screen scoring, or
+    deciding BE vs PE for SNV installation.
+  zh: Analyzes base-editing screens for variant function. Covers library design
+    (Sanson 2020 GRACE, Hanna 2021 BRCA1/2 SNV scanning, Cuella-Martin 2021),
+    CBE vs ABE chemistry choice (BE3/BE4 vs ABE7.10/ABE8.20/ABE8e),
+    editing-window math (positions 4-8 from PAM-distal end, wider for ABE8e),
+    bystander-edit quantification and the variant-call ambiguity it creates,
+    sgRNA-efficiency filtering before hit calling, indel byproduct
+    interpretation, the substitution-vs-indel diagnostic, variant annotation
+    against ClinVar / COSMIC, and the Broad be-validation-pipeline. Use when
+    designing a BE variant screen, choosing CBE vs ABE for a specific edit,
+    interpreting bystander-confounded hits, distinguishing functional signal
+    from indel artifact, integrating CRISPResso2 output with screen scoring, or
+    deciding BE vs PE for SNV installation.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcrispr-screens-base-editing-analysis#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/crispr-screens-base-editing-analysis.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

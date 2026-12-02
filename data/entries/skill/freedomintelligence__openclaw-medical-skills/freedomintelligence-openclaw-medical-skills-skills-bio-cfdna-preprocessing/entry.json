@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "cfdna-sequencing-reads-with-umis"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "filtered-consensus-reads"
+        }
+      ],
+      "subdomain": "cfdna-sequencing",
+      "task": "cfdna-preprocessing"
+    }
+  ],
+  "description": "Preprocess cell-free DNA sequencing reads with UMIs by extracting and grouping UMIs, aligning reads with BWA, calling molecular consensus reads, and filtering consensus reads using fgbio. The workflow accepts UMI-containing BAM reads and a reference FASTA and produces an error-suppressed filtered consensus BAM.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-cfdna-preprocessing",
+  "license": null,
+  "name": "cfDNA preprocessing",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-cfdna-preprocessing",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-cfdna-preprocessing/SKILL.md#evidence-060050a43a262030",
+  "tags": [
+    "bam",
+    "cfdna",
+    "consensus-reads",
+    "fgbio",
+    "sequence-preprocessing",
+    "umi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

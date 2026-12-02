@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b3fd2ab1333ac82d7c03f5c3",
+  "entryVersion": "94639289f171826a31d4573c76edf1dbc0de39b963bd289386d9292aa5980e1d",
+  "description": "Repair (wave16) of the PlanningCopilot orchestration extension. Provides service planningcopilot.orchestrator (run/getState) implementing evaluate->supervise->plan->execute over caller-supplied metrics plus constraint and action registries; one model-visible prompt context planningcopilot.orchestrator.state rendering live status, iteration, unmet goals and last action; and one model-visible tool planningcopilot.run taking {metrics, constraints, actions:[{id,targets,tool,arguments}], maxIterations?, maxStepFraction?} that dispatches the selected action through a real host tool (e.g. bash) via ctx.tools.execute and re-reads metrics from that tool's JSON output, so the supervision decision drives real DSH execution. A caller-supplied report is released only after an independent recomputation gate that returns supervisor-rejected with issue kinds instead of dispatching. Limits: planning only, no dose calculation, no clinical validity claim; every action must bind an explicitly named model-visible host tool, recursive self-dispatch is refused, one active loop per session, extension only (no replaces, no agent-factory/agent-loop changes).",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b97e8f521f550833de89d5c6d00da35e16b408e0827dc682d0c67cb6ea61a7bf"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "b8c180dbfa148c9a915840c006736e2785ca0b77eb3f9aa183515560af616567"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3e843b162501765f53ffa79db1d82d0872bbcd51153554889f1017d43ab05125"
+    }
+  ]
+}

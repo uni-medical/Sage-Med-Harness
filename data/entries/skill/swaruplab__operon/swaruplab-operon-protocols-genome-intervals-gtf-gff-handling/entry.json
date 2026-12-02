@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "gtf",
+          "type": "gene-model-annotation"
+        },
+        {
+          "format": "gff3",
+          "type": "gene-model-annotation"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "gtf",
+          "type": "converted-gene-model-annotation"
+        },
+        {
+          "format": "gff3",
+          "type": "converted-gene-model-annotation"
+        },
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        },
+        {
+          "format": "fasta",
+          "type": "transcript-sequences"
+        },
+        {
+          "format": "fasta",
+          "type": "cds-sequences"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "dataframe",
+          "type": "gene-model-features"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "gene-model-annotation-processing"
+    }
+  ],
+  "description": "Parses, queries, converts, and extracts from GTF and GFF3 gene-model annotation files, walking the gene/transcript/exon/CDS hierarchy with gffutils, converting formats and extracting transcript/CDS/protein FASTA with gffread, slurping to dataframes with gtfparse/pyranges, and sanitizing malformed files with AGAT. Handles coordinate conversions, implicit feature derivation, and common provenance mismatches.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-genome-intervals-gtf-gff-handling",
+  "license": "MIT",
+  "name": "Genome intervals GTF/GFF handling",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/genome-intervals-gtf-gff-handling",
+  "source_ref": "protocols/genome-intervals-gtf-gff-handling/SKILL.md",
+  "tags": [
+    "agat",
+    "coordinate-conversion",
+    "gene-model-annotation",
+    "genome-intervals",
+    "gff3",
+    "gffread"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "genome-sequence"
+        },
+        {
+          "format": "gtf",
+          "type": "gene-annotation"
+        },
+        {
+          "format": "fastq",
+          "type": "ip-sequencing-reads"
+        },
+        {
+          "format": "fastq",
+          "type": "input-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "aligned-ip-reads"
+        },
+        {
+          "format": "bam",
+          "type": "aligned-input-reads"
+        }
+      ],
+      "subdomain": "epitranscriptomics",
+      "task": "merip-seq-preprocessing"
+    }
+  ],
+  "description": "Align and quality-control MeRIP-seq IP and input samples using STAR for downstream m6A peak calling or differential methylation analysis. The skill takes genome FASTA, gene annotation GTF, and paired IP/input FASTQ files, and produces aligned BAM files for each sample.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-epitranscriptomics-merip-preprocessing",
+  "license": null,
+  "name": "MeRIP-seq Preprocessing",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-epitranscriptomics-merip-preprocessing",
+  "source_ref": "skills/bio-epitranscriptomics-merip-preprocessing/SKILL.md",
+  "tags": [
+    "alignment",
+    "epitranscriptomics",
+    "m6a",
+    "merip-seq",
+    "quality-control",
+    "star"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,66 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/capability-registry.schema.json",
+  "title": "DSH Med static capability registry v1",
+  "type": "object",
+  "required": ["schemaVersion", "artifact", "productIndexSha256", "semanticsSha256", "implementations", "capabilities", "relations", "unresolved", "bindings"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "artifact": {"const": "dsh-med-capability-registry"},
+    "productIndexSha256": {"$ref": "#/$defs/digest"},
+    "semanticsSha256": {"$ref": "#/$defs/digest"},
+    "runtimeEntries": {"type": "object", "required": ["entryIds", "digest", "baseDigest"], "additionalProperties": false, "properties": {"entryIds": {"$ref": "#/$defs/strings"}, "digest": {"$ref": "#/$defs/digest"}, "baseDigest": {"$ref": "#/$defs/digest"}}},
+    "userInventory": {"type": "object", "required": ["path", "digest", "entryIds", "nativeDigest", "declarations"], "properties": {"scope": {"enum": ["formal", "all"]}, "path": {"type": "string"}, "digest": {"$ref": "#/$defs/digest"}, "nativeDigest": {"$ref": "#/$defs/digest"}, "entryIds": {"$ref": "#/$defs/strings"}, "declarations": {"type": "array", "items": {"type": "object", "required": ["id", "source", "content", "sha256"], "properties": {"id": {"type": "string"}, "source": {"type": "string"}, "content": {"type": "string"}, "sha256": {"$ref": "#/$defs/digest"}}}}}},
+    "implementations": {"type": "array", "items": {"$ref": "#/$defs/implementation"}},
+    "capabilities": {"type": "array", "items": {"$ref": "#/$defs/capability"}},
+    "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}},
+    "unresolved": {"type": "array", "items": {"type": "object", "required": ["from", "tool", "source", "reason"], "properties": {"from": {"type": "string"}, "tool": {"type": "string"}, "source": {"type": "string"}, "reason": {"type": "string"}}}},
+    "bindings": {"type": "array", "items": {"$ref": "#/$defs/binding"}}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "source": {"type": "object", "required": ["repository", "revision"], "properties": {"repository": {"type": "string", "pattern": "^https://github\\.com/"}, "revision": {"type": "string", "pattern": "^[a-f0-9]{40}$"}}},
+    "strings": {"type": "array", "items": {"type": "string"}},
+    "io": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string", "minLength": 1}, "format": {"type": "string", "minLength": 1}}},
+    "implementation": {
+      "type": "object", "required": ["id", "semanticId", "type", "name", "description", "tags", "source", "componentId", "selection", "callable", "planned", "capabilities"],
+      "properties": {
+        "id": {"type": "string"}, "semanticId": {"type": "string"}, "type": {"enum": ["skill", "mcp", "cli", "dsh-plugin"]},
+        "name": {"type": "string"}, "description": {"type": "string"}, "tags": {"$ref": "#/$defs/strings"},
+        "source": {"anyOf": [{"$ref": "#/$defs/source"}, {"type": "object", "required": ["repository", "revision"], "properties": {"repository": {"type": "string", "pattern": "^user-inventory:[a-f0-9]{24}$"}, "revision": {"$ref": "#/$defs/digest"}}}]}, "componentId": {"type": "string"}, "selection": {"type": ["string", "null"]},
+        "harness": {"$ref": "entry-index.schema.json#/$defs/harness"}, "userEntry": {"type": "object", "required": ["stableId", "version"], "properties": {"stableId": {"type": "string"}, "version": {"$ref": "#/$defs/digest"}, "paperAdmission": {"$ref": "#/$defs/digest"}}},
+        "callable": {"type": "boolean"}, "planned": {"type": "boolean"}, "capabilities": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "capability": {
+      "type": "object", "required": ["id", "implementationId", "domain", "subdomain", "task", "inputs", "outputs", "database", "contractDigest"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^cap:[a-f0-9]{40}$"}, "implementationId": {"type": "string"},
+        "domain": {"type": "string"}, "subdomain": {"type": "string"}, "task": {"type": "string"},
+        "inputs": {"type": "array", "items": {"$ref": "#/$defs/io"}}, "outputs": {"type": "array", "items": {"$ref": "#/$defs/io"}},
+        "database": {"$ref": "#/$defs/strings"}, "contractDigest": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "evidence": {"type": "object", "required": ["source", "contentSha256", "quote"], "properties": {"source": {"type": "string"}, "contentSha256": {"$ref": "#/$defs/digest"}, "quote": {"type": "string", "minLength": 1}}},
+    "relation": {
+      "type": "object", "required": ["id", "type", "from", "to", "evidence", "condition", "observed"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^rel:[a-f0-9]{40}$"}, "type": {"enum": ["provides", "uses", "requires"]},
+        "from": {"type": "string"}, "to": {"type": "string"}, "observed": {"const": false}, "condition": {"type": ["string", "null"]},
+        "evidence": {"allOf": [{"$ref": "#/$defs/evidence"}], "type": "object", "required": ["kind", "locator"], "properties": {"kind": {"enum": ["standardized-claim", "declared-tool-call", "documented-tool-reference", "reviewed-task-requirement", "user-declaration"]}, "locator": {"type": ["string", "null"]}}}
+      },
+      "allOf": [{"if": {"properties": {"type": {"const": "requires"}}}, "then": {"properties": {"condition": {"type": "string", "minLength": 1}}}}]
+    },
+    "binding": {
+      "type": "object", "required": ["id", "from", "to", "fromContractDigest", "toContractDigest", "mappings", "externalInputs", "optionalInputs", "source", "evidence", "verification", "runtimeVerified"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^binding:[a-f0-9]{40}$"}, "from": {"type": "string"}, "to": {"type": "string"},
+        "fromContractDigest": {"$ref": "#/$defs/digest"}, "toContractDigest": {"$ref": "#/$defs/digest"},
+        "mappings": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["outputPath", "inputArgument"], "properties": {"outputPath": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.]*$"}, "inputArgument": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"}}}},
+        "externalInputs": {"$ref": "#/$defs/strings"}, "optionalInputs": {"$ref": "#/$defs/strings"}, "source": {"$ref": "#/$defs/source"},
+        "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}}, "verification": {"const": "static-source-reviewed"}, "runtimeVerified": {"const": false}
+      }
+    }
+  }
+}

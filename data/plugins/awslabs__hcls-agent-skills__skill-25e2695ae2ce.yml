@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: pa-decision-automation
+description:
+  en: Pipeline skill for automating prior authorization decision workflows. Use
+    when the user asks to parse PA request data (X12 278 or FHIR PAS bundles),
+    extract clinical features for adjudication, build rules-based PA decision
+    engines, train ML classifiers on historical PA decisions, analyze denial
+    patterns, or generate SHAP explanations for PA outcomes. Triggers include
+    "parse 278", "FHIR PAS bundle", "PA automation", "adjudication logic", "PA
+    classifier", "denial analysis", "prior auth ML", "SHAP explainability", "PA
+    feature extraction", "rules engine PA", "PA decision pipeline",
+    "authorization workflow", "clinical criteria extraction", "denial pattern
+    mining", "PA turnaround time".
+  zh: Pipeline skill for automating prior authorization decision workflows. Use
+    when the user asks to parse PA request data (X12 278 or FHIR PAS bundles),
+    extract clinical features for adjudication, build rules-based PA decision
+    engines, train ML classifiers on historical PA decisions, analyze denial
+    patterns, or generate SHAP explanations for PA outcomes. Triggers include
+    "parse 278", "FHIR PAS bundle", "PA automation", "adjudication logic", "PA
+    classifier", "denial analysis", "prior auth ML", "SHAP explainability", "PA
+    feature extraction", "rules engine PA", "PA decision pipeline",
+    "authorization workflow", "clinical criteria extraction", "denial pattern
+    mining", "PA turnaround time".
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fpa-decision-automation#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/pa-decision-automation.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,82 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "apple-health",
+        "fitbit",
+        "oura-ring"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "xml-zip",
+          "type": "digital-health-data"
+        },
+        {
+          "format": "csv",
+          "type": "digital-health-data"
+        },
+        {
+          "format": "json",
+          "type": "digital-health-data"
+        },
+        {
+          "format": "api",
+          "type": "digital-health-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "standardized-health-data"
+        }
+      ],
+      "subdomain": "personal-health-data",
+      "task": "health-data-integration"
+    },
+    {
+      "database": [
+        "wellally.tech"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "health-data"
+        },
+        {
+          "format": "text",
+          "type": "health-topic-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "web-links",
+          "type": "knowledge-base-article-recommendations"
+        }
+      ],
+      "subdomain": "health-information",
+      "task": "health-article-recommendation"
+    }
+  ],
+  "description": "Import digital health data from Apple Health, Fitbit, Oura Ring, or generic CSV/JSON files, map it to a local JSON format, and validate the imported records. The Skill also uses health data or health-topic queries to recommend relevant WellAlly.tech knowledge base articles and provide direct URLs.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-wellally-tech",
+  "license": null,
+  "name": "WellAlly Digital Health Integration",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/wellally-tech",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/wellally-tech/SKILL.md#evidence-1dc663a312fe0de7",
+  "tags": [
+    "apple-health",
+    "article-recommendations",
+    "fitbit",
+    "health-data-integration",
+    "oura-ring",
+    "wellally"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

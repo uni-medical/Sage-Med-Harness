@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "gtf",
+          "type": "annotation"
+        },
+        {
+          "format": "fastq",
+          "type": "rna-seq-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sam",
+          "type": "aligned-reads"
+        }
+      ],
+      "subdomain": "read-alignment",
+      "task": "splice-aware-alignment"
+    }
+  ],
+  "description": "Align RNA-seq reads to a reference genome using STAR, supporting two-pass mode for novel splice junction discovery. The skill generates a genome index from a reference FASTA and annotation GTF, then aligns RNA-seq reads in FASTQ format to produce SAM output.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-read-alignment-star-alignment",
+  "license": null,
+  "name": "STAR RNA-seq Alignment",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-read-alignment-star-alignment",
+  "source_ref": "skills/bio-read-alignment-star-alignment/SKILL.md",
+  "tags": [
+    "genome-index",
+    "read-alignment",
+    "rna-seq",
+    "splice-aware-alignment",
+    "star",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: explainability
+description:
+  en: 'Produce or audit the interpretability/explainability analysis of a
+    medical-imaging model — Grad-CAM / Grad-CAM++ / attention-rollout / saliency
+    / integrated-gradients — so it clears the rigor bar a reviewer expects:
+    mandatory Adebayo sanity checks (model- and data-randomisation), a
+    quantitative localisation metric against ground truth (IoU / pointing game /
+    Dice) instead of eyeballed examples, a cohort-level result rather than
+    cherry-picked cases, and attribution framing rather than "proof the model is
+    correct". Emits an explainability-report manifest and a deterministic rigor
+    gate. Integrates captum / pytorch-grad-cam; it does not reimplement them,
+    and never runs a model on real patient data.'
+  zh: 'Produce or audit the interpretability/explainability analysis of a
+    medical-imaging model — Grad-CAM / Grad-CAM++ / attention-rollout / saliency
+    / integrated-gradients — so it clears the rigor bar a reviewer expects:
+    mandatory Adebayo sanity checks (model- and data-randomisation), a
+    quantitative localisation metric against ground truth (IoU / pointing game /
+    Dice) instead of eyeballed examples, a cohort-level result rather than
+    cherry-picked cases, and attribution framing rather than "proof the model is
+    correct". Emits an explainability-report manifest and a deterministic rigor
+    gate. Integrates captum / pytorch-grad-cam; it does not reimplement them,
+    and never runs a model on real patient data.'
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fexplainability#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/explainability.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

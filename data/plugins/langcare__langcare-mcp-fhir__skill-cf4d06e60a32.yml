@@ -1,0 +1,29 @@
+description:
+  en: |-
+    Analyzes recent encounters, condition updates, and lab results to generate prioritized FHIR Task resources for
+    required follow-ups with urgency classification and responsible party assignment.
+    Use when user asks to "generate follow-up tasks", "what needs follow-up", "create follow-up orders",
+    "pending action items", "task list for patient", or mentions "results that need follow-up".
+    Do NOT use for discharge planning, care gap screening, or referral generation.
+  zh: |-
+    Analyzes recent encounters, condition updates, and lab results to generate prioritized FHIR Task resources for
+    required follow-ups with urgency classification and responsible party assignment.
+    Use when user asks to "generate follow-up tasks", "what needs follow-up", "create follow-up orders",
+    "pending action items", "task list for patient", or mentions "results that need follow-up".
+    Do NOT use for discharge planning, care gap screening, or referral generation.
+install:
+  kind: skill
+  specifier: github:langcare/langcare-mcp-fhir?path=skills%2Fcore%2Fcare-coordination%2Ffollow-up-task-generator#430598bb5a76619ef55fa34fb1fd90c65f3d4783
+name: follow-up-task-generator
+schema_version: 1
+source:
+  repository: https://github.com/langcare/langcare-mcp-fhir
+  revision: 430598bb5a76619ef55fa34fb1fd90c65f3d4783
+type: skill
+verification:
+  checked_at: 2026-09-08
+  evidence:
+    - Complete selected Skill directory passed the lightweight static audit (3 files, 38166 bytes).
+    - "Reviewed content digest: sha256:f15335fe3e87af5a97321d9e73aa856b800c678e75f2e66cb3d620400dbd6d85"
+  runtime_tested: false
+  status: source-reviewed

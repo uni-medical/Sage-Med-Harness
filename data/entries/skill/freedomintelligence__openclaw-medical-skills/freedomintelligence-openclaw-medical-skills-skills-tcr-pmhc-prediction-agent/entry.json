@@ -1,0 +1,84 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "human_proteome_9mers.fasta"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "tcr-alpha-cdr3"
+        },
+        {
+          "format": "amino-acid-sequence",
+          "type": "tcr-beta-cdr3"
+        },
+        {
+          "format": "imgt-notation",
+          "type": "v-gene-usage"
+        },
+        {
+          "format": "8-11mer-amino-acids",
+          "type": "peptide"
+        },
+        {
+          "format": "4-digit-resolution",
+          "type": "hla-allele"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "binding-score"
+        },
+        {
+          "format": "pdb",
+          "type": "tcr-pmhc-complex-structure"
+        },
+        {
+          "format": "csv",
+          "type": "contact-map"
+        },
+        {
+          "format": "png",
+          "type": "contact-map"
+        },
+        {
+          "format": "csv",
+          "type": "cross-reactivity-hits"
+        },
+        {
+          "format": "json",
+          "type": "confidence-score"
+        },
+        {
+          "format": "csv",
+          "type": "binding-determinants"
+        }
+      ],
+      "subdomain": "immunoinformatics",
+      "task": "tcr-pmhc-interaction-prediction"
+    }
+  ],
+  "description": "Predict T-cell receptor interactions with peptide-MHC complexes from TCR CDR3 sequences, peptide sequences, and HLA alleles. The workflow uses AlphaFold3-based structural modeling and deep-learning prediction to produce binding scores, complex structures, contact maps, cross-reactivity hits, confidence scores, and binding determinants.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-tcr-pmhc-prediction-agent",
+  "license": null,
+  "name": "TCR-pMHC Prediction Agent",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/tcr-pmhc-prediction-agent",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/tcr-pmhc-prediction-agent/SKILL.md#evidence-3052539e136bd992",
+  "tags": [
+    "alphafold3",
+    "binding-prediction",
+    "cross-reactivity",
+    "immunoinformatics",
+    "neoantigen",
+    "tcr-pmhc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

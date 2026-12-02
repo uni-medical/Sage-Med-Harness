@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "github"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "type": "disease-claim-count"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "github-issue",
+          "type": "disease-claim"
+        },
+        {
+          "format": "workflow-state",
+          "type": "curation-start"
+        }
+      ],
+      "subdomain": "disease-curation",
+      "task": "disease-claiming"
+    }
+  ],
+  "description": "Select the next disease or diseases to curate by checking open GitHub claim issues against the repository's stubs queue, then file a claim issue assigned to the current GitHub user and begin curation. An optional integer from 1 to 8 specifies how many diseases to claim.",
+  "id": "skill:monarch-initiative/dismech/monarch-initiative-dismech-.claude-skills-claim-disease",
+  "license": null,
+  "name": "Claim disease",
+  "provider": "skill:monarch-initiative/dismech",
+  "schema_version": 1,
+  "source_name": "monarch-initiative/dismech:.claude/skills/claim-disease",
+  "source_ref": "https://github.com/monarch-initiative/dismech/blob/d5f9baddec88d0020275614c6f2ae4570ecfb5da/.claude/skills/claim-disease/SKILL.md#evidence-e4ebdfb09c269bbc",
+  "tags": [
+    "claim-issue",
+    "disease-claiming",
+    "disease-curation",
+    "github",
+    "stubs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cosmic"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "credentials",
+          "type": "cosmic-account-authentication"
+        },
+        {
+          "format": "text",
+          "type": "data-type-or-filepath"
+        },
+        {
+          "format": "text",
+          "type": "genome-assembly"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv-gz",
+          "type": "somatic-mutation-data"
+        },
+        {
+          "format": "vcf-gz",
+          "type": "coding-mutation-data"
+        },
+        {
+          "format": "csv",
+          "type": "cancer-gene-census"
+        },
+        {
+          "format": "tsv",
+          "type": "mutational-signature-profiles"
+        },
+        {
+          "format": "data-file",
+          "type": "cancer-sample-metadata"
+        }
+      ],
+      "subdomain": "cancer-genomics",
+      "task": "cancer-genomics-data-download"
+    }
+  ],
+  "description": "Access the authenticated COSMIC cancer mutation database to download somatic mutations, Cancer Gene Census data, mutational signature profiles, sample metadata, and related cancer genomics datasets. Results can include compressed TSV, VCF, CSV, and signature-profile files selected by data type, filepath, and genome assembly.",
+  "id": "skill:logauaengstrom/claude-scientific-skills/logauaengstrom-claude-scientific-skills-scientific-skills-cosmic-database",
+  "license": null,
+  "name": "COSMIC Database",
+  "provider": "skill:logauaengstrom/claude-scientific-skills",
+  "schema_version": 1,
+  "source_name": "logauaengstrom/claude-scientific-skills:scientific-skills/cosmic-database",
+  "source_ref": "https://github.com/LogauaEngstrom/claude-scientific-skills/blob/b706fc30594ed0874109b309240fcb83fbc61e5b/scientific-skills/cosmic-database/SKILL.md#evidence-68185f776093aeef",
+  "tags": [
+    "cancer-gene-census",
+    "cancer-genomics",
+    "cosmic",
+    "gene-fusions",
+    "mutational-signatures",
+    "somatic-mutations"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

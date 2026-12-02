@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c656389e0304e266a7ca638f",
+  "entryVersion": "9a4429d3f2fae58936e0c38eda36ce38db718816dcc4ceefed1b707156693944",
+  "description": "PaperQA2 评测反馈扩展服务（evaluationFeedback）：仅通过 ctx.on('session/event') 消费真实会话日志中已提交的 ignorable 扩展记录与 assistant/message 正文，提供三条确定性机制——(1) LitQA2 单字母答案抽取与判分（correct/incorrect/unsure/unscored；无金标准时 insufficient 记 correct；歧义不猜测；precision=答对/已作答）；(2) ContraCrow 11 点 Likert 标签映射（最长标签优先，Contradiction=8）、阈值扫描混淆矩阵、ROC/AUC 与目标 FPR 下选阈值；(3) 人工盲评一致性（agree rate、Cohen's kappa、precision/recall/F1）。逐题跨运行均值/标准差由纯函数 summarizeRepeatedRuns 暴露，未并入 report()。不替换原生 Agent/AgentFactory、不发起模型请求、不注入 LLM。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "976ec283096b0c9fbe633145e12ad3953d04508e31f5696da55b0eff7d9affae"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "213b6a1dc5c5dcfb6cf0b54ab0964aa1f219ecc65a9e7302d6d968c5f8480612"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2a87dd35d215958f9b202a8726157cc5dbfe72c2c9972f51578edf6bc6021d64"
+    }
+  ]
+}

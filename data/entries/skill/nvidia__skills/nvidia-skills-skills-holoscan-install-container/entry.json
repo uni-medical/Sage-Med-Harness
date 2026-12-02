@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ngc"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "system-environment",
+          "type": "linux-nvidia-gpu-host"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "docker-image",
+          "type": "holoscan-sdk-container"
+        },
+        {
+          "format": "text",
+          "type": "example-verification-results"
+        },
+        {
+          "format": "shell-command",
+          "type": "container-launch-command"
+        }
+      ],
+      "subdomain": "container-runtime",
+      "task": "sdk-installation"
+    }
+  ],
+  "description": "Install the Holoscan SDK by selecting a CUDA and architecture tag for a Linux NVIDIA GPU host, pulling the official container from NGC, and verifying it with bundled Python and C++ examples. The result is a usable Holoscan SDK container, validation results, and a container launch command.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-holoscan-install-container",
+  "license": "Apache-2.0",
+  "name": "Holoscan NGC container installation",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/holoscan-install-container",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/holoscan-install-container/SKILL.md#evidence-0957741e53fb6fbe",
+  "tags": [
+    "container",
+    "cuda",
+    "docker",
+    "holoscan",
+    "install",
+    "ngc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

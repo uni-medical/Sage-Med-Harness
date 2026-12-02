@@ -1,0 +1,48 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:galaxyproject/galaxy-mcp
+name: cancel_workflow_invocation
+description:
+  en: "Cancel a running workflow invocation Args: invocation_id: ID of the workflow invocation to cancel - a hexadecimal hash string Returns: GalaxyResult with cancellation status and updated invocation information in data field"
+  zh: "Cancel a running workflow invocation Args: invocation_id: ID of the workflow invocation to cancel - a hexadecimal hash string Returns: GalaxyResult with cancellation status and updated invocation information in data field"
+source:
+  repository: https://github.com/galaxyproject/galaxy-mcp
+  revision: a4df5e45a311376d04649cb0c369df8f1fd7dd6a
+install:
+  kind: mcp
+  selector: mcp-3ed918e70343
+  specifier: github:galaxyproject/galaxy-mcp?path=mcp-server-galaxy-py&bin=galaxy-mcp#a4df5e45a311376d04649cb0c369df8f1fd7dd6a
+  server_name: galaxy-mcp-3ed918e7
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - cancel_workflow_invocation
+    - connect
+    - create_history
+    - get_history_contents
+    - get_iwc_workflow_details
+    - get_iwc_workflows
+    - get_tool_citations
+    - get_workflow_input_template
+    - recommend_biocontainer
+    - recommend_iwc_workflows
+    - run_tool
+    - run_user_tool
+    - search_iwc_workflows
+    - search_tools_by_keywords
+    - search_tools_by_name
+    - upload_file
+    - upload_file_from_url
+  evidence:
+    - 05 QA source_ok for entry:galaxyproject/galaxy-mcp:mcp:pypi:galaxy-mcp:cancel_workflow_invocation.
+    - QA observed at 2026-09-30T08:18:29.709Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-configure-176/extras-loop/install/qa-home/groups/3ed918e70343ab69/cordis.patch.yml."
+    - Landed source github:galaxyproject/galaxy-mcp?path=mcp-server-galaxy-py#a4df5e45a311376d04649cb0c369df8f1fd7dd6a.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

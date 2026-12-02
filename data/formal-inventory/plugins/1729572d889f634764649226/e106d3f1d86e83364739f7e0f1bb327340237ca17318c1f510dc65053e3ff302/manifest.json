@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1729572d889f634764649226",
+  "entryVersion": "e106d3f1d86e83364739f7e0f1bb327340237ca17318c1f510dc65053e3ff302",
+  "description": "MedAgent-Zero 角色级 contextMemory 机制修复：为 examination/diagnosis/treatment 三类任务维护按任务隔离的病例库 {question,answer,embedding} 与经验库 {rule,question,embedding}；使用确定性本地哈希词袋编码器与余弦相似度检索 top-3 病例 / top-4 经验，把任务输入与检索结果渲染为唯一的 system-prompt section 供原生 Agent 读取；提供 setContext/retrieve/recordSuccess/recordValidatedRule 服务并保持原生 AgentFactory 与 Agent 循环不变。限制：本地哈希编码不是语义 embedding，不保证语义召回；检索质量与 top-k/相似度阈值未经临床验证；不复现 Agent Hospital，不构成临床有效性或诊断治疗建议。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3ba7b372f7d99895e0e5248707fe51b54695a72ca80562245ff8edd3b092b49a"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "6438695c30b35dd089598c29b3f8f0eaa579785e13cb4ecd1007c95cf70cc270"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "bd986a778ccab6a5bf3710f23905e0f523d397d68683959da04ebd89732f9a9a"
+    }
+  ]
+}

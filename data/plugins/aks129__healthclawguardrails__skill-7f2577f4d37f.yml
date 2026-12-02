@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: hypertension-coordinator
+description:
+  en: "Sally-PCP hypertension follow-up coordination skill. Use when: (1) Running
+    BP check-in calls for landline patients (Rosa pattern — Bland.ai outbound
+    voice with staff confirmation), (2) Flagging undiagnosed elevated readings
+    (≥3 observations ≥140/90 across encounters) for PCP discussion, (3)
+    Escalation scheduling when readings trend above the patient's baseline, (4)
+    Medication refill coordination via practice pharmacy line, (5) Smartphone
+    patient coordination via Telegram or SMS nurse-line texts (Marcus pattern).
+    Covers the full propose → patient/staff confirms → fhir_get_token →
+    action_commit loop using MCP action tools. Administrative coordination only
+    — never clinical advice, never medication adjustments."
+  zh: "Sally-PCP hypertension follow-up coordination skill. Use when: (1) Running
+    BP check-in calls for landline patients (Rosa pattern — Bland.ai outbound
+    voice with staff confirmation), (2) Flagging undiagnosed elevated readings
+    (≥3 observations ≥140/90 across encounters) for PCP discussion, (3)
+    Escalation scheduling when readings trend above the patient's baseline, (4)
+    Medication refill coordination via practice pharmacy line, (5) Smartphone
+    patient coordination via Telegram or SMS nurse-line texts (Marcus pattern).
+    Covers the full propose → patient/staff confirms → fhir_get_token →
+    action_commit loop using MCP action tools. Administrative coordination only
+    — never clinical advice, never medication adjustments."
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fhypertension-coordinator#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/hypertension-coordinator.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "healthlake"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "healthlake-datastore-id"
+        },
+        {
+          "type": "fhir-resource-type"
+        },
+        {
+          "type": "fhir-resource-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "deletion-result"
+        }
+      ],
+      "subdomain": "fhir-data",
+      "task": "delete-fhir-resource"
+    }
+  ],
+  "description": "Delete a FHIR resource from an Amazon HealthLake datastore using the datastore ID, FHIR resource type, and resource ID.",
+  "id": "mcp:awslabs/mcp/delete_fhir_resource",
+  "license": "Apache-2.0",
+  "name": "Delete FHIR resource",
+  "provider": "mcp:awslabs/mcp",
+  "schema_version": 1,
+  "source_name": "delete_fhir_resource",
+  "source_ref": "https://github.com/awslabs/mcp/blob/2fec2904e21567090fa34412aa17a07d5c57edea/src/healthlake-mcp-server/awslabs/healthlake_mcp_server/server.py#evidence-a5433c72ff54a3bb",
+  "tags": [
+    "fhir",
+    "health-data",
+    "healthlake",
+    "resource-deletion"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

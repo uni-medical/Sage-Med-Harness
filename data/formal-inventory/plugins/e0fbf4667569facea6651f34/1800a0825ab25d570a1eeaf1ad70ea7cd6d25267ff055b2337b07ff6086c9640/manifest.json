@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e0fbf4667569facea6651f34",
+  "entryVersion": "1800a0825ab25d570a1eeaf1ad70ea7cd6d25267ff055b2337b07ff6086c9640",
+  "description": "修复 PathWISE 固定五阶段流水线编排插件（orchestration 扩展，不替换 AgentFactory）：self-test 改为读取宿主已装配的 pathwisePipelineOrchestrator 服务而不重复 apply；模型阶段温度统一按 0.0 记法写入提示；阶段 2 与阶段 3 并行启动；schema 门禁、4a 定义验证与 4b 路由验证失败时分别暴露 Last run 与 Last error。局限：只负责流程控制与确定性验证门禁，不提供视觉解析模型、CQL 执行器或真实图数据库，不构成临床有效性证据。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4646afd803d503d68d9f08dbf01cfe62c338293eb39777174802aabc994d67e8"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "d6325729171ad463781a224c6d73c1cdb774fd3f3b1957ec74ccbfab3bffd60a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1705b823e67540dc74033923c5aea7f24192ed70d8e34e25f6bfc0c5abd44ecc"
+    }
+  ]
+}

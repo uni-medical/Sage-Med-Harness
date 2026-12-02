@@ -1,0 +1,53 @@
+schema_version: 1
+type: skill
+name: model-evaluation
+description:
+  en: Compute and report task-correct held-out metrics for a trained
+    medical-imaging model — segmentation (Dice plus a boundary metric such as
+    HD95 or NSD, per structure), classification (AUROC plus AUPRC and
+    sensitivity/specificity with bootstrap CIs at the deployment prevalence),
+    detection (FROC or mAP with a stated IoU criterion), interactive/promptable
+    segmentation (the interaction-count, convergence, and per-case-time axes a
+    static Dice omits), or generative/synthesis image evaluation (similarity
+    plus the downstream-task efficacy similarity alone cannot establish) — plus
+    calibration and subgroup slices. Emits a per-case results table that
+    analyze-stats turns into publication tables, and gates the metric choice
+    against Metrics Reloaded, CLAIM 2024, and Park et al. 2024 (no pixel
+    accuracy for segmentation, no bare accuracy under imbalance, no static Dice
+    for an interactive method, no similarity-only claim for a generative model).
+    Numbers come only from executed code, never hand-typed.
+  zh: Compute and report task-correct held-out metrics for a trained
+    medical-imaging model — segmentation (Dice plus a boundary metric such as
+    HD95 or NSD, per structure), classification (AUROC plus AUPRC and
+    sensitivity/specificity with bootstrap CIs at the deployment prevalence),
+    detection (FROC or mAP with a stated IoU criterion), interactive/promptable
+    segmentation (the interaction-count, convergence, and per-case-time axes a
+    static Dice omits), or generative/synthesis image evaluation (similarity
+    plus the downstream-task efficacy similarity alone cannot establish) — plus
+    calibration and subgroup slices. Emits a per-case results table that
+    analyze-stats turns into publication tables, and gates the metric choice
+    against Metrics Reloaded, CLAIM 2024, and Park et al. 2024 (no pixel
+    accuracy for segmentation, no bare accuracy under imbalance, no static Dice
+    for an interactive method, no similarity-only claim for a generative model).
+    Numbers come only from executed code, never hand-typed.
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fmodel-evaluation#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/model-evaluation.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

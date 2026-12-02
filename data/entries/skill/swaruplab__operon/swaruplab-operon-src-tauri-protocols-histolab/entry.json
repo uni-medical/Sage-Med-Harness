@@ -1,0 +1,91 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "svs",
+          "type": "whole-slide-image"
+        },
+        {
+          "format": "tiff",
+          "type": "whole-slide-image"
+        },
+        {
+          "format": "ndpi",
+          "type": "whole-slide-image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "slide-thumbnail"
+        },
+        {
+          "type": "slide-properties"
+        },
+        {
+          "format": "image-region",
+          "type": "slide-region"
+        }
+      ],
+      "subdomain": "digital-pathology",
+      "task": "slide-management"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "whole-slide-image",
+          "type": "histology-slide"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "binary-mask",
+          "type": "tissue-mask"
+        }
+      ],
+      "subdomain": "digital-pathology",
+      "task": "tissue-segmentation"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "whole-slide-image",
+          "type": "histology-slide"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "histology-tiles"
+        }
+      ],
+      "subdomain": "digital-pathology",
+      "task": "tile-extraction"
+    }
+  ],
+  "description": "Use the Histolab Python library to load and inspect whole-slide images, detect tissue regions, extract informative tiles, and prepare histology image data for preprocessing or dataset construction. It supports common WSI formats including SVS, TIFF, and NDPI, with tissue masks, thumbnails, slide metadata, and extracted image tiles as documented results.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-histolab",
+  "license": "Apache-2.0 license",
+  "name": "Histolab",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/histolab",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/histolab/SKILL.md#evidence-e4902818fa1d5ee5",
+  "tags": [
+    "digital-pathology",
+    "histolab",
+    "stain-normalization",
+    "tile-extraction",
+    "tissue-detection",
+    "whole-slide-imaging"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

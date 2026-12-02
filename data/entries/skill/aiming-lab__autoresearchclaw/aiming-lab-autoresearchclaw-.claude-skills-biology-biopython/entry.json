@@ -1,0 +1,159 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "dna-rna-protein-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sequence",
+          "type": "complemented-transcribed-translated-sequences"
+        },
+        {
+          "type": "gc-content-molecular-weight"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-manipulation"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta-genbank",
+          "type": "sequence-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta-genbank",
+          "type": "parsed-written-converted-sequence-records"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-file-parsing"
+    },
+    {
+      "database": [
+        "ncbi-nt"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "query-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "xml",
+          "type": "blast-results"
+        },
+        {
+          "type": "filtered-blast-hits"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-similarity-search"
+    },
+    {
+      "database": [
+        "ncbi-nucleotide",
+        "pubmed"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "database-query"
+        },
+        {
+          "type": "ncbi-record-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "fetched-nucleotide-records"
+        },
+        {
+          "type": "ncbi-database-records"
+        }
+      ],
+      "subdomain": "biological-database-access",
+      "task": "ncbi-record-search-and-retrieval"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "newick-nexus-phyloxml",
+          "type": "phylogenetic-trees"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tree",
+          "type": "parsed-phylogenetic-trees"
+        },
+        {
+          "format": "ascii-visualization",
+          "type": "drawn-phylogenetic-trees"
+        },
+        {
+          "type": "clade-distances"
+        }
+      ],
+      "subdomain": "phylogenetics",
+      "task": "phylogenetic-tree-analysis"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb-mmcif",
+          "type": "protein-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structure",
+          "type": "parsed-structure-hierarchies"
+        },
+        {
+          "type": "atom-distances"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "molecular-structure-analysis"
+    }
+  ],
+  "description": "Use Biopython to manipulate DNA, RNA, and protein sequences; parse and convert FASTA or GenBank files; query NCBI databases and BLAST; analyze phylogenetic trees; and inspect PDB or mmCIF structures. Results include transformed sequences, sequence files, BLAST and NCBI records, tree visualizations and distances, and structure-derived atom distances.",
+  "id": "skill:aiming-lab/autoresearchclaw/aiming-lab-autoresearchclaw-.claude-skills-biology-biopython",
+  "license": "MIT",
+  "name": "Biology Biopython",
+  "provider": "skill:aiming-lab/autoresearchclaw",
+  "schema_version": 1,
+  "source_name": "aiming-lab/autoresearchclaw:.claude/skills/biology-biopython",
+  "source_ref": "https://github.com/aiming-lab/AutoResearchClaw/blob/be4ba4755bf1b52220f25e13b2293b5956590070/.claude/skills/biology-biopython/SKILL.md#evidence-9f60c9bb8442f419",
+  "tags": [
+    "biopython",
+    "blast",
+    "fasta",
+    "ncbi",
+    "pdb",
+    "phylogenetics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

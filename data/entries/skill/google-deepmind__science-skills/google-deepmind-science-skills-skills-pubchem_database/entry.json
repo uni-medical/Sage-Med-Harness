@@ -1,0 +1,256 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "chemical-name"
+        },
+        {
+          "format": "text",
+          "type": "inchi"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pubchem-cid"
+        },
+        {
+          "format": "json",
+          "type": "smiles"
+        },
+        {
+          "format": "json",
+          "type": "inchikey"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "compound-resolution"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "chemical-properties"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "property-retrieval"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "chemical-synonyms"
+        },
+        {
+          "format": "json",
+          "type": "trade-names"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "synonym-retrieval"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ghs-hazard-statements"
+        },
+        {
+          "format": "json",
+          "type": "handling-precautions"
+        }
+      ],
+      "subdomain": "chemical-safety",
+      "task": "hazard-information-retrieval"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "fda-pharmacology-data"
+        },
+        {
+          "format": "json",
+          "type": "mechanism-of-action"
+        },
+        {
+          "format": "json",
+          "type": "therapeutic-uses"
+        }
+      ],
+      "subdomain": "drug-information",
+      "task": "pharmacology-retrieval"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        },
+        {
+          "format": "text",
+          "type": "pug-view-heading"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "chemical-reference-data"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "chemical-record-lookup"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "chemical-structure-image-link"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "structure-image-retrieval"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "smiles"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "similar-molecules"
+        },
+        {
+          "format": "json",
+          "type": "substructure-matches"
+        }
+      ],
+      "subdomain": "chemical-structure-search",
+      "task": "structure-based-search"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "bioassay-results"
+        },
+        {
+          "format": "json",
+          "type": "chemical-target-interactions"
+        }
+      ],
+      "subdomain": "drug-information",
+      "task": "bioassay-target-retrieval"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "pubchem-cid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "cross-referenced-identifiers"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "cross-reference-retrieval"
+    }
+  ],
+  "description": "Query PubChem for chemical and drug information using names, InChI strings, CIDs, or SMILES. The skill retrieves identifiers, computed properties, synonyms, hazard and pharmacology information, structure-search results, bioassay interactions, cross-references, and chemical structure image links through a provided Python wrapper.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-pubchem_database",
+  "license": "Apache-2.0",
+  "name": "PubChem database",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/pubchem_database",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/pubchem_database/SKILL.md#evidence-8a9e3433d9be4ab9",
+  "tags": [
+    "bioassay",
+    "chemical-structure-search",
+    "cheminformatics",
+    "drug-information",
+    "molecular-properties",
+    "pubchem"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

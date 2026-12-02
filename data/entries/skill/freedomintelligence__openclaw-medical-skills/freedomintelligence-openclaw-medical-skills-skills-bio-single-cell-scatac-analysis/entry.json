@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5",
+          "type": "10x-peak-barcode-matrix"
+        },
+        {
+          "format": "tsv.gz",
+          "type": "fragment-file"
+        },
+        {
+          "format": "csv",
+          "type": "cell-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "seurat-object",
+          "type": "qc-filtered-scatac-object"
+        },
+        {
+          "type": "cell-clusters-and-cell-type-annotations"
+        },
+        {
+          "type": "cluster-peaks"
+        },
+        {
+          "type": "motif-activity-scores"
+        }
+      ],
+      "subdomain": "single-cell-chromatin-accessibility",
+      "task": "scatac-seq-analysis"
+    }
+  ],
+  "description": "Analyze 10X Genomics single-cell ATAC-seq peak-barcode matrices with fragment files and cell metadata using Signac, ArchR, and chromVAR. The workflow performs QC and filtering, TF-IDF normalization, LSI dimensionality reduction, clustering, peak calling, gene activity scoring, and motif activity scoring to characterize cell types and regulatory elements.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-single-cell-scatac-analysis",
+  "license": null,
+  "name": "Single-cell scATAC-seq analysis",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-single-cell-scatac-analysis",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-single-cell-scatac-analysis/SKILL.md#evidence-aaf0b8867a2d267b",
+  "tags": [
+    "archr",
+    "chromatin-accessibility",
+    "chromvar",
+    "motif-activity",
+    "scatac-seq",
+    "signac"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

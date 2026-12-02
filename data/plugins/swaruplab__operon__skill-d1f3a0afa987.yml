@@ -1,0 +1,53 @@
+schema_version: 1
+type: skill
+name: ecological-genomics-edna-metabarcoding
+description:
+  en: Processes eDNA metabarcoding from raw paired-end reads to species tables,
+    navigating ASV (DADA2, UNOISE3) vs OTU (swarm v2) decision (Callahan 2017 vs
+    Schloss multi-copy-16S critique), marker/primer choice (Leray COI, MiFish
+    12S, 515F/806R 16S, ITS2) with primer-specific bias, OBITools3 v3
+    command-name break (obi stats plural; .tar.gz taxonomy), tag-jumping with
+    dual-indexing (Schnell 2015; NovaSeq 10x MiSeq), decontam as
+    screening-not-classifier (Davis 2018), read-counts-not-abundance critique
+    (Lamb 2019), site-occupancy modeling (Ficetola 2015), Naive-Bayes
+    calibration limits (Bokulich 2018), and eDNA decay (Strickler 2015). Use
+    when going from raw eDNA FASTQ to species tables, picking marker + denoising
+    pipeline, deciding whether read counts represent abundance, applying
+    occupancy modeling, configuring OBITools3 v3, or interpreting decontam
+    output. Not for clinical 16S microbiome (see
+    microbiome/amplicon-processing).
+  zh: Processes eDNA metabarcoding from raw paired-end reads to species tables,
+    navigating ASV (DADA2, UNOISE3) vs OTU (swarm v2) decision (Callahan 2017 vs
+    Schloss multi-copy-16S critique), marker/primer choice (Leray COI, MiFish
+    12S, 515F/806R 16S, ITS2) with primer-specific bias, OBITools3 v3
+    command-name break (obi stats plural; .tar.gz taxonomy), tag-jumping with
+    dual-indexing (Schnell 2015; NovaSeq 10x MiSeq), decontam as
+    screening-not-classifier (Davis 2018), read-counts-not-abundance critique
+    (Lamb 2019), site-occupancy modeling (Ficetola 2015), Naive-Bayes
+    calibration limits (Bokulich 2018), and eDNA decay (Strickler 2015). Use
+    when going from raw eDNA FASTQ to species tables, picking marker + denoising
+    pipeline, deciding whether read counts represent abundance, applying
+    occupancy modeling, configuring OBITools3 v3, or interpreting decontam
+    output. Not for clinical 16S microbiome (see
+    microbiome/amplicon-processing).
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fecological-genomics-edna-metabarcoding#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/ecological-genomics-edna-metabarcoding.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

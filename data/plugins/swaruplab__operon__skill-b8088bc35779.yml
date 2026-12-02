@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: bd-rhapsody-pipeline
+description:
+  en: Install and run the BD Rhapsody™ Sequence Analysis Pipeline (v3.0) on a
+    shared cluster or remote Linux server with no root and no container runtime.
+    Covers the self-contained install bundle, reference archives, FASTQ
+    manifests, per-library YML generation, SLURM array execution, outputs,
+    sample-tag demultiplexing, and the failure modes that cost hours — wrong
+    Sample_Tags_Version on nuclei runs, uncapped Maximum_Threads, node-local
+    scratch, and pinning a stale `latest` bundle.
+  zh: Install and run the BD Rhapsody™ Sequence Analysis Pipeline (v3.0) on a
+    shared cluster or remote Linux server with no root and no container runtime.
+    Covers the self-contained install bundle, reference archives, FASTQ
+    manifests, per-library YML generation, SLURM array execution, outputs,
+    sample-tag demultiplexing, and the failure modes that cost hours — wrong
+    Sample_Tags_Version on nuclei runs, uncapped Maximum_Threads, node-local
+    scratch, and pinning a stale `latest` bundle.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fbd-rhapsody-pipeline#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/bd-rhapsody-pipeline.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

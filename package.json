@@ -1,0 +1,91 @@
+{
+  "_locked": false,
+  "name": "sagemed-cli",
+  "version": "0.1.1",
+  "description": "Discover biomedical components, create reusable capabilities, and compose medical AI agents.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uni-medical/Sage-Med-Harness.git"
+  },
+  "homepage": "https://uni-medical.github.io/sage-med-harness-homepage/",
+  "bugs": {
+    "url": "https://github.com/uni-medical/Sage-Med-Harness/issues"
+  },
+  "keywords": [
+    "medical",
+    "agent",
+    "harness",
+    "skills",
+    "mcp"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "sagemed-cli": "./dist/dsh-med.js",
+    "biomed-forge": "./dist/cli.js",
+    "dsh-med": "./dist/dsh-med.js"
+  },
+  "files": [
+    "assets/readme/*.svg",
+    "assets/readme/*.png",
+    "assets/readme/NOTICE.md",
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "data/candidates/*.json",
+    "data/plugins/*.yml",
+    "data/locks/**/*.json",
+    "data/catalog-index.json",
+    "data/entry-index.json",
+    "data/paper-plugin-inventory.json",
+    "data/evaluation-kit.json",
+    "data/user-inventory/README.md",
+    "data/entry-qa-policy.json",
+    "data/entry-intake-decisions.json",
+    "data/entry-support.json",
+    "data/cli-entry-migrations.json",
+    "data/search-index.json",
+    "data/discovery/task-evaluation-v1.json",
+    "data/standardization/*.jsonl",
+    "data/standardization/*.json",
+    "data/capabilities/*.json",
+    "data/entries/**/*.json",
+    "data/sources/**/*.json",
+    "data/taxonomy/*.json",
+    "schemas/*.json",
+    "docs/*.md",
+    "examples/**",
+    "CLI.zh.md",
+    "CLI-FEATURES.zh.md",
+    "README.md",
+    "README.zh.md",
+    "README.metaharness.zh.md"
+  ],
+  "scripts": {
+    "release:prepare": "node scripts/prepare-ecosystem-release.mjs",
+    "release:standalone": "pnpm run build && node scripts/pack-standalone-plugin.mjs",
+    "entry:serve": "node --import tsx services/entry-production/main.ts",
+    "build": "node scripts/build.mjs && node scripts/build-generated-indexes.mjs",
+    "prepack": "pnpm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "license": "CC0-1.0",
+  "dependencies": {
+    "tar": "^7.5.22",
+    "undici": "^7.16.0",
+    "yaml": "^2.9.0",
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "@types/yauzl": "3.4.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  },
+  "packageManager": "pnpm@11.22.0+sha512.1ff870c4c6133dfd88fb2afc46dd13d47f09c9794b438c6fdb47ca98caf3bc16381ee0be93a091b8e3824cf01f889f46d7d9e20910fb0be1ab0fb5baa80dd621"
+}

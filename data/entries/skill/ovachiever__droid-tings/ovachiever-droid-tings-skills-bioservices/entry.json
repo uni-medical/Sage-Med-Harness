@@ -1,0 +1,179 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pdb",
+        "pfam",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "tab",
+          "type": "protein-annotations"
+        },
+        {
+          "format": "xml",
+          "type": "protein-records"
+        },
+        {
+          "format": "mixed",
+          "type": "protein-structures"
+        }
+      ],
+      "subdomain": "protein-analysis",
+      "task": "protein-data-retrieval"
+    },
+    {
+      "database": [
+        "kegg",
+        "reactome"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "pathway-search-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathway-records"
+        },
+        {
+          "type": "pathway-interactions"
+        },
+        {
+          "format": "sif",
+          "type": "protein-interaction-networks"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-discovery"
+    },
+    {
+      "database": [
+        "chebi",
+        "chembl",
+        "kegg",
+        "pubchem",
+        "unichem"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "compound-names"
+        },
+        {
+          "format": "text",
+          "type": "compound-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "compound-information"
+        },
+        {
+          "format": "text",
+          "type": "cross-database-identifier-mappings"
+        }
+      ],
+      "subdomain": "chemical-informatics",
+      "task": "compound-search"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "biological-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sequence-similarity-results"
+        },
+        {
+          "format": "alignment",
+          "type": "sequence-alignments"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-similarity-analysis"
+    },
+    {
+      "database": [
+        "arrayexpress",
+        "biomart",
+        "ena",
+        "intactcomplex",
+        "psicquic",
+        "quickgo"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "biological-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "biological-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-ontology-annotations"
+        },
+        {
+          "type": "protein-protein-interactions"
+        },
+        {
+          "type": "genomic-data-records"
+        }
+      ],
+      "subdomain": "biological-database-querying",
+      "task": "cross-database-biological-data-retrieval"
+    }
+  ],
+  "description": "Use the BioServices Python package to query approximately 40 bioinformatics web services and databases, retrieve protein, pathway, compound, ontology, interaction, and genomic data, map identifiers, and analyze sequences. It accepts biological search terms, identifiers, and sequences and produces records, annotations, mappings, pathway networks, and sequence-analysis results through REST and SOAP/WSDL services.",
+  "id": "skill:ovachiever/droid-tings/ovachiever-droid-tings-skills-bioservices",
+  "license": "MIT",
+  "name": "BioServices",
+  "provider": "skill:ovachiever/droid-tings",
+  "schema_version": 1,
+  "source_name": "ovachiever/droid-tings:skills/bioservices",
+  "source_ref": "https://github.com/ovachiever/droid-tings/blob/7acd12a7547ded8f801615e69c3b881a584ce323/skills/bioservices/SKILL.md#evidence-009183b0e2e3b0ef",
+  "tags": [
+    "bioinformatics",
+    "bioservices",
+    "identifier-mapping",
+    "kegg",
+    "pathway-analysis",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

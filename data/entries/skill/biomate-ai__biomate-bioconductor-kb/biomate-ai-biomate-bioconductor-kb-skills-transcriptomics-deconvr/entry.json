@@ -1,0 +1,124 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "humancelltypemethatlas"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "granges",
+          "type": "wgbs-methylation-data"
+        },
+        {
+          "format": "dataframe",
+          "type": "reference-methylation-atlas"
+        },
+        {
+          "format": "probe-level-data",
+          "type": "mapped-bulk-methylation-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "predicted-cell-type-proportions"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "bulk-methylation-deconvolution"
+    },
+    {
+      "database": [
+        "illuminamethepicb5probeids"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "granges",
+          "type": "wgbs-genomic-coordinates"
+        },
+        {
+          "format": "granges",
+          "type": "probe-id-locations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "probe-level-data",
+          "type": "mapped-methylation-data"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "wgbs-probe-mapping"
+    },
+    {
+      "database": [
+        "humancelltypemethatlas"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "dataframe",
+          "type": "reference-methylation-atlas"
+        },
+        {
+          "type": "sample-count"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "simulated-bulk-omic-mixtures"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "bulk-mixture-simulation"
+    },
+    {
+      "database": [
+        "humancelltypemethatlas"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "sample-methylation-data"
+        },
+        {
+          "format": "datatable",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "dataframe",
+          "type": "reference-methylation-atlas"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "extended-reference-signature-matrix"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "reference-atlas-extension"
+    }
+  ],
+  "description": "Use the deconvR Bioconductor package to map WGBS methylation coordinates to Illumina probe IDs, estimate cell-type proportions from bulk methylation data with a reference atlas, simulate bulk mixtures, and extend or generate reference signature matrices. Inputs include WGBS or probe-level methylation data, reference methylation atlases, sample matrices, and metadata; outputs include mapped methylation data, predicted cell-type proportions, simulated mixtures, and extended reference matrices.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-deconvr",
+  "license": null,
+  "name": "Bioconductor deconvR",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/deconvr",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/deconvr/SKILL.md#evidence-d77ed0f8e0239128",
+  "tags": [
+    "cell-type-deconvolution",
+    "cell-type-proportions",
+    "deconvr",
+    "dna-methylation",
+    "reference-atlas",
+    "wgbs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

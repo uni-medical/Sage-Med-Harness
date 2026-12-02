@@ -1,0 +1,67 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "type": "trial-search-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "matching-clinical-trial-records"
+        },
+        {
+          "format": "csv",
+          "type": "matching-clinical-trial-records"
+        }
+      ],
+      "subdomain": "clinical-trial-registry",
+      "task": "clinical-trial-search"
+    },
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "nct-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "detailed-clinical-trial-record"
+        }
+      ],
+      "subdomain": "clinical-trial-registry",
+      "task": "trial-detail-retrieval"
+    }
+  ],
+  "description": "Query ClinicalTrials.gov API v2 to search clinical studies by conditions, interventions, locations, statuses, or phases, or retrieve a study by NCT ID. The Skill produces matching trial records or detailed study information in JSON and supports CSV export for analysis and reporting.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-07--clinicaltrials-database",
+  "license": null,
+  "name": "ClinicalTrials.gov database",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/07-临床医学与精准医疗/clinicaltrials-database",
+  "source_ref": "source:sha256:11a42b14102aab864a7312c99f2d01b48879b77f2e9d87f0c2e95207de97dd11",
+  "tags": [
+    "api-v2",
+    "clinical-research",
+    "clinical-trial-search",
+    "clinicaltrials.gov",
+    "nct-id",
+    "trial-data"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

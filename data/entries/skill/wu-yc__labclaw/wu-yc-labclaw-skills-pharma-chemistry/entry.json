@@ -1,0 +1,91 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chembl",
+        "pdb",
+        "zinc"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        },
+        {
+          "format": "chemical-library",
+          "type": "compound-library"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ranked-docking-results"
+        },
+        {
+          "type": "admet-predictions"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "virtual-screening"
+    },
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "bioactivity-measurements"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "model",
+          "type": "qsar-activity-model"
+        },
+        {
+          "type": "activity-predictions"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "qsar-modeling"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "compound"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "molecular-property-predictions"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-property-prediction"
+    }
+  ],
+  "description": "Support computational chemistry, cheminformatics, and drug discovery workflows including virtual screening, QSAR modeling, and molecular property prediction. The Skill works with protein structures, compound libraries, and bioactivity data, using tools such as RDKit, AutoDock Vina, and named chemical databases to produce ranked docking results, QSAR models, activity predictions, ADMET predictions, and molecular property predictions.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-pharma-chemistry",
+  "license": null,
+  "name": "Chemistry & Drug Discovery",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/pharma/chemistry",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/pharma/chemistry/SKILL.md#evidence-b487297fb2782751",
+  "tags": [
+    "chembl",
+    "drug-discovery",
+    "pharmacology",
+    "qsar",
+    "rdkit",
+    "virtual-screening"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

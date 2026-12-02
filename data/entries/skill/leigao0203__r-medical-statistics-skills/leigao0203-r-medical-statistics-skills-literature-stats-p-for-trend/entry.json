@@ -1,0 +1,99 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "sav",
+          "type": "regression-data"
+        },
+        {
+          "format": "csv",
+          "type": "regression-data"
+        },
+        {
+          "type": "ordered-predictor-and-outcome"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "trend-p-value"
+        },
+        {
+          "type": "level-specific-effect-estimates-and-95-percent-confidence-intervals"
+        }
+      ],
+      "subdomain": "medical-statistics",
+      "task": "trend-testing"
+    },
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "sav",
+          "type": "regression-data"
+        },
+        {
+          "format": "csv",
+          "type": "regression-data"
+        },
+        {
+          "type": "two-predictor-regression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "interaction-p-value"
+        }
+      ],
+      "subdomain": "medical-statistics",
+      "task": "interaction-testing"
+    },
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "sav",
+          "type": "regression-data"
+        },
+        {
+          "format": "csv",
+          "type": "regression-data"
+        },
+        {
+          "type": "continuous-predictor-and-outcome"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-1-sd-effect-estimate-and-95-percent-confidence-interval"
+        }
+      ],
+      "subdomain": "medical-statistics",
+      "task": "standardized-effect-reporting"
+    }
+  ],
+  "description": "Use R regression workflows to assess linear trends for ordered predictors, test interactions between variables, and report effects per one standard deviation. The skill accepts SPSS or CSV regression data with binary, survival, or continuous outcomes and produces trend or interaction P values, level-specific OR/HR estimates with 95% confidence intervals, and standardized effect estimates; documented dependencies include foreign, broom, and lmtest.",
+  "id": "skill:leigao0203/r-medical-statistics-skills/leigao0203-r-medical-statistics-skills-literature-stats-p-for-trend",
+  "license": null,
+  "name": "Medical statistics: p for trend, interaction, and per-SD effects",
+  "provider": "skill:leigao0203/r-medical-statistics-skills",
+  "schema_version": 1,
+  "source_name": "leigao0203/r-medical-statistics-skills:literature-stats/p-for-trend",
+  "source_ref": "https://github.com/LeiGao0203/R-Medical-Statistics-Skills/blob/68d54b7d661a00bbfc84f5986198cf325b95abaa/literature-stats/p-for-trend/SKILL.md#evidence-7db3deca3b7dbec7",
+  "tags": [
+    "medical-statistics",
+    "p-for-interaction",
+    "p-for-trend",
+    "per-1-sd",
+    "r",
+    "regression"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

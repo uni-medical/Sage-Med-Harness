@@ -1,0 +1,86 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "json-or-csv",
+          "type": "concentration-time-profile"
+        },
+        {
+          "format": "json",
+          "type": "dose-route-and-unit-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "non-compartmental-pharmacokinetic-parameters"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "non-compartmental-analysis"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "concentration-time-profile"
+        },
+        {
+          "format": "json",
+          "type": "dose-route-and-unit-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "one-compartment-model-parameters"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "one-compartment-model-fitting"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "oral-and-intravenous-aucs-and-doses"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "absolute-bioavailability"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "bioavailability-calculation"
+    }
+  ],
+  "description": "Analyze measured plasma, serum, or other-matrix drug concentration-time data after a dose using non-compartmental analysis to calculate Cmax, Tmax, AUC, terminal half-life, clearance, volume of distribution, and related PK parameters. The Skill also supports one-compartment fitting and calculates absolute bioavailability from intravenous and oral AUCs and doses, using ToolUniverse pharmacokinetics tools.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-pharmacokinetics",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse pharmacokinetics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-pharmacokinetics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-pharmacokinetics/SKILL.md#evidence-28e6647d32352538",
+  "tags": [
+    "bioavailability",
+    "concentration-time",
+    "non-compartmental-analysis",
+    "one-compartment-model",
+    "pharmacokinetics",
+    "tooluniverse"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

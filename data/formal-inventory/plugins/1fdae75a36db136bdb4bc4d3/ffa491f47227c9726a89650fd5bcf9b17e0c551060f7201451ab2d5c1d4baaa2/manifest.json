@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1fdae75a36db136bdb4bc4d3",
+  "entryVersion": "ffa491f47227c9726a89650fd5bcf9b17e0c551060f7201451ab2d5c1d4baaa2",
+  "description": "ECHO 跨会话时序记忆 contextMemory 插件：轮次整合为原子事实并分入 world/experience 网络，观察按 subject+predicate 去重并累计佐证；矛盾以带时间戳修订取代而非删除；TEMPR 四路检索（词袋余弦、BM25、图链接、时间范围）经 RRF 融合与确定性重排；佐证计数对数提升上限 5%；Ebbinghaus 线性衰减；实体模板约束；通过 systemPrompt.context 将当前检索结果注入提示。修复原生契约自测：不再在已安装宿主上重复 apply，也不依赖安装期未传入的 role。局限：仅证明真实 Profile 中的服务与上下文注入，不证明自动轮次落库、真实模型自主使用或临床有效性。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c9a6d0fe25809b213301164e66590a9bbff10c1bec4ea05db7f18f50d2387e35"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "754b5c6356c71a775ed4b4834ffc1a679a6a3f714231542e0cf587a1130c634a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0480d487e64825497a6955deaf0a9dddffd3a15624df3cebb04db94285a86d1d"
+    }
+  ]
+}

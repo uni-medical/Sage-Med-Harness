@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dbsnp"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "vcf-file"
+        },
+        {
+          "type": "bam-file"
+        },
+        {
+          "type": "chemistry-configuration"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "heterozygous-loci"
+        },
+        {
+          "type": "haplotype-blocks"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "heterozygous-site-extraction"
+    }
+  ],
+  "description": "Extracts informative germline heterozygous loci from a VCF and groups them into haplotype blocks, using dbSNP membership and a purity argument to separate germline from somatic variants. Accepts a VCF, chemistry metadata, and optional BAM input.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-genomic-results/extract_heterozygous_sites",
+  "license": "Apache-2.0",
+  "name": "Extract heterozygous sites",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-genomic-results",
+  "schema_version": 1,
+  "source_name": "extract_heterozygous_sites",
+  "source_ref": "servers/mcp-genomic-results/src/mcp_genomic_results/server.py",
+  "tags": [
+    "dbsnp",
+    "genomics",
+    "germline-variants",
+    "haplotype-blocks",
+    "heterozygous-sites",
+    "variant-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "tabular-or-json",
+          "type": "concentration-time-data"
+        },
+        {
+          "type": "dose"
+        },
+        {
+          "format": "categorical",
+          "type": "administration-route"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "non-compartmental-pharmacokinetic-parameters"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "non-compartmental-analysis"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "tabular-or-json",
+          "type": "concentration-time-data"
+        },
+        {
+          "type": "dose"
+        },
+        {
+          "format": "categorical",
+          "type": "administration-route"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "one-compartment-model-parameters"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "one-compartment-model-fitting"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "oral-auc"
+        },
+        {
+          "type": "oral-dose"
+        },
+        {
+          "type": "intravenous-auc"
+        },
+        {
+          "type": "intravenous-dose"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "absolute-bioavailability"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "bioavailability-calculation"
+    }
+  ],
+  "description": "Analyze measured plasma, serum, or other matrix drug concentration-time profiles after a dose using non-compartmental pharmacokinetics to produce Cmax, Tmax, AUC, terminal half-life, clearance, volume of distribution, and related parameters. The Skill also supports one-compartment fitting and absolute bioavailability calculation from intravenous and oral AUC and dose data, using the linear-up/log-down trapezoidal method for NCA.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-pharmacokinetics",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse pharmacokinetics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-pharmacokinetics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-pharmacokinetics/SKILL.md#evidence-49c3e46ae1650184",
+  "tags": [
+    "bioavailability",
+    "concentration-time-data",
+    "non-compartmental-analysis",
+    "one-compartment-model",
+    "pharmacokinetics",
+    "tooluniverse"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

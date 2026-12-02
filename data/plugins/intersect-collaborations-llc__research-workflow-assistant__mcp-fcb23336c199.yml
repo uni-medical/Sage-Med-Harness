@@ -1,0 +1,30 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:intersect-collaborations-llc/research-workflow-assistant
+name: get_citations
+description:
+  en: "Get articles that cite a given article (forward citations). Args: source: Source database ('MED' for PubMed, 'PMC' for PubMed Central). ext_id: Article ID in the source database (PMID or PMCID). page_size: Number of results (default 25, max 1000). Returns: Dictionary with citation count and list of citing articles."
+  zh: "Get articles that cite a given article (forward citations). Args: source: Source database ('MED' for PubMed, 'PMC' for PubMed Central). ext_id: Article ID in the source database (PMID or PMCID). page_size: Number of results (default 25, max 1000). Returns: Dictionary with citation count and list of citing articles."
+source:
+  repository: https://github.com/Intersect-Collaborations-LLC/research-workflow-assistant
+  revision: 51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+install:
+  kind: mcp
+  selector: mcp-fcb23336c199
+  specifier: github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Feurope-pmc-server&bin=europe-pmc-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+  server_name: europe-pmc-server-fcb23336
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:Intersect-Collaborations-LLC/research-workflow-assistant:mcp:pypi:europe-pmc-server:get_citations.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/fcb23336c199b03a/cordis.patch.yml."
+    - Landed source github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Feurope-pmc-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

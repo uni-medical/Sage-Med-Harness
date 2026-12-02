@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "mavedb"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "numpy-array",
+          "type": "dms-effect-matrix"
+        },
+        {
+          "format": "text",
+          "type": "disruptive-tail-convention"
+        },
+        {
+          "format": "numpy-array",
+          "type": "per-variant-predictor-scores"
+        },
+        {
+          "type": "aggregation-k"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "statistical-results",
+          "type": "mann-whitney-u-validation-results"
+        },
+        {
+          "format": "tabular-results",
+          "type": "threshold-robustness-sweep"
+        }
+      ],
+      "subdomain": "variant-effect-prediction",
+      "task": "dms-validation"
+    }
+  ],
+  "description": "Validate numeric variant-effect predictor scores against experimental deep mutational scanning data for a protein. The workflow separates neutral and disruptive variants using DMS effects, computes Mann–Whitney U statistics, and sweeps aggregation and stratification thresholds to assess robustness.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-variant-predictor-dms-validation",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Variant Predictor DMS Validation",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-variant-predictor-dms-validation",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-variant-predictor-dms-validation/SKILL.md#evidence-d399ce0f799f631a",
+  "tags": [
+    "deep-mutational-scanning",
+    "genomics",
+    "mann-whitney",
+    "mavedb",
+    "robustness-analysis",
+    "variant-effect-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,23 @@
+{
+  "name": "医学研究策略示例",
+  "instructions": "完成用户指定的医学研究任务，记录可核验的来源与不确定性。仅在用户明确要求持续推进时建立 goal；任务结束交付结果。",
+  "tools": ["@deepseek-ai/dsh-tool-fs", "@deepseek-ai/dsh-tool-fs-search", "@deepseek-ai/dsh-tool-web"],
+  "composition": {
+    "agent": [
+      {"id":"goal-tools","name":"@deepseek-ai/dsh-tool-goal"},
+      {"id":"workspace-instructions","name":"@deepseek-ai/dsh-agent-instructions","config":{"maxBytes":65536}},
+      {"id":"compaction","name":"cordis:group","group":true,"isolate":{"compaction":true,"toolResultPruner":true},"config":[
+        {"name":"@deepseek-ai/dsh-compaction-basic","config":{"auto":true,"thresholdRatio":0.7,"retainTokens":8192,"maxTokens":2048}},
+        {"name":"@deepseek-ai/dsh-command-compact"},
+        {"name":"@deepseek-ai/dsh-compaction-tool-result-pruner","config":{"thresholdChars":8192,"headChars":4096,"tailChars":1024}}
+      ]},
+      {"id":"delegation","name":"cordis:group","group":true,"isolate":{"workflowEngine":true},"config":[
+        {"name":"@deepseek-ai/dsh-tool-subagent","config":{"provider":"spawn","toolName":"subagent","maxDepth":2,"agentOptions":{"maxTokens":4096}}},
+        {"name":"@deepseek-ai/dsh-workflow-ptc","config":{"provider":"spawn"}},
+        {"name":"@deepseek-ai/dsh-tool-workflow"}
+      ]}
+    ]
+  },
+  "runtime": {"agentOptions":{"maxTokens":4096},"maxDepth":2,"budget":{"maxModelCalls":20}},
+  "entries": []
+}

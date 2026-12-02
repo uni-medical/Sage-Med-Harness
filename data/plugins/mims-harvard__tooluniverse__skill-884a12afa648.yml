@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: tooluniverse-rnaseq-deseq2
+description:
+  en: RNA-seq differential expression analysis with DESeq2, edgeR, and limma-voom
+    — DEG lists, fold changes, dispersion estimation, design formulas including
+    covariates, multi-condition contrasts, and Venn-set operations across
+    groups. Routes across DESeq2 (default), edgeR (QL-F / exact test for small
+    replicate counts), and limma-voom (large n / complex designs). Use when you
+    have a count matrix + metadata, want to find DEGs, or need
+    dispersion/PCA/clustering analysis. Includes RULE ZERO precedence (read
+    executed.ipynb if present).
+  zh: RNA-seq differential expression analysis with DESeq2, edgeR, and limma-voom
+    — DEG lists, fold changes, dispersion estimation, design formulas including
+    covariates, multi-condition contrasts, and Venn-set operations across
+    groups. Routes across DESeq2 (default), edgeR (QL-F / exact test for small
+    replicate counts), and limma-voom (large n / complex designs). Use when you
+    have a count matrix + metadata, want to find DEGs, or need
+    dispersion/PCA/clustering analysis. Includes RULE ZERO precedence (read
+    executed.ipynb if present).
+source:
+  repository: https://github.com/mims-harvard/ToolUniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: skill
+  specifier: github:mims-harvard/ToolUniverse?path=skills%2Ftooluniverse-rnaseq-deseq2#80b9a9331bdb336319c7c69f365e892aec342691
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:mims-harvard/ToolUniverse:skill:skills/tooluniverse-rnaseq-deseq2.
+    - Landed source
+      github:mims-harvard/ToolUniverse#80b9a9331bdb336319c7c69f365e892aec342691.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

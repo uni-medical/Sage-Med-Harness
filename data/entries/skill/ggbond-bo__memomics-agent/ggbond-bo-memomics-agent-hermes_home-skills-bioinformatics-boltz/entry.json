@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "api.colabfold.com"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "yaml",
+          "type": "molecular-complex-specification"
+        },
+        {
+          "format": "sequence",
+          "type": "protein-dna-rna-chain-sequences"
+        },
+        {
+          "format": "smiles-or-ccd",
+          "type": "small-molecule-ligand"
+        },
+        {
+          "format": "a3m",
+          "type": "multiple-sequence-alignment"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mmcif",
+          "type": "predicted-complex-structure"
+        },
+        {
+          "format": "pdb",
+          "type": "predicted-complex-structure"
+        },
+        {
+          "format": "json",
+          "type": "structure-confidence-scores"
+        },
+        {
+          "format": "json",
+          "type": "small-molecule-affinity-prediction"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "complex-structure-prediction"
+    }
+  ],
+  "description": "Predict protein, nucleic-acid, and small-molecule complex structures from a YAML chain specification containing sequences, ligand SMILES or CCD identifiers, and optional MSAs. Boltz-2 produces mmCIF or PDB structures with confidence scores and can optionally predict small-molecule affinity using its affinity head, with MSAs optionally retrieved through api.colabfold.com.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-boltz",
+  "license": "Apache-2.0",
+  "name": "Boltz-2 complex structure prediction",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/boltz",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/boltz/SKILL.md#evidence-5b1472973a7614e8",
+  "tags": [
+    "affinity-prediction",
+    "boltz-2",
+    "complex-structure-prediction",
+    "mmcif",
+    "protein-complexes",
+    "structural-biology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

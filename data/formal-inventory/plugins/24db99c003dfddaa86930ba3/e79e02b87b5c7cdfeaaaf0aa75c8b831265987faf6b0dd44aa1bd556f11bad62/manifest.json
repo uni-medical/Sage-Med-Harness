@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/24db99c003dfddaa86930ba3",
+  "entryVersion": "e79e02b87b5c7cdfeaaaf0aa75c8b831265987faf6b0dd44aa1bd556f11bad62",
+  "description": "评价反馈机制：为基因集分析输出提供确定性、可复用的评价服务。核心是纯函数 ROUGE-1/2/L 召回计算（ROUGE-L 采用 LCS 召回分量 R_lcs=LCS/m，与 ROUGE-1/2 同为召回口径；另导出 beta 加权 F 值 rougeL 供调用方使用）、余弦相似度计算、背景语义相似度百分位排名（给定生成名与候选术语的相似度向量，返回 ground truth 所处严格百分位），以及人工核验协议的结构化记录与汇总（selfVeri-Agent 决策的 correct/partially correct/incorrect 三分类统计，四准则 relevance/readability/consistency/comprehensiveness 盲评比较与胜出判定）。插件通过 ctx.on('session/event') 观察真实会话 step/start 与 step/end 事件（从 event.data 读取 turn/step，保留 sessionId 与观测时间），把评价结果作为可读取服务 ctx.provide('geneagentEvalFeedback', service) 暴露，并提供按需汇总 summarize()。不调用模型、不联网、不读文件、不注册工具、不替换原生 Agent/ReAct 循环；语义相似度由调用方传入向量或已算好的余弦分数，插件只做确定性计算。人工核验与盲评记录可在未登记请求时独立存在，ROUGE/语义评分则要求先登记 geneSetId。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1875ea397084d2e60d24b713171ce3ac381635604ebecd1df3e767ed42b2d2dd"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "791551672d3343bba530c56a3e48972fe9001d261ec9e79e8c2afb1e418cef30"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "35b7d65d985a87ed9f03784cdeb47c0e97531cdbdfea858bd0678d286ea0c6ee"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "de-identified-content"
+        },
+        {
+          "type": "patient-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-result"
+        }
+      ],
+      "subdomain": "de-identification",
+      "task": "de-identification-validation"
+    }
+  ],
+  "description": "Validates de-identified patient content for residual PII using three layers: Haiku red-team prompt, regex sweep for structural patterns, and key reverse lookup against the patient anonymization key. Returns a pass/fail validation result.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-deidentify/validate_deidentification",
+  "license": "Apache-2.0",
+  "name": "Validate deidentification",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-deidentify",
+  "schema_version": 1,
+  "source_name": "validate_deidentification",
+  "source_ref": "servers/mcp-deidentify/src/mcp_deidentify/server.py",
+  "tags": [
+    "anonymization",
+    "de-identification",
+    "health-data",
+    "pii",
+    "privacy",
+    "validation"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

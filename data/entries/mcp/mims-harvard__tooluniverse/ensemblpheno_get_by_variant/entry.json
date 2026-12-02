@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar",
+        "ensembl",
+        "nhgri-ebi-gwas-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "variant-rsid"
+        },
+        {
+          "type": "species"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "phenotype-association-records"
+        }
+      ],
+      "subdomain": "variant-phenotype",
+      "task": "variant-phenotype-lookup"
+    }
+  ],
+  "description": "Retrieves phenotype, trait, and disease associations for a genetic variant identified by rsID from the Ensembl REST API, integrating NHGRI-EBI GWAS Catalog and ClinVar data and returning risk alleles, effect sizes, p-values, and study references.",
+  "id": "mcp:mims-harvard/tooluniverse/ensemblpheno_get_by_variant",
+  "license": "Apache-2.0",
+  "name": "EnsemblPheno get by variant",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "EnsemblPheno_get_by_variant",
+  "source_ref": "src/tooluniverse/data/ensembl_phenotype_tools.json",
+  "tags": [
+    "clinvar",
+    "ensembl",
+    "genomics",
+    "gwas",
+    "phenotype-associations",
+    "variant-phenotype"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

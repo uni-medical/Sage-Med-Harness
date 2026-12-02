@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dentategyrus"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-data"
+        },
+        {
+          "format": "count-matrix",
+          "type": "bulk-rna-seq-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "synthetic-and-interpolated-single-cell-data"
+        },
+        {
+          "format": "annotations",
+          "type": "overlapping-community-assignments"
+        },
+        {
+          "format": "annotations",
+          "type": "pseudotime-trajectories"
+        }
+      ],
+      "subdomain": "single-cell-trajectory-analysis",
+      "task": "trajectory-interpolation"
+    }
+  ],
+  "description": "Bridge gaps in single-cell developmental trajectories using matched bulk RNA-seq and a reference AnnData object. BulkTrajBlend trains or loads beta-VAE and GNN models to generate synthetic cells, identify overlapping communities, interpolate missing lineage states, and derive pseudotime trajectories.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-bulk-trajblend-interpolation",
+  "license": "MIT",
+  "name": "BulkTrajBlend trajectory interpolation",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/bulk-trajblend-interpolation",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/bulk-trajblend-interpolation/SKILL.md#evidence-4be28a0779c4046d",
+  "tags": [
+    "beta-vae",
+    "bulk-rna-seq",
+    "bulktrajblend",
+    "gnn",
+    "single-cell",
+    "trajectory-interpolation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

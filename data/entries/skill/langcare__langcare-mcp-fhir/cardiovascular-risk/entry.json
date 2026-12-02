@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-demographics"
+        },
+        {
+          "format": "fhir",
+          "type": "condition-resources"
+        },
+        {
+          "format": "fhir",
+          "type": "observation-resources"
+        },
+        {
+          "format": "fhir",
+          "type": "medication-request-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "score",
+          "type": "cardiovascular-risk-scores"
+        },
+        {
+          "format": "recommendation",
+          "type": "treatment-threshold-recommendations"
+        }
+      ],
+      "subdomain": "cardiovascular-risk-assessment",
+      "task": "cardiovascular-risk-scoring"
+    }
+  ],
+  "description": "Calculates cardiovascular risk scores including CHA2DS2-VASc, HEART Score, ASCVD Pooled Cohort Equations, and HAS-BLED from FHIR data, and generates treatment-threshold recommendations per ACC/AHA guidelines.",
+  "id": "skill:langcare/langcare-mcp-fhir/cardiovascular-risk",
+  "license": "MIT",
+  "name": "Cardiovascular Risk Assessment",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "cardiovascular-risk",
+  "source_ref": "cma/skills/clinical-decision-support/cardiovascular-risk/SKILL.md",
+  "tags": [
+    "ascvd",
+    "cardiovascular-risk",
+    "cha2ds2-vasc",
+    "fhir",
+    "has-bled",
+    "heart-score"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

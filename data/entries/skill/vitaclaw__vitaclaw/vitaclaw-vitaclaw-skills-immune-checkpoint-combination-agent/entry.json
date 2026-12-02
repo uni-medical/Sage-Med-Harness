@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "type": "tumor-rna-seq-expression"
+        },
+        {
+          "type": "ihc-markers"
+        },
+        {
+          "type": "tmb-msi-status"
+        },
+        {
+          "format": "maf",
+          "type": "tumor-mutations"
+        },
+        {
+          "format": "clinical-record",
+          "type": "clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ranked-checkpoint-inhibitor-combinations"
+        },
+        {
+          "format": "text",
+          "type": "combination-rationale"
+        },
+        {
+          "format": "text",
+          "type": "supporting-clinical-evidence"
+        },
+        {
+          "type": "clinical-trial-matches"
+        }
+      ],
+      "subdomain": "tumor-immunology",
+      "task": "immune-checkpoint-combination-prediction"
+    }
+  ],
+  "description": "Analyze tumor RNA-seq, IHC markers, TMB/MSI status, mutations, and clinical data to predict and rank immune checkpoint inhibitor combinations. The workflow characterizes checkpoint expression and the tumor microenvironment, analyzes resistance mechanisms, and produces combination rationale, supporting clinical evidence, and clinical-trial matches.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-immune-checkpoint-combination-agent",
+  "license": null,
+  "name": "Immune Checkpoint Combination Agent",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/immune-checkpoint-combination-agent",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/immune-checkpoint-combination-agent/SKILL.md#evidence-b592ea39a889bfdf",
+  "tags": [
+    "clinical-trials",
+    "immune-checkpoint-inhibitors",
+    "immunotherapy-combinations",
+    "resistance-mechanisms",
+    "rna-seq",
+    "tumor-microenvironment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

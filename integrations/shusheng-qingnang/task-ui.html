@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="书生·青囊 · 能力星图">书生·青囊 · 能力星图</title>
+<link rel="stylesheet" href="/api/qingnang-creator/task-ui.css">
+
+<script defer src="/api/qingnang-creator/ui-locale.js"></script><script defer src="/api/qingnang-creator/task-ui.js"></script></head>
+<body data-qingnang-page data-task-status="loading">
+<div id="task-boot" class="task-boot" role="status"><span class="spinner" aria-hidden="true"></span><span class="sr-only"><span data-i18n="正在读取目录">正在读取目录</span></span></div>
+<main class="workspace" hidden>
+  <header class="query-panel">
+    <form id="task-form"><label class="sr-only" for="task-query"><span data-i18n="研究任务">研究任务</span></label><textarea id="task-query" rows="2" maxlength="1200" placeholder="研究任务" data-i18n-placeholder="研究任务" required></textarea><button id="search-button" type="submit" aria-label="探索" data-i18n-aria-label="探索"><span data-i18n="探索">探索</span></button></form>
+  </header>
+  <div class="atlas-layout">
+    <aside class="candidates-panel" aria-label="候选组件" data-i18n-aria-label="候选组件"><div class="candidate-heading"><h2><span data-i18n="候选组件">候选组件</span></h2><span id="candidate-count">0</span></div><p id="search-notice" class="muted" role="status" hidden></p><div id="candidate-list" aria-live="polite"></div><button id="load-more-candidates" class="quiet" hidden><span data-i18n="更多">更多</span></button></aside>
+    <section class="work-panel" aria-label="选中组件与关系" data-i18n-aria-label="选中组件与关系">
+      <header class="component-heading"><div><h2 id="component-name"></h2><p id="component-description"></p></div><button id="add-selected" class="outline" aria-label="加入方案" data-i18n-aria-label="加入方案" disabled><span data-i18n="加入">加入</span></button></header>
+      <nav class="view-tabs" aria-label="组件视图" data-i18n-aria-label="组件视图"><button data-tab="relations" aria-pressed="true"><span data-i18n="相关节点">相关节点</span></button><button data-tab="overview" aria-pressed="false"><span data-i18n="概览">概览</span></button><div class="view-switch" aria-label="关系呈现方式" data-i18n-aria-label="关系呈现方式"><button data-view="graph" aria-pressed="true"><span data-i18n="图谱">图谱</span></button><button data-view="list" aria-pressed="false"><span data-i18n="列表">列表</span></button></div></nav>
+      <div id="component-content" aria-live="polite"></div>
+      <section id="node-detail" hidden aria-label="节点详情" data-i18n-aria-label="节点详情"></section>
+    </section>
+  </div>
+  <footer class="research-plan"><strong aria-label="研究方案" data-i18n-aria-label="研究方案"><span data-i18n="方案">方案</span> <span id="plan-count">0</span></strong><div id="plan-basket"></div><button id="review-plan" class="outline" aria-label="查看方案" data-i18n-aria-label="查看方案"><span data-i18n="方案 ↗">方案 ↗</span></button></footer>
+</main>
+<dialog id="plan-dialog" aria-labelledby="plan-title"><h2 id="plan-title"><span data-i18n="研究方案">研究方案</span></h2><div id="plan-summary"></div><button id="close-plan" class="outline"><span data-i18n="关闭">关闭</span></button></dialog>
+</body></html>

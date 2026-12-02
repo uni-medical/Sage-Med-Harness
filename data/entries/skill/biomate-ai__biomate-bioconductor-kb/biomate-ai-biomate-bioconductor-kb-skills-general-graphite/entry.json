@@ -1,0 +1,116 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg",
+        "panther",
+        "pathbank",
+        "pharmgkb",
+        "reactome",
+        "smpdb",
+        "wikipathways"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-or-metabolite-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "graph-object",
+          "type": "pathway-topology"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-topology-retrieval"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-or-metabolite-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "identifier-table",
+          "type": "converted-identifiers"
+        }
+      ],
+      "subdomain": "identifier-mapping",
+      "task": "biological-identifier-conversion"
+    },
+    {
+      "database": [
+        "kegg",
+        "panther",
+        "pathbank",
+        "pharmgkb",
+        "reactome",
+        "smpdb",
+        "wikipathways"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "differential-expression-vector",
+          "type": "differentially-expressed-genes-or-metabolites-with-log-fold-changes"
+        },
+        {
+          "format": "identifier-list",
+          "type": "background-genes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "enrichment-results",
+          "type": "topology-aware-pathway-enrichment"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "topology-aware-pathway-enrichment"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "graph-object",
+          "type": "pathway-network"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "cytoscape-network",
+          "type": "pathway-network-visualization"
+        }
+      ],
+      "subdomain": "network-visualization",
+      "task": "pathway-network-export"
+    }
+  ],
+  "description": "Use the Bioconductor graphite package to retrieve curated pathway topologies from KEGG, Panther, PathBank, PharmGKB, Reactome, SMPDB, and WikiPathways as graph objects, convert gene or metabolite identifiers, run topology-aware enrichment analyses, and export pathway networks for Cytoscape visualization.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-general-graphite",
+  "license": null,
+  "name": "Bioconductor graphite",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/general/graphite",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/general/graphite/SKILL.md#evidence-3770d136e86d2a30",
+  "tags": [
+    "cytoscape",
+    "graphite",
+    "identifier-conversion",
+    "pathway-enrichment",
+    "pathway-topology",
+    "reactome"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

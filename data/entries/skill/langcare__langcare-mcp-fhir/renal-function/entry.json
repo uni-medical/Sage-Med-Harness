@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-resource",
+          "type": "patient-demographics"
+        },
+        {
+          "format": "fhir-resource",
+          "type": "laboratory-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "clinical-report",
+          "type": "renal-function-assessment"
+        }
+      ],
+      "subdomain": "nephrology",
+      "task": "renal-function-assessment"
+    }
+  ],
+  "description": "Assesses renal function using KDIGO staging criteria from creatinine, eGFR, BUN, urine albumin, and electrolytes. Tracks CKD progression and flags medication dose adjustments needed for renal impairment.",
+  "id": "skill:langcare/langcare-mcp-fhir/renal-function",
+  "license": "MIT",
+  "name": "Renal function",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "renal-function",
+  "source_ref": "cma/skills/lab-diagnostics/renal-function/SKILL.md",
+  "tags": [
+    "ckd-staging",
+    "egfr-trends",
+    "fhir",
+    "kidney-function",
+    "nephrology-assessment",
+    "renal-function"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

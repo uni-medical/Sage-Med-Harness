@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8bd8653717489923743949b6",
+  "entryVersion": "148ae44ec8fea2b60591bed283fe133213ed4df9e15cb6f0cb956c62742e80f2",
+  "description": "Per-slide PathNavigate online reconstruction memory (contextMemory): a two-layer GELU MLP per slide scores each tile by the pre-update Huber reconstruction-gradient norm over all parameters theta={W1,b1,W2,b2}, updates every tile in the warm-up window, then derives tau=mean+lambda*std and applies one clipped SGD step above tau or a multiplicative forgetting decay otherwise, and exposes a compact Navigation Summary plus per-ROI local memories through a prefixed system-prompt context. Limitation: this entry only implements the scan-state memory mechanism; it does not implement PLIP within-pool reranking, high-magnification evidence extraction, or the perceptor-adjudicator answer stack, and it makes no clinical claim.",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "72cdb954303e0a4558c036a0f0091769f33162e2c929deb83a77b0e0b7b2222e"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "42dcc2bd568489035f03c99102d44f93d13dd026f32308118e92bb421da595c7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "98e758d22db0641786aa39aecfa1e7bc8d6c920c8dcd8600ed8e1fd912b48f33"
+    }
+  ]
+}

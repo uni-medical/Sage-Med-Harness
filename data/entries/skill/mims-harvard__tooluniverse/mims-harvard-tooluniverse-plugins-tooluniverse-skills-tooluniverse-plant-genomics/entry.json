@@ -1,0 +1,113 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-plants",
+        "kegg",
+        "plantreactome",
+        "uniprot"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "plant-gene-or-pathway-query"
+        },
+        {
+          "format": "text",
+          "type": "plant-species"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "plant-pathway-details"
+        },
+        {
+          "type": "plant-gene-annotations"
+        },
+        {
+          "type": "pathway-gene-sets"
+        }
+      ],
+      "subdomain": "plant-functional-genomics",
+      "task": "plant-gene-and-pathway-annotation"
+    },
+    {
+      "database": [
+        "plants-of-the-world-online",
+        "usda-plants"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "plant-species-name-or-plants-symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "plant-taxonomy-and-distribution"
+        },
+        {
+          "type": "plant-profile"
+        },
+        {
+          "type": "plant-morphology-and-physiology-traits"
+        }
+      ],
+      "subdomain": "plant-taxonomy",
+      "task": "plant-species-and-trait-lookup"
+    },
+    {
+      "database": [
+        "bar",
+        "ensembl-plants",
+        "planteome"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "plant-gene"
+        },
+        {
+          "format": "text",
+          "type": "plant-species"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "plant-gene-information"
+        },
+        {
+          "type": "plant-rnaseq-expression"
+        },
+        {
+          "type": "plant-ontology-terms-and-gene-annotations"
+        }
+      ],
+      "subdomain": "plant-comparative-biology",
+      "task": "plant-gene-comparison-and-expression-lookup"
+    }
+  ],
+  "description": "Investigate plant genes, metabolic and signaling pathways, species taxonomy, traits, expression, and comparative biology from plant gene, pathway, species, or PLANTS-symbol queries. The skill uses PlantReactome, Ensembl Plants, POWO, USDA Plants, BAR, Planteome, KEGG, and UniProt resources and returns structured pathway, gene, taxonomy, trait, expression, and ontology results while accounting for plant polyploidy and homeologous genes.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-plant-genomics",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Plant Genomics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-plant-genomics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-plant-genomics/SKILL.md#evidence-1e89e909fd1bfcf9",
+  "tags": [
+    "ensembl-plants",
+    "kegg",
+    "plant-genomics",
+    "plant-taxonomy",
+    "plantreactome",
+    "polyploidy"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

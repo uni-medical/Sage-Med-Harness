@@ -1,0 +1,53 @@
+schema_version: 1
+type: skill
+name: hi-c-analysis-loop-calling
+description:
+  en: Detects focal chromatin loops (point interactions / corner-dots) in balanced
+    Hi-C and Micro-C contact maps and aggregates/validates a loop set. Covers
+    de-novo calling with cooltools dots (HiCCUPS-style 4-background local
+    enrichment with lambda-chunked FDR), chromosight (template-correlation), and
+    Mustache (scale-space blob detection); aggregate peak analysis (APA) via
+    cooltools pileup for confirmation; the depth/resolution prerequisite
+    (de-novo needs ~5-10kb resolution = hundreds of millions to billions of
+    valid pairs); consensus across callers and convergent-CTCF support as
+    validation; and differential loops via union anchors plus chromosight
+    quantify. Use when calling chromatin loops or dots from a cooler, deciding
+    whether a map is deep enough to call de-novo vs running APA on known
+    CTCF/cohesin anchors, building an aggregate peak pileup, comparing loops
+    across conditions, or validating loop calls. For HiChIP/PLAC-seq/PCHi-C
+    protein-anchored data use FitHiChIP/MAPS, not dots.
+  zh: Detects focal chromatin loops (point interactions / corner-dots) in balanced
+    Hi-C and Micro-C contact maps and aggregates/validates a loop set. Covers
+    de-novo calling with cooltools dots (HiCCUPS-style 4-background local
+    enrichment with lambda-chunked FDR), chromosight (template-correlation), and
+    Mustache (scale-space blob detection); aggregate peak analysis (APA) via
+    cooltools pileup for confirmation; the depth/resolution prerequisite
+    (de-novo needs ~5-10kb resolution = hundreds of millions to billions of
+    valid pairs); consensus across callers and convergent-CTCF support as
+    validation; and differential loops via union anchors plus chromosight
+    quantify. Use when calling chromatin loops or dots from a cooler, deciding
+    whether a map is deep enough to call de-novo vs running APA on known
+    CTCF/cohesin anchors, building an aggregate peak pileup, comparing loops
+    across conditions, or validating loop calls. For HiChIP/PLAC-seq/PCHi-C
+    protein-anchored data use FitHiChIP/MAPS, not dots.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fhi-c-analysis-loop-calling#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/hi-c-analysis-loop-calling.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

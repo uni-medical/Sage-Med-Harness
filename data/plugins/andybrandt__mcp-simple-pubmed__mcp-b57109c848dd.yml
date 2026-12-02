@@ -1,0 +1,79 @@
+# LOCKED: false
+description:
+  en: An MCP server that provides access to PubMed articles through Entrez API.
+  zh: An MCP server that provides access to PubMed articles through Entrez API.
+install:
+  args: []
+  env_refs:
+    - PUBMED_EMAIL
+  integrities:
+    linux-x64: sha256:cfbf39d3e31161bbd9abdec53a9789505f4d26bbcc1f4e255d78157f7247deba
+    win32-x64: sha256:cfbf39d3e31161bbd9abdec53a9789505f4d26bbcc1f4e255d78157f7247deba
+  kind: mcp
+  required_env_refs:
+    - PUBMED_EMAIL
+  selector: mcp-b57109c848dd
+  server_name: mcp-simple-pubmed-b57109c8
+  specifier: pypi:mcp-simple-pubmed@0.1.16?entrypoint=mcp-simple-pubmed
+name: mcp-simple-pubmed (mcp-simple-pubmed)
+provider_ref: mcp:andybrandt/mcp-simple-pubmed
+schema_version: 1
+source:
+  repository: https://github.com/andybrandt/mcp-simple-pubmed
+  revision: 117149e10614e89afc2c8725028702617320df48
+type: mcp
+verification:
+  checked_at: 2026-11-08
+  evidence:
+    - The registry package links back to
+      https://github.com/andybrandt/mcp-simple-pubmed.
+    - The package name, version, and selected executable match pyproject.toml at
+      source revision 117149e10614e89afc2c8725028702617320df48.
+    - The win32-x64 top-level wheel hash and console script were originally
+      checked without executing package code. On 2026-10-09 isolated Windows
+      dependency installation succeeded after the reviewed docopt build path was
+      added.
+    - Actual startup of mcp-simple-pubmed 0.1.16 reached server.py
+      configure_clients and raised ValueError because PUBMED_EMAIL was absent.
+      This required Entrez contact configuration is explicitly declared; no user
+      email or credentials were supplied and MCP initialization did not
+      complete.
+    - MCP runtime behavior and scientific or clinical validity are not claimed
+      by this record.
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-1108-attempt-summary.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-1108-launches.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-1108-observations.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-1108-reference.py
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-1108-run.py
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-1108-trace.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-r2-1108-driver-summary.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-r2-1108-launches.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-r2-1108-observations.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-r2-1108-run.py
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-business-r2-1108-trace.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-verification-1108-result.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-verification-1108-search-cli-receipt.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-verification-1108-search-mcp-receipt.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-verification-1108-simple-cli-receipt.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-verification-1108-simple-mcp-receipt.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/pubmed-email-verification-1108-source-proof.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/official-reference/fulltext-deseq2-1.body
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/official-reference/index.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/official-reference/pubmed-pair-1.body
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/official-reference/search-none-1.body
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/official-reference/search-pair-1.body
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/verify-pubmed-email.py
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/proof-pubmed-email-source.py
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pubmed-email-admission-evidence/run-pubmed-email.py
+    - Actual original stdio and CLI entrypoints verified with existing explicit
+      contact configuration, no API key. Two exact PubMed articles, result
+      limit, no matches and open-access DESeq2 full XML body matched independent
+      NCBI responses. Original package Python unchanged. Not arbitrary publisher
+      access or clinical validity.
+  runtime_tested: true
+  runtime_tool_names:
+    - get_paper_fulltext
+    - search_pubmed
+  status: runtime-tested
+  tested_platforms:
+    - linux-x64

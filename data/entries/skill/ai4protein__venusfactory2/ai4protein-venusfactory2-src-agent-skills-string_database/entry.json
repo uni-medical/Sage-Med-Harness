@@ -1,0 +1,88 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "string"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-protein-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "species-taxonomy-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "string-identifier-mappings"
+        },
+        {
+          "format": "tsv",
+          "type": "ppi-network"
+        },
+        {
+          "format": "png",
+          "type": "network-image"
+        },
+        {
+          "format": "tsv",
+          "type": "interaction-partners"
+        },
+        {
+          "format": "text",
+          "type": "go-kegg-pfam-enrichment"
+        },
+        {
+          "format": "json",
+          "type": "ppi-enrichment"
+        }
+      ],
+      "subdomain": "protein-interaction-analysis",
+      "task": "ppi-network-and-enrichment"
+    },
+    {
+      "database": [
+        "string"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "protein-homology"
+        }
+      ],
+      "subdomain": "protein-interaction-analysis",
+      "task": "protein-homology-retrieval"
+    }
+  ],
+  "description": "Use VenusFactory STRING download tools to map gene or protein identifiers and retrieve protein-protein interaction networks, interaction partners, network images, GO/KEGG/Pfam enrichment, PPI enrichment, and homology results. Species selection is supported for identifier mapping, with human represented by taxon 9606.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-string_database",
+  "license": null,
+  "name": "STRING database",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/string_database",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/string_database/SKILL.md#evidence-7ca73e465bdc5c3e",
+  "tags": [
+    "enrichment",
+    "homology",
+    "ppi",
+    "protein-interaction",
+    "string",
+    "venusfactory"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

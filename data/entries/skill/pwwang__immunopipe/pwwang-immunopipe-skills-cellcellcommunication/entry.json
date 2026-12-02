@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cellchatdb",
+        "cellphonedb",
+        "consensus",
+        "icellnet",
+        "mouseconsensus"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "rds",
+          "type": "single-cell-expression-object"
+        },
+        {
+          "format": "h5seurat",
+          "type": "single-cell-expression-object"
+        },
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-object"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ligand-receptor-interactions"
+        },
+        {
+          "format": "network",
+          "type": "cell-cell-communication-network"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "cell-cell-communication-inference"
+    }
+  ],
+  "description": "Infer potential ligand-receptor interactions and cell-cell communication networks from Seurat or AnnData single-cell RNA-seq expression objects using the LIANA+ framework. The analysis applies configurable inference methods, species-specific resources, cell-type groupings, expression filters, and permutation testing to identify signaling events between cell types.",
+  "id": "skill:pwwang/immunopipe/pwwang-immunopipe-skills-cellcellcommunication",
+  "license": null,
+  "name": "Cell-cell communication",
+  "provider": "skill:pwwang/immunopipe",
+  "schema_version": 1,
+  "source_name": "pwwang/immunopipe:skills/cellcellcommunication",
+  "source_ref": "https://github.com/pwwang/immunopipe/blob/41bef14338c0dd1683c87ed5d58778369787d0b3/skills/cellcellcommunication/SKILL.md#evidence-421f5f70a5374e51",
+  "tags": [
+    "cell-cell-communication",
+    "cellchat",
+    "liana",
+    "ligand-receptor",
+    "seurat",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

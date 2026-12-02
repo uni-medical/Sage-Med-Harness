@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: personal-health-records
+description:
+  en: Connect your health records from any US health system via HealthEx, pull
+    your complete clinical history, analyze it with Claude, and optionally
+    export to a personal de-identified FHIR store with automated data quality
+    curation via HealthClaw Guardrails. Supports Epic, Cerner, CommonWell,
+    Carequality, and most major US EHR networks. Triggers when a user asks to
+    connect health records, pull medical history, review lab results, check
+    immunizations, identify care gaps, or export data to a personal FHIR store.
+  zh: Connect your health records from any US health system via HealthEx, pull
+    your complete clinical history, analyze it with Claude, and optionally
+    export to a personal de-identified FHIR store with automated data quality
+    curation via HealthClaw Guardrails. Supports Epic, Cerner, CommonWell,
+    Carequality, and most major US EHR networks. Triggers when a user asks to
+    connect health records, pull medical history, review lab results, check
+    immunizations, identify care gaps, or export data to a personal FHIR store.
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fpersonal-health-records#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/personal-health-records.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

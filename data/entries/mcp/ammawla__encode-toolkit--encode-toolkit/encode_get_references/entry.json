@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "type": "experiment-accession"
+        },
+        {
+          "type": "reference-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "external-references"
+        }
+      ],
+      "subdomain": "reference-linking",
+      "task": "get-external-references"
+    }
+  ],
+  "description": "Retrieves external references (PMIDs, DOIs, NCT IDs, GEO accessions, preprints) linked to tracked experiments, optionally filtered by reference type. Accepts an experiment accession and returns a JSON string of identifiers for downstream use with PubMed, bioRxiv, ClinicalTrials.gov, or other tools.",
+  "id": "mcp:ammawla/encode-toolkit--encode-toolkit/encode_get_references",
+  "license": "AGPL-3.0-only",
+  "name": "ENCODE Get Linked References",
+  "provider": "mcp:ammawla/encode-toolkit--encode-toolkit",
+  "schema_version": 1,
+  "source_name": "encode_get_references",
+  "source_ref": "src/encode_connector/server/main.py",
+  "tags": [
+    "doi",
+    "encode",
+    "external-references",
+    "geo-accession",
+    "nct-id",
+    "pmid"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "in-memory",
+          "type": "measurement-matrix"
+        },
+        {
+          "format": "in-memory",
+          "type": "observation-and-variable-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "anndata",
+          "type": "annotated-data-object"
+        }
+      ],
+      "subdomain": "single-cell-genomics",
+      "task": "annotated-matrix-creation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-matrix"
+        },
+        {
+          "format": "zarr",
+          "type": "annotated-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "matrix-data"
+        },
+        {
+          "format": "loom",
+          "type": "annotated-matrix"
+        },
+        {
+          "format": "10x-h5",
+          "type": "single-cell-matrix"
+        },
+        {
+          "format": "mtx",
+          "type": "sparse-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-matrix-file"
+        },
+        {
+          "format": "zarr",
+          "type": "annotated-matrix-store"
+        },
+        {
+          "format": "csv",
+          "type": "exported-matrix-data"
+        }
+      ],
+      "subdomain": "single-cell-genomics",
+      "task": "annotated-matrix-io"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "annotated-data-object"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "anndata",
+          "type": "subset-transformed-or-concatenated-data-object"
+        }
+      ],
+      "subdomain": "single-cell-genomics",
+      "task": "annotated-data-manipulation"
+    }
+  ],
+  "description": "Create, read, write, subset, transform, and concatenate AnnData objects containing measurement matrices with observation and variable metadata. The skill supports h5ad, zarr, CSV, Loom, 10X, and MTX data formats, including backed-mode access for large datasets.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-anndata",
+  "license": "BSD-3-Clause license",
+  "name": "AnnData",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/anndata",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/anndata/SKILL.md#evidence-7f4ad3b89751973d",
+  "tags": [
+    "anndata",
+    "annotated-matrices",
+    "h5ad",
+    "scverse",
+    "single-cell-genomics",
+    "zarr"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

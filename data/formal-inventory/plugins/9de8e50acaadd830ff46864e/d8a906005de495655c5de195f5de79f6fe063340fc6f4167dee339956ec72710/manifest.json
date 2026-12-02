@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9de8e50acaadd830ff46864e",
+  "entryVersion": "d8a906005de495655c5de195f5de79f6fe063340fc6f4167dee339956ec72710",
+  "description": "MedLog 风格日志访问治理服务（仅扩展，替换 sandbox-policy 之外的日志数据面）：write-only 采集端点 append 只写且回执不回显患者/用户标识、原始媒体或载荷；角色读取授权 reader/auditor/admin 加显式授权表，未授权读取抛 EACCES；每一次读取尝试（授权、拒绝、缺失）都追加不可变审计条目，seq 单调唯一、时间戳由可注入时钟生成；HMAC-SHA256 加盐假名（psn_ 前缀）与 sha256 内容寻址引用（cas:sha256:）替代原始标识符和媒体；去标识聚合导出只含计数与引用；写后缓存 enqueue 立即返回、flush 由调用方驱动，并提供 backlog/丢弃计数与可选阈值自动 drain，不阻塞推理。不注册 AgentFactory、不修改 sandboxPolicy、不改变工具权限或 ReAct 控制。已知边界：存储在内存中，不持久化到磁盘；未配置 pseudonymSalt 时每个部署实例生成独立随机盐（不使用共享默认盐，跨进程/重启不可链接）；队列默认无上限且需调用方 flush，配置 maxQueue 时丢弃计入 backlog；本机制是数据面治理扩展，不构成临床或安全隔离验证。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4da4fe08fc7174bc670e8b639a03c95f641b1bfd9c84ab52a1615c264bf80978"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "ec26ef39880e07635cf977815b947cf86ffc829a2d7bf048ab0e7e4cb6f71986"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1fd957baaa6d807390ca26948cfa2fdb27e7100725677158b27c8ecaf0f544e5"
+    }
+  ]
+}

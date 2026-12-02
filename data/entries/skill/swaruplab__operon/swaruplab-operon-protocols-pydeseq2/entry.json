@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "count-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "count-matrix"
+        },
+        {
+          "format": "h5ad",
+          "type": "count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "tsv",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "volcano-plot"
+        },
+        {
+          "type": "ma-plot"
+        }
+      ],
+      "subdomain": "differential-expression-analysis",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Perform bulk RNA-seq differential gene expression analysis in Python using PyDESeq2. The workflow accepts sample-by-gene count matrices and experimental metadata, supports single- and multi-factor designs with covariates, and produces Wald-test results with multiple-testing correction, including differential-expression tables and volcano or MA plots.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-pydeseq2",
+  "license": "MIT license",
+  "name": "PyDESeq2",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/pydeseq2",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/pydeseq2/SKILL.md#evidence-d564bb8ce572bb6a",
+  "tags": [
+    "bulk-rna-seq",
+    "differential-expression",
+    "fdr-correction",
+    "pydeseq2",
+    "transcriptomics",
+    "wald-test"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

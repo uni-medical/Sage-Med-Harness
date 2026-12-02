@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "civic",
+        "clinvar",
+        "cosmic",
+        "oncokb"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "disease-focus"
+        },
+        {
+          "type": "required-genes"
+        },
+        {
+          "format": "text",
+          "type": "sequencing-platform"
+        },
+        {
+          "format": "text",
+          "type": "panel-size-constraints"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "panel-target-regions"
+        },
+        {
+          "format": "sequence-list",
+          "type": "capture-probes-or-amplicon-primers"
+        },
+        {
+          "type": "validation-plan"
+        }
+      ],
+      "subdomain": "gene-panel-design",
+      "task": "targeted-panel-design"
+    }
+  ],
+  "description": "Design targeted sequencing panels for clinical diagnostics, cancer profiling, pharmacogenomics, or research using a disease focus, required genes, platform choice, and panel-size constraints. The workflow prioritizes genes using sources such as OncoKB, CIViC, ClinVar, and COSMIC, defines target regions, designs probes or primers, predicts coverage, and produces a panel BED file, probe sequences, and validation plan.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-genomics-gene_panel_design_agent",
+  "license": null,
+  "name": "Gene Panel Design Agent",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Genomics/Gene_Panel_Design_Agent",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Genomics/Gene_Panel_Design_Agent/SKILL.md#evidence-3afabd85c2960c9a",
+  "tags": [
+    "clinvar",
+    "coverage-prediction",
+    "gene-panel-design",
+    "oncokb",
+    "probe-design",
+    "targeted-sequencing"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

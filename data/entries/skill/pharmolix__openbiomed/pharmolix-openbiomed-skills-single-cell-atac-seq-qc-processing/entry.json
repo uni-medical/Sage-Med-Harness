@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hg38"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "paired-end-atac-seq-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "annotation",
+          "type": "transcription-start-sites"
+        },
+        {
+          "format": "peak-calls",
+          "type": "genomic-peaks"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "qc-passed-aligned-reads"
+        },
+        {
+          "type": "fragment-size-distribution"
+        },
+        {
+          "type": "atac-seq-quality-metrics"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "atac-seq-qc-and-preprocessing"
+    }
+  ],
+  "description": "Preprocess paired-end ATAC-seq reads by trimming Nextera adapters, aligning to a reference genome, filtering alignments, removing duplicates and mitochondrial reads, and applying Tn5 cut-site shifts. Produces a QC-passed BAM file, fragment-size distribution plot, and ATAC-seq quality metrics including TSS enrichment, FRiP, NRF, and NFR using Trim Galore, Bowtie2, and Picard MarkDuplicates.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-single-cell-atac-seq-qc-processing",
+  "license": "MIT",
+  "name": "ATAC-seq QC and preprocessing",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/single-cell-atac-seq-qc-processing",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/single-cell-atac-seq-qc-processing/SKILL.md#evidence-872add8603a06c36",
+  "tags": [
+    "atac-seq",
+    "bowtie2",
+    "chromatin-accessibility",
+    "picard",
+    "quality-control",
+    "trim-galore"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

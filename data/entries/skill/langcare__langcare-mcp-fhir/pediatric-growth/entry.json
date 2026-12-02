@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-resource",
+          "type": "patient-demographics"
+        },
+        {
+          "format": "fhir-resource",
+          "type": "observation"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "growth-chart",
+          "type": "percentile-assessment"
+        }
+      ],
+      "subdomain": "pediatric-growth",
+      "task": "growth-assessment"
+    }
+  ],
+  "description": "Assesses pediatric growth by plotting weight, height/length, head circumference, and BMI against WHO (0-2 years) and CDC (2-20 years) growth chart percentiles, using FHIR patient demographics and observation data to flag growth faltering, obesity, and failure to thrive.",
+  "id": "skill:langcare/langcare-mcp-fhir/pediatric-growth",
+  "license": "MIT",
+  "name": "Pediatric Growth Assessment",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "pediatric-growth",
+  "source_ref": "cma/skills/specialty/pediatric-growth/SKILL.md",
+  "tags": [
+    "cdc",
+    "fhir",
+    "growth-chart",
+    "pediatric-growth",
+    "percentiles",
+    "who"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

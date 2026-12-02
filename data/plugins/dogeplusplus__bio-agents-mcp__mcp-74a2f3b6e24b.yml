@@ -1,0 +1,28 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:dogeplusplus/bio-agents-mcp
+name: aggregation_group_provenance
+description:
+  en: MCP servers for Protein Data Bank, ChemBL, and other life science data (WIP), with Ollama client for local testing.
+  zh: MCP servers for Protein Data Bank, ChemBL, and other life science data (WIP), with Ollama client for local testing.
+source:
+  repository: https://github.com/dogeplusplus/bio-agents-mcp
+  revision: dc5928a85de49cf34d1d9f97a5ddd9ea1cede3d1
+install:
+  kind: mcp
+  selector: mcp-74a2f3b6e24b
+  specifier: github:dogeplusplus/bio-agents-mcp?path=protein_data_bank_mcp&bin=mcp#dc5928a85de49cf34d1d9f97a5ddd9ea1cede3d1
+  server_name: mcp-74a2f3b6
+  args: []
+  env_refs:
+    - PDB_MCP_HOST
+    - PDB_MCP_PORT
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:dogeplusplus/bio-agents-mcp:mcp:pypi:protein_data_bank_mcp:aggregation_group_provenance.
+    - Landed source github:dogeplusplus/bio-agents-mcp?path=protein_data_bank_mcp#dc5928a85de49cf34d1d9f97a5ddd9ea1cede3d1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

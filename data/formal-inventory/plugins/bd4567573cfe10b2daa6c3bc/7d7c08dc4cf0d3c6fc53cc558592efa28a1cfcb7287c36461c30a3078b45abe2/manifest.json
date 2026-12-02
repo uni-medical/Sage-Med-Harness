@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bd4567573cfe10b2daa6c3bc",
+  "entryVersion": "7d7c08dc4cf0d3c6fc53cc558592efa28a1cfcb7287c36461c30a3078b45abe2",
+  "description": "GenoMAS 式编程智能体上下文与代码记忆层（contextMemory 角色）。实现论文 4.3.1/4.3.2 与附录 F.3、G 的上下文管理机制，而非整篇论文：(1) 任务上下文按步骤记录 type（regular/debug）、index、Action Unit 名、指令、代码、输出、错误轨迹，并区分常规步骤与调试尝试；(2) 为三类消费者生成不同视图——planning 用完整历史（all 模式）、review 用排除当前步骤先前评审的过滤视图（past 模式，防止级联偏差）、domain 用偏重数据特征与元数据、弱化实现细节的视图；(3) 长历史时按字符预算截断代码片段并显式标注截断，错误轨迹完整保留；(4) 代码记忆以 Action Unit 类型为键存储通过评审的片段，新步骤先检索复用，允许修订（revise）或替换（replace）条目，并统计复用命中。通过 ctx.provide('genomasContextMemory') 暴露服务，并注册带唯一前缀的动态 systemPrompt 上下文，使记忆状态真实进入组装结果。所有逻辑为确定性纯函数，不调用模型、不读文件、不联网。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "87f14fe5a424f4abff7e3ade86abaaee2422e565331bf1364e12b3522eb6038b"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "51980f6bc2c9a92eea09fcb66fec792c8490c7d9dfd7688fe315fc44a23bc5ad"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b8b784c1380a16ad7aea1de0fa9bac1b1492fa95570b0c440799b2531e4416c6"
+    }
+  ]
+}

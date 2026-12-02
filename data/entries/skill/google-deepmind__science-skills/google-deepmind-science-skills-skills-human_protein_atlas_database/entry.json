@@ -1,0 +1,128 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "human-protein-atlas"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ensembl-gene-id"
+        }
+      ],
+      "subdomain": "protein-expression",
+      "task": "gene-identifier-resolution"
+    },
+    {
+      "database": [
+        "human-protein-atlas"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "ensembl-gene-id"
+        },
+        {
+          "format": "text",
+          "type": "tissue-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "tissue-protein-expression-levels"
+        }
+      ],
+      "subdomain": "protein-expression",
+      "task": "tissue-expression-retrieval"
+    },
+    {
+      "database": [
+        "human-protein-atlas"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "ensembl-gene-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "subcellular-protein-localization"
+        }
+      ],
+      "subdomain": "protein-localization",
+      "task": "subcellular-localization-retrieval"
+    },
+    {
+      "database": [
+        "human-protein-atlas"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "ensembl-gene-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-atlas-metadata"
+        }
+      ],
+      "subdomain": "protein-expression",
+      "task": "atlas-entry-retrieval"
+    },
+    {
+      "database": [
+        "human-protein-atlas"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-expression-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "matching-gene-records"
+        }
+      ],
+      "subdomain": "protein-expression",
+      "task": "protein-expression-search"
+    }
+  ],
+  "description": "Retrieve Human Protein Atlas data for human genes, including Ensembl identifier mappings, semi-quantitative tissue protein expression from immunohistochemistry, subcellular localization, full atlas metadata, and genes matching protein-expression criteria. Commands accept gene symbols, Ensembl gene IDs, tissue filters, or search criteria and write JSON results.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-human_protein_atlas_database",
+  "license": "Apache-2.0",
+  "name": "Human Protein Atlas database",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/human_protein_atlas_database",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/human_protein_atlas_database/SKILL.md#evidence-994122ea3037df34",
+  "tags": [
+    "ensembl",
+    "human-protein-atlas",
+    "immunohistochemistry",
+    "protein-expression",
+    "proteomics",
+    "subcellular-localization"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,127 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "type": "protein-pocket-and-peptide-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "peptide-design-or-docking-results"
+        }
+      ],
+      "subdomain": "peptide-design",
+      "task": "peptide-docking-and-design"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "type": "peptide-backbone-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "designed-peptide-sequences"
+        }
+      ],
+      "subdomain": "peptide-sequence-design",
+      "task": "peptide-sequence-generation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "type": "peptide-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "peptide-structure-validation-results"
+        }
+      ],
+      "subdomain": "peptide-structure-analysis",
+      "task": "peptide-structure-validation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "peptide-sequences"
+        },
+        {
+          "format": "smiles",
+          "type": "peptides-or-molecules"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "peptide-molecular-descriptors"
+        },
+        {
+          "format": "json",
+          "type": "peptide-extinction-coefficients"
+        },
+        {
+          "format": "json",
+          "type": "peptide-isoelectric-points"
+        }
+      ],
+      "subdomain": "peptide-physicochemical-analysis",
+      "task": "peptide-property-calculation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "peptide-sequences"
+        },
+        {
+          "format": "smiles",
+          "type": "peptides-or-molecules"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "peptide-or-molecule-liability-results"
+        }
+      ],
+      "subdomain": "peptide-analysis",
+      "task": "peptide-liability-analysis"
+    }
+  ],
+  "description": "Use SciMiner peptide-focused tools to design or dock linear, cyclic, and macrocyclic peptides, generate sequences from peptide backbones, validate peptide structures, and calculate peptide properties or liabilities. Inputs may include protein-pocket and peptide structures, peptide backbones, FASTA sequences, or SMILES; results are returned through the documented JSON task format with a task history URL.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-peptide-design",
+  "license": null,
+  "name": "Peptide design",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:peptide-design",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/peptide-design/SKILL.md#evidence-f8bc7d0d03d9a467",
+  "tags": [
+    "cyclic-peptide",
+    "peptide-design",
+    "peptide-docking",
+    "peptide-properties",
+    "peptide-sequence-design",
+    "sciminer"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

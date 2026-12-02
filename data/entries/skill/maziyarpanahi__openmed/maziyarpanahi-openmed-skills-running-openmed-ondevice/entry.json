@@ -1,0 +1,94 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "model-id",
+          "type": "pretrained-clinical-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mlx",
+          "type": "on-device-model-artifact"
+        },
+        {
+          "format": "mlpackage",
+          "type": "on-device-model-artifact"
+        },
+        {
+          "format": "onnx",
+          "type": "on-device-model-artifact"
+        }
+      ],
+      "subdomain": "clinical-model-deployment",
+      "task": "model-conversion-quantization"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-text"
+        },
+        {
+          "format": "local-artifact",
+          "type": "on-device-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dict",
+          "type": "ner-deidentification-results"
+        }
+      ],
+      "subdomain": "clinical-nlp",
+      "task": "on-device-ner-deidentification"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "prompt",
+          "type": "clinical-text-prompt"
+        },
+        {
+          "format": "local-artifact",
+          "type": "on-device-language-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "generated-text"
+        }
+      ],
+      "subdomain": "clinical-nlp",
+      "task": "on-device-text-generation"
+    }
+  ],
+  "description": "Convert and optionally quantize OpenMed clinical models for local MLX, CoreML, or ONNX/WebGPU deployment, then run clinical NER, de-identification, or language-model text generation on-device. The workflow uses OpenMed conversion APIs or CLIs and local model artifacts, with local inference through analyze_text or MLX generation APIs.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-running-openmed-ondevice",
+  "license": "Apache-2.0",
+  "name": "Running OpenMed on-device",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/running-openmed-ondevice",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/running-openmed-ondevice/SKILL.md#evidence-706c83ac405c9105",
+  "tags": [
+    "clinical-nlp",
+    "coreml",
+    "mlx",
+    "on-device",
+    "onnx",
+    "openmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

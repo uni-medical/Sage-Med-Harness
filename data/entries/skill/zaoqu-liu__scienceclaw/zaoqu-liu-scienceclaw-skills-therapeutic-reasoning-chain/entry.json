@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugbank",
+        "opentargets"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "structured-clinical-query",
+          "type": "patient-profile-and-clinical-question"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "clinical-reasoning-report",
+          "type": "ranked-therapeutic-recommendations"
+        },
+        {
+          "format": "clinical-reasoning-report",
+          "type": "drug-interaction-and-contraindication-analysis"
+        }
+      ],
+      "subdomain": "therapeutic-reasoning",
+      "task": "personalized-treatment-recommendation"
+    }
+  ],
+  "description": "Analyze patient-specific treatment questions by extracting the patient profile, gathering drug and target background, checking drug–drug and drug–disease interactions, matching current guidelines, and adjusting for patient factors. The Skill produces ranked therapeutic recommendations with evidence levels and can report interaction and contraindication considerations using ToolUniverse calls to sources such as DrugBank and OpenTargets.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-therapeutic-reasoning-chain",
+  "license": "MIT",
+  "name": "Therapeutic reasoning chain",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/therapeutic-reasoning-chain",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/therapeutic-reasoning-chain/SKILL.md#evidence-1d32811c6e582ac4",
+  "tags": [
+    "clinical-medicine",
+    "contraindications",
+    "drug-interactions",
+    "personalized-treatment",
+    "therapeutic-reasoning",
+    "tooluniverse"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

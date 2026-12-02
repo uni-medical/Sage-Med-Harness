@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg_2021_human"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "seurat-object",
+          "type": "single-cell-expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "score-table",
+          "type": "metabolic-pathway-activity-scores"
+        },
+        {
+          "format": "heatmap",
+          "type": "pathway-activity-visualization"
+        },
+        {
+          "format": "violin-plot",
+          "type": "pathway-activity-visualization"
+        }
+      ],
+      "subdomain": "metabolic-pathway-analysis",
+      "task": "pathway-activity-scoring"
+    }
+  ],
+  "description": "Calculate metabolic pathway activity scores for groups and optional subsets in a Seurat single-cell expression object, using AUCell-like gene-ranking and area-under-the-curve scoring with permutation-based p-value estimation. The process produces pathway activity scores plus heatmap and violin-plot visualizations using pathways from KEGG_2021_Human.",
+  "id": "skill:pwwang/immunopipe/pwwang-immunopipe-skills-metabolicpathwayactivity",
+  "license": null,
+  "name": "Metabolic pathway activity",
+  "provider": "skill:pwwang/immunopipe",
+  "schema_version": 1,
+  "source_name": "pwwang/immunopipe:skills/metabolicpathwayactivity",
+  "source_ref": "https://github.com/pwwang/immunopipe/blob/41bef14338c0dd1683c87ed5d58778369787d0b3/skills/metabolicpathwayactivity/SKILL.md#evidence-8e99999fbe5408b1",
+  "tags": [
+    "kegg_2021_human",
+    "metabolic-pathway-analysis",
+    "metabolomics",
+    "pathway-activity-scoring",
+    "seurat",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "trial-protocol"
+        },
+        {
+          "format": "text",
+          "type": "patient-summary"
+        },
+        {
+          "format": "fhir",
+          "type": "patient-structured-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "criterion-eligibility-matrix"
+        },
+        {
+          "format": "json",
+          "type": "eligibility-recommendation"
+        },
+        {
+          "format": "json",
+          "type": "data-gap-checklist"
+        }
+      ],
+      "subdomain": "clinical-trial-screening",
+      "task": "trial-eligibility-assessment"
+    }
+  ],
+  "description": "Parse a clinical trial protocol and patient narrative or optional FHIR bundle to assess each inclusion and exclusion criterion as MET, NOT, or UNKNOWN with supporting evidence, confidence, and identified gaps. Produces a structured criterion-level matrix, an advisory eligibility recommendation, and a checklist of missing labs, imaging, or biomarkers.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-trial-eligibility-agent",
+  "license": null,
+  "name": "Trial Eligibility Agent",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/trial-eligibility-agent",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/trial-eligibility-agent/SKILL.md#evidence-34f1b53a96e9291a",
+  "tags": [
+    "clinical-research",
+    "clinicaltrials.gov",
+    "evidence",
+    "fhir",
+    "trial-eligibility",
+    "trial-screening"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

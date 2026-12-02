@@ -1,0 +1,361 @@
+/** Web API for the Qingnang panel: handler route /api/qingnang-creator on the DSH
+ * web server (same-origin for the Web GUI). Handler routes own the full
+ * response lifecycle, so both GET and POST (mutations) work — resource routes
+ * answer GET/HEAD only. All data is real — CLI passthrough or bundled
+ * evidence. */
+import { createMarket } from './market.js'
+import { runCli } from './cli.js'
+import { readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { join } from 'node:path'
+import { taskError, validateTaskQuery, validateTaskLimit, validateTaskId } from './task-retrieval.js'
+import { createHostedTaskRetrieval } from './task-query-host.js'
+import { readComponentStatus } from './creator/component-status.js'
+import {inspectCliReadiness} from './cli-readiness.js'
+
+const LEGACY_MUTATIONS = new Set(['/profiles/create', '/profiles/save', '/profiles/rollback', '/profiles/copy', '/profiles/import', '/rsi/run', '/rsi/adopt', '/rsi/reject'])
+
+// Exact allowlist only: never resolve a request path into the filesystem.
+const TASK_ASSETS = new Map([
+  ['/native-picker.js', [new URL('../native-picker.js', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/ui-locale.js', [new URL('../ui-locale.js', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/market-ui', [new URL('../market-ui.html', import.meta.url), 'text/html; charset=utf-8']],
+  ['/market-ui.js', [new URL('../market-ui.js', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/market-ui.css', [new URL('../market-ui.css', import.meta.url), 'text/css; charset=utf-8']],
+  ['/task-ui', [new URL('../task-ui.html', import.meta.url), 'text/html; charset=utf-8']],
+  ['/task-ui.js', [new URL('../task-ui.js', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/task-ui.css', [new URL('../task-ui.css', import.meta.url), 'text/css; charset=utf-8']],
+])
+const TASK_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
+function taskParams(params, allowed, required) {
+  if ([...params.keys()].some(k => !allowed.includes(k)) || allowed.some(k => params.getAll(k).length > 1) || required.some(k => params.getAll(k).length !== 1)) {
+    throw taskError(400, `Expected ${required.join(', ')} and only ${allowed.join(', ')}`)
+  }
+}
+
+const jsonBody = (value, status = 200) => JSON.stringify(value)
+
+function sendJson(res, value, status = 200) {
+  const text = jsonBody(value, status)
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'content-length': Buffer.byteLength(text),
+  })
+  res.end(text)
+}
+
+const errJson = (res, message, status = 400) => sendJson(res, { error: String(message) }, status)
+
+function requireCreatorOrigin(req, csrfToken) {
+  // Desktop's scheme fetch can omit Origin. Authenticate that case with an
+  // unpredictable process token fetched from the authenticated same-origin GET.
+  // An explicitly opaque or cross-origin Origin is still rejected.
+  const supplied = req.headers?.['x-qingnang-creator-csrf']
+  if (typeof supplied !== 'string' || !/^[a-f0-9]{64}$/.test(supplied) || !timingSafeEqual(Buffer.from(supplied), Buffer.from(csrfToken))) throw taskError(403, 'Refresh the plugin before confirming this action')
+  const origin = req.headers?.origin
+  const expected = `${req.socket?.encrypted ? 'https' : 'http'}://${req.headers?.host}`
+  if (origin !== undefined) {
+    let parsed
+    try { parsed = new URL(origin) } catch { throw taskError(403, 'Same-origin request required') }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin || parsed.origin !== expected) throw taskError(403, 'Same-origin request required')
+  }
+  if (req.headers?.['sec-fetch-site'] === 'cross-site') throw taskError(403, 'Same-origin request required')
+  if (!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type'] || '')) throw taskError(415, 'JSON request required')
+}
+
+export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory = createHostedTaskRetrieval, creator } = {}) {
+  const creatorCsrfToken = randomBytes(32).toString('hex')
+  // This prefix route is longer than the host's `/api`, so the web server dispatches
+  // it here before the host's own authenticated bridge. Handler routes own their
+  // request policy: reuse the host's Host/Origin fence and browser-session check
+  // instead of a second authentication scheme. Static page assets stay public.
+  const connection = typeof ctx.get === 'function' ? ctx.get('connection') : ctx.connection
+  if (typeof connection?.requestRejection !== 'function') throw new Error('qingnang-creator: host connection service with requestRejection is required; declare "connection" in the plugin inject list')
+  const rejected = req => {
+    // Host/Origin fence (403) then browser/API session (401), exactly as the host's own /api bridge.
+    const rejection = connection.requestRejection(req)
+    if (rejection === undefined) return false
+    throw taskError(rejection, rejection === 401 ? 'unauthorized' : 'forbidden')
+  }
+  const scopedCliCfg={...cfg,...(typeof creator?.store?.root==='string'?{inventoryRoot:join(creator.store.root,'user-inventory')}:{})}
+  let marketService
+  const market = () => marketService ??= createMarket(catalog)
+  const taskPresentation=()=>{if(typeof catalog.dataDir!=='string'||!existsSync(join(catalog.dataDir,'display-metadata.json')))return row=>row;const service=market();return row=>({...row,...service.presentation?.(row)})}
+  let taskService
+  const tasks = () => taskService ??= taskFactory(cfg, catalog, {
+    inventoryRoot: typeof creator?.store?.root === 'string' ? join(creator.store.root, 'user-inventory') : undefined,
+  })
+  let rsiRunning = false
+  const route = {
+    kind: 'prefix',
+    path: '/api/qingnang-creator',
+    handler: async (req, res) => {
+      try {
+        const url = new URL(req.url, 'http://localhost')
+        const p = url.pathname.replace(/^\/api\/qingnang-creator/, '') || '/'
+        const q = url.searchParams
+        // Static page assets (task/market UI and their scripts) stay public like the
+        // host's own static assets; every data and mutation route requires a session.
+        if (!TASK_ASSETS.has(p)) rejected(req)
+        if (p === '/creator' || p.startsWith('/creator/')) {
+          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/components', '/creator/component-configuration','/creator/authorization'].includes(p)) {
+            requireCreatorOrigin(req, creatorCsrfToken)
+            taskParams(q, [], [])
+            if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
+            const body = await readJsonBody(req, 16 * 1024).catch(error => {
+              if (p === '/creator/component-configuration') throw taskError(400, 'Invalid component configuration request')
+              throw error
+            })
+            if (!body || typeof body !== 'object' || Array.isArray(body)) throw taskError(400, 'Expected JSON object')
+            if(p==='/creator/authorization'){
+              try{return sendJson(res,creator.resolveAuthorization(body))}
+              catch{return errJson(res,'授权未完成，请回到原任务确认服务与使用范围。',400)}
+            }
+            if (p === '/creator/component-configuration') {
+              if(typeof body.sessionId!=='string'||!body.sessionId||typeof body.requestId!=='string'||!body.requestId)throw taskError(400,'Configuration requires its owning conversation and request identity')
+              try { return sendJson(res, await creator.ecosystem.configuration.save(body)) }
+              catch (error) {
+                if(error?.code==='CONFIGURATION_HOST_CLOSED'){
+                  const saved=error.configurationSaved===true?true:null,started=error.preparationMayHaveStarted===true,cleared=saved===true&&error.configurationCleared===true
+                  const message=cleared?'组件/API 配置已清除，任务未继续。请重新打开配置卡核对。':saved?started?'组件/API 配置已保存；组件准备可能已开始，请核对准备记录，勿重复操作。':'组件/API 配置已保存，任务未继续。请重新打开配置卡核对。':'配置结果需核对，请勿重复提交。请重新打开组件/API 配置卡。'
+                  return sendJson(res,{error:message,code:'CONFIGURATION_HOST_CLOSED',configurationSaved:saved,configurationCleared:cleared,preparationMayHaveStarted:started},409)
+                }
+                return errJson(res, '配置未完成，请检查必填项或重新打开配置卡。密钥不会回显。', 400)
+              }
+            }
+            if (p === '/creator/components') {
+              if (Object.keys(body).some(key => !['action','id'].includes(key)) || !['status','recover','retry','cancel'].includes(body.action)) throw taskError(400, 'Expected component operation action and id')
+              return sendJson(res, await creator.ecosystem.jobs.control(body))
+            }
+            if (p === '/creator/save-version') {
+              if (Object.keys(body).some(key=>!['experimentId','versionId','expectedBundleDigest'].includes(key)) || !['experimentId','versionId'].every(key=>typeof body[key]==='string'&&body[key].length>0&&body[key].length<=160) || typeof body.expectedBundleDigest!=='string'||!/^[a-f0-9]{64}$/.test(body.expectedBundleDigest)) throw taskError(400,'Expected exact experiment, version and bundle digest')
+              return sendJson(res,await creator.saveLibraryVersion(body))
+            }
+            if (p === '/creator/save') {
+              if (Object.keys(body).some(key => !['requestId', 'decision'].includes(key)) || typeof body.requestId !== 'string' || !body.requestId || !['confirm', 'dismiss'].includes(body.decision)) throw taskError(400, 'Expected requestId and confirm or dismiss decision')
+              return sendJson(res, await creator.resolveSave(body.requestId, body.decision))
+            }
+            if (Object.keys(body).some(key => !['sessionId', 'presetId', 'name', 'kind', 'key', 'updatedAt'].includes(key)) || typeof body.sessionId !== 'string' || !body.sessionId || typeof body.presetId !== 'string' || !body.presetId) throw taskError(400, 'Expected conversation index metadata')
+            return sendJson(res, await creator.rememberConversation(body))
+          }
+          if (req.method !== 'GET') return errJson(res, 'Use the native creator conversation for mutations', 405)
+          if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
+          if (p === '/creator') { taskParams(q, [], []); return sendJson(res, { ...creator.summary(), ...await readComponentStatus(creator.ecosystem), csrfToken: creatorCsrfToken }) }
+          if (p === '/creator/component-configuration') {
+            taskParams(q, ['id','sessionId'], ['id','sessionId'])
+            try{return sendJson(res,await creator.ecosystem.configuration.describe(q.get('id'),q.get('sessionId')))}
+            catch{return errJson(res,'无法读取此会话的组件配置，请回到原任务重新打开配置卡。',400)}
+          }
+          if (p === '/creator/experiment') { taskParams(q, ['id'], ['id']); return sendJson(res, await creator.inspectLibrary(q.get('id'))) }
+          return errJson(res, 'no such creator route', 404)
+        }
+        if (req.method === 'POST' && LEGACY_MUTATIONS.has(p)) {
+          requireCreatorOrigin(req, creatorCsrfToken)
+          taskParams(q, [], [])
+        }
+        const body = (req.method === 'POST' && !(p.startsWith('/task/') || p === '/task-ui' || p === '/task-ui.js' || p === '/task-ui.css')) ? await readJsonBody(req) : {}
+
+        if (p.startsWith('/task/') || TASK_ASSETS.has(p)) {
+          if (req.method !== 'GET') return errJson(res, 'Only GET is supported', 405)
+          const asset = TASK_ASSETS.get(p)
+          if (asset) {
+            if (url.search) return errJson(res, 'no such route', 404)
+            let bytes
+            try { bytes = await readFile(fileURLToPath(asset[0])) } catch (err) {
+              if (err.code === 'ENOENT') return errJson(res, 'task UI asset unavailable', 503)
+              throw err
+            }
+            res.writeHead(200, { 'content-type': asset[1], 'content-length': bytes.length, 'cache-control': 'no-store',
+              'content-security-policy': TASK_CSP, 'x-frame-options': 'SAMEORIGIN', 'x-content-type-options': 'nosniff',
+              'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'no-referrer' })
+            return res.end(bytes)
+          }
+          if (p === '/task/catalog') {
+            taskParams(q, [], [])
+            const data=tasks().catalog();return sendJson(res,{...data,nodes:data.nodes?.map(taskPresentation())})
+          }
+          if (p === '/task/plan') {
+            taskParams(q, ['q'], ['q'])
+            const query = validateTaskQuery(q.get('q'))
+            return sendJson(res, await tasks().plan(query))
+          }
+          if (p === '/task/retrieval') {
+            taskParams(q, ['q', 'limit'], ['q'])
+            const query = validateTaskQuery(q.get('q')), limit = validateTaskLimit(q.get('limit') ?? '10')
+            const data=await tasks().retrieve(query,limit);return sendJson(res,{...data,records:data.records?.map(taskPresentation())})
+          }
+          if (p === '/task/neighbors') {
+            taskParams(q, ['id'], ['id'])
+            const id = validateTaskId(q.get('id'))
+            const data=tasks().neighbors(id),present=taskPresentation();return sendJson(res,{...data,neighbors:data.neighbors.map(item=>({...item,node:present(item.node)}))})
+          }
+          if (p === '/task/attributes') {
+            taskParams(q, ['id'], ['id'])
+            const id = validateTaskId(q.get('id'))
+            return sendJson(res, tasks().attributes(id))
+          }
+          return errJson(res, 'no such route', 404)
+        }
+        if (p.startsWith('/market/')) {
+          if(req.method!=='GET')return errJson(res,'Only GET is supported',405)
+          try {
+            if(p==='/market/facets'){taskParams(q,[],[]);return sendJson(res,market().facets())}
+            if(p==='/market/list'){taskParams(q,['q','type','domain','subdomain','theme','sort','page','layer','risk','function','lang'],[]);return sendJson(res,market().list(q))}
+            if(p==='/market/entry'){taskParams(q,['id'],['id']);const d=market().detail(q.get('id'));return d?sendJson(res,d):errJson(res,'entry not found',404)}
+            return errJson(res,'no such route',404)
+          }catch(e){return errJson(res,e.message,e.status===400?400:500)}
+        }
+        if (req.method === 'GET' && p === '/atlas') {
+          if (!catalog.atlas) return errJson(res, 'atlas snapshot unavailable', 503)
+          return sendJson(res, catalog.atlas)
+        }
+        if (req.method === 'GET' && p === '/catalog') {
+          return sendJson(res, {
+            meta: catalog.meta,
+            provenance: catalog.provenance ? { generatedAt: catalog.provenance.generatedAt, mergeStats: catalog.provenance.mergeStats, limitations: catalog.provenance.limitations } : null,
+            entries: catalog.entries,
+            featured: catalog.featured(24),
+          })
+        }
+        if (req.method === 'GET' && p === '/entry') {
+          const d = catalog.detail(q.get('id') ?? '')
+          if (!d) return errJson(res, 'entry not found', 404)
+          return sendJson(res, d)
+        }
+        if (req.method === 'GET' && p === '/quality') {
+          const id = q.get('id') ?? ''
+          return sendJson(res, { id, quality: catalog.quality[id] ?? null })
+        }
+        if (req.method === 'GET' && p === '/neighbors') {
+          const res2 = await runCli(scopedCliCfg, ['relations', q.get('id') ?? ''], { timeoutMs: 180000 })
+          return sendJson(res, compactRelations(res2))
+        }
+        if (req.method === 'GET' && p === '/search') {
+          const args = ['search', q.get('q') ?? '', '--limit', q.get('limit') ?? '10']
+          if (q.get('type')) args.push('--type', q.get('type'))
+          const res2 = await runCli(scopedCliCfg, args, { timeoutMs: 60000 })
+          return sendJson(res, res2)
+        }
+        if (req.method === 'GET' && p === '/profiles') {
+          return sendJson(res, { profiles: profiles.list().map(x => ({ ...x, detail: profiles.get(x.id.replace(/^qingnang-creator:/, '')) })) })
+        }
+        if (req.method === 'POST' && p === '/profiles/create') {
+          const p2 = profiles.create(body)
+          await profiles.syncPresets(ctx.agentPresets)
+          return sendJson(res, { ok: true, profile: { id: p2.id, versions: p2.versions }, presetError: profiles.lastSyncError ?? null })
+        }
+        if (req.method === 'POST' && p === '/profiles/save') {
+          const p2 = profiles.saveVersion(body.slug, body)
+          await profiles.syncPresets(ctx.agentPresets)
+          return sendJson(res, { ok: true, profile: p2, presetError: profiles.lastSyncError ?? null })
+        }
+        if (req.method === 'POST' && p === '/profiles/rollback') {
+          const p2 = profiles.rollback(body.slug, body.v)
+          await profiles.syncPresets(ctx.agentPresets)
+          return sendJson(res, { ok: true, profile: p2, presetError: profiles.lastSyncError ?? null })
+        }
+        if (req.method === 'POST' && p === '/profiles/copy') {
+          const p2 = profiles.duplicate(body.slug)
+          await profiles.syncPresets(ctx.agentPresets)
+          return sendJson(res, { ok: true, profile: p2, presetError: profiles.lastSyncError ?? null })
+        }
+        if (req.method === 'POST' && p === '/profiles/import') {
+          const p2 = profiles.import(body.doc)
+          await profiles.syncPresets(ctx.agentPresets)
+          return sendJson(res, { ok: true, profile: p2, presetError: profiles.lastSyncError ?? null })
+        }
+        if (req.method === 'GET' && p === '/profiles/export') {
+          const slug = (q.get('id') ?? '').replace(/^qingnang-creator:/, '')
+          return sendJson(res, profiles.export(slug))
+        }
+        if (req.method === 'GET' && p === '/rsi') {
+          return sendJson(res, rsi.snapshot())
+        }
+        if (req.method === 'GET' && p === '/rsi/tasks') {
+          return sendJson(res, rsiStateSafe(catalog))
+        }
+        if (req.method === 'POST' && p === '/rsi/run') {
+          if (rsiRunning) return errJson(res, 'an RSI evaluation is already running', 409)
+          rsiRunning = true
+          try {
+            const tasks = catalog.evalTasks.tasks ?? []
+            const record = await rsi.runCycle(cfg, tasks, { strategyId: body.strategyId })
+            return sendJson(res, { ok: true, record })
+          } finally {
+            rsiRunning = false
+            refreshSystemPrompt()
+          }
+        }
+        if (req.method === 'POST' && p === '/rsi/adopt') {
+          const r = rsi.adopt(body.id)
+          refreshSystemPrompt()
+          return sendJson(res, { ok: true, record: r, adopted: rsi.state.adopted })
+        }
+        if (req.method === 'POST' && p === '/rsi/reject') {
+          const r = rsi.reject(body.id, body.reason)
+          return sendJson(res, { ok: true, record: r })
+        }
+        if (req.method === 'GET' && p === '/health') {
+          return sendJson(res, { ok: true, catalogEntries: catalog.entries.length, catalogDir: cfg.catalogDir, nativeCli:await inspectCliReadiness(cfg) })
+        }
+        return errJson(res, 'no such route', 404)
+      } catch (err) {
+        const taskRequest = /^\/api\/qingnang-creator\/task(?:\/|-ui(?:\.|$))/.test(req.url ?? '')
+        if(taskRequest&&err?.code==='DSH_MED_CLI_UNAVAILABLE')return sendJson(res,{error:err.message,code:err.code},503)
+        const status = [400, 401, 403, 404, 409, 413, 415, 422, 503, 504].includes(err?.status) ? err.status : 500
+        return errJson(res, taskRequest && status === 500 ? 'Task service unavailable' : (err?.message ?? String(err)), status)
+      }
+    },
+  }
+
+  let refreshSystemPrompt = () => {}
+  const setPromptRefresh = (fn) => { refreshSystemPrompt = fn }
+  const unregister = ctx.webServer.register(route)
+  const disposer = () => { try { unregister() } finally { taskService?.dispose?.() } }
+  return { disposer, setPromptRefresh }
+}
+
+function rsiStateSafe(catalog) {
+  return { tasks: catalog.evalTasks }
+}
+
+function readJsonBody(req, limitBytes = 4 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (c) => {
+      size += c.length
+      if (size > limitBytes) { reject(taskError(413, 'body too large')); req.resume(); return }
+      chunks.push(c)
+    })
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8')
+        resolve(text ? JSON.parse(text) : {})
+      } catch (err) { reject(taskError(400, 'Invalid JSON body')) }
+    })
+    req.on('error', reject)
+  })
+}
+
+export function compactRelations(res) {
+  const dg = res.dependencyGuidance ?? {}
+  return {
+    implementation: res.implementation ? { id: res.implementation.id, name: res.implementation.name, type: res.implementation.type } : null,
+    relationTotal: (res.relations ?? []).length,
+    relationsTruncated: (res.relations ?? []).length > 40,
+    relations: (res.relations ?? []).slice(0, 40).map(r => ({ id: r.id ?? null, from: r.from, to: r.to, type: r.type, condition: r.condition ?? null, evidenceKind: r.evidence?.kind ?? null, evidenceQuote: String(r.evidence?.quote ?? '').slice(0, 300), evidenceSource: r.evidence?.source ?? null, integrityStatus: r.evidenceTrace?.integrityStatus ?? null, semanticSupport: r.evidenceTrace?.semanticSupport ?? 'unverified', runtimeVerification: r.evidenceTrace?.runtimeVerification ?? 'unverified' })),
+    proposalTotal: (dg.proposedDependencies ?? []).length,
+    proposalsTruncated: (dg.proposedDependencies ?? []).length > 20,
+    proposedDependencies: (dg.proposedDependencies ?? []).slice(0, 20).map(d => ({ id: d.id ?? null, targetId: d.targetId ?? null, toolHint: d.toolHint ?? null, relation: d.relation ?? null, dependencyKind: d.dependencyKind ?? null, necessity: d.necessity ?? null, basis: d.basis ?? null, condition: d.condition ?? null, reason: String(d.reason ?? '').slice(0, 300), evidenceCommand: d.evidenceCommand ?? null, invocationVerified: d.invocationVerified ?? false, requirednessEstablished: d.requirednessEstablished ?? false })),
+    companions: (dg.companions ?? []).slice(0, 20),
+    compositionCandidates: Array.isArray(res.compositionCandidates) ? res.compositionCandidates.slice(0, 20) : [],
+    analysisStatus: dg.analysisStatus ?? null,
+    runtimeVerified: !!(dg.runtimeVerified || res.interface?.runtimeVerified),
+    sourceDocumentCount: dg.sourceDocuments?.length ?? 0,
+    interface: res.interface?.contract ? { channel: res.interface.contract.channel, inputs: res.interface.contract.inputs, outputs: res.interface.contract.outputs, gaps: res.interface.contract.gaps } : null,
+  }
+}

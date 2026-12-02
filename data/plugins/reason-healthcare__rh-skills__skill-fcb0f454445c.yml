@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: reasonhub-snomed-semantic
+description:
+  en: Use SNOMED CT's semantic attribute relationships to answer clinical
+    questions. Finds concepts by relationship attribute (finding site, causative
+    agent, associated morphology, procedure site), navigates the IS-A hierarchy,
+    and composes property-filtered ValueSets. Use when the user asks things like
+    "all disorders of the heart", "all procedures on the kidney", "all
+    conditions caused by bacteria", "subtypes of hypertension", "symptoms of X",
+    "complications of X", or any query that involves clinical relationships
+    between concepts rather than simple text search.
+  zh: Use SNOMED CT's semantic attribute relationships to answer clinical
+    questions. Finds concepts by relationship attribute (finding site, causative
+    agent, associated morphology, procedure site), navigates the IS-A hierarchy,
+    and composes property-filtered ValueSets. Use when the user asks things like
+    "all disorders of the heart", "all procedures on the kidney", "all
+    conditions caused by bacteria", "subtypes of hypertension", "symptoms of X",
+    "complications of X", or any query that involves clinical relationships
+    between concepts rather than simple text search.
+source:
+  repository: https://github.com/reason-healthcare/rh-skills
+  revision: 78d8a8cef055df358c7353151ee47a57a60fb25f
+install:
+  kind: skill
+  specifier: github:reason-healthcare/rh-skills?path=.agents%2Fskills%2Freasonhub-semantic-snomed#78d8a8cef055df358c7353151ee47a57a60fb25f
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:reason-healthcare/rh-skills:skill:.agents/skills/reasonhub-semantic-snomed.
+    - Landed source
+      github:reason-healthcare/rh-skills#78d8a8cef055df358c7353151ee47a57a60fb25f.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

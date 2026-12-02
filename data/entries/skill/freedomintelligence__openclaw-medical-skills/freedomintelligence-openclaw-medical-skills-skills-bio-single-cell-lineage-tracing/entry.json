@@ -1,0 +1,69 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "type": "barcode-character-matrix"
+        },
+        {
+          "format": "bam",
+          "type": "aligned-barcode-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "barcode-reference-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tree",
+          "type": "cell-lineage-tree"
+        }
+      ],
+      "subdomain": "single-cell-lineage-tracing",
+      "task": "lineage-tree-reconstruction"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "lineage-traced-single-cell-data-with-clone-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-fate-transition-map"
+        },
+        {
+          "type": "fate-probabilities"
+        }
+      ],
+      "subdomain": "single-cell-lineage-tracing",
+      "task": "clonal-dynamics-inference"
+    }
+  ],
+  "description": "Reconstruct cell lineage trees from CRISPR barcode character matrices or mitochondrial mutation data, with optional barcode parsing from aligned BAM reads and a reference FASTA sequence, using Cassiopeia solvers. Analyze lineage-traced AnnData with clone annotations using CoSpar to infer cell-fate transition maps and fate probabilities.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-single-cell-lineage-tracing",
+  "license": null,
+  "name": "Single-cell lineage tracing",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-single-cell-lineage-tracing",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-single-cell-lineage-tracing/SKILL.md#evidence-d11875f851ada925",
+  "tags": [
+    "cassiopeia",
+    "clonal-dynamics",
+    "cospar",
+    "crispr",
+    "lineage-tracing",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,103 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "drug-information-records"
+        },
+        {
+          "format": "xml",
+          "type": "drug-database-data"
+        }
+      ],
+      "subdomain": "drug-information",
+      "task": "drug-data-access-and-query"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-pairs"
+        },
+        {
+          "type": "drug-regimens"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-interaction-matrix"
+        },
+        {
+          "format": "graph",
+          "type": "drug-interaction-network"
+        },
+        {
+          "type": "interaction-risk-scores"
+        }
+      ],
+      "subdomain": "drug-safety",
+      "task": "drug-interaction-analysis"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-identifiers"
+        },
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-target-associations"
+        },
+        {
+          "type": "drug-pathway-mappings"
+        }
+      ],
+      "subdomain": "drug-targets",
+      "task": "drug-target-and-pathway-analysis"
+    }
+  ],
+  "description": "Access and analyze DrugBank data for drug identifiers, chemical properties, pharmacology, drug-drug interactions, targets, enzymes, transporters, and pathways. The skill supports authenticated Python-based database access, XML parsing, drug queries, interaction-network analysis, and export of searchable drug datasets to DataFrames.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-drugbank-database",
+  "license": null,
+  "name": "DrugBank Database",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/drugbank-database",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/drugbank-database/SKILL.md#evidence-fd797f57fafac1a4",
+  "tags": [
+    "drug-discovery",
+    "drug-information",
+    "drug-interactions",
+    "drug-targets",
+    "drugbank",
+    "pharmacology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

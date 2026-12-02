@@ -1,0 +1,44 @@
+schema_version: 1
+type: skill
+name: arxiv-preflight
+description:
+  en: Run a submission-readiness preflight on a manuscript before arXiv upload.
+    Use when the user is preparing an arXiv submission, asks to check a paper
+    before uploading, mentions hallucinated or fake references, leftover LLM
+    meta-comments / prompts in text, placeholder data (TODO, TBD, XX%), AI-use
+    disclosure, scholarly integrity, research integrity, or arXiv moderation
+    risk — even if they don't say \"preflight\". Also trigger on phrases like
+    \"check my paper before arXiv\", \"verify my references\", \"scan for AI
+    artifacts\", \"scan for LLM residue\", \"is my submission ready\", or
+    \"review .tex/.bib before submit\".
+  zh: Run a submission-readiness preflight on a manuscript before arXiv upload.
+    Use when the user is preparing an arXiv submission, asks to check a paper
+    before uploading, mentions hallucinated or fake references, leftover LLM
+    meta-comments / prompts in text, placeholder data (TODO, TBD, XX%), AI-use
+    disclosure, scholarly integrity, research integrity, or arXiv moderation
+    risk — even if they don't say \"preflight\". Also trigger on phrases like
+    \"check my paper before arXiv\", \"verify my references\", \"scan for AI
+    artifacts\", \"scan for LLM residue\", \"is my submission ready\", or
+    \"review .tex/.bib before submit\".
+source:
+  repository: https://github.com/aipoch/medical-research-skills
+  revision: 686e09dfdb45d9fa1a08664f06bb93769b3c9d91
+install:
+  kind: skill
+  specifier: github:aipoch/medical-research-skills?path=awesome-med-research-skills%2FAcademic%20Writing%2Farxiv-preflight#686e09dfdb45d9fa1a08664f06bb93769b3c9d91
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aipoch/medical-research-skills:skill:awesome-med-research-skills/Academic
+      Writing/arxiv-preflight.
+    - Landed source
+      github:aipoch/medical-research-skills#686e09dfdb45d9fa1a08664f06bb93769b3c9d91.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

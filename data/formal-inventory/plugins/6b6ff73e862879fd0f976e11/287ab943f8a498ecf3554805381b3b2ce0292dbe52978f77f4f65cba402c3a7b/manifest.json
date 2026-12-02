@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6b6ff73e862879fd0f976e11",
+  "entryVersion": "287ab943f8a498ecf3554805381b3b2ce0292dbe52978f77f4f65cba402c3a7b",
+  "description": "修复并重新登记 evaluationFeedback 机制插件 eval-feedback-public-health（原 Entry dsh-plugin:user/added/b3ad1a9264426e1a1914e85a 的 a3e0d999 版本）：会话级记录来源筛选、九维可信度、滚动抽取产出率、质量门与恢复规划，并把真实 Host session/event 投影为 globalStats/summary 的事件计数；不替换原生 AgentFactory，不替代 agent-loop。限制：只做评估反馈记录与投影，不执行筛选/抽取，不调用模型，不证明医学有效性；事件投影仅统计本进程已发布事件，不持久化。单元测试与独立 runtimeCheck/integrationCheck 由宿主校验。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8d0380da933512ca04533011ff029b4db3bd9538cc1ef2185c81c48b86781aea"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "96dac568529f023dba7be006d7bdafa691704529a5e9ecbea120faa864183073"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b29ae9924258d1326196164e76cadaf497811fd02a1168896faefa44cb6750dd"
+    }
+  ]
+}

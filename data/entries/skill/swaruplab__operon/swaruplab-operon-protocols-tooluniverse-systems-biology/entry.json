@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "enrichr",
+        "kegg",
+        "reactome"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "type": "gene-symbols"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "enriched-pathways-with-statistics"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-enrichment"
+    },
+    {
+      "database": [
+        "reactome"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-accession"
+        },
+        {
+          "format": "text",
+          "type": "reactome-pathway-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "protein-associated-pathways"
+        },
+        {
+          "type": "pathway-reactions-and-subpathways"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "protein-pathway-mapping"
+    }
+  ],
+  "description": "Analyze gene lists for statistically over-represented biological pathways using Enrichr pathway libraries, returning pathway names and IDs, p-values, adjusted p-values, input genes, and enrichment scores. Map UniProt proteins to Reactome pathways and retrieve pathway reactions and subpathways for a Reactome pathway ID.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-tooluniverse-systems-biology",
+  "license": "MIT",
+  "name": "ToolUniverse Systems Biology",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/tooluniverse-systems-biology",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/tooluniverse-systems-biology/SKILL.md#evidence-00c417ed6c2cd16e",
+  "tags": [
+    "enrichr",
+    "pathway-analysis",
+    "pathway-enrichment",
+    "protein-pathway-mapping",
+    "reactome",
+    "systems-biology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

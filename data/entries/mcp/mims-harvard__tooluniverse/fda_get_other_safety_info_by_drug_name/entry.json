@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "openfda-drug-label"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "drug-name"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-safety-information"
+        }
+      ],
+      "subdomain": "drug-safety",
+      "task": "drug-safety-lookup"
+    }
+  ],
+  "description": "Retrieve FDA drug labeling safety information that may not be specified in other fields for a given drug name. The tool accounts for label format differences, returning warnings_and_cautions for PLR labels and warnings or precautions for legacy and OTC-monograph labels from openFDA drug/label.",
+  "id": "mcp:mims-harvard/tooluniverse/fda_get_other_safety_info_by_drug_name",
+  "license": "Apache-2.0",
+  "name": "FDA get other safety info by drug name",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "FDA_get_other_safety_info_by_drug_name",
+  "source_ref": "src/tooluniverse/data/fda_drug_labeling_tools.json",
+  "tags": [
+    "drug-labeling",
+    "drug-safety",
+    "fda",
+    "openfda",
+    "safety-information",
+    "warnings-and-cautions"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

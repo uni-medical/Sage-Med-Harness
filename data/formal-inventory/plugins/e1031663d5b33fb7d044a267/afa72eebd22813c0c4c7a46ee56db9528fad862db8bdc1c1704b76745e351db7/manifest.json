@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e1031663d5b33fb7d044a267",
+  "entryVersion": "afa72eebd22813c0c4c7a46ee56db9528fad862db8bdc1c1704b76745e351db7",
+  "description": "跨轮实验上下文记忆：注册唯一前缀 systemPrompt context，每次组装时从插件状态实时生成任务、观测、文献摘要与候选基因列表；按字符预算保留最新观测，旧观测确定性折叠为统计摘要；候选按通路桶轮转并排除已测基因；连续无效采样触发候选注入。局限：折叠用确定性统计而非论文的 LLM 摘要；通路桶映射由调用方提供；预算按字符数而非 token 精确计算。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b7408a2f6ce58bd4ab891068f5b0200e7ed603d665a11ecfa091dee2026998d5"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "846d606b403c0b3c2b502072a41a4ee3d1747a2feb8620c7b1dd50d778e7529d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7aa0103f81a5b1a539db08a090e70b43160b69bb2eda11aa1116959c0a286eca"
+    }
+  ]
+}

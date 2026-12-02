@@ -1,0 +1,37 @@
+schema_version: 1
+type: skill
+name: methylation-differential-cpg
+description:
+  en: Per-CpG differential methylation testing from bisulfite sequencing count
+    data or beta-value matrices. Covers beta and M-value computation, coverage
+    filtering, statistical tests (Welch t-test, Mann-Whitney, limma, DSS
+    beta-binomial), multiple testing correction, and effect size calculation.
+    Use when comparing methylation at individual CpG sites between experimental
+    groups from WGBS, RRBS, or targeted bisulfite sequencing.
+  zh: Per-CpG differential methylation testing from bisulfite sequencing count
+    data or beta-value matrices. Covers beta and M-value computation, coverage
+    filtering, statistical tests (Welch t-test, Mann-Whitney, limma, DSS
+    beta-binomial), multiple testing correction, and effect size calculation.
+    Use when comparing methylation at individual CpG sites between experimental
+    groups from WGBS, RRBS, or targeted bisulfite sequencing.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fmethylation-analysis-differential-cpg-testing#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/methylation-analysis-differential-cpg-testing.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

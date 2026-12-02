@@ -1,0 +1,59 @@
+schema_version: 1
+type: skill
+name: epitranscriptomics-modification-visualization
+description:
+  en: Visualises RNA-modification data with transcript-feature metagene plots
+    (Guitar GuitarPlot with 5'UTR / CDS / 3'UTR scaling; MetaPlotR; deepTools
+    `computeMatrix scale-regions`), peak-centred heatmaps (ComplexHeatmap;
+    deepTools plotHeatmap), IP-vs-input paired browser tracks (bigWig of log2
+    IP/input via deepTools `bamCompare`; ggcoverage; pyGenomeTracks; Gviz; IGV /
+    UCSC track hubs), DRACH sequence-logo plots (ggseqlogo; MEME), 5'UTR / CDS /
+    3'UTR stacked-bar feature-distribution summaries, and volcano / MA plots for
+    differential modification. Establishes stop-codon enrichment in the metagene
+    plot as the biological QC anchor for any MeRIP dataset (Dominissini 2012
+    *Nature* 485:201; Meyer 2012 *Cell* 149:1635 — concurrent founding papers
+    from different labs both showed this independently). Use when producing the
+    canonical metagene plot with stop-codon enrichment as a QC anchor, building
+    paired IP/input genome-browser tracks at single-locus resolution, plotting
+    peak-centred heatmaps clustered by condition, summarising peak distribution
+    across transcript features for figure 1, generating DRACH motif logos as
+    sanity checks on the peak set, rendering volcano plots of differential m6A,
+    or reproducing the Dominissini 2012 / Meyer 2012 stop-codon enrichment plot.
+  zh: Visualises RNA-modification data with transcript-feature metagene plots
+    (Guitar GuitarPlot with 5'UTR / CDS / 3'UTR scaling; MetaPlotR; deepTools
+    `computeMatrix scale-regions`), peak-centred heatmaps (ComplexHeatmap;
+    deepTools plotHeatmap), IP-vs-input paired browser tracks (bigWig of log2
+    IP/input via deepTools `bamCompare`; ggcoverage; pyGenomeTracks; Gviz; IGV /
+    UCSC track hubs), DRACH sequence-logo plots (ggseqlogo; MEME), 5'UTR / CDS /
+    3'UTR stacked-bar feature-distribution summaries, and volcano / MA plots for
+    differential modification. Establishes stop-codon enrichment in the metagene
+    plot as the biological QC anchor for any MeRIP dataset (Dominissini 2012
+    *Nature* 485:201; Meyer 2012 *Cell* 149:1635 — concurrent founding papers
+    from different labs both showed this independently). Use when producing the
+    canonical metagene plot with stop-codon enrichment as a QC anchor, building
+    paired IP/input genome-browser tracks at single-locus resolution, plotting
+    peak-centred heatmaps clustered by condition, summarising peak distribution
+    across transcript features for figure 1, generating DRACH motif logos as
+    sanity checks on the peak set, rendering volcano plots of differential m6A,
+    or reproducing the Dominissini 2012 / Meyer 2012 stop-codon enrichment plot.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fepitranscriptomics-modification-visualization#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/epitranscriptomics-modification-visualization.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

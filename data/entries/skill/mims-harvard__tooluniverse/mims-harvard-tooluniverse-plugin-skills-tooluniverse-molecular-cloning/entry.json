@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "dna-sequence",
+          "type": "ordered-dna-fragments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "assembly-design",
+          "type": "gibson-overlaps"
+        },
+        {
+          "format": "assembly-design",
+          "type": "golden-gate-overhangs"
+        }
+      ],
+      "subdomain": "molecular-cloning",
+      "task": "assembly-design"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "dna-sequence",
+          "type": "input-plasmid-sequences"
+        },
+        {
+          "format": "enzyme-specification",
+          "type": "restriction-enzyme"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "feature-annotations",
+          "type": "assembled-product-features"
+        }
+      ],
+      "subdomain": "molecular-cloning",
+      "task": "reaction-product-analysis"
+    }
+  ],
+  "description": "Design molecular cloning assemblies from DNA fragments using Gibson overlaps or Golden Gate Type IIS overhangs, including rules for junction uniqueness and internal-site removal. It can also analyze a stated Gibson or Golden Gate reaction from plasmid sequences and an enzyme to identify product features such as an expressed ORF, gRNA spacer, and target gene.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-molecular-cloning",
+  "license": "Apache-2.0",
+  "name": "Tooluniverse Molecular Cloning",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-molecular-cloning",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-molecular-cloning/SKILL.md#evidence-ffa16d099eb6292b",
+  "tags": [
+    "dna-assembly",
+    "gibson-assembly",
+    "golden-gate",
+    "molecular-cloning",
+    "overlap-design",
+    "type-iis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

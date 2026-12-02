@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-biomed.local/schemas/skill-source-snapshot.schema.json",
+  "title": "Pinned Skill static source snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "boundary", "source", "files", "skill"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "boundary": { "const": "Static source review only; dependencies were not installed and referenced code was not executed." },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "revision", "path"],
+      "properties": {
+        "repository": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 300,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "skill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "content"],
+      "properties": {
+        "path": { "type": "string", "pattern": "(^|/)SKILL\\.md$" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "content": { "type": "string", "minLength": 1, "maxLength": 524288 }
+      }
+    }
+  }
+}

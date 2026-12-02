@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "merriam-webster",
+        "nvidia-nvcf-magpie-tts"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-specialty-term-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "wav",
+          "type": "synthesized-clinical-asr-audio"
+        },
+        {
+          "format": "jsonl",
+          "type": "nemo-clinical-asr-manifest"
+        }
+      ],
+      "subdomain": "clinical-speech-recognition",
+      "task": "clinical-asr-benchmark-synthesis"
+    }
+  ],
+  "description": "Curate a clinical-specialty term list, generate evaluation audio with NVIDIA NVCF Magpie TTS using a two-tier IPA pipeline, and write a NeMo-format JSONL manifest with clinical extension fields such as term, entity category, IPA source, voice, noise level, and context type.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-digital-health-clinical-asr-build",
+  "license": "Apache-2.0",
+  "name": "Digital health clinical ASR build",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/digital-health-clinical-asr-build",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/digital-health-clinical-asr-build/SKILL.md#evidence-e237f7ceb5380a17",
+  "tags": [
+    "clinical-asr",
+    "dataset",
+    "flywheel",
+    "ipa",
+    "magpie",
+    "nemo-manifest"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

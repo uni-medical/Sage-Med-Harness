@@ -1,0 +1,68 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:freedomintelligence/openclaw-medical-skills
+name: alphagenome_predictor
+description:
+  en: "Predict variant effects on gene regulation using Google DeepMind's AlphaGenome. ⚠️ PREREQUISITE: Use the 'think' tool FIRST to plan your analysis strategy! AlphaGenome provides state-of-the-art predictions for how genetic variants affect gene regulation, including: - Gene expression changes (RNA-seq) - Chromatin accessibility impacts (ATAC-seq, DNase-seq) - Splicing alterations - Promoter activity changes (CAGE) This tool requires: 1. AlphaGenome to be installed (see error message for instructions) 2. An API key from https://deepmind.google.com/science/alphagenome API Key Options: - Provide directly via the api_key parameter - Or set ALPHAGENOME_API_KEY environment variable Example usage: - Predict regulatory effects of BRAF V600E mutation: chr7:140753336 A>T - Assess non-coding variant impact on gene expression - Evaluate promoter variants in specific tissues Note: This is an optional tool that enhances variant interpretation with AI predictions. Standard annotations remain available via variant_getter."
+  zh: "Predict variant effects on gene regulation using Google DeepMind's AlphaGenome. ⚠️ PREREQUISITE: Use the 'think' tool FIRST to plan your analysis strategy! AlphaGenome provides state-of-the-art predictions for how genetic variants affect gene regulation, including: - Gene expression changes (RNA-seq) - Chromatin accessibility impacts (ATAC-seq, DNase-seq) - Splicing alterations - Promoter activity changes (CAGE) This tool requires: 1. AlphaGenome to be installed (see error message for instructions) 2. An API key from https://deepmind.google.com/science/alphagenome API Key Options: - Provide directly via the api_key parameter - Or set ALPHAGENOME_API_KEY environment variable Example usage: - Predict regulatory effects of BRAF V600E mutation: chr7:140753336 A>T - Assess non-coding variant impact on gene expression - Evaluate promoter variants in specific tissues Note: This is an optional tool that enhances variant interpretation with AI predictions. Standard annotations remain available via variant_getter."
+source:
+  repository: https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills
+  revision: b1f9b6e3306f8d870e23b2023057bf730090036f
+install:
+  kind: mcp
+  selector: mcp-2ca1827ae8ba
+  specifier: github:FreedomIntelligence/OpenClaw-Medical-Skills?path=skills%2Fbiomcp-server%2Frepo&bin=biomcp#b1f9b6e3306f8d870e23b2023057bf730090036f
+  server_name: biomcp-2ca1827a
+  args:
+    - run
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - alphagenome_predictor
+    - article_getter
+    - article_searcher
+    - disease_getter
+    - drug_getter
+    - fetch
+    - gene_getter
+    - get_performance_metrics
+    - nci_biomarker_searcher
+    - nci_disease_searcher
+    - nci_intervention_getter
+    - nci_intervention_searcher
+    - nci_organization_getter
+    - nci_organization_searcher
+    - openfda_adverse_getter
+    - openfda_adverse_searcher
+    - openfda_approval_getter
+    - openfda_approval_searcher
+    - openfda_device_getter
+    - openfda_device_searcher
+    - openfda_label_getter
+    - openfda_label_searcher
+    - openfda_recall_getter
+    - openfda_recall_searcher
+    - openfda_shortage_getter
+    - openfda_shortage_searcher
+    - search
+    - think
+    - trial_getter
+    - trial_locations_getter
+    - trial_outcomes_getter
+    - trial_protocol_getter
+    - trial_references_getter
+    - trial_searcher
+    - variant_getter
+    - variant_searcher
+  evidence:
+    - 05 QA source_ok for entry:FreedomIntelligence/OpenClaw-Medical-Skills:mcp:pypi:biomcp-python:alphagenome_predictor.
+    - QA observed at 2026-09-30T08:20:40.052Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-configure-176/metrics-loop/install/qa-home/groups/2ca1827ae8ba7c23/cordis.patch.yml."
+    - Landed source github:FreedomIntelligence/OpenClaw-Medical-Skills?path=skills%2Fbiomcp-server%2Frepo#b1f9b6e3306f8d870e23b2023057bf730090036f.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

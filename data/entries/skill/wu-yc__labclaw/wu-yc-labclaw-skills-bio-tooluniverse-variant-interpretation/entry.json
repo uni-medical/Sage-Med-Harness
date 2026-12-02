@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "civic",
+        "clingen",
+        "clinvar",
+        "gnomad",
+        "pdb",
+        "uniprot"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "raw-variant-calls"
+        },
+        {
+          "format": "hgvs",
+          "type": "variant-description"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "acmg-classification"
+        },
+        {
+          "format": "score",
+          "type": "pathogenicity-score"
+        },
+        {
+          "format": "analysis",
+          "type": "structural-impact-analysis"
+        },
+        {
+          "format": "recommendations",
+          "type": "clinical-recommendations"
+        },
+        {
+          "format": "recommendations",
+          "type": "treatment-implications"
+        }
+      ],
+      "subdomain": "clinical-variant-interpretation",
+      "task": "variant-classification"
+    }
+  ],
+  "description": "Interpret raw variant calls or specified genetic variants by normalizing variant identity, aggregating evidence from ClinVar, gnomAD, CIViC, UniProt, PDB, and ClinGen, and applying ACMG/AMP 2015 criteria with AlphaFold2-based structural analysis. Produces ACMG classifications, pathogenicity scores, structural impact findings, clinical recommendations, and treatment implications.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-tooluniverse-variant-interpretation",
+  "license": null,
+  "name": "ToolUniverse Variant Interpretation",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/tooluniverse-variant-interpretation",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/tooluniverse-variant-interpretation/SKILL.md#evidence-4bd785dd34e0563a",
+  "tags": [
+    "acmg",
+    "alphafold2",
+    "clinvar",
+    "gnomad",
+    "variant-interpretation",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

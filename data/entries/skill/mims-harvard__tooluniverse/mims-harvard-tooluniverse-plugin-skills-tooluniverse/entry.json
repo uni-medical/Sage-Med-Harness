@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "scientific-data-file"
+        },
+        {
+          "format": "xlsx",
+          "type": "scientific-data-file"
+        },
+        {
+          "format": "tsv",
+          "type": "scientific-data-file"
+        },
+        {
+          "format": "vcf",
+          "type": "variant-data-file"
+        },
+        {
+          "format": "fasta",
+          "type": "sequence-data-file"
+        },
+        {
+          "format": "h5ad",
+          "type": "single-cell-data-file"
+        },
+        {
+          "format": "rds",
+          "type": "analysis-data-file"
+        },
+        {
+          "format": "bam",
+          "type": "alignment-data-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "skill-invocation",
+          "type": "routed-specialized-analysis"
+        }
+      ],
+      "subdomain": "scientific-workflow-routing",
+      "task": "analysis-skill-routing"
+    }
+  ],
+  "description": "Route scientific analysis questions and data files to an exact ToolUniverse specialized skill based on question and filename signals. When an executed notebook is present, extract its cell outputs and apply its documented filters before invoking the appropriate analysis workflow.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse/SKILL.md#evidence-443da997ff5086ae",
+  "tags": [
+    "bioinformatics",
+    "data-files",
+    "executed-notebook",
+    "scientific-analysis",
+    "skill-routing",
+    "tooluniverse"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

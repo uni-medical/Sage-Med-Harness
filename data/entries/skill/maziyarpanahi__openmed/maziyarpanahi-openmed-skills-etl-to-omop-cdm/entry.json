@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ohdsi-vocabulary"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "openmed-analyze-text-dict",
+          "type": "coded-clinical-facts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omop-cdm-v5.4",
+          "type": "clinical-event-rows"
+        }
+      ],
+      "subdomain": "observational-health-data",
+      "task": "omop-etl"
+    }
+  ],
+  "description": "Map terminology-coded clinical facts from OpenMed analyze_text output into OMOP CDM v5.4 condition_occurrence, drug_exposure, and measurement rows. The transform uses a supplied OHDSI vocabulary and CONCEPT_RELATIONSHIP Maps to mappings to populate source and standard concept fields.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-etl-to-omop-cdm",
+  "license": "Apache-2.0",
+  "name": "ETL to OMOP CDM",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/etl-to-omop-cdm",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/etl-to-omop-cdm/SKILL.md#evidence-861872b86428726c",
+  "tags": [
+    "condition-occurrence",
+    "drug-exposure",
+    "measurement",
+    "ohdsi",
+    "omop",
+    "openmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

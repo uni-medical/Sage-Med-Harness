@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-scrna-ann-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "consensus-labels"
+        },
+        {
+          "format": "csv",
+          "type": "member-scores"
+        },
+        {
+          "format": "csv",
+          "type": "cross-method-nmi"
+        },
+        {
+          "format": "json",
+          "type": "clustering-plan"
+        },
+        {
+          "format": "markdown",
+          "type": "consensus-clustering-report"
+        },
+        {
+          "format": "json",
+          "type": "consensus-clustering-result"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "consensus-clustering"
+    }
+  ],
+  "description": "Run resolution-robust consensus clustering on a preprocessed scRNA AnnData `.h5ad` file with PCA and neighborhood graph data already computed. The workflow fans out Leiden or Louvain clustering across a resolution sweep, scores clusterings using silhouette scores and cross-method NMI, selects base clusterings, and produces typed consensus labels with score, plan, report, and result files.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-consensus-clustering",
+  "license": "Apache-2.0",
+  "name": "ScRNA consensus clustering",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-consensus-clustering",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-consensus-clustering/SKILL.md#evidence-f00a152d0c78d018",
+  "tags": [
+    "consensus",
+    "leiden",
+    "multi-resolution",
+    "silhouette",
+    "singlecell",
+    "typed-consensus"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

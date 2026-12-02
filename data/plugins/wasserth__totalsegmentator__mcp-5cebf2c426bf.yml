@@ -1,0 +1,39 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:wasserth/totalsegmentator
+name: detect_contrast_phase
+description:
+  en: Estimate the contrast phase of a CT image from NIfTI or a DICOM ZIP. This operation internally runs anatomical segmentation and may take several minutes. The result is a model estimate. Use only for CT input and use the preferred server device unless another supported device is requested.
+  zh: Estimate the contrast phase of a CT image from NIfTI or a DICOM ZIP. This operation internally runs anatomical segmentation and may take several minutes. The result is a model estimate. Use only for CT input and use the preferred server device unless another supported device is requested.
+source:
+  repository: https://github.com/wasserth/TotalSegmentator
+  revision: bf691a6b22acba1ee1d5a75585755023bec2c367
+install:
+  kind: mcp
+  selector: mcp-5cebf2c426bf
+  specifier: github:wasserth/TotalSegmentator?bin=totalseg_mcp#bf691a6b22acba1ee1d5a75585755023bec2c367
+  server_name: totalseg_mcp-5cebf2c4
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - detect_contrast_phase
+    - estimate_body_statistics
+    - get_class_options
+    - get_modality
+    - get_task_details
+    - list_all_classes
+    - list_all_tasks
+    - run_segmentation
+  evidence:
+    - 05 QA source_ok for entry:wasserth/TotalSegmentator:mcp:source:totalsegmentator_mcp/mcp_server.py:detect_contrast_phase.
+    - QA observed at 2026-09-30T10:17:04.588Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-historical-109/repair4-loop/install/qa-home/groups/5cebf2c426bf0022/cordis.patch.yml."
+    - Landed source github:wasserth/TotalSegmentator#bf691a6b22acba1ee1d5a75585755023bec2c367.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

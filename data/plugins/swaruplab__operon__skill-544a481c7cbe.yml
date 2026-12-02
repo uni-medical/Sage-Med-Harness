@@ -1,0 +1,65 @@
+schema_version: 1
+type: skill
+name: epidemiological-genomics-variant-surveillance
+description:
+  en: Assigns pathogen lineages (SARS-CoV-2 Pangolin via UShER mode; Nextclade
+    clade + QC; pango-designation alias_key.json resolution) and tracks variant
+    frequencies over time using Nextstrain (Augur + Auspice), wastewater
+    deconvolution (Freyja, COJAC, alcov, lineagespot), lineage fitness modelling
+    (Wenseleers / Bedford-Figgins multinomial logistic), and recombinant
+    detection (3SEQ, RDP4, Bolotie). Covers Pangolin pangolin-data version
+    pinning (mandatory for reproducibility), Nextclade dataset versioning
+    (lineage-defining mutations change with dataset), Freyja barcode
+    forward-only date constraint, ARTIC primer scheme version churn (V3 / V4 /
+    V4.1 / V5.3.2 / Midnight 1200) with documented dropout regions, recombinant
+    X-prefix Pango designation lag, GISAID vs INSDC dual-deposition tensions,
+    and the Karthikeyan 2022 wastewater early-detection signal with explicit
+    reproducibility caveats. Use when assigning Pango lineages and Nextclade
+    clades to viral consensus sequences, building Nextstrain Augur surveillance
+    pipelines, deconvolving wastewater pooled samples into lineage frequencies
+    with Freyja, tracking lineage frequencies and growth advantages over time,
+    pinning pangolin-data / Nextclade dataset versions for reproducibility,
+    handling ARTIC primer dropouts (V4.1 amplicons 64 / 76 / 88-90), or running
+    variant surveillance for SARS-CoV-2 / influenza / Mpox / RSV / H5N1 /
+    measles.
+  zh: Assigns pathogen lineages (SARS-CoV-2 Pangolin via UShER mode; Nextclade
+    clade + QC; pango-designation alias_key.json resolution) and tracks variant
+    frequencies over time using Nextstrain (Augur + Auspice), wastewater
+    deconvolution (Freyja, COJAC, alcov, lineagespot), lineage fitness modelling
+    (Wenseleers / Bedford-Figgins multinomial logistic), and recombinant
+    detection (3SEQ, RDP4, Bolotie). Covers Pangolin pangolin-data version
+    pinning (mandatory for reproducibility), Nextclade dataset versioning
+    (lineage-defining mutations change with dataset), Freyja barcode
+    forward-only date constraint, ARTIC primer scheme version churn (V3 / V4 /
+    V4.1 / V5.3.2 / Midnight 1200) with documented dropout regions, recombinant
+    X-prefix Pango designation lag, GISAID vs INSDC dual-deposition tensions,
+    and the Karthikeyan 2022 wastewater early-detection signal with explicit
+    reproducibility caveats. Use when assigning Pango lineages and Nextclade
+    clades to viral consensus sequences, building Nextstrain Augur surveillance
+    pipelines, deconvolving wastewater pooled samples into lineage frequencies
+    with Freyja, tracking lineage frequencies and growth advantages over time,
+    pinning pangolin-data / Nextclade dataset versions for reproducibility,
+    handling ARTIC primer dropouts (V4.1 amplicons 64 / 76 / 88-90), or running
+    variant surveillance for SARS-CoV-2 / influenza / Mpox / RSV / H5N1 /
+    measles.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fepidemiological-genomics-variant-surveillance#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/epidemiological-genomics-variant-surveillance.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

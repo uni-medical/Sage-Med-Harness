@@ -1,0 +1,156 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles-selfies-inchi",
+          "type": "molecular-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "converted-molecules"
+        },
+        {
+          "format": "smiles",
+          "type": "canonicalized-molecular-structures"
+        },
+        {
+          "format": "rdkit-mol",
+          "type": "standardized-sanitized-molecules"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-format-conversion-and-standardization"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structures",
+          "type": "molecule-library"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "molecular-descriptors"
+        },
+        {
+          "format": "fingerprint",
+          "type": "molecular-fingerprints"
+        },
+        {
+          "type": "tanimoto-distance-matrices"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-property-and-similarity-analysis"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structures",
+          "type": "molecule-library"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "cluster-labels",
+          "type": "molecular-clusters"
+        },
+        {
+          "format": "molecular-structures",
+          "type": "diverse-molecule-subset"
+        },
+        {
+          "format": "scaffold-records",
+          "type": "bemis-murcko-scaffolds"
+        },
+        {
+          "format": "fragment-records",
+          "type": "molecular-fragments"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-clustering-and-scaffold-analysis"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structures",
+          "type": "molecules"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "3d-molecule",
+          "type": "molecular-conformers"
+        },
+        {
+          "format": "image-or-svg",
+          "type": "molecular-visualizations"
+        },
+        {
+          "format": "reaction-products",
+          "type": "applied-reaction-results"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-conformer-generation-visualization-and-reaction-application"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "sdf-csv-excel-smiles",
+          "type": "molecular-data-files"
+        },
+        {
+          "format": "s3-gcs-http",
+          "type": "cloud-or-https-file-paths"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sdf-csv-excel-smiles",
+          "type": "molecular-data-files"
+        },
+        {
+          "format": "rdkit-mol",
+          "type": "molecule-objects"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-data-file-io"
+    }
+  ],
+  "description": "Use Datamol, a Pythonic wrapper around RDKit, to convert and standardize molecular structures, calculate descriptors and fingerprints, analyze similarity, cluster and select diverse molecules, derive scaffolds and fragments, generate 3D conformers, apply chemical reactions, visualize molecules, and read or write molecular files. It accepts molecular representations such as SMILES, SELFIES, and InChI, supports SDF, CSV, Excel, cloud, and HTTPS I/O, and returns native rdkit.Chem.Mol objects and derived cheminformatics results.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-datamol",
+  "license": "MIT",
+  "name": "Datamol",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/datamol",
+  "source_ref": "https://github.com/K-Dense-AI/drug-discovery-agent-skills/blob/f67572246d9bccc1514d3ece453da18987d77c91/skills/datamol/SKILL.md#evidence-9267f896cb438442",
+  "tags": [
+    "cheminformatics",
+    "datamol",
+    "drug-discovery",
+    "molecular-fingerprints",
+    "rdkit",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

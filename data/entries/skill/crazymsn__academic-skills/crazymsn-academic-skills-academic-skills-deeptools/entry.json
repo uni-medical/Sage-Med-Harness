@@ -1,0 +1,97 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bigwig",
+          "type": "normalized-coverage-track"
+        },
+        {
+          "format": "bedgraph",
+          "type": "coverage-track"
+        }
+      ],
+      "subdomain": "ngs-data-processing",
+      "task": "coverage-track-generation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "plots-and-metrics",
+          "type": "sequencing-quality-control-results"
+        },
+        {
+          "format": "plots-and-metrics",
+          "type": "sample-correlation-and-pca-results"
+        }
+      ],
+      "subdomain": "ngs-quality-control",
+      "task": "sequencing-quality-assessment"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bigwig",
+          "type": "genomic-signal-tracks"
+        },
+        {
+          "format": "bed",
+          "type": "genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "heatmap",
+          "type": "feature-centered-signal-visualization"
+        },
+        {
+          "format": "profile-plot",
+          "type": "genomic-signal-profile"
+        },
+        {
+          "type": "peak-enrichment-visualization"
+        }
+      ],
+      "subdomain": "genomic-visualization",
+      "task": "signal-and-enrichment-visualization"
+    }
+  ],
+  "description": "Use the deepTools NGS analysis toolkit to process BAM alignments, generate normalized bigWig or bedGraph coverage tracks, assess sample quality and correlation, and visualize genomic signal around BED regions or peaks with heatmaps, profiles, and enrichment plots.",
+  "id": "skill:crazymsn/academic-skills/crazymsn-academic-skills-academic-skills-deeptools",
+  "license": "BSD license",
+  "name": "deepTools NGS analysis toolkit",
+  "provider": "skill:crazymsn/academic-skills",
+  "schema_version": 1,
+  "source_name": "crazymsn/academic-skills:academic-skills/deeptools",
+  "source_ref": "https://github.com/crazymsn/academic-skills/blob/f9595015b7f717502cc64bf03eb44f5f14b6cd68/academic-skills/deeptools/SKILL.md#evidence-69091e637d3db572",
+  "tags": [
+    "bam",
+    "bigwig",
+    "chip-seq",
+    "deeptools",
+    "heatmap",
+    "quality-control"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

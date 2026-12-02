@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "task-configuration",
+          "type": "long-running-task-metadata"
+        },
+        {
+          "format": "directory-paths",
+          "type": "session-and-analysis-directories"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "cron-job",
+          "type": "heartbeat-monitoring-job"
+        },
+        {
+          "format": "markdown",
+          "type": "updated-task-plan"
+        },
+        {
+          "format": "json",
+          "type": "progress-and-alert-records"
+        }
+      ],
+      "subdomain": "workflow-monitoring",
+      "task": "long-task-monitoring"
+    }
+  ],
+  "description": "Configure heartbeat monitoring for long-running bioinformatics tasks based on estimated duration, task mode, and session and analysis paths. The workflow creates a Hermes cron monitoring job, records its configuration in task_plan.md, and produces progress or alert records as monitoring conditions occur.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-heartbeat-monitor",
+  "license": "MIT",
+  "name": "Heartbeat Monitor",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/heartbeat-monitor",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/heartbeat-monitor/SKILL.md#evidence-0ca877e14a5d0027",
+  "tags": [
+    "bioinformatics",
+    "cron",
+    "heartbeat-monitoring",
+    "long-running-tasks",
+    "progress-monitoring",
+    "task-plan"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

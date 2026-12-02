@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: genome-intervals-bigwig-tracks
+description:
+  en: Reads, queries, and writes bigWig indexed binary signal tracks (coverage,
+    fold-change, conservation, methylation-rate) with pyBigWig (Python) and the
+    UCSC Kent tools (bedGraphToBigWig, bigWigToBedGraph, bigWigInfo,
+    bigWigSummary, bigWigAverageOverBed) and deepTools (multiBigwigSummary,
+    computeMatrix, bigwigCompare). Covers the central trap that a wide query
+    returns a precomputed zoom-level summary (by default the mean, which
+    annihilates narrow peaks) not per-base data, when exact=True/values() is
+    mandatory, the NaN-not-zero gap-handling fork, choosing mean vs max vs sum
+    vs coverage by biological question, and the sorted-bedGraph plus chrom.sizes
+    build requirement. Use when extracting signal at regions, computing mean
+    signal per gene/peak, building a browser track from bedGraph, comparing
+    tracks, or building TSS/gene-body metaprofiles.
+  zh: Reads, queries, and writes bigWig indexed binary signal tracks (coverage,
+    fold-change, conservation, methylation-rate) with pyBigWig (Python) and the
+    UCSC Kent tools (bedGraphToBigWig, bigWigToBedGraph, bigWigInfo,
+    bigWigSummary, bigWigAverageOverBed) and deepTools (multiBigwigSummary,
+    computeMatrix, bigwigCompare). Covers the central trap that a wide query
+    returns a precomputed zoom-level summary (by default the mean, which
+    annihilates narrow peaks) not per-base data, when exact=True/values() is
+    mandatory, the NaN-not-zero gap-handling fork, choosing mean vs max vs sum
+    vs coverage by biological question, and the sorted-bedGraph plus chrom.sizes
+    build requirement. Use when extracting signal at regions, computing mean
+    signal per gene/peak, building a browser track from bedGraph, comparing
+    tracks, or building TSS/gene-body metaprofiles.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-intervals-bigwig-tracks#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-intervals-bigwig-tracks.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

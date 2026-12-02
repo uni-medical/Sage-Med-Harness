@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "wgbs-methylation-calls"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "umr-annotations"
+        },
+        {
+          "format": "bed",
+          "type": "lmr-annotations"
+        },
+        {
+          "format": "bed",
+          "type": "pmd-annotations"
+        },
+        {
+          "type": "methylation-region-summary-tables"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "methylation-region-segmentation"
+    }
+  ],
+  "description": "Segment whole-genome bisulfite sequencing methylation calls from a BED file to identify Unmethylated Regions (UMRs), Low-Methylated Regions (LMRs), and Partially Methylated Domains (PMDs). The workflow uses MethylSeekR segmentation with a user-specified genome assembly and exports region annotations as BED files and summary tables.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-26.umr-lmr-pmd-detection",
+  "license": "MIT",
+  "name": "UMR-LMR-PMD detection",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:26.UMR-LMR-PMD-detection",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/26.UMR-LMR-PMD-detection/SKILL.md#evidence-c5994cd665274e84",
+  "tags": [
+    "dna-methylation",
+    "lmr",
+    "methylseekr",
+    "pmd",
+    "umr",
+    "wgbs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

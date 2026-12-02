@@ -1,0 +1,130 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ncbi-gene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-symbol-or-name"
+        },
+        {
+          "format": "text",
+          "type": "organism"
+        },
+        {
+          "format": "text",
+          "type": "gene-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "gene-ids"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-search"
+    },
+    {
+      "database": [
+        "ncbi-gene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-id"
+        },
+        {
+          "format": "text",
+          "type": "output-format"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-metadata-and-annotations"
+        },
+        {
+          "format": "xml",
+          "type": "gene-metadata-and-annotations"
+        },
+        {
+          "format": "text",
+          "type": "gene-metadata-and-annotations"
+        },
+        {
+          "format": "text",
+          "type": "refseqs"
+        },
+        {
+          "format": "text",
+          "type": "chromosomal-location"
+        },
+        {
+          "format": "text",
+          "type": "gene-ontology-annotations"
+        },
+        {
+          "format": "text",
+          "type": "associated-publications"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-information-retrieval"
+    },
+    {
+      "database": [
+        "ncbi-gene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-symbols-or-ids"
+        },
+        {
+          "format": "text",
+          "type": "organism"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "gene-annotation-table"
+        },
+        {
+          "format": "text",
+          "type": "gene-metadata"
+        },
+        {
+          "format": "text",
+          "type": "cross-referenced-gene-identifiers"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "batch-gene-lookup"
+    }
+  ],
+  "description": "Query NCBI Gene by gene symbol, name, ID, organism, or biological context, and retrieve gene identifiers, metadata, RefSeqs, locations, Gene Ontology annotations, publications, and related information. The skill uses NCBI E-utilities and the NCBI Datasets API for individual and batch gene lookups.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-gene-database",
+  "license": null,
+  "name": "Gene database",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/gene-database",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/gene-database/SKILL.md#evidence-7fa2964e1f61c937",
+  "tags": [
+    "batch-gene-lookup",
+    "datasets-api",
+    "e-utilities",
+    "gene-annotation",
+    "ncbi-gene",
+    "refseq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

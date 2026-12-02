@@ -1,0 +1,97 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "krasgenemodel",
+        "krasguideset"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "guideset"
+        },
+        {
+          "format": "r-object",
+          "type": "grangeslist-gene-model"
+        },
+        {
+          "format": "r-object",
+          "type": "granges-genomic-annotations"
+        },
+        {
+          "format": "metadata-column",
+          "type": "on-target-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "grna-genomic-track-plot"
+        }
+      ],
+      "subdomain": "crispr-genomics",
+      "task": "guide-rna-visualization"
+    },
+    {
+      "database": [
+        "bsgenome.hsapiens.ucsc.hg38",
+        "cas12aguideset",
+        "cas9guideset",
+        "ltn1genemodel"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "nuclease-guideset-list"
+        },
+        {
+          "format": "r-object",
+          "type": "grangeslist-gene-model"
+        },
+        {
+          "format": "r-object",
+          "type": "bsgenome-reference"
+        },
+        {
+          "format": "r-object",
+          "type": "granges-genomic-annotations"
+        },
+        {
+          "format": "metadata-column",
+          "type": "on-target-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "multi-track-guide-comparison-plot"
+        },
+        {
+          "type": "gc-content-track"
+        }
+      ],
+      "subdomain": "crispr-genomics",
+      "task": "nuclease-guide-set-comparison"
+    }
+  ],
+  "description": "Visualize CRISPR guide RNAs against gene models and genomic annotations, or compare guide sets from multiple nucleases with target-distribution and GC-content tracks. The crisprViz Bioconductor package uses GuideSet, GRangesList, and BSgenome objects and produces plots with the Gviz framework.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-crisprviz",
+  "license": null,
+  "name": "Bioconductor CRISPR gRNA visualization",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/crisprviz",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/crisprviz/SKILL.md#evidence-9ea78bf15e2555cd",
+  "tags": [
+    "bioconductor",
+    "crispr",
+    "crisprviz",
+    "genomic-visualization",
+    "grna",
+    "nuclease-comparison"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

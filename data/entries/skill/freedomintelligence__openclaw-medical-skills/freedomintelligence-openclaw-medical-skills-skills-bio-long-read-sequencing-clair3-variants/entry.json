@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-long-read-sequences"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-sequence"
+        },
+        {
+          "format": "bed",
+          "type": "target-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf.gz",
+          "type": "germline-snp-and-small-indel-variants"
+        },
+        {
+          "format": "gvcf.gz",
+          "type": "germline-variant-genotyping-records"
+        }
+      ],
+      "subdomain": "long-read-sequencing",
+      "task": "variant-calling"
+    }
+  ],
+  "description": "Use Clair3 deep learning models to call germline SNPs and small indels from ONT or PacBio aligned long-read BAM data against a reference FASTA, optionally restricted to BED regions. The workflow produces compressed VCF output and can generate gVCF records for joint calling.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-long-read-sequencing-clair3-variants",
+  "license": null,
+  "name": "Long-read Clair3 variant calling",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-long-read-sequencing-clair3-variants",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-long-read-sequencing-clair3-variants/SKILL.md#evidence-e595f461fdb82e88",
+  "tags": [
+    "clair3",
+    "long-read-sequencing",
+    "ont",
+    "pacbio",
+    "variant-calling",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

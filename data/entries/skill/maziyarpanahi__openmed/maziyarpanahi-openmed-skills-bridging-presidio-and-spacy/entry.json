@@ -1,0 +1,88 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-text"
+        },
+        {
+          "format": "presidio-results",
+          "type": "recognizer-results"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "canonical-pii-entities"
+        },
+        {
+          "type": "merged-pii-entities"
+        }
+      ],
+      "subdomain": "clinical-nlp",
+      "task": "pii-span-merging"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "spacy-doc",
+          "type": "clinical-text-document"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "spacy-doc",
+          "type": "pii-annotated-document"
+        }
+      ],
+      "subdomain": "clinical-nlp",
+      "task": "spacy-pii-detection"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-text"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "redacted-clinical-text"
+        },
+        {
+          "format": "langchain-runnable",
+          "type": "redaction-runnable"
+        }
+      ],
+      "subdomain": "clinical-nlp",
+      "task": "langchain-phi-redaction"
+    }
+  ],
+  "description": "Bridge OpenMed clinical PII detection and de-identification with Microsoft Presidio, spaCy, and LangChain. The skill provides lazy adapter discovery, Presidio span conversion and merging, a spaCy pipeline factory for PII spans, and a LangChain redaction runnable through optional OpenMed extras.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-bridging-presidio-and-spacy",
+  "license": "Apache-2.0",
+  "name": "Bridging Presidio, spaCy, and LangChain",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/bridging-presidio-and-spacy",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/bridging-presidio-and-spacy/SKILL.md#evidence-e47272f2c7965766",
+  "tags": [
+    "de-identification",
+    "langchain",
+    "openmed",
+    "pii-detection",
+    "presidio",
+    "spacy"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

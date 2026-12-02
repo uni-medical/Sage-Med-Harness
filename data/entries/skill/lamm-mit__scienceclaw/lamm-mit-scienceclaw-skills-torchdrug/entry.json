@@ -1,0 +1,151 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "bbbp",
+        "hiv",
+        "qm9",
+        "tox21"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-scores",
+          "type": "molecular-property-predictions"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-property-prediction"
+    },
+    {
+      "database": [
+        "enzymecommission",
+        "geneontology",
+        "pdbbind"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "protein-sequence",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "pdb",
+          "type": "protein-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-scores",
+          "type": "protein-function-structure-property-predictions"
+        }
+      ],
+      "subdomain": "protein-modeling",
+      "task": "protein-prediction"
+    },
+    {
+      "database": [
+        "pdbbind"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "protein-sequence-or-structure",
+          "type": "protein-targets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-scores",
+          "type": "drug-target-binding-predictions"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "binding-prediction"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "molecular-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles",
+          "type": "generated-molecular-structures"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-generation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "chemical-reaction",
+          "type": "chemical-reactions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "route",
+          "type": "retrosynthesis-plans"
+        }
+      ],
+      "subdomain": "synthetic-chemistry",
+      "task": "retrosynthesis-planning"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "knowledge-graph",
+          "type": "biomedical-knowledge-graphs"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "graph-links",
+          "type": "predicted-knowledge-graph-links"
+        }
+      ],
+      "subdomain": "knowledge-graphs",
+      "task": "link-prediction"
+    }
+  ],
+  "description": "TorchDrug is a PyTorch-native toolbox for building graph neural network workflows over molecules, proteins, chemical reactions, and biomedical knowledge graphs. It supports molecular property, protein, and drug-target binding prediction, molecular generation, retrosynthesis planning, and knowledge graph link prediction using datasets such as BBBP, HIV, Tox21, QM9, EnzymeCommission, GeneOntology, and PDBBind.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-torchdrug",
+  "license": "Apache-2.0 license",
+  "name": "TorchDrug",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/torchdrug",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/torchdrug/SKILL.md#evidence-8b0dfb5b4b79b028",
+  "tags": [
+    "drug-discovery",
+    "graph-neural-networks",
+    "molecular-property-prediction",
+    "protein-modeling",
+    "retrosynthesis",
+    "torchdrug"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ebbdc2526480ed4d2dd2ce7b",
+  "entryVersion": "eeb1909f49eb91d3afb74c8169bf42d890d92f198779be3ee6f15147fb6ef29e",
+  "description": "修复杂志分析流水线（PathAgent）的分析状态记忆插件：按会话累积 (放大倍数, 视野坐标, 描述) 条目并跨轮去重合并，记录每轮动作与发现轨迹，按容量上限裁剪但保留最新轮次与完整动作/发现轨迹，在真实 systemPrompt 注入中按真实 session.id 呈现，并以应用作用域 ctx.accessor 暴露 ctx.pathagentStateMemory 句柄（appendRound/getState/setState/render/clear）。限制：句柄只在应用作用域可见，Agent 作用域内该属性返回 undefined（记忆只经 systemPrompt 注入读取），调用方必须显式传真实 Session；不使用 ctx.provide 是因为 provide 的实现沿 fiber 链必被 Agent 子上下文解析到、解析不到时抛 inject 错误，两者都会让会话作用域持有应用级可变句柄；默认容量 200 条/12000 字符，无持久化；不替换 AgentFactory/agent loop。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0350e701d5d1a86a7aefffdb5679c4ff0d7ad1de459801baaad56d7e1497c086"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "b8949827c626c5effe8c1fcc275467a7682315349fb7043c5a36ca2c8f50dab1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "eaad6ce59fb040fca6c603342752097ae3d5eda0e190aa8d70260bbe3dc84046"
+    }
+  ]
+}

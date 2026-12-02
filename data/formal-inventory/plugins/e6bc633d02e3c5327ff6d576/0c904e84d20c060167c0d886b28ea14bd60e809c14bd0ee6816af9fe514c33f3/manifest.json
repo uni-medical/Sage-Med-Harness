@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e6bc633d02e3c5327ff6d576",
+  "entryVersion": "0c904e84d20c060167c0d886b28ea14bd60e809c14bd0ee6816af9fe514c33f3",
+  "description": "在放射写回执行前运行确定性规则门 E01-E11（引用存在与版本、可访问性、同患者同检查、当前版本或历史声明、报告/可见性/事件状态一致性、每条陈述必须引用、转发接收者授权、未定义检查默认拒绝），并注册模型可见的写工具 radiology_write_guard，使门先于任何写入生效且被拒绝的动作不落库。纯扩展：不提供、不替换宿主 sandboxPolicy；只校验记录元数据与溯源，不判断临床正确性、图像解读或医学适当性。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "eacd331abd23f17860da55e86411d9e7ec4b77a1309bd0b6e6994bc46351f5e4"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "735585a79f653e7bb0562e27f015cba6a87df147a38fc4e1b3384e160c78b940"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5503472b091f7010efab593ce996aa16fed91a6077d2b6c522cb2a6e03af9c6c"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "oxford-nanopore-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "draft-assembly"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "polished-consensus-assembly"
+        }
+      ],
+      "subdomain": "long-read-sequencing",
+      "task": "assembly-polishing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "oxford-nanopore-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-sequence"
+        },
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "variant-calls"
+        }
+      ],
+      "subdomain": "long-read-variant-calling",
+      "task": "variant-calling"
+    }
+  ],
+  "description": "Polish Oxford Nanopore draft assemblies or call variants against a reference using medaka neural-network models matched to the basecaller. The workflows accept Nanopore FASTQ reads with FASTA assemblies or references, or an existing aligned BAM for variant calling, and produce polished FASTA consensus sequences or VCF variant calls.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-longread-medaka",
+  "license": null,
+  "name": "Bio long-read medaka",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-longread-medaka",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-longread-medaka/SKILL.md#evidence-3e3efb6410e12d8b",
+  "tags": [
+    "assembly-polishing",
+    "long-read-sequencing",
+    "medaka",
+    "oxford-nanopore",
+    "variant-calling",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "geo"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv-or-pickle",
+          "type": "bulk-expression-matrices"
+        },
+        {
+          "type": "batch-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "raw-expression-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "corrected-expression-matrix"
+        },
+        {
+          "format": "h5ad",
+          "type": "harmonized-expression-object"
+        },
+        {
+          "type": "batch-correction-benchmark-visualizations"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "batch-correction"
+    }
+  ],
+  "description": "Remove batch effects from multiple bulk RNA-seq or microarray expression matrices using omicverse's pyComBat wrapper, retaining the original and corrected values. The workflow exports raw and corrected CSV matrices, a harmonized AnnData file, and before/after PCA and variance visualizations.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bulk-combat-correction",
+  "license": null,
+  "name": "Bulk RNA-seq batch correction with ComBat",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bulk-combat-correction",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bulk-combat-correction/SKILL.md#evidence-83f33de36b9365a9",
+  "tags": [
+    "batch-correction",
+    "bulk-rna-seq",
+    "combat",
+    "gene-expression",
+    "geo",
+    "omicverse"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

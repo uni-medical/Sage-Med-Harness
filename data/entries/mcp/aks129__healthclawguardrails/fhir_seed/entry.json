@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "tenant-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "resource-ids"
+        },
+        {
+          "type": "step-up-token"
+        }
+      ],
+      "subdomain": "fhir-data",
+      "task": "seed-demo-data"
+    }
+  ],
+  "description": "Seeds a tenant with a realistic FHIR Patient + Observations + Condition bundle for live testing using a tenant ID. Returns created resource IDs and a ready-to-use step_up_token.",
+  "id": "mcp:aks129/healthclawguardrails/fhir_seed",
+  "license": "MIT",
+  "name": "Seed Demo Data",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "fhir_seed",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "demo-data",
+    "fhir",
+    "patient-bundle",
+    "seed-data",
+    "step-up-token"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

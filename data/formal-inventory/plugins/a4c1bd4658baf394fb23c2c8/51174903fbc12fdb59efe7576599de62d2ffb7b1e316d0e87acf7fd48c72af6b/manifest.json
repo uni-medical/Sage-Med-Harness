@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a4c1bd4658baf394fb23c2c8",
+  "entryVersion": "51174903fbc12fdb59efe7576599de62d2ffb7b1e316d0e87acf7fd48c72af6b",
+  "description": "修复两层医疗问诊记忆（contextMemory）：按行保留结构化区块，使 Diagnosis/Advice 等标签在跨行消息中正确切分；未打标签的患者叙述不再被强行加上 Symptoms: 前缀；runtimeCheck 改为通过已装配的 healthcareAgentMemoryMemory 服务验证真实上下文注入，不再重复 apply 破坏宿主；单元测试增至 24 条（保留原有机制语义与 180 天/条目/字符预算行为）。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "417eae2ab229b4582a59e7546371589964063e8cdbab3918e9734a9fc4f809eb"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "465149ffcab58d7f2337368dfda5964cf69e31ed6d6ff4ba6418789617482c97"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9cc1792eb74563e5d13a409230ad549b5ccf08d149b16d5c7ad1d2b611c09073"
+    }
+  ]
+}

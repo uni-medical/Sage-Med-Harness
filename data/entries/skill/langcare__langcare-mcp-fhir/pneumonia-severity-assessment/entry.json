@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-resources",
+          "type": "patient-observation-condition"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "clinical-scores",
+          "type": "pneumonia-severity-assessment"
+        }
+      ],
+      "subdomain": "clinical-decision-support",
+      "task": "pneumonia-severity-assessment"
+    }
+  ],
+  "description": "Assesses pneumonia severity using CURB-65, PSI/PORT Score, and A-DROP criteria from FHIR Patient, Observation, and Condition resources, generating disposition and treatment recommendations for inpatient vs outpatient care.",
+  "id": "skill:langcare/langcare-mcp-fhir/pneumonia-severity-assessment",
+  "license": "MIT",
+  "name": "Pneumonia Severity Assessment",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "pneumonia-severity-assessment",
+  "source_ref": "skills/core/clinical-decision-support/pneumonia-severity-assessment/SKILL.md",
+  "tags": [
+    "a-drop",
+    "curb-65",
+    "fhir",
+    "pneumonia",
+    "port-score",
+    "psi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

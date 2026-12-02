@@ -1,0 +1,40 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "elasticsearch"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "health-record-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "health-record-statistics"
+        }
+      ],
+      "subdomain": "health-statistics",
+      "task": "health-record-statistics"
+    }
+  ],
+  "description": "Retrieves comprehensive statistics for a specified health record type from Elasticsearch, including total record count and summary statistics for the value field.",
+  "id": "mcp:the-momentum/apple-health-mcp-server/get_statistics_by_type_es",
+  "license": "MIT",
+  "name": "Get health record statistics by type",
+  "provider": "mcp:the-momentum/apple-health-mcp-server",
+  "schema_version": 1,
+  "source_name": "get_statistics_by_type_es",
+  "source_ref": "app/mcp/v1/tools/es_reader.py",
+  "tags": [
+    "apple-health",
+    "elasticsearch",
+    "health-data",
+    "statistics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

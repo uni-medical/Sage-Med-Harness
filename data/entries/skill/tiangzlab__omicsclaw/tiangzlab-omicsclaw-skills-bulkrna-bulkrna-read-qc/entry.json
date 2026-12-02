@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "raw-bulk-rna-seq-reads"
+        },
+        {
+          "format": "fastq",
+          "type": "raw-bulk-rna-seq-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "qc-summary-table"
+        },
+        {
+          "format": "png",
+          "type": "gc-content-plot"
+        },
+        {
+          "format": "png",
+          "type": "per-base-quality-plot"
+        },
+        {
+          "format": "png",
+          "type": "quality-score-distribution-plot"
+        },
+        {
+          "format": "png",
+          "type": "read-length-distribution-plot"
+        },
+        {
+          "format": "markdown",
+          "type": "qc-report"
+        },
+        {
+          "format": "json",
+          "type": "qc-results"
+        }
+      ],
+      "subdomain": "bulk-rna-sequencing",
+      "task": "read-quality-control"
+    }
+  ],
+  "description": "Assess raw bulk RNA-seq FASTQ reads before alignment by computing per-base Phred quality, GC content, adapter contamination signals, read-length distributions, and Q20/Q30 fractions. The skill produces a QC summary table, PNG plots, a Markdown report, and JSON results using a pure-Python implementation of FastQC core metrics with Phred+33 decoding.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-bulkrna-bulkrna-read-qc",
+  "license": "MIT",
+  "name": "Bulk RNA Read QC",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/bulkrna/bulkrna-read-qc",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/bulkrna/bulkrna-read-qc/SKILL.md#evidence-27f85332efd13be1",
+  "tags": [
+    "adapter",
+    "bulk-rna-seq",
+    "fastq",
+    "gc-content",
+    "phred",
+    "quality-control"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

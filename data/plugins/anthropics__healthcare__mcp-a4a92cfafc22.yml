@@ -1,0 +1,25 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:anthropics/healthcare
+name: cite
+description:
+  en: "Mint standalone citations (brief_id, created_by, verbatim quotes). Same verification as find's quote form (no lines+has here — this tool is for composition, where you type the quote you're using). **Batch with `rows`** — citations mint in clusters during composition, so pass them all in ONE call: good rows return in `minted`, bad rows in `rejected` with {index, error, hint}; resend only those. Single form: doc_id/quote at top level. Then attach via *_citations joins (write rows)."
+  zh: "Mint standalone citations (brief_id, created_by, verbatim quotes). Same verification as find's quote form (no lines+has here — this tool is for composition, where you type the quote you're using). **Batch with `rows`** — citations mint in clusters during composition, so pass them all in ONE call: good rows return in `minted`, bad rows in `rejected` with {index, error, hint}; resend only those. Single form: doc_id/quote at top level. Then attach via *_citations joins (write rows)."
+source:
+  repository: https://github.com/anthropics/healthcare
+  revision: c7ed150d376bdd13219eb0bfeb4203e12da85516
+install:
+  kind: mcp
+  selector: mcp-a4a92cfafc22
+  specifier: github:anthropics/healthcare?path=plugins%2Fhealthcare%2Fservers%2Fdocuments&bin=mcp-server-documents#c7ed150d376bdd13219eb0bfeb4203e12da85516
+  server_name: mcp-server-documents-a4a92cfa
+  args: []
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:anthropics/healthcare:mcp:npm:@anthropic-ai/mcp-server-documents:cite.
+    - Landed source github:anthropics/healthcare?path=plugins%2Fhealthcare%2Fservers%2Fdocuments#c7ed150d376bdd13219eb0bfeb4203e12da85516.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

@@ -1,0 +1,35 @@
+schema_version: 1
+type: skill
+name: ld-1000g-region-compute
+description:
+  en: Compute pairwise r² between a lead variant and every variant in a window
+    using the 1000 Genomes Phase 3 GRCh38 reference panel, ancestry-stratified.
+    Use when an agent needs LD coloring for a regional plot or LD pruning around
+    a candidate causal variant. Single client (on-demand region fetch from EBI
+    1000G FTP); no multi-GB cold-start.
+  zh: Compute pairwise r² between a lead variant and every variant in a window
+    using the 1000 Genomes Phase 3 GRCh38 reference panel, ancestry-stratified.
+    Use when an agent needs LD coloring for a regional plot or LD pruning around
+    a candidate causal variant. Single client (on-demand region fetch from EBI
+    1000G FTP); no multi-GB cold-start.
+source:
+  repository: https://github.com/ClawBio/ClawBio
+  revision: ed313b5a295cdb55d388156a33fa1b5b68d122a6
+install:
+  kind: skill
+  specifier: github:ClawBio/ClawBio?path=skills%2Fld-1000g-region-compute#ed313b5a295cdb55d388156a33fa1b5b68d122a6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:ClawBio/ClawBio:skill:skills/ld-1000g-region-compute.
+    - Landed source
+      github:ClawBio/ClawBio#ed313b5a295cdb55d388156a33fa1b5b68d122a6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

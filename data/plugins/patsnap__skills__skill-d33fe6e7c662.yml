@@ -1,0 +1,33 @@
+schema_version: 1
+type: skill
+name: pharmaceuticals-exploration-zhcn
+description:
+  en: 用于回答药物相关问题。对于早期药物，搜索并汇总相关专利、学术文献、数据库记录、临床试验、专利和授权交易文件来回答问题。
+    当用户明确提及特定药物时激活，或在调用 disease_investigation_skill 或 target_intelligence_skill
+    时作为辅助： - 指定输出某药物的特征或其他记录 - 搜索与特定疾病相关的药物 - 搜索靶向特定靶点的药物 典型查询 - 请告诉我靶向 GLP-1R
+    治疗糖尿病的司美格鲁肽 - 瑞德西韦是什么药？ - 用于治疗乙型肝炎的药物 - ALN-F12
+  zh: 用于回答药物相关问题。对于早期药物，搜索并汇总相关专利、学术文献、数据库记录、临床试验、专利和授权交易文件来回答问题。
+    当用户明确提及特定药物时激活，或在调用 disease_investigation_skill 或 target_intelligence_skill
+    时作为辅助： - 指定输出某药物的特征或其他记录 - 搜索与特定疾病相关的药物 - 搜索靶向特定靶点的药物 典型查询 - 请告诉我靶向 GLP-1R
+    治疗糖尿病的司美格鲁肽 - 瑞德西韦是什么药？ - 用于治疗乙型肝炎的药物 - ALN-F12
+source:
+  repository: https://github.com/patsnap/skills
+  revision: e7924165148f2bc4b8eed9ab671fc2b2f332a575
+install:
+  kind: skill
+  specifier: github:patsnap/skills?path=life-sciences%2Fpharmaceuticals-exploration-zhcn#e7924165148f2bc4b8eed9ab671fc2b2f332a575
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:patsnap/skills:skill:life-sciences/pharmaceuticals-exploration-zhcn.
+    - Landed source
+      github:patsnap/skills#e7924165148f2bc4b8eed9ab671fc2b2f332a575.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

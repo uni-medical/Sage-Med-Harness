@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0b7c78c21ead8c1436ec372c",
+  "entryVersion": "e622da78a4731f6d43a34f10d8231c4a968d1e0221b73854a0e05765278eb638",
+  "description": "CASSIA 风格多智能体编排扩展服务（不替换 AgentFactory、不注册工具、不替代原生 Agent 循环）：注册唯一前缀 cassiaPipeline 服务，提供确定性顺序流水线 Annotator→Validator（失败带反馈回传，最多 3 次迭代）→Formatting（成功只取最终交换、失败取全对话，快照暴露 mode 与 historyLength）→Scoring（0–100）→Reporter，以及可选 Annotation Boost 假设-查询-验证循环（最多 5 轮，收敛即止）。systemPrompt.section 使用实时状态 provider，每次 assemble 读取当前流水线的阶段、校验迭代计数、最新 Validator 反馈（通过后不再携带过期反馈）与 Boost 阶段。局限：仅在宿主执行链中扩展编排上下文，本身不发起模型或工具调用，也未做临床/科学效度验证。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fec9b5a4b5a045530cd6e628deccb9deffe65c80a98c676e418667fd889d327d"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "14c0691a521596cb2c335974fb517b270ac59256d87802bfef329de271e36a9d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f529c114e8ef57d286cfd2339957c137952f82228e7caea4cd74a4d0f9c1a11a"
+    }
+  ]
+}

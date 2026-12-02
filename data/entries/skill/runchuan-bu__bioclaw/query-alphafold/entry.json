@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-ebi-api"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "uniprot-id",
+          "type": "protein-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        },
+        {
+          "format": "cif",
+          "type": "protein-structure"
+        },
+        {
+          "format": "json",
+          "type": "prediction-metadata"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "structure-query"
+    }
+  ],
+  "description": "Query the AlphaFold EBI API for predicted protein structures using a UniProt ID, returning structure files in PDB or CIF format along with prediction metadata including pLDDT confidence scores.",
+  "id": "skill:runchuan-bu/bioclaw/query-alphafold",
+  "license": "MIT",
+  "name": "Query AlphaFold",
+  "provider": "skill:runchuan-bu/bioclaw",
+  "schema_version": 1,
+  "source_name": "query-alphafold",
+  "source_ref": "container/skills/query-alphafold/SKILL.md",
+  "tags": [
+    "3d-structure",
+    "alphafold",
+    "plddt",
+    "protein-structure",
+    "proteomics",
+    "structure-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

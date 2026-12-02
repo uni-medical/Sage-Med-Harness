@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "taxonomy_version": 1,
+  "id": "mcp:akutishevsky/withings-mcp/get_workouts",
+  "type": "mcp",
+  "provider": "mcp:akutishevsky/withings-mcp",
+  "name": "Workouts",
+  "source_name": "get_workouts",
+  "source_ref": "src/tools/measure.ts",
+  "license": "MIT",
+  "support": {
+    "configuration": "data/sources/configuration/candidate-m0002.json",
+    "installationObservation": "data/sources/installations/candidate-m0002-2026-10-12.json",
+    "configurationSha256": "3255595cd4dec3f17d955cf9431e57eda73270ad3c7fef5a8e0d985153bb2ca7",
+    "installationObservationSha256": "8ad5a2faa6fe87f6134378fd7601f69e3a3436f383b229b7ae338cfed16762f6"
+  },
+  "description": "Get workout summaries including calories burned, heart rate data, distance, steps, elevation, and swimming metrics. Returns aggregated data for each workout session. Accepts date range or lastupdate timestamp parameters.",
+  "aliases": [],
+  "tags": [
+    "activity-tracking",
+    "calories",
+    "fitness",
+    "health-data",
+    "heart-rate",
+    "workouts"
+  ],
+  "callable": true,
+  "capabilities": [
+    {
+      "domain": "health-data",
+      "subdomain": "fitness-tracking",
+      "task": "workout-summary-retrieval",
+      "inputs": [
+        {
+          "type": "date-range"
+        },
+        {
+          "type": "lastupdate-timestamp"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "workout-summaries"
+        }
+      ],
+      "database": [
+        "withings"
+      ]
+    }
+  ]
+}

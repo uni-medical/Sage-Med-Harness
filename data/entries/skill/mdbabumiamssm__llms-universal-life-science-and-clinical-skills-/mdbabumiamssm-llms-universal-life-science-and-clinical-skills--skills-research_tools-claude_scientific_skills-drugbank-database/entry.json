@@ -1,0 +1,92 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "authentication-credentials"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "xml",
+          "type": "downloaded-drug-database"
+        }
+      ],
+      "subdomain": "drug-database-access",
+      "task": "drug-database-download"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-identifiers-or-keywords"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-information-profiles"
+        },
+        {
+          "format": "dataframe",
+          "type": "searchable-drug-dataset"
+        }
+      ],
+      "subdomain": "drug-information",
+      "task": "drug-information-query"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "drug-pairs-or-polypharmacy-regimens"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-interaction-analysis"
+        },
+        {
+          "format": "graph",
+          "type": "drug-interaction-network"
+        },
+        {
+          "type": "drug-interaction-matrix"
+        }
+      ],
+      "subdomain": "drug-interactions",
+      "task": "drug-drug-interaction-analysis"
+    }
+  ],
+  "description": "Access and analyze DrugBank data to retrieve drug identifiers, chemical properties, pharmacology, clinical information, and external database references, or to analyze drug-drug interactions and interaction networks. The workflow uses authenticated Python access, XML parsing, and the drugbank-downloader package.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-research_tools-claude_scientific_skills-drugbank-database",
+  "license": null,
+  "name": "DrugBank database",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Claude_Scientific_Skills/drugbank-database",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/drugbank-database/SKILL.md#evidence-22bc492b16313640",
+  "tags": [
+    "drug-discovery",
+    "drug-drug-interactions",
+    "drug-information",
+    "drugbank",
+    "pharmacology",
+    "pharmacovigilance"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

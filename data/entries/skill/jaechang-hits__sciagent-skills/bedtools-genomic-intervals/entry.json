@@ -1,0 +1,134 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        },
+        {
+          "format": "gff",
+          "type": "genomic-intervals"
+        },
+        {
+          "format": "vcf",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "overlapping-intervals"
+        }
+      ],
+      "subdomain": "interval-ops",
+      "task": "interval-intersection"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "merged-intervals"
+        }
+      ],
+      "subdomain": "interval-ops",
+      "task": "interval-merging"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        },
+        {
+          "format": "bam",
+          "type": "sequence-alignments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "coverage-values"
+        }
+      ],
+      "subdomain": "interval-ops",
+      "task": "coverage-computation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "extracted-sequences"
+        }
+      ],
+      "subdomain": "interval-ops",
+      "task": "sequence-extraction"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        },
+        {
+          "format": "gff",
+          "type": "genomic-features"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "annotated-intervals"
+        }
+      ],
+      "subdomain": "interval-ops",
+      "task": "nearest-feature-annotation"
+    }
+  ],
+  "description": "Perform genomic interval operations on BED, BAM, GFF, and VCF files using bedtools, including finding overlaps between feature sets, merging intervals, computing coverage, extracting FASTA sequences, and finding nearest features. Designed for ChIP-seq peak annotation, region filtering, and genome arithmetic.",
+  "id": "skill:jaechang-hits/sciagent-skills/bedtools-genomic-intervals",
+  "license": "GPL-2.0",
+  "name": "bedtools genomic intervals",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "bedtools-genomic-intervals",
+  "source_ref": "skills/genomics-bioinformatics/interval-ops/bedtools-genomic-intervals/SKILL.md",
+  "tags": [
+    "bed",
+    "bedtools",
+    "chip-seq",
+    "genome-arithmetic",
+    "genomic-intervals",
+    "interval-operations"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

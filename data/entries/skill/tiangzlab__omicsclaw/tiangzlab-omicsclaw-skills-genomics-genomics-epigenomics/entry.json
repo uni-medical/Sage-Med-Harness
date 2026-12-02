@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed-narrowpeak-csv",
+          "type": "peak-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "peak-summary-table"
+        },
+        {
+          "format": "csv",
+          "type": "per-chromosome-peak-counts"
+        },
+        {
+          "format": "markdown",
+          "type": "summary-report"
+        },
+        {
+          "format": "json",
+          "type": "result-metadata"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "peak-summary"
+    }
+  ],
+  "description": "Summarize an existing ATAC-seq, ChIP-seq, or CUT&Tag peak file by computing total peak counts, peak-width statistics, per-chromosome distributions, and optional score statistics. The skill writes CSV summary tables, a Markdown report, and a JSON result file; it parses peak files with NumPy and pandas and does not call peaks from BAM.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-genomics-genomics-epigenomics",
+  "license": "MIT",
+  "name": "Genomics epigenomics",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/genomics/genomics-epigenomics",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/genomics/genomics-epigenomics/SKILL.md#evidence-491174da67e9c847",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "cut-tag",
+    "epigenomics",
+    "genomics",
+    "peak-summary"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

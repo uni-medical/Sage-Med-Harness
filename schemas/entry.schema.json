@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-biomed.local/schemas/entry.schema.json",
+  "title": "Biomedical ecosystem entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "taxonomy_version",
+    "id",
+    "type",
+    "provider",
+    "name",
+    "source_name",
+    "source_ref",
+    "license",
+    "description",
+    "aliases",
+    "tags",
+    "callable",
+    "capabilities"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "taxonomy_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^(mcp|cli|skill|dsh-plugin):[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)?$"
+    },
+    "type": {
+      "enum": [
+        "mcp",
+        "cli",
+        "skill",
+        "dsh-plugin"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "^(mcp|cli|skill|dsh-plugin):[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+    },
+    "name": {
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "source_name": {
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "source_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/#@~-]*$"
+    },
+    "license": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "description": {
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "aliases": {
+      "$ref": "#/$defs/uniqueStrings"
+    },
+    "tags": {
+      "$ref": "#/$defs/uniqueSlugs"
+    },
+    "callable": {
+      "type": "boolean"
+    },
+    "mechanism_role": { "enum": ["orchestration", "contextMemory", "permissions", "evaluationFeedback"] },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "support": {
+      "type": "object",
+      "required": [
+        "configuration",
+        "installationObservation"
+      ],
+      "properties": {
+        "configuration": {
+          "type": "string",
+          "pattern": "^data/sources/configuration/[a-z0-9-]+\\.json$"
+        },
+        "installationObservation": {
+          "type": "string",
+          "pattern": "^data/sources/installations/[a-z0-9-]+\\.json$"
+        },
+        "configurationSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "installationObservationSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["mechanism_role"] },
+      "then": { "properties": {
+        "id": { "pattern": "^dsh-plugin:[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$" },
+        "type": { "const": "dsh-plugin" },
+        "callable": { "const": false },
+        "capabilities": { "minItems": 1 }
+      } }
+    },
+    {
+      "if": {
+        "properties": {
+          "callable": {
+            "const": false
+          }
+        },
+        "not": { "required": ["mechanism_role"] },
+        "required": [
+          "callable"
+        ]
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^dsh-plugin:[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+          },
+          "type": {
+            "const": "dsh-plugin"
+          },
+          "capabilities": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "callable": {
+            "const": true
+          }
+        },
+        "required": [
+          "callable"
+        ]
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^(mcp|cli|skill|dsh-plugin):[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*$"
+          },
+          "capabilities": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": ".*\\S.*"
+    },
+    "slug": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "uniqueStrings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    },
+    "uniqueSlugs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/slug"
+      }
+    },
+    "semanticData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/slug"
+        },
+        "format": {
+          "$ref": "#/$defs/slug"
+        }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "subdomain",
+        "task",
+        "inputs",
+        "outputs",
+        "database"
+      ],
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/slug"
+        },
+        "subdomain": {
+          "$ref": "#/$defs/slug"
+        },
+        "task": {
+          "$ref": "#/$defs/slug"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/semanticData"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/semanticData"
+          }
+        },
+        "database": {
+          "$ref": "#/$defs/uniqueSlugs"
+        }
+      }
+    }
+  }
+}

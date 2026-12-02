@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: check-sources
+description:
+  en: "Survey ALL connected health data sources at once. Use when the patient
+    asks: (1) \"what's connected\" or \"what services are linked\", (2) \"check
+    all my services / all my data\", (3) \"do you have my records\" or \"what
+    records do you have\", (4) \"did my data come through from
+    <Fasten/MEDENT/HealthEx/Health Bank One/Flexpa/Epic/wearables>\". Calls
+    fhir_get_token (for protected tenants) then sources_check, and presents
+    connection status + record counts by type. Connection status and counts only
+    — never clinical values."
+  zh: "Survey ALL connected health data sources at once. Use when the patient
+    asks: (1) \"what's connected\" or \"what services are linked\", (2) \"check
+    all my services / all my data\", (3) \"do you have my records\" or \"what
+    records do you have\", (4) \"did my data come through from
+    <Fasten/MEDENT/HealthEx/Health Bank One/Flexpa/Epic/wearables>\". Calls
+    fhir_get_token (for protected tenants) then sources_check, and presents
+    connection status + record counts by type. Connection status and counts only
+    — never clinical values."
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fcheck-sources#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/check-sources.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

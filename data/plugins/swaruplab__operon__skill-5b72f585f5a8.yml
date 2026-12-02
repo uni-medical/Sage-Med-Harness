@@ -1,0 +1,38 @@
+schema_version: 1
+type: skill
+name: snapatac2
+description:
+  en: Single-cell ATAC-seq analysis with SnapATAC2 (scverse). Covers the full
+    pipeline — fragment import, TSS enrichment QC, tile-matrix construction,
+    doublet filtering, spectral embedding, UMAP/leiden, MACS3 peak calling, gene
+    activity matrices, differentially accessible regions, multi-sample
+    integration via Harmony / MNN-correct, and cell-type annotation via
+    scRNA-seq reference (SCANVI label transfer) or marker-based gene activity.
+    Built on AnnData; interoperates with scanpy.
+  zh: Single-cell ATAC-seq analysis with SnapATAC2 (scverse). Covers the full
+    pipeline — fragment import, TSS enrichment QC, tile-matrix construction,
+    doublet filtering, spectral embedding, UMAP/leiden, MACS3 peak calling, gene
+    activity matrices, differentially accessible regions, multi-sample
+    integration via Harmony / MNN-correct, and cell-type annotation via
+    scRNA-seq reference (SCANVI label transfer) or marker-based gene activity.
+    Built on AnnData; interoperates with scanpy.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fsnapatac2#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:swaruplab/operon:skill:protocols/snapatac2.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

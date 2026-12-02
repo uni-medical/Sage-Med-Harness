@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cdc-data-cdc-gov"
+      ],
+      "domain": "public-health",
+      "inputs": [
+        {
+          "type": "dataset-id"
+        },
+        {
+          "type": "aggregation-query"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "aggregated-records"
+        }
+      ],
+      "subdomain": "public-health-statistics",
+      "task": "soql-aggregation"
+    }
+  ],
+  "description": "Runs server-side SoQL aggregations on CDC Data.CDC.gov (Socrata) datasets to compute grouped statistics such as counts, sums, and averages by disease event, state, or year. Accepts a dataset ID and either select/group clauses or a full SoQL query, returning aggregated rows.",
+  "id": "mcp:mims-harvard/tooluniverse/cdc_data_aggregate",
+  "license": "Apache-2.0",
+  "name": "CDC data aggregate",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "cdc_data_aggregate",
+  "source_ref": "src/tooluniverse/data/cdc_tools.json",
+  "tags": [
+    "aggregation",
+    "cdc",
+    "dataset-query",
+    "public-health",
+    "socrata",
+    "soql"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

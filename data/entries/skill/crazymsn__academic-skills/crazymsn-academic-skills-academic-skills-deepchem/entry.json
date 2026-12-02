@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "molecular-data"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-or-dna-sequences"
+        },
+        {
+          "format": "json",
+          "type": "molecular-dataset"
+        },
+        {
+          "type": "molecular-images"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "deepchem-dataset",
+          "type": "processed-molecular-dataset"
+        }
+      ],
+      "subdomain": "chemical-data-processing",
+      "task": "molecular-data-loading"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "feature-matrix",
+          "type": "molecular-machine-learning-features"
+        },
+        {
+          "format": "graph-representation",
+          "type": "molecular-graph-features"
+        }
+      ],
+      "subdomain": "molecular-representation",
+      "task": "molecular-featurization"
+    },
+    {
+      "database": [
+        "moleculenet"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-dataset",
+          "type": "molecular-structures-and-properties"
+        },
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "molecular-property-predictions"
+        },
+        {
+          "format": "model",
+          "type": "trained-machine-learning-model"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-property-prediction"
+    }
+  ],
+  "description": "Use DeepChem to load chemical and biological data, convert molecules into fingerprints, descriptors, or graph representations, and train or apply machine-learning models for molecular property prediction. Supported applications include solubility, toxicity, binding affinity, ADMET, and MoleculeNet benchmark datasets.",
+  "id": "skill:crazymsn/academic-skills/crazymsn-academic-skills-academic-skills-deepchem",
+  "license": "MIT license",
+  "name": "DeepChem",
+  "provider": "skill:crazymsn/academic-skills",
+  "schema_version": 1,
+  "source_name": "crazymsn/academic-skills:academic-skills/deepchem",
+  "source_ref": "https://github.com/crazymsn/academic-skills/blob/f9595015b7f717502cc64bf03eb44f5f14b6cd68/academic-skills/deepchem/SKILL.md#evidence-d163e511667de9d5",
+  "tags": [
+    "deepchem",
+    "drug-discovery",
+    "molecular-featurization",
+    "molecular-machine-learning",
+    "moleculenet",
+    "property-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,104 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "go",
+        "kegg"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-single-cell-expression-data"
+        },
+        {
+          "format": "gene-set-library",
+          "type": "pathway-collections"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "aucell-pathway-scores"
+        },
+        {
+          "type": "cluster-enriched-pathways"
+        },
+        {
+          "type": "pathway-enrichment-plots"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "pathway-activity-scoring"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-single-cell-expression-data"
+        },
+        {
+          "type": "condition-cell-label-and-batch-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "differential-expression-diagnostics"
+        },
+        {
+          "type": "gene-marker-embedding-plots"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "differential-expression-analysis"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-single-cell-expression-data"
+        },
+        {
+          "type": "condition-cell-type-and-batch-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-composition-results"
+        },
+        {
+          "type": "differential-abundance-diagnostics"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "differential-composition-analysis"
+    }
+  ],
+  "description": "Checklist-style reference for OmicVerse single-cell downstream workflows using annotated AnnData data, pathway collections, expression counts, and cell metadata. It covers AUCell pathway scoring, cluster-enriched pathway analysis, single-cell differential expression, and differential composition, with score matrices, result tables, plots, and optional H5AD exports.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-single-downstream-analysis",
+  "license": null,
+  "name": "Single-cell downstream analysis",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/single-downstream-analysis",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/single-downstream-analysis/SKILL.md#evidence-fe5b4107a174337b",
+  "tags": [
+    "aucell",
+    "differential-composition",
+    "differential-expression",
+    "omicverse",
+    "scrna-seq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

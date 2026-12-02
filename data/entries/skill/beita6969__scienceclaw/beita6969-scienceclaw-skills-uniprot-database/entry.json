@@ -1,0 +1,73 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "query",
+          "type": "protein-search-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-entries-and-annotations"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        }
+      ],
+      "subdomain": "protein-database",
+      "task": "protein-search-and-retrieval"
+    },
+    {
+      "database": [
+        "alphafolddb",
+        "ensembl",
+        "kegg",
+        "pdb",
+        "refseq",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "cross-database-identifier-mappings"
+        }
+      ],
+      "subdomain": "protein-identifier-mapping",
+      "task": "identifier-mapping"
+    }
+  ],
+  "description": "Query UniProt for protein entries using names, genes, accessions, organisms, taxonomy, sequence length, or GO terms, and retrieve protein sequences and annotations in formats including JSON, TSV, XML, and FASTA. The Skill also maps protein identifiers across UniProt and external databases such as Ensembl, RefSeq, PDB, AlphaFoldDB, and KEGG through the UniProt REST API.",
+  "id": "skill:beita6969/scienceclaw/beita6969-scienceclaw-skills-uniprot-database",
+  "license": null,
+  "name": "UniProt database",
+  "provider": "skill:beita6969/scienceclaw",
+  "schema_version": 1,
+  "source_name": "beita6969/scienceclaw:skills/uniprot-database",
+  "source_ref": "https://github.com/beita6969/ScienceClaw/blob/7f5e65691672d5bc58c4615260b5e5f9b4ea7ee9/skills/uniprot-database/SKILL.md#evidence-53f03d42dab64da5",
+  "tags": [
+    "fasta",
+    "id-mapping",
+    "protein-search",
+    "protein-sequences",
+    "rest-api",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

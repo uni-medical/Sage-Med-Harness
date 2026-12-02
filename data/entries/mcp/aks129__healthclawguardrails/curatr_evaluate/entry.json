@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nlm",
+        "rxnav",
+        "tx.fhir.org"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "fhir-resource-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "data-quality-report"
+        }
+      ],
+      "subdomain": "data-quality",
+      "task": "data-quality-evaluation"
+    }
+  ],
+  "description": "Evaluates a FHIR resource for data quality issues by checking coding elements against public terminology services and structural rules. Returns plain-language issues with patient-facing impact descriptions and resolution suggestions.",
+  "id": "mcp:aks129/healthclawguardrails/curatr_evaluate",
+  "license": "MIT",
+  "name": "Evaluate Data Quality",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "curatr_evaluate",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "clinical-coding",
+    "curatr",
+    "data-quality",
+    "fhir",
+    "health-data",
+    "terminology-services"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

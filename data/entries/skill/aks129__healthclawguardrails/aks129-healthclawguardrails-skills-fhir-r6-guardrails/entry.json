@@ -1,0 +1,108 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "clinical-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir",
+          "type": "phi-redacted-clinical-resources"
+        },
+        {
+          "format": "json",
+          "type": "audited-resource-access-results"
+        }
+      ],
+      "subdomain": "clinical-data-access",
+      "task": "read-and-search-fhir-resources"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "proposed-clinical-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "write-proposal"
+        },
+        {
+          "format": "fhir",
+          "type": "committed-clinical-resources"
+        }
+      ],
+      "subdomain": "clinical-data-management",
+      "task": "authorized-fhir-resource-writing"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "observation-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "observation-statistics"
+        },
+        {
+          "format": "fhir",
+          "type": "recent-observations"
+        }
+      ],
+      "subdomain": "clinical-observation-analysis",
+      "task": "observation-statistics-and-retrieval"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "r6-permission-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "permit-deny-access-decision"
+        }
+      ],
+      "subdomain": "healthcare-access-control",
+      "task": "permission-evaluation"
+    }
+  ],
+  "description": "Provide MCP guardrails for accessing and modifying FHIR clinical resources, including automatic PHI redaction, audited access, structural validation, and step-up authorization for writes. The skill supports FHIR R4 US Core v9 and experimental FHIR R6 ballot3 workflows, including observation statistics, recent-lab retrieval, and R6 Permission evaluation.",
+  "id": "skill:aks129/healthclawguardrails/aks129-healthclawguardrails-skills-fhir-r6-guardrails",
+  "license": "MIT",
+  "name": "FHIR R6 Guardrails",
+  "provider": "skill:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "aks129/healthclawguardrails:skills/fhir-r6-guardrails",
+  "source_ref": "https://github.com/aks129/HealthClawGuardrails/blob/4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1/skills/fhir-r6-guardrails/SKILL.md#evidence-3f47258037877504",
+  "tags": [
+    "access-control",
+    "audit-trail",
+    "fhir",
+    "mcp",
+    "phi-redaction",
+    "step-up-authorization"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

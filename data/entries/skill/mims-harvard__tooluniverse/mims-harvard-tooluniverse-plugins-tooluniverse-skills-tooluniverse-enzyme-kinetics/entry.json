@@ -1,0 +1,69 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "csv-or-json",
+          "type": "substrate-concentration-and-initial-velocity-data"
+        },
+        {
+          "type": "total-enzyme-concentration"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "michaelis-menten-kinetic-parameters"
+        },
+        {
+          "type": "fit-quality-metrics-predicted-velocities-and-residuals"
+        },
+        {
+          "type": "catalytic-efficiency"
+        }
+      ],
+      "subdomain": "enzyme-kinetics",
+      "task": "michaelis-menten-fitting"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "csv-or-json",
+          "type": "substrate-concentration-and-velocity-data-with-and-without-inhibitor"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "inhibition-mechanism-classification"
+        },
+        {
+          "type": "inhibition-constant"
+        }
+      ],
+      "subdomain": "enzyme-kinetics",
+      "task": "inhibition-analysis"
+    }
+  ],
+  "description": "Analyze measured substrate concentration and initial reaction velocity data with nonlinear Michaelis-Menten regression to estimate Km, Vmax, catalytic efficiency, and, when enzyme concentration is supplied, kcat and kcat/Km. Analyze velocity data with and without inhibitor to classify competitive, uncompetitive, or non-competitive inhibition and estimate Ki; Lineweaver-Burk results are provided for reference.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-enzyme-kinetics",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse enzyme kinetics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-enzyme-kinetics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-enzyme-kinetics/SKILL.md#evidence-7617ed7180efbf86",
+  "tags": [
+    "catalytic-efficiency",
+    "enzyme-kinetics",
+    "inhibition-analysis",
+    "michaelis-menten",
+    "nonlinear-regression"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

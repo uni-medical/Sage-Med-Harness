@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: healthex-export
+description:
+  en: "HealthClaw HealthEx Export (healthclaw.io) — automated personal health
+    record export from the local HealthClaw FHIR store. Use when: (1) The
+    patient wants to export all their health data from the HealthClaw local
+    store as a portable FHIR bundle, (2) Migrating health data to a new tenant
+    or archive, (3) Creating a de-identified snapshot for sharing with a
+    provider or second opinion, (4) Pre-screening records for Curatr quality
+    issues before a full evaluation, (5) Automating the HealthEx → local FHIR
+    store ingestion pipeline."
+  zh: "HealthClaw HealthEx Export (healthclaw.io) — automated personal health
+    record export from the local HealthClaw FHIR store. Use when: (1) The
+    patient wants to export all their health data from the HealthClaw local
+    store as a portable FHIR bundle, (2) Migrating health data to a new tenant
+    or archive, (3) Creating a de-identified snapshot for sharing with a
+    provider or second opinion, (4) Pre-screening records for Curatr quality
+    issues before a full evaluation, (5) Automating the HealthEx → local FHIR
+    store ingestion pipeline."
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fhealthex-export#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/healthex-export.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

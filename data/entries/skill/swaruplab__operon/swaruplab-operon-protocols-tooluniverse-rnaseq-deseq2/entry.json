@@ -1,0 +1,67 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl",
+        "opentargets",
+        "uniprot"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "rna-seq-count-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "rna-seq-count-matrix"
+        },
+        {
+          "format": "h5ad",
+          "type": "rna-seq-count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "tsv",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "gene-enrichment-results"
+        },
+        {
+          "type": "gene-annotations"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze RNA-seq count matrices with sample metadata using PyDESeq2, including normalization, dispersion estimation, Wald testing, log-fold-change shrinkage, threshold-based filtering, multi-factor designs, contrasts, and batch effects. The skill produces differential-expression results and can optionally add GO, KEGG, or Reactome enrichment through gseapy and gene annotations through ToolUniverse integrations.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-tooluniverse-rnaseq-deseq2",
+  "license": "MIT",
+  "name": "ToolUniverse RNA-seq DESeq2",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/tooluniverse-rnaseq-deseq2",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/protocols/tooluniverse-rnaseq-deseq2/SKILL.md#evidence-95a002adbb7255eb",
+  "tags": [
+    "batch-effects",
+    "deseq2",
+    "differential-expression",
+    "gene-enrichment",
+    "pydeseq2",
+    "rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

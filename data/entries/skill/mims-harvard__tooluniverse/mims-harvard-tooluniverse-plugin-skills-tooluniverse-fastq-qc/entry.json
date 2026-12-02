@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "sequencing-reads"
+        },
+        {
+          "format": "sequence",
+          "type": "adapter-or-primer-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fastq-quality-control-report"
+        },
+        {
+          "type": "multi-sample-qc-summary"
+        },
+        {
+          "format": "decision",
+          "type": "adapter-or-quality-trimming-decision"
+        },
+        {
+          "format": "fastq",
+          "type": "trimmed-sequencing-reads"
+        },
+        {
+          "format": "statistics",
+          "type": "read-count-length-and-gc-statistics"
+        }
+      ],
+      "subdomain": "sequencing-quality-control",
+      "task": "fastq-quality-control-and-trimming"
+    }
+  ],
+  "description": "Run quality control on FASTQ sequencing reads, interpret FastQC metrics such as per-base quality, adapter content, duplication, GC content, and overrepresented sequences, and summarize multiple samples with MultiQC. When explicitly requested after QC, use fastp or Cutadapt to produce new trimmed FASTQ files without overwriting raw reads; seqkit can provide read statistics or subsampling.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-fastq-qc",
+  "license": "Apache-2.0",
+  "name": "FASTQ quality control and trimming decisions",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-fastq-qc",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-fastq-qc/SKILL.md#evidence-445921e7bcb46832",
+  "tags": [
+    "adapter-trimming",
+    "fastq",
+    "fastqc",
+    "multiqc",
+    "ngs",
+    "quality-control"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

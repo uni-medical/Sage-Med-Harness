@@ -1,0 +1,114 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-spatial-ann-data"
+        },
+        {
+          "format": "ann-data-obsm",
+          "type": "pca-embedding"
+        },
+        {
+          "format": "ann-data-obs",
+          "type": "batch-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-ann-data"
+        },
+        {
+          "format": "csv",
+          "type": "batch-size-table"
+        },
+        {
+          "format": "csv",
+          "type": "corrected-embedding-points"
+        },
+        {
+          "format": "csv",
+          "type": "integration-metrics"
+        },
+        {
+          "format": "csv",
+          "type": "integration-observations"
+        },
+        {
+          "format": "csv",
+          "type": "umap-after-points"
+        },
+        {
+          "format": "csv",
+          "type": "umap-before-points"
+        },
+        {
+          "format": "png",
+          "type": "batch-entropy-after-umap-figure"
+        },
+        {
+          "format": "png",
+          "type": "batch-entropy-distribution-figure"
+        },
+        {
+          "format": "png",
+          "type": "batch-highlight-figure"
+        },
+        {
+          "format": "png",
+          "type": "batch-mixing-figure"
+        },
+        {
+          "format": "png",
+          "type": "batch-sizes-figure"
+        },
+        {
+          "format": "png",
+          "type": "umap-before-by-batch-figure"
+        },
+        {
+          "format": "png",
+          "type": "umap-by-batch-figure"
+        },
+        {
+          "format": "png",
+          "type": "umap-by-cluster-figure"
+        },
+        {
+          "format": "markdown",
+          "type": "integration-report"
+        },
+        {
+          "format": "json",
+          "type": "integration-result"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "batch-effect-integration"
+    }
+  ],
+  "description": "Integrate multiple spatial samples in a preprocessed AnnData object using Harmony, BBKNN, or Scanorama to address batch effects in the gene-expression embedding. The skill produces a processed H5AD with method-specific embeddings or neighbor graphs, integration metrics, tables, visualizations, a Markdown report, and a JSON result.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-spatial-spatial-integrate",
+  "license": "MIT",
+  "name": "Spatial integrate",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/spatial/spatial-integrate",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/spatial/spatial-integrate/SKILL.md#evidence-fe6845b59a2371c1",
+  "tags": [
+    "batch-correction",
+    "bbknn",
+    "harmony",
+    "integration",
+    "scanorama",
+    "spatial"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

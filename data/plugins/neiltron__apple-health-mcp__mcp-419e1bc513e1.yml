@@ -1,0 +1,36 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:neiltron/apple-health-mcp
+name: health_query
+description:
+  en: Execute SQL queries on Apple Health data. Supports SELECT queries only.
+  zh: Execute SQL queries on Apple Health data. Supports SELECT queries only.
+source:
+  repository: https://github.com/neiltron/apple-health-mcp
+  revision: 5b0320d62ae1fc7d30af40d49012afb476217b53
+install:
+  kind: mcp
+  selector: mcp-419e1bc513e1
+  specifier: npm:@neiltron/apple-health-mcp@1.4.5?bin=apple-health-mcp
+  integrity: sha512-ekjcVHM3XQUJcsCU1NaLd2uypaGUGUsauw1WYIhSlPmSp7uv/zHk8/W29+X6iESCkqPiYeDwqVZPZ0HWHn/wpQ==
+  server_name: apple-health-mcp-419e1bc5
+  args: []
+  env_refs:
+    - CACHE_SIZE
+    - DATA_DIR
+    - HEALTH_DATA_DIR
+    - MAX_MEMORY_MB
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-29
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - health_query
+    - health_report
+    - health_schema
+  evidence:
+    - 04 pinned 5b0320d62ae1fc7d30af40d49012afb476217b53, package version 1.4.5, and the apple-health-mcp entrypoint.
+    - 05 isolated registry QA installed the exact package and MCP tools/list exposed health_query, health_report, and health_schema.
+    - MCP exposure does not establish clinical validity.

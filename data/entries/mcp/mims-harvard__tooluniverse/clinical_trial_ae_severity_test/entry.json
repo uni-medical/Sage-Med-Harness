@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "type": "demographics-csv"
+        },
+        {
+          "type": "adverse-events-csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "statistical-test-results"
+        }
+      ],
+      "subdomain": "clinical-trial-safety",
+      "task": "adverse-event-severity-analysis"
+    }
+  ],
+  "description": "Merge clinical trial demographics and adverse event CSVs and run statistical tests on adverse event severity across treatment groups. Supports merge-only, chi-square contingency, and ordinal logistic regression analyses, returning statistical results such as chi2/p/dof/contingency_table or odds ratio, 95% CI, p-value, and model summary.",
+  "id": "mcp:mims-harvard/tooluniverse/clinical_trial_ae_severity_test",
+  "license": "Apache-2.0",
+  "name": "Clinical Trial AE Severity Test",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "clinical_trial_ae_severity_test",
+  "source_ref": "src/tooluniverse/data/clinical_trial_stats_tools.json",
+  "tags": [
+    "adverse-events",
+    "clinical-trial",
+    "csv",
+    "safety-signals",
+    "severity-analysis",
+    "statistical-testing"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

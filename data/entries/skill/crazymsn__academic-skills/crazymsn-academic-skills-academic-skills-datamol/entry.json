@@ -1,0 +1,81 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gcs",
+        "http",
+        "s3"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "selfies",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "inchi",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structure-files"
+        },
+        {
+          "format": "smi",
+          "type": "molecular-structure-files"
+        },
+        {
+          "format": "csv-xlsx-parquet-json",
+          "type": "molecular-data-tables"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-objects"
+        },
+        {
+          "format": "smiles-inchi-inchikey-selfies",
+          "type": "molecular-identifiers"
+        },
+        {
+          "type": "molecular-descriptors-and-fingerprints"
+        },
+        {
+          "format": "sdf-smi-xlsx",
+          "type": "molecular-data-files"
+        },
+        {
+          "format": "rdkit-mol",
+          "type": "standardized-molecules-and-3d-conformers"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-structure-processing"
+    }
+  ],
+  "description": "Process molecular structures and molecular-data files using Datamol, a Pythonic wrapper around RDKit. The Skill parses, converts, standardizes, sanitizes, analyzes, clusters, visualizes, and exports molecules, producing native RDKit Mol objects, molecular identifiers, descriptors, fingerprints, conformers, and supported output files.",
+  "id": "skill:crazymsn/academic-skills/crazymsn-academic-skills-academic-skills-datamol",
+  "license": "Apache-2.0 license",
+  "name": "Datamol",
+  "provider": "skill:crazymsn/academic-skills",
+  "schema_version": 1,
+  "source_name": "crazymsn/academic-skills:academic-skills/datamol",
+  "source_ref": "https://github.com/crazymsn/academic-skills/blob/f9595015b7f717502cc64bf03eb44f5f14b6cd68/academic-skills/datamol/SKILL.md#evidence-84ffc2718f7ca137",
+  "tags": [
+    "cheminformatics",
+    "drug-discovery",
+    "molecular-descriptors",
+    "molecular-standardization",
+    "rdkit",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

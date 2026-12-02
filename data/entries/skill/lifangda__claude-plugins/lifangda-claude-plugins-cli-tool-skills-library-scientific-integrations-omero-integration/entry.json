@@ -1,0 +1,240 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "credentials",
+          "type": "server-connection-details"
+        },
+        {
+          "format": "session-id",
+          "type": "omero-session"
+        },
+        {
+          "format": "group-context",
+          "type": "group-selection"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "python-api-session",
+          "type": "omero-connection"
+        }
+      ],
+      "subdomain": "microscopy-data-management",
+      "task": "session-management"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero-query",
+          "type": "projects-datasets-images"
+        },
+        {
+          "format": "omero-query",
+          "type": "screens-plates-wells"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero-objects",
+          "type": "retrieved-microscopy-data"
+        },
+        {
+          "type": "image-dataset-screening-metadata"
+        }
+      ],
+      "subdomain": "microscopy-data-management",
+      "task": "image-data-retrieval"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "annotation-data",
+          "type": "tags-key-value-pairs-files-comments"
+        },
+        {
+          "format": "omero-object",
+          "type": "annotatable-image-dataset-object"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero-annotations",
+          "type": "linked-metadata-annotations"
+        }
+      ],
+      "subdomain": "microscopy-metadata",
+      "task": "annotation-management"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "pixel-array",
+          "type": "microscopy-pixel-data"
+        },
+        {
+          "format": "rendering-settings",
+          "type": "channel-display-settings"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "derived-microscopy-images"
+        },
+        {
+          "format": "numpy-array",
+          "type": "image-pixel-data"
+        },
+        {
+          "type": "thumbnails-or-projections"
+        }
+      ],
+      "subdomain": "image-processing",
+      "task": "microscopy-image-processing"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "roi-geometry",
+          "type": "rectangles-ellipses-polygons-masks-points-lines"
+        },
+        {
+          "format": "microscopy-image",
+          "type": "roi-source-image"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero-roi",
+          "type": "image-regions-of-interest"
+        },
+        {
+          "format": "measurement-data",
+          "type": "roi-intensity-statistics"
+        },
+        {
+          "format": "coordinates",
+          "type": "roi-coordinates"
+        }
+      ],
+      "subdomain": "image-segmentation",
+      "task": "roi-management-and-analysis"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "measurement-data",
+          "type": "image-analysis-results"
+        },
+        {
+          "format": "table-schema",
+          "type": "structured-tabular-columns"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero-table",
+          "type": "structured-measurement-data"
+        }
+      ],
+      "subdomain": "microscopy-data-management",
+      "task": "measurement-storage-and-query"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "image-dataset",
+          "type": "batch-processing-inputs"
+        },
+        {
+          "format": "processing-parameters",
+          "type": "automated-analysis-settings"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "batch-processing-results"
+        },
+        {
+          "format": "summary-statistics",
+          "type": "dataset-level-statistics"
+        },
+        {
+          "format": "custom-export",
+          "type": "exported-analysis-data"
+        }
+      ],
+      "subdomain": "high-content-screening",
+      "task": "batch-image-processing"
+    },
+    {
+      "database": [
+        "omero"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "omero-resource",
+          "type": "permissions-filesets-or-group-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "omero-resource",
+          "type": "managed-omero-resources"
+        }
+      ],
+      "subdomain": "microscopy-data-management",
+      "task": "advanced-resource-management"
+    }
+  ],
+  "description": "Work with OMERO microscopy data through the Python API to connect to servers, retrieve images and screening data, manage metadata and ROIs, analyze pixel data, store measurements, and run batch workflows. Produces managed OMERO objects, derived images, ROI measurements, annotations, OMERO tables, and batch analysis results.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-integrations-omero-integration",
+  "license": "MIT",
+  "name": "OMERO integration",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-integrations/omero-integration",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-integrations/omero-integration/SKILL.md#evidence-9c59ad8477b96ef4",
+  "tags": [
+    "high-content-screening",
+    "image-analysis",
+    "medical-imaging",
+    "microscopy",
+    "omero",
+    "rois"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

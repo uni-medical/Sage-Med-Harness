@@ -1,0 +1,24 @@
+schema_version: 1
+type: cli
+provider_ref: cli:laborberlin/varvis-download
+name: varvis-download
+description:
+  en: A CLI tool to download genomic analysis files from the Varvis API. Supports authentication, file type selection, proxy settings, and destination directory specification.
+  zh: A CLI tool to download genomic analysis files from the Varvis API. Supports authentication, file type selection, proxy settings, and destination directory specification.
+source:
+  repository: https://github.com/LaborBerlin/varvis-download
+  revision: bf804c142a466138ed24feeef706a0e85c6a639c
+install:
+  kind: cli
+  selector: cli-98e629e676fc
+  specifier: github:LaborBerlin/varvis-download?bin=varvis-download#bf804c142a466138ed24feeef706a0e85c6a639c
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-29
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 04 pinned bf804c142a466138ed24feeef706a0e85c6a639c and the varvis-download console entrypoint.
+    - 05 isolated QA installed version 0.35.1 from the same fixed revision and landed bin varvis-download.
+    - Installation verification does not establish clinical validity.

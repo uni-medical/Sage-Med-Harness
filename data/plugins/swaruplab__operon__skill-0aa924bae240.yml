@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: gene-regulatory-networks-multiomics-grn
+description:
+  en: Build enhancer-driven gene regulatory networks (eGRNs) by integrating
+    single-cell RNA-seq and ATAC-seq using SCENIC+, CellOracle base GRNs, Pando,
+    FigR, DIRECT-NET, TRIPOD, and scMEGA. Covers the
+    accessibility-defines-enhancers principle, peak-to-gene linking and its
+    cell-composition confound, the paired-vs-unpaired decision, and
+    TF-region-gene eRegulon triplets. Use when analyzing 10x multiome or
+    paired/unpaired scRNA+scATAC to infer cis-regulatory GRNs. For RNA-only
+    regulons see scenic-regulons; for in silico TF perturbation see
+    perturbation-simulation.
+  zh: Build enhancer-driven gene regulatory networks (eGRNs) by integrating
+    single-cell RNA-seq and ATAC-seq using SCENIC+, CellOracle base GRNs, Pando,
+    FigR, DIRECT-NET, TRIPOD, and scMEGA. Covers the
+    accessibility-defines-enhancers principle, peak-to-gene linking and its
+    cell-composition confound, the paired-vs-unpaired decision, and
+    TF-region-gene eRegulon triplets. Use when analyzing 10x multiome or
+    paired/unpaired scRNA+scATAC to infer cis-regulatory GRNs. For RNA-only
+    regulons see scenic-regulons; for in silico TF perturbation see
+    perturbation-simulation.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgene-regulatory-networks-multiomics-grn#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/gene-regulatory-networks-multiomics-grn.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

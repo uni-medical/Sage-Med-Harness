@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:monarch-initiative/dismech
+name: get_ontology_info
+description:
+  en: "Get detailed information about a specific ontology. Args: ontology_id (str): The ID of the ontology (e.g., 'go', 'uberon', 'chebi') Returns: Dict[str, Any]: Dictionary containing detailed ontology information"
+  zh: "Get detailed information about a specific ontology. Args: ontology_id (str): The ID of the ontology (e.g., 'go', 'uberon', 'chebi') Returns: Dict[str, Any]: Dictionary containing detailed ontology information"
+source:
+  repository: https://github.com/monarch-initiative/dismech
+  revision: d5f9baddec88d0020275614c6f2ae4570ecfb5da
+install:
+  kind: mcp
+  selector: mcp-35789bfb79c9
+  specifier: pypi:ols-mcp@0.1.5?entrypoint=ols-mcp
+  integrities:
+    linux-x64: sha256:06641b42eda82fa485592e8b69c187a508a7f80aef8c508ca1198b512b5d765f
+  server_name: ols-mcp-35789bfb
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:monarch-initiative/dismech:mcp:config:.claude/.mcp.json:ols-mcp:get_ontology_info.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/35789bfb79c9dc29/cordis.patch.yml."
+    - Landed source pypi:ols-mcp@0.1.5?entrypoint=ols-mcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

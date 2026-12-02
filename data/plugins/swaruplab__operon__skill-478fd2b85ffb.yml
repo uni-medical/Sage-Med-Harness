@@ -1,0 +1,36 @@
+schema_version: 1
+type: skill
+name: cellbender
+description:
+  en: Remove ambient RNA from raw scRNA-seq count matrices using CellBender's
+    remove-background. GPU-strongly-recommended (~30 min on GPU vs hours on CPU
+    for typical data). Takes raw 10X h5 (or h5ad with all-barcodes-included),
+    trains a variational model that separates real cell counts from background
+    contamination, and writes a denoised h5 plus a diagnostic HTML report.
+    Includes SLURM template for GPU clusters.
+  zh: Remove ambient RNA from raw scRNA-seq count matrices using CellBender's
+    remove-background. GPU-strongly-recommended (~30 min on GPU vs hours on CPU
+    for typical data). Takes raw 10X h5 (or h5ad with all-barcodes-included),
+    trains a variational model that separates real cell counts from background
+    contamination, and writes a denoised h5 plus a diagnostic HTML report.
+    Includes SLURM template for GPU clusters.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcellbender#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:swaruplab/operon:skill:protocols/cellbender.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

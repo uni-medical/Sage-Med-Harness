@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: fhir-r6-guardrails
+description:
+  en: "HealthClaw Guardrails (healthclaw.io) — FHIR agent guardrails for clinical
+    data access via MCP. Supports FHIR R4 US Core v9 (stable) and FHIR R6
+    ballot3 (experimental). Use when: (1) Reading patient data through MCP tools
+    with automatic PHI redaction, (2) Writing clinical resources with two-phase
+    propose/commit and step-up authorization, (3) Querying observation
+    statistics or recent lab results, (4) Evaluating R6 Permission resources for
+    access control decisions, (5) Auditing agent access to healthcare data. 14
+    MCP tools."
+  zh: "HealthClaw Guardrails (healthclaw.io) — FHIR agent guardrails for clinical
+    data access via MCP. Supports FHIR R4 US Core v9 (stable) and FHIR R6
+    ballot3 (experimental). Use when: (1) Reading patient data through MCP tools
+    with automatic PHI redaction, (2) Writing clinical resources with two-phase
+    propose/commit and step-up authorization, (3) Querying observation
+    statistics or recent lab results, (4) Evaluating R6 Permission resources for
+    access control decisions, (5) Auditing agent access to healthcare data. 14
+    MCP tools."
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Ffhir-r6-guardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/fhir-r6-guardrails.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

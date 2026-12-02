@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/49b765c369a2e1b38b8da0ed",
+  "entryVersion": "0fa1a1377625cd951269c3f842bb744fee221ed0cbbb5f18a36b563314dc0139",
+  "description": "Judge-in-the-loop 搜索编排扩展服务（LARC 风格，改编自论文 Algorithm 1-3 的通用化版本）：注册带插件前缀的编排服务，实现确定性的“评估规划一次 → 每轮 MCTS 模拟产出至多 K 条候选 → 对候选中未评估步骤调用评估器打分（受评估上限约束，超限降级为乐观默认分）→ 约束感知 A* 选出单条路线 → 扩展并检查是否形成完整解 → 扩展上限终止”的循环。服务暴露纯逻辑函数（约束价值函数、MCTS 候选生成、A* 选择、评估缓存与上限降级、终止判定）供独立断言，并作为 orchestration 扩展服务接入 DSH，不注册第二个 AgentFactory。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "474cc09d79c68bc3e3392fb7143886c84af2af1222bc0b1539a531c79ff67909"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "f2ea140062256dd495e7e36f1d4cf54eb8d37d52a1ec3b9ba2059ce0308dc415"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5f9b97c96aedb549fbcfd1f7d0c4d8ebc66e70ae1bb768b49f64e371d986b136"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "fhir-resource-type"
+        },
+        {
+          "type": "fhir-resource-id"
+        },
+        {
+          "type": "fhir-search-parameters"
+        },
+        {
+          "type": "fhir-operation"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "operation-outcome"
+        }
+      ],
+      "subdomain": "fhir-resource-management",
+      "task": "fhir-resource-deletion"
+    }
+  ],
+  "description": "Deletes a FHIR resource by resource type and logical ID, optionally conditionally using FHIR search parameters, or executes a named FHIR operation such as $expunge on the resource. Returns a FHIR OperationOutcome describing success or failure.",
+  "id": "mcp:wso2/fhir-mcp-server/delete",
+  "license": "Apache-2.0",
+  "name": "Delete FHIR resource",
+  "provider": "mcp:wso2/fhir-mcp-server",
+  "schema_version": 1,
+  "source_name": "delete",
+  "source_ref": "src/fhir_mcp_server/server.py",
+  "tags": [
+    "delete",
+    "fhir",
+    "health-data",
+    "operation-outcome",
+    "resource-management"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

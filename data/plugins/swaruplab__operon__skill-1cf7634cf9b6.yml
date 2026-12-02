@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: crispr-screens-crispresso-editing
+description:
+  en: Quantifies CRISPR editing outcomes with CRISPResso2 (Clement 2019 Nat
+    Biotechnol) across Cas9-nuclease (indels, HDR), CBE and ABE base editors
+    (target conversion + bystander), and prime editor (pegRNA-templated) modes.
+    Covers single-amplicon (CRISPResso), multi-sample batch (CRISPRessoBatch),
+    pooled-amplicon (CRISPRessoPooled), WGS off-target (CRISPRessoWGS), and
+    sample-comparison (CRISPRessoCompare) workflows; quantification-window math
+    that controls what is called edited; substitution-vs-indel diagnostic to
+    distinguish BE from Cas9 contamination; MMEJ deletion pattern
+    interpretation; allele-frequency tables; and failure modes from amplicon
+    misalignment or contamination. Use when quantifying editing from amplicon
+    sequencing, choosing CRISPResso mode by design, distinguishing intended
+    edits from bystanders and indel byproducts, debugging low-alignment runs, or
+    generating publication-grade editing reports.
+  zh: Quantifies CRISPR editing outcomes with CRISPResso2 (Clement 2019 Nat
+    Biotechnol) across Cas9-nuclease (indels, HDR), CBE and ABE base editors
+    (target conversion + bystander), and prime editor (pegRNA-templated) modes.
+    Covers single-amplicon (CRISPResso), multi-sample batch (CRISPRessoBatch),
+    pooled-amplicon (CRISPRessoPooled), WGS off-target (CRISPRessoWGS), and
+    sample-comparison (CRISPRessoCompare) workflows; quantification-window math
+    that controls what is called edited; substitution-vs-indel diagnostic to
+    distinguish BE from Cas9 contamination; MMEJ deletion pattern
+    interpretation; allele-frequency tables; and failure modes from amplicon
+    misalignment or contamination. Use when quantifying editing from amplicon
+    sequencing, choosing CRISPResso mode by design, distinguishing intended
+    edits from bystanders and indel byproducts, debugging low-alignment runs, or
+    generating publication-grade editing reports.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcrispr-screens-crispresso-editing#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/crispr-screens-crispresso-editing.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

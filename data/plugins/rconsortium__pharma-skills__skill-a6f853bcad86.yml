@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: clinical-trial-ipd-sim
+description:
+  en: End-to-end R workflow to simulate individual patient data (IPD) for a
+    registered clinical trial using a g-formula causal-DAG simulator. Given an
+    NCT ID with posted results and a protocol PDF, derives CRFs, builds an
+    evidence-based causal DAG, parameterizes structural equations from
+    ClinicalTrials.gov / literature priors, runs an R6 forward simulator, and
+    calibrates marginal statistics to the published results without breaking
+    causal identifiability. Emits CSV CRFs, a validated CDISC ODM v2.0 export,
+    and an interactive DAG page.
+  zh: End-to-end R workflow to simulate individual patient data (IPD) for a
+    registered clinical trial using a g-formula causal-DAG simulator. Given an
+    NCT ID with posted results and a protocol PDF, derives CRFs, builds an
+    evidence-based causal DAG, parameterizes structural equations from
+    ClinicalTrials.gov / literature priors, runs an R6 forward simulator, and
+    calibrates marginal statistics to the published results without breaking
+    causal identifiability. Emits CSV CRFs, a validated CDISC ODM v2.0 export,
+    and an interactive DAG page.
+source:
+  repository: https://github.com/RConsortium/pharma-skills
+  revision: 4bd5632509a343a674d0762266f1cea9a6d382ad
+install:
+  kind: skill
+  specifier: github:RConsortium/pharma-skills?path=clinical-trial-ipd-sim#4bd5632509a343a674d0762266f1cea9a6d382ad
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:RConsortium/pharma-skills:skill:clinical-trial-ipd-sim.
+    - Landed source
+      github:RConsortium/pharma-skills#4bd5632509a343a674d0762266f1cea9a6d382ad.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

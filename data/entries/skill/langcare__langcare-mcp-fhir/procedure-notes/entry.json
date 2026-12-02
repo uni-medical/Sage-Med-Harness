@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-resources",
+          "type": "patient-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-document",
+          "type": "procedure-note"
+        }
+      ],
+      "subdomain": "clinical-documentation",
+      "task": "procedure-note-generation"
+    }
+  ],
+  "description": "Generates structured procedure note templates from FHIR data, including pre-procedure assessment, procedure details, findings, complications, and post-procedure plan. Uses fhir_read and fhir_search to retrieve patient demographics, allergies, procedure resources, observations, conditions, and medication requests.",
+  "id": "skill:langcare/langcare-mcp-fhir/procedure-notes",
+  "license": "MIT",
+  "name": "Procedure Notes",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "procedure-notes",
+  "source_ref": "cma/skills/documentation/procedure-notes/SKILL.md",
+  "tags": [
+    "clinical-documentation",
+    "fhir",
+    "operative-note",
+    "patient-context",
+    "procedure-note"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

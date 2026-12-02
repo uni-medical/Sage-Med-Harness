@@ -1,0 +1,94 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "normalized-scrna-adata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "metacell-aggregated-adata"
+        },
+        {
+          "format": "h5ad",
+          "type": "annotated-metacell-adata"
+        },
+        {
+          "format": "h5ad",
+          "type": "processed-cell-level-adata"
+        },
+        {
+          "format": "csv",
+          "type": "cell-metadata"
+        },
+        {
+          "format": "csv",
+          "type": "cell-to-metacell-mapping"
+        },
+        {
+          "format": "csv",
+          "type": "metacell-centroid-points"
+        },
+        {
+          "format": "csv",
+          "type": "embedding-points"
+        },
+        {
+          "format": "csv",
+          "type": "metacell-summary"
+        },
+        {
+          "format": "png",
+          "type": "metacell-centroid-figure"
+        },
+        {
+          "format": "png",
+          "type": "metacell-size-distribution-figure"
+        },
+        {
+          "format": "png",
+          "type": "discrete-embedding-figure"
+        },
+        {
+          "format": "text",
+          "type": "analysis-summary"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "result-summary"
+        }
+      ],
+      "subdomain": "single-cell-rna-sequencing",
+      "task": "metacell-aggregation"
+    }
+  ],
+  "description": "Aggregate normalized single-cell RNA-seq AnnData with a low-dimensional embedding into sample-aware metacells using SEACells or KMeans. The skill produces metacell-level AnnData with cell-to-metacell annotations, summary tables, visualizations, and analysis reports; SEACells automatically falls back to KMeans when unavailable.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-metacell",
+  "license": "MIT",
+  "name": "Sc metacell",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-metacell",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-metacell/SKILL.md#evidence-7f8490a846f5aab5",
+  "tags": [
+    "aggregation",
+    "metacell",
+    "pseudo-cells",
+    "scrna",
+    "seacells",
+    "singlecell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "cool",
+          "type": "hi-c-contact-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "cool",
+          "type": "balanced-hi-c-contact-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "distance-decay-expected-values"
+        },
+        {
+          "format": "cool",
+          "type": "observed-expected-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "polymer-state-diagnosis"
+        }
+      ],
+      "subdomain": "chromatin-conformation",
+      "task": "hi-c-matrix-analysis"
+    }
+  ],
+  "description": "Balances Hi-C contact matrices using ICE (via cooler.balance_cooler) with KR/SCALE/VC context, computes distance-decay expected values with cooltools (per-diagonal P(s) and trans scalar), builds observed/expected (O/E) matrices, and diagnoses polymer state from the P(s) log-derivative. Handles within-matrix vs cross-sample distinctions, equal-visibility assumptions, cis-only balancing, mad_max/blacklist masking, and resolution-vs-depth tradeoffs.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-hi-c-analysis-matrix-operations",
+  "license": "MIT",
+  "name": "Hi-C analysis matrix operations",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/hi-c-analysis-matrix-operations",
+  "source_ref": "protocols/hi-c-analysis-matrix-operations/SKILL.md",
+  "tags": [
+    "cooler",
+    "cooltools",
+    "distance-decay",
+    "hi-c",
+    "ice-balancing",
+    "observed-expected"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

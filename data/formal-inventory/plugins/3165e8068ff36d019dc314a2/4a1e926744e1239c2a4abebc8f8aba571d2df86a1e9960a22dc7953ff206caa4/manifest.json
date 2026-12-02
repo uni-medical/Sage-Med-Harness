@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3165e8068ff36d019dc314a2",
+  "entryVersion": "4a1e926744e1239c2a4abebc8f8aba571d2df86a1e9960a22dc7953ff206caa4",
+  "description": "MedLog 事件链接层（修复版）：在真实 DSH 宿主上拦截 llm/stream waterfall，为每次真实模型调用生成一条 MedLog 事件，首条消息记录 Header、Model、User、Target、Inputs，流结束后按 event_id 追加 artifacts/outputs/outcomes；同一 Agent 回合的工具续跑共享 run_id 且 parent_event_id 指向父事件，父记录可解析。用法：插件加载后通过 ctx.provide('medlogEventLink') 暴露 start/append/get/list 服务，记录即时可读，宿主可注入 config.sink 异步外送。限制：默认 sink 为丢弃式，记录只保存在进程内存中，需要外部持久化时由宿主提供 config.sink；默认跳过带 purpose 的辅助调用（session-title/compaction/auto-review），可通过 includeAuxiliary 打开；只在 llm/stream 边界记录模型调用，不评估医学正确性，也不提供临床验证。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "38d5852fbb9a40aebf17da7ae6d0d77dc7be56d1f5cc46e6eb39a57bd39c88d3"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "c1abe9c8bfc902e9f6bb855056e98fff274adc8ee10a2bd7459c06af7b5e2f33"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6ff5f27cfefea46f5c27306dbd787a0b7ac038ee7cf689a56e23337dcc6bf216"
+    }
+  ]
+}

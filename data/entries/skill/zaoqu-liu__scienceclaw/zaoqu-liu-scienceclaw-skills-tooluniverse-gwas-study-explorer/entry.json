@@ -1,0 +1,107 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nhgri-ebi-gwas-catalog",
+        "open-targets-genetics"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gwas-study-records"
+        },
+        {
+          "format": "text",
+          "type": "trait"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "comparison-report",
+          "type": "gwas-study-comparison"
+        },
+        {
+          "type": "replicated-and-population-specific-loci"
+        }
+      ],
+      "subdomain": "genome-wide-association-studies",
+      "task": "gwas-study-comparison"
+    },
+    {
+      "database": [
+        "nhgri-ebi-gwas-catalog",
+        "open-targets-genetics"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "locus-association-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-statistics",
+          "type": "meta-analysis-effect-size-and-p-value"
+        },
+        {
+          "format": "structured-statistics",
+          "type": "heterogeneity-statistics"
+        },
+        {
+          "type": "forest-plot-data"
+        }
+      ],
+      "subdomain": "genome-wide-association-studies",
+      "task": "gwas-meta-analysis"
+    },
+    {
+      "database": [
+        "nhgri-ebi-gwas-catalog",
+        "open-targets-genetics"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "discovery-cohort-findings"
+        },
+        {
+          "type": "replication-cohort-findings"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "replication-assessment"
+        },
+        {
+          "format": "structured-statistics",
+          "type": "replication-rate"
+        },
+        {
+          "type": "replicated-and-failed-findings"
+        }
+      ],
+      "subdomain": "genome-wide-association-studies",
+      "task": "gwas-replication-assessment"
+    }
+  ],
+  "description": "Compare GWAS studies for a trait, combine locus-level association results across studies, and assess replication across discovery and independent cohorts. The skill integrates the NHGRI-EBI GWAS Catalog and Open Targets Genetics to produce study comparisons, meta-analysis effect sizes and heterogeneity statistics, ancestry comparisons, and replication reports.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-tooluniverse-gwas-study-explorer",
+  "license": "MIT",
+  "name": "GWAS Study Explorer",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/tooluniverse-gwas-study-explorer",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/tooluniverse-gwas-study-explorer/SKILL.md#evidence-babe0bdc1ff4fbf6",
+  "tags": [
+    "genomics",
+    "gwas",
+    "meta-analysis",
+    "nhgri-ebi-gwas-catalog",
+    "open-targets-genetics",
+    "replication"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        },
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "smiles",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "sdf",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "mol2",
+          "type": "ligand-structure"
+        },
+        {
+          "format": "csv",
+          "type": "batch-docking-specification"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sdf",
+          "type": "ranked-binding-poses"
+        },
+        {
+          "format": "text",
+          "type": "confidence-scores"
+        }
+      ],
+      "subdomain": "molecular-docking",
+      "task": "binding-pose-prediction"
+    }
+  ],
+  "description": "Predict three-dimensional binding poses for small-molecule ligands docked to protein structures or sequences, including single complexes and batch virtual-screening campaigns. DiffDock uses a diffusion-based deep learning model and produces ranked SDF pose files with confidence scores; it does not predict binding affinity.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-diffdock",
+  "license": "MIT license",
+  "name": "DiffDock molecular docking",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/diffdock",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/diffdock/SKILL.md#evidence-0caf475d056db484",
+  "tags": [
+    "diffdock",
+    "molecular-docking",
+    "pdb",
+    "protein-ligand",
+    "smiles",
+    "virtual-screening"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

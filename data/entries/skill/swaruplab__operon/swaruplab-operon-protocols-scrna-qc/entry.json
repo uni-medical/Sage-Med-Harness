@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-rna-seq-data"
+        },
+        {
+          "format": "h5",
+          "type": "10x-genomics-data"
+        },
+        {
+          "format": "directory",
+          "type": "10x-genomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "filtered-single-cell-rna-seq-data"
+        },
+        {
+          "format": "png",
+          "type": "qc-plots"
+        },
+        {
+          "format": "json",
+          "type": "qc-summary"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "quality-control"
+    }
+  ],
+  "description": "Execute the MAD-based single-cell RNA-seq QC workflow to filter low-quality cells and genes, producing filtered AnnData files, before/after plots, and a qc_summary.json with documented parameters.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-scrna-qc",
+  "license": "MIT",
+  "name": "scRNA-seq QC: Fast MAD Autopilot",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/scrna-qc",
+  "source_ref": "protocols/scrna-qc/SKILL.md",
+  "tags": [
+    "h5ad",
+    "mad",
+    "qc",
+    "quality-control",
+    "scrna-seq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

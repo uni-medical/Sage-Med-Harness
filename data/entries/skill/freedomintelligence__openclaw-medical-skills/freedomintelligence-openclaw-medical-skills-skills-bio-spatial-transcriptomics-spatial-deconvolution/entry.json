@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-scrna-seq-reference"
+        },
+        {
+          "format": "h5ad",
+          "type": "spatial-transcriptomics-spots"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "cell-type-gene-expression-signatures"
+        },
+        {
+          "format": "h5ad",
+          "type": "spatial-spot-cell-type-abundances"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "cell-type-deconvolution"
+    }
+  ],
+  "description": "Estimate cell type composition in spatial transcriptomics spots from an annotated scRNA-seq reference and spatial data in H5AD format. The workflow trains reference signatures and applies the Cell2location probabilistic model to produce cell type abundances for each spatial spot.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-spatial-transcriptomics-spatial-deconvolution",
+  "license": null,
+  "name": "Spatial transcriptomics spatial deconvolution",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-spatial-transcriptomics-spatial-deconvolution",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-spatial-transcriptomics-spatial-deconvolution/SKILL.md#evidence-be2c09583d54a771",
+  "tags": [
+    "cell-type-abundance",
+    "cell2location",
+    "deconvolution",
+    "scrna-seq",
+    "spatial-transcriptomics",
+    "visium"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

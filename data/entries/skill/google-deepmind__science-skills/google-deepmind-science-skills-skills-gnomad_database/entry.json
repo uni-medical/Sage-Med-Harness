@@ -1,0 +1,84 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gnomad"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "variant-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-frequency-data"
+        }
+      ],
+      "subdomain": "population-genetics",
+      "task": "variant-frequency-query"
+    },
+    {
+      "database": [
+        "gnomad"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-symbol"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-constraint-metrics"
+        }
+      ],
+      "subdomain": "gene-constraint",
+      "task": "gene-constraint-query"
+    },
+    {
+      "database": [
+        "gnomad"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-genomic-region"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-records"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-search"
+    }
+  ],
+  "description": "Query the Genome Aggregation Database (gnomAD) for variant allele frequencies, ancestry-specific frequency data, gene constraint metrics such as pLI and LOEUF, or variants in a gene or genomic region. The documented queries use helper scripts and produce JSON result files.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-gnomad_database",
+  "license": "Apache-2.0",
+  "name": "gNOMAD Database",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/gnomad_database",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/gnomad_database/SKILL.md#evidence-5a98042c2579c82a",
+  "tags": [
+    "allele-frequency",
+    "gene-constraint",
+    "gnomad",
+    "loeuf",
+    "population-genetics",
+    "variant-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

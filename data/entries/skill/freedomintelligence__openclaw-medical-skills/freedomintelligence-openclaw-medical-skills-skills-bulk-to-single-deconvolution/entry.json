@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dentate-gyrus-scrna-seq-dataset"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "bulk-rna-seq-counts"
+        },
+        {
+          "format": "h5ad",
+          "type": "reference-scrna-seq-atlas"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "cell-fraction-estimates"
+        },
+        {
+          "format": "h5ad",
+          "type": "filtered-synthetic-scrna-seq-dataset"
+        },
+        {
+          "type": "cell-composition-correlation-and-embedding-comparisons"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "bulk-rna-seq-deconvolution"
+    }
+  ],
+  "description": "Reconstruct synthetic single-cell RNA-seq profiles from bulk RNA-seq counts using a matched reference atlas and the omicverse Bulk2Single workflow. The workflow estimates cell fractions, trains or loads a beta-VAE generator, produces filtered AnnData cells, and compares their composition and correlations with the reference atlas.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bulk-to-single-deconvolution",
+  "license": null,
+  "name": "Bulk RNA-seq deconvolution with Bulk2Single",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bulk-to-single-deconvolution",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bulk-to-single-deconvolution/SKILL.md#evidence-22e96d54d23cb3d3",
+  "tags": [
+    "beta-vae",
+    "bulk-rna-seq",
+    "bulk2single",
+    "deconvolution",
+    "omicverse",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

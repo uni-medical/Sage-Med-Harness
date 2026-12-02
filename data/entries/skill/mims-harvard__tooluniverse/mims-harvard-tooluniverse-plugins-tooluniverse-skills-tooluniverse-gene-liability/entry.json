@@ -1,0 +1,67 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar",
+        "depmap",
+        "gnomad",
+        "gtex",
+        "human-protein-atlas",
+        "mgi",
+        "mygene",
+        "open-targets"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-identifier"
+        },
+        {
+          "type": "intervention-modality"
+        },
+        {
+          "type": "intended-tissue-and-indication"
+        },
+        {
+          "type": "inhibition-depth-and-duration"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-0-100",
+          "type": "gene-liability-score"
+        },
+        {
+          "format": "text",
+          "type": "modulation-strategy-recommendation"
+        },
+        {
+          "format": "cited-report",
+          "type": "evidence-assessment"
+        }
+      ],
+      "subdomain": "target-safety",
+      "task": "gene-liability-assessment"
+    }
+  ],
+  "description": "Evaluate the predicted human safety liability of reducing a gene's function through knockout, knockdown, degradation, or pharmacological inhibition. The assessment resolves the gene and integrates human genetics, model-system phenotypes, tissue expression, target safety, and cellular essentiality evidence to produce a transparent 0–100 liability score, cited evidence assessment, and recommended modulation strategy.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-gene-liability",
+  "license": "Apache-2.0",
+  "name": "Gene Liability Evaluation",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-gene-liability",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-gene-liability/SKILL.md#evidence-3b360807a4b90562",
+  "tags": [
+    "essentiality",
+    "gene-liability",
+    "human-genetics",
+    "pharmacological-inhibition",
+    "safety-scoring",
+    "target-safety"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

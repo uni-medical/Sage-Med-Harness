@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/10947120840dff5b8acb8a1d",
+  "entryVersion": "0112e54b43a10ff7fd1ef42d6b5a29ea7c53d0007fa23dd28812c0f339fa9cf3",
+  "description": "DrugAgent 确定性评价反馈扩展服务：观察真实 DSH 会话事件（turn/start、step/start、tool/call、tool/result）累计回合/步骤/工具调用/工具失败，按三条规则（无 bug 且产出提交文件、格式合规、性能不低于基線 10% 以内）判定提交有效性，关键功能缺失时产出失败报告而非性能报告，并把失败归入 hallucination/debugging/domain/format 四类，以报告更新想法集；局限：分数与布尔证据由调用方提供，插件不计算药物发现指标，不做自动语义归类，不替换 AgentFactory 或 ReAct 控制循环。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "239e76329931743ee297aa88631df83f60a682e966a9aa2c85a5e34d89a97a1e"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "0d096793ab954a2b98ee683ad61617e2f30fe88bc52467e21ea8b140563af92e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "636582553c78a0b5556ccfd20df9912afabfcb225b5d8d317fdcceb1057b5026"
+    }
+  ]
+}

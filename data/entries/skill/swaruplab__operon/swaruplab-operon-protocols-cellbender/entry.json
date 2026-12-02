@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5",
+          "type": "raw-count-matrix"
+        },
+        {
+          "format": "h5ad",
+          "type": "raw-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5",
+          "type": "denoised-count-matrix"
+        },
+        {
+          "format": "html",
+          "type": "diagnostic-report"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "ambient-rna-removal"
+    }
+  ],
+  "description": "Remove ambient RNA contamination from raw droplet-based scRNA-seq count matrices using CellBender's remove-background module. Takes raw 10X h5 or h5ad files with all barcodes included, trains a deep variational autoencoder to separate real cell counts from background contamination, and outputs a denoised h5 file plus a diagnostic HTML report.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-cellbender",
+  "license": "BSD-3-Clause",
+  "name": "CellBender",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/cellbender",
+  "source_ref": "protocols/cellbender/SKILL.md",
+  "tags": [
+    "ambient-rna",
+    "cellbender",
+    "count-matrix",
+    "denoising",
+    "genomics",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

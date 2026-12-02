@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "foodb",
+        "hmdb",
+        "pubchem"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "list-of-strings",
+          "type": "metabolite-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metabolite-annotations"
+        },
+        {
+          "type": "chemical-properties"
+        },
+        {
+          "type": "pathway-information"
+        }
+      ],
+      "subdomain": "metabolite-identification",
+      "task": "metabolite-annotation"
+    },
+    {
+      "database": [
+        "metabolights",
+        "metabolomics-workbench"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "study-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "study-metadata"
+        },
+        {
+          "type": "experimental-design"
+        },
+        {
+          "type": "data-availability"
+        }
+      ],
+      "subdomain": "study-analysis",
+      "task": "study-retrieval"
+    },
+    {
+      "database": [
+        "metabolights"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "search-query"
+        },
+        {
+          "type": "organism-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "matching-study-results"
+        },
+        {
+          "type": "result-count"
+        }
+      ],
+      "subdomain": "study-analysis",
+      "task": "study-search"
+    }
+  ],
+  "description": "Support metabolomics research by annotating metabolite lists, retrieving study details by identifier, and searching metabolomics studies by keywords or disease. The skill produces structured reports containing metabolite identifiers and chemical properties, study metadata and data availability, matching study previews, and result counts using HMDB, MetaboLights, Metabolomics Workbench, PubChem, and FooDB.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-metabolomics",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Metabolomics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-metabolomics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-metabolomics/SKILL.md#evidence-4b1c56284f5556fe",
+  "tags": [
+    "hmdb",
+    "metabolights",
+    "metabolite-annotation",
+    "metabolomics",
+    "metabolomics-workbench",
+    "research-reports"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

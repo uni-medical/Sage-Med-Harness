@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "free-text",
+          "type": "clinical-notes"
+        },
+        {
+          "type": "ehr-data"
+        },
+        {
+          "format": "cql",
+          "type": "ecqm-measure-logic"
+        },
+        {
+          "format": "value-set",
+          "type": "measure-value-sets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "qdm",
+          "type": "coded-measure-data-elements"
+        },
+        {
+          "type": "measure-relevant-facts"
+        }
+      ],
+      "subdomain": "quality-measurement",
+      "task": "ecqm-data-preparation"
+    }
+  ],
+  "description": "Extract measure-relevant facts from clinical notes with OpenMed, resolve clinical context, map concepts to measure value sets, and materialize dated QDM data elements alongside structured EHR data for CQL-based eCQM evaluation. The skill supplements certified measure engines with note-derived numerator and exclusion evidence but does not replace or certify them.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-computing-ecqms",
+  "license": "Apache-2.0",
+  "name": "Computing eCQMs",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/computing-ecqms",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/computing-ecqms/SKILL.md#evidence-1d84cfee5a51ff17",
+  "tags": [
+    "clinical-notes",
+    "clinical-quality-measures",
+    "cql",
+    "ecqm",
+    "openmed",
+    "qdm"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

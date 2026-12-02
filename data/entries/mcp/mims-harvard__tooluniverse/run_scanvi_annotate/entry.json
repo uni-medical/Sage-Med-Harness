@@ -1,0 +1,40 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "single-cell-raw-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-type-predictions"
+        }
+      ],
+      "subdomain": "cell-type-annotation",
+      "task": "cell-type-annotation"
+    }
+  ],
+  "description": "Transfer cell-type labels to unlabeled single cells using scANVI. Takes an .h5ad raw UMI count matrix with known labels in a labels_key column and an unlabeled_category sentinel, and returns cell-type predictions for unlabeled cells after scVI pretraining and semi-supervised refinement.",
+  "id": "mcp:mims-harvard/tooluniverse/run_scanvi_annotate",
+  "license": "Apache-2.0",
+  "name": "Run scANVI annotate",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "run_scanvi_annotate",
+  "source_ref": "src/tooluniverse/data/remote_tools/scanvi_tools.json",
+  "tags": [
+    "cell-type-annotation",
+    "h5ad",
+    "scanvi",
+    "scvi-tools",
+    "single-cell",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

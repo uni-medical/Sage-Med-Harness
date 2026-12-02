@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:cafferychen777/chatspatial
+name: chatspatial (chatspatial)
+description:
+  en: "ChatSpatial: Natural language-driven spatial transcriptomics analysis via Model Context Protocol (MCP) integration"
+  zh: "ChatSpatial: Natural language-driven spatial transcriptomics analysis via Model Context Protocol (MCP) integration"
+source:
+  repository: https://github.com/cafferychen777/ChatSpatial
+  revision: 4c65f56efc3330acba37e8295feccf6ed03105e3
+install:
+  kind: mcp
+  selector: mcp-2345703ffb27
+  specifier: pypi:chatspatial@1.5.3?entrypoint=chatspatial
+  integrities:
+    win32-x64: sha256:1db25c41b709559917bf635d0b116e44e68f21294fa043ded1c7909058d19dd1
+  server_name: chatspatial-2345703f
+  args:
+    - server
+    - --transport
+    - stdio
+verification:
+  status: source-reviewed
+  checked_at: 2026-10-10
+  runtime_tested: false
+  evidence:
+    - The registry package links back to https://github.com/cafferychen777/ChatSpatial.
+    - The package name, version, and selected executable match pyproject.toml at source revision 4c65f56efc3330acba37e8295feccf6ed03105e3.
+    - The win32-x64 top-level wheel hash and console script were checked without executing package code; wheel-only dependencies are resolved and recorded during isolated installation.
+    - MCP runtime behavior and scientific or clinical validity are not claimed by this record.
+    - "2026-10-10 fixed source __main__.py SHA-256 804239d7d51ce60cb51f6e874d867cbe3cace63ff94e318afe92c0eec3b26a68 requires server --transport stdio; plain chatspatial exits with usage. New source installation verified 19 Inventory tools via initialize/tools/list (20 server tools), without tools/call. This record retains source-reviewed registry verification; the source run does not establish registry runtime verification."

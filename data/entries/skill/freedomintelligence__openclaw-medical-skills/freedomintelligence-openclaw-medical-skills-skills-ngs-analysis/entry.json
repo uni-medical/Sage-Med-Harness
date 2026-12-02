@@ -1,0 +1,149 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "geo",
+        "sra"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "sequencing-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fastq.gz",
+          "type": "sequencing-reads"
+        }
+      ],
+      "subdomain": "sequencing-data-retrieval",
+      "task": "retrieve-sequencing-data"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq.gz",
+          "type": "paired-end-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "html",
+          "type": "quality-control-report"
+        },
+        {
+          "format": "fastq.gz",
+          "type": "trimmed-sequencing-reads"
+        }
+      ],
+      "subdomain": "sequencing-quality-control",
+      "task": "quality-control-and-trimming"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq.gz",
+          "type": "paired-end-rna-seq-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "gtf",
+          "type": "gene-annotation"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        },
+        {
+          "format": "tsv",
+          "type": "gene-counts"
+        },
+        {
+          "format": "directory",
+          "type": "transcript-quantification"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "rna-seq-alignment-and-quantification"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "tsv",
+          "type": "gene-count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "differential-expression-results"
+        }
+      ],
+      "subdomain": "differential-expression",
+      "task": "differential-expression-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq.gz",
+          "type": "paired-end-dna-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "vcf",
+          "type": "known-variant-sites"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf.gz",
+          "type": "somatic-variant-calls"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "somatic-variant-calling"
+    }
+  ],
+  "description": "Analyze next-generation sequencing data through retrieval from GEO or SRA, quality control and trimming, bulk RNA-seq alignment and quantification, differential expression analysis, and somatic variant calling. The documented workflows use tools including SRA Toolkit, FastQC, MultiQC, fastp, STAR, featureCounts, Salmon, DESeq2, BWA-MEM2, samtools, and GATK.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-ngs-analysis",
+  "license": "Proprietary",
+  "name": "NGS Analysis",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/ngs-analysis",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/ngs-analysis/SKILL.md#evidence-e47941751dc75907",
+  "tags": [
+    "fastq",
+    "geo",
+    "ngs",
+    "quality-control",
+    "rna-seq",
+    "variant-calling"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

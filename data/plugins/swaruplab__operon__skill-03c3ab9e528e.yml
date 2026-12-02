@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: imaging-mass-cytometry-interactive-annotation
+description:
+  en: Interactive cell annotation and image QC for IMC/MIBI using napari,
+    napari-imc, Mantis Viewer, and cytomapper, covering the pixels-to-cell-table
+    bridge, overlaying masks to catch segmentation/spillover artifacts,
+    inter-annotator variability as the accuracy ceiling, contrast-as-threshold,
+    and building class-balanced ground-truth label sets. Use when manually
+    labeling cells, generating training data for a classifier, QC-ing
+    segmentation on the image, confirming clusters are spatially real, or
+    choosing an annotation viewer.
+  zh: Interactive cell annotation and image QC for IMC/MIBI using napari,
+    napari-imc, Mantis Viewer, and cytomapper, covering the pixels-to-cell-table
+    bridge, overlaying masks to catch segmentation/spillover artifacts,
+    inter-annotator variability as the accuracy ceiling, contrast-as-threshold,
+    and building class-balanced ground-truth label sets. Use when manually
+    labeling cells, generating training data for a classifier, QC-ing
+    segmentation on the image, confirming clusters are spatially real, or
+    choosing an annotation viewer.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fimaging-mass-cytometry-interactive-annotation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/imaging-mass-cytometry-interactive-annotation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

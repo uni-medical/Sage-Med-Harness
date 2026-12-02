@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: chipseq-cut-and-run-tag
+description:
+  en: Analyzes CUT&RUN (Skene Henikoff 2017) and CUT&Tag (Kaya-Okur 2019)
+    chromatin profiling data. Handles SEACR vs MACS2 peak calling (with the
+    btaf375 2025 benchmark guidance), pA-MNase vs pA-Tn5 vs pAG-Tn5 chimera
+    differences, E. coli spike-in carryover normalization, IgG-only control
+    logic (no input), characteristic fragment-size signatures (25-75 bp for
+    CUT&Tag), and lower depth requirements (5M reads typical vs 25M for ChIP).
+    Use when calling peaks from CUT&RUN/CUT&Tag, scaling by E. coli spike-in
+    carryover, choosing SEACR norm mode, or comparing CUT&RUN/Tag results to
+    traditional ChIP.
+  zh: Analyzes CUT&RUN (Skene Henikoff 2017) and CUT&Tag (Kaya-Okur 2019)
+    chromatin profiling data. Handles SEACR vs MACS2 peak calling (with the
+    btaf375 2025 benchmark guidance), pA-MNase vs pA-Tn5 vs pAG-Tn5 chimera
+    differences, E. coli spike-in carryover normalization, IgG-only control
+    logic (no input), characteristic fragment-size signatures (25-75 bp for
+    CUT&Tag), and lower depth requirements (5M reads typical vs 25M for ChIP).
+    Use when calling peaks from CUT&RUN/CUT&Tag, scaling by E. coli spike-in
+    carryover, choosing SEACR norm mode, or comparing CUT&RUN/Tag results to
+    traditional ChIP.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fchip-seq-cut-and-run-tag#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/chip-seq-cut-and-run-tag.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

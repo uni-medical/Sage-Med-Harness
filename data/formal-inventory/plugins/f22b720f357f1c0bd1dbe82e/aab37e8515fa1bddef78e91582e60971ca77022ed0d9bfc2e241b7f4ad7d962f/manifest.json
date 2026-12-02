@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f22b720f357f1c0bd1dbe82e",
+  "entryVersion": "aab37e8515fa1bddef78e91582e60971ca77022ed0d9bfc2e241b7f4ad7d962f",
+  "description": "只读确定性审计服务（evaluationFeedback 扩展）：通过 ctx.on('session/event') 观察真实宿主 assistant/message 事件，从 Planner 的结构化 JSON 文本中提取动作计划与置信度，执行覆盖（四类标签）、校准（Brier、10 桶桶中心 ECE、高置信错误率）与动作分布 L1 漂移（阈值 0.4）三项确定性校验，并通过 ctx.provide('plannerAuditorTwin.audit') 暴露有序记录与汇总。审计只读：不阻断、不重生成、不追加会话事件；不实现 Tier-1 请求内重生成或 Tier-2 缓冲重放，也不做临床正确性验证。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "16d7198f3e6e6ebd7fa73d7d1a50d3c0cdd97cfdd676d221568b4166c62982cf"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "ddbfef2f6586dff87f007b7def7b87bad326dc6308d6b95043aa0060f90687b6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f4f7d62433f631f49d02a574dccfe7b40e6236fa74491ee47a77e6d48b2ca45c"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "clinical-text"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "clinical-ner-results"
+        }
+      ],
+      "subdomain": "clinical-text-analysis",
+      "task": "clinical-ner"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "clinical-text"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pii-phi-spans"
+        }
+      ],
+      "subdomain": "privacy-preservation",
+      "task": "pii-extraction"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "clinical-text"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "deidentified-clinical-text"
+        }
+      ],
+      "subdomain": "privacy-preservation",
+      "task": "clinical-text-deidentification"
+    }
+  ],
+  "description": "Stand up OpenMed as a self-hosted FastAPI REST service for clinical named-entity recognition, PII/PHI extraction, and de-identification of clinical text. The service accepts JSON requests over HTTP and returns JSON inference results through endpoints such as /analyze, /pii/extract, and /pii/deidentify, with uvicorn used to launch the application.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-serving-openmed-rest-api",
+  "license": "Apache-2.0",
+  "name": "Serving OpenMed REST API",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/serving-openmed-rest-api",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/serving-openmed-rest-api/SKILL.md#evidence-bdf410e1bf1a2586",
+  "tags": [
+    "clinical-ner",
+    "de-identification",
+    "fastapi",
+    "openmed",
+    "pii-extraction",
+    "rest-api"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

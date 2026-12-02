@@ -1,0 +1,101 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-entries"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "tsv",
+          "type": "protein-annotations"
+        }
+      ],
+      "subdomain": "protein-database",
+      "task": "protein-search"
+    },
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "json",
+          "type": "protein-entry"
+        }
+      ],
+      "subdomain": "protein-sequence-analysis",
+      "task": "protein-entry-retrieval"
+    },
+    {
+      "database": [
+        "alphafolddb",
+        "ensembl",
+        "kegg",
+        "pdb",
+        "refseq",
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "cross-database-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "mapped-identifiers"
+        }
+      ],
+      "subdomain": "protein-database-integration",
+      "task": "identifier-mapping"
+    }
+  ],
+  "description": "Use the UniProt REST API to search protein entries by names, genes, accessions, organisms, taxonomy, sequence length, or structured fields; retrieve protein sequences and annotations in formats including FASTA, JSON, TSV, XML, and others; and map identifiers across UniProt and external databases such as Ensembl, RefSeq, PDB, and KEGG.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-08--uniprot-database",
+  "license": null,
+  "name": "UniProt Database",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/08-蛋白质工程与结构生物学/uniprot-database",
+  "source_ref": "source:sha256:4ca67f370715277b201c18be00f2ac10ed098f79fa7e85d50d828e78edec6777",
+  "tags": [
+    "fasta",
+    "id-mapping",
+    "protein-annotations",
+    "protein-search",
+    "protein-sequences",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

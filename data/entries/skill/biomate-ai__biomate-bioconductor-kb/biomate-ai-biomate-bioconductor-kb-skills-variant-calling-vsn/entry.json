@@ -1,0 +1,104 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object-or-matrix",
+          "type": "unnormalized-microarray-intensity-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object-or-matrix",
+          "type": "normalized-variance-stabilized-expression-data"
+        }
+      ],
+      "subdomain": "microarray-analysis",
+      "task": "microarray-normalization"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "affybatch"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "variance-stabilized-background-corrected-expression-data"
+        }
+      ],
+      "subdomain": "microarray-analysis",
+      "task": "affymetrix-preprocessing"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object-or-matrix",
+          "type": "new-microarray-intensity-data"
+        },
+        {
+          "format": "r-object",
+          "type": "fitted-vsn-reference-model"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object-or-matrix",
+          "type": "reference-normalized-expression-data"
+        }
+      ],
+      "subdomain": "microarray-analysis",
+      "task": "reference-based-normalization"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object-or-matrix",
+          "type": "microarray-intensity-data-with-spike-in-features"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "fitted-calibration-model"
+        },
+        {
+          "format": "r-object-or-matrix",
+          "type": "calibrated-transformed-expression-data"
+        }
+      ],
+      "subdomain": "microarray-analysis",
+      "task": "spike-in-calibration"
+    }
+  ],
+  "description": "Normalize and variance-stabilize unnormalized microarray intensity data, including Affymetrix data, reference-based normalization, and spike-in calibration. The Bioconductor vsn package applies generalized-logarithm transformation and related calibration methods to ExpressionSet, AffyBatch, RGList, NChannelSet, or numeric matrix inputs.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-variant-calling-vsn",
+  "license": null,
+  "name": "Bioconductor VSN",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/variant-calling/vsn",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/variant-calling/vsn/SKILL.md#evidence-d394b0b6d583f712",
+  "tags": [
+    "affymetrix",
+    "microarray",
+    "reference-normalization",
+    "spike-in-calibration",
+    "variance-stabilization",
+    "vsn"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

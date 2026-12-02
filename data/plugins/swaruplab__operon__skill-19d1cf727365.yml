@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: flow-cytometry-bead-normalization
+description:
+  en: Bead-based signal normalization and cross-batch harmonization for CyTOF and
+    high-parameter cytometry - EQ four-element bead normalization of instrument
+    sensitivity drift (CATALYST normCytof, premessa), and reference-anchor
+    cross-batch normalization (CytoNorm, per-cluster quantile splines). Covers
+    the distinction between within-run drift correction and between-batch
+    correction, the mandatory anchor/reference sample, why normalization is
+    per-cluster with many quantiles, and the over-correction risk. Use when
+    correcting CyTOF signal drift, harmonizing multi-batch or multi-site
+    studies, or deciding whether to normalize data versus model batch in the
+    design.
+  zh: Bead-based signal normalization and cross-batch harmonization for CyTOF and
+    high-parameter cytometry - EQ four-element bead normalization of instrument
+    sensitivity drift (CATALYST normCytof, premessa), and reference-anchor
+    cross-batch normalization (CytoNorm, per-cluster quantile splines). Covers
+    the distinction between within-run drift correction and between-batch
+    correction, the mandatory anchor/reference sample, why normalization is
+    per-cluster with many quantiles, and the over-correction risk. Use when
+    correcting CyTOF signal drift, harmonizing multi-batch or multi-site
+    studies, or deciding whether to normalize data versus model batch in the
+    design.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fflow-cytometry-bead-normalization#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/flow-cytometry-bead-normalization.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

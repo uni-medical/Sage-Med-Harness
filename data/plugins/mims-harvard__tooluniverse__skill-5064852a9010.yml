@@ -1,0 +1,59 @@
+schema_version: 1
+type: skill
+name: tooluniverse-product-safety-surveillance
+description:
+  en: 'Post-market safety surveillance and recall/adverse-event RETRIEVAL across
+    the full spectrum of FDA-regulated products that are NOT covered by the
+    drug-AE signal skills: medical devices, food / dietary supplements /
+    cosmetics, veterinary drugs, and drug supply (shortages). Orchestrates
+    openFDA endpoints (MAUDE device adverse events + device recalls + 510(k),
+    CAERS food/supplement/ cosmetic adverse events, veterinary adverse events,
+    drug shortages, and cross-product enforcement/recall reports). USE WHEN the
+    user asks: "are there adverse events for [device / pacemaker / infusion pump
+    / insulin pump]", "device recalls for [firm/product]", "supplement / vitamin
+    / cosmetic adverse reactions", "is [drug] in shortage", "what injectables
+    are on shortage", "veterinary / animal adverse events for [drug] in
+    [dog/cat/horse]", "food recall for listeria", "MAUDE report for [device]",
+    "CAERS reactions for [brand]". DO NOT USE for drug adverse-event SIGNAL
+    detection or disproportionality (PRR / ROR / IC) or drug-AE association
+    scoring — that is `tooluniverse-pharmacovigilance` /
+    `tooluniverse-adverse-event-detection`. This skill is multi-product
+    surveillance and retrieval, not drug-AE statistical signal mining.'
+  zh: 'Post-market safety surveillance and recall/adverse-event RETRIEVAL across
+    the full spectrum of FDA-regulated products that are NOT covered by the
+    drug-AE signal skills: medical devices, food / dietary supplements /
+    cosmetics, veterinary drugs, and drug supply (shortages). Orchestrates
+    openFDA endpoints (MAUDE device adverse events + device recalls + 510(k),
+    CAERS food/supplement/ cosmetic adverse events, veterinary adverse events,
+    drug shortages, and cross-product enforcement/recall reports). USE WHEN the
+    user asks: "are there adverse events for [device / pacemaker / infusion pump
+    / insulin pump]", "device recalls for [firm/product]", "supplement / vitamin
+    / cosmetic adverse reactions", "is [drug] in shortage", "what injectables
+    are on shortage", "veterinary / animal adverse events for [drug] in
+    [dog/cat/horse]", "food recall for listeria", "MAUDE report for [device]",
+    "CAERS reactions for [brand]". DO NOT USE for drug adverse-event SIGNAL
+    detection or disproportionality (PRR / ROR / IC) or drug-AE association
+    scoring — that is `tooluniverse-pharmacovigilance` /
+    `tooluniverse-adverse-event-detection`. This skill is multi-product
+    surveillance and retrieval, not drug-AE statistical signal mining.'
+source:
+  repository: https://github.com/mims-harvard/ToolUniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: skill
+  specifier: github:mims-harvard/ToolUniverse?path=skills%2Ftooluniverse-product-safety-surveillance#80b9a9331bdb336319c7c69f365e892aec342691
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:mims-harvard/ToolUniverse:skill:skills/tooluniverse-product-safety-surveillance.
+    - Landed source
+      github:mims-harvard/ToolUniverse#80b9a9331bdb336319c7c69f365e892aec342691.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

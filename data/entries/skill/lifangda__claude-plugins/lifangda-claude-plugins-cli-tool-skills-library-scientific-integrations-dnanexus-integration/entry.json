@@ -1,0 +1,127 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dnanexus"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "python-bash",
+          "type": "app-source-code"
+        },
+        {
+          "format": "dxapp-json",
+          "type": "app-configuration"
+        },
+        {
+          "format": "fastq-bam-vcf",
+          "type": "bioinformatics-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dnanexus-app-applet",
+          "type": "deployed-app-applet"
+        }
+      ],
+      "subdomain": "cloud-genomics",
+      "task": "app-development"
+    },
+    {
+      "database": [
+        "dnanexus"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq-bam-vcf",
+          "type": "bioinformatics-files"
+        },
+        {
+          "type": "data-object-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dnanexus-data-objects",
+          "type": "managed-files-records"
+        }
+      ],
+      "subdomain": "data-management",
+      "task": "file-record-management"
+    },
+    {
+      "database": [
+        "dnanexus"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "dnanexus-app-applet",
+          "type": "analysis-application"
+        },
+        {
+          "format": "dnanexus-data-objects",
+          "type": "analysis-inputs"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dnanexus-job-workflow",
+          "type": "executed-analysis"
+        },
+        {
+          "format": "logs",
+          "type": "job-status-logs"
+        }
+      ],
+      "subdomain": "workflow-execution",
+      "task": "job-workflow-orchestration"
+    },
+    {
+      "database": [
+        "dnanexus"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "python",
+          "type": "automation-script"
+        },
+        {
+          "format": "dnanexus-data-objects",
+          "type": "platform-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dnanexus-api",
+          "type": "programmatic-platform-operations"
+        }
+      ],
+      "subdomain": "platform-automation",
+      "task": "sdk-integration"
+    }
+  ],
+  "description": "Use DNAnexus for cloud genomics platform development and operations, including building apps and applets, managing FASTQ, BAM, VCF, files, and records, running workflows, and automating platform access with the dxpy Python SDK. The skill documents Python and Bash app development, dxapp.json configuration, data transfers, job orchestration, and platform resource management.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-integrations-dnanexus-integration",
+  "license": "MIT",
+  "name": "DNAnexus Integration",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-integrations/dnanexus-integration",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-integrations/dnanexus-integration/SKILL.md#evidence-48bc32be0ba081a8",
+  "tags": [
+    "bam",
+    "cloud-genomics",
+    "dnanexus",
+    "dxpy",
+    "fastq",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

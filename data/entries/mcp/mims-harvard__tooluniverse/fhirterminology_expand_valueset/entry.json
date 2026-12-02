@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hl7-fhir-terminology-service",
+        "snomed-ct"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "value-set-url"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "code-records"
+        }
+      ],
+      "subdomain": "clinical-terminology",
+      "task": "value-set-expansion"
+    }
+  ],
+  "description": "Expands a FHIR value set to its member codes using HL7's public FHIR Terminology Service, including SNOMED CT implicit subsumption value sets that return all descendant clinical codes of a given concept.",
+  "id": "mcp:mims-harvard/tooluniverse/fhirterminology_expand_valueset",
+  "license": "Apache-2.0",
+  "name": "FHIR Terminology Value Set Expansion",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "FHIRTerminology_expand_valueset",
+  "source_ref": "src/tooluniverse/data/fhir_terminology_tools.json",
+  "tags": [
+    "code-expansion",
+    "fhir",
+    "hl7",
+    "snomed-ct",
+    "terminology",
+    "value-set"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

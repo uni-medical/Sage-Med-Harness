@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: genome-intervals-interval-arithmetic
+description:
+  en: Performs set operations on genomic intervals - intersect
+    (-wa/-wb/-wo/-wao/-loj/-c/-v/-u), subtract (-A), merge (-d, -c/-o),
+    complement, cluster, multiinter, unionbedg, map, and groupby - with bedtools
+    (CLI) and pybedtools/pyranges/bioframe (Python). Covers the sorted-input
+    contract and the -sorted chromosome-order footgun, reciprocal/fractional
+    overlap (-f/-F/-r/-e) and the A-vs-B asymmetry, -split for spliced/BED12/BAM
+    features, and jaccard/fisher as mechanics only. Use when finding overlapping
+    or unique regions between BED/peak/feature files, building consensus
+    peaksets, removing blacklisted regions, transferring annotation values onto
+    intervals, or computing interval-set similarity; route overlap-significance
+    testing to overlap-significance.
+  zh: Performs set operations on genomic intervals - intersect
+    (-wa/-wb/-wo/-wao/-loj/-c/-v/-u), subtract (-A), merge (-d, -c/-o),
+    complement, cluster, multiinter, unionbedg, map, and groupby - with bedtools
+    (CLI) and pybedtools/pyranges/bioframe (Python). Covers the sorted-input
+    contract and the -sorted chromosome-order footgun, reciprocal/fractional
+    overlap (-f/-F/-r/-e) and the A-vs-B asymmetry, -split for spliced/BED12/BAM
+    features, and jaccard/fisher as mechanics only. Use when finding overlapping
+    or unique regions between BED/peak/feature files, building consensus
+    peaksets, removing blacklisted regions, transferring annotation values onto
+    intervals, or computing interval-set similarity; route overlap-significance
+    testing to overlap-significance.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-intervals-interval-arithmetic#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-intervals-interval-arithmetic.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

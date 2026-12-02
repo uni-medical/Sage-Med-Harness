@@ -1,0 +1,73 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq.gz",
+          "type": "paired-end-amplicon-reads"
+        },
+        {
+          "format": "iupac",
+          "type": "forward-primer-sequence"
+        },
+        {
+          "format": "iupac",
+          "type": "reverse-primer-sequence"
+        },
+        {
+          "type": "minimum-read-length"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fastq.gz",
+          "type": "n-filtered-reads"
+        },
+        {
+          "format": "fastq.gz",
+          "type": "primer-trimmed-reads"
+        },
+        {
+          "format": "tsv",
+          "type": "read-statistics"
+        },
+        {
+          "format": "text",
+          "type": "trimming-log"
+        },
+        {
+          "format": "markdown",
+          "type": "quality-control-report"
+        },
+        {
+          "format": "json",
+          "type": "quality-control-summary"
+        }
+      ],
+      "subdomain": "amplicon-sequencing",
+      "task": "amplicon-preprocessing"
+    }
+  ],
+  "description": "Preprocess paired-end 16S or 18S rRNA amplicon FASTQ files by removing reads containing N bases and trimming specified primers with a minimum length threshold. Produces filtered and primer-trimmed FASTQ files, seqkit statistics, Cutadapt logs, and human-readable and machine-readable QC summaries for downstream DADA2 quality filtering and denoising.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-claw-amplicon-qc",
+  "license": "MIT",
+  "name": "Amplicon QC",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/claw-amplicon-qc",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/claw-amplicon-qc/SKILL.md#evidence-7b59d34e5268977a",
+  "tags": [
+    "16s",
+    "18s",
+    "amplicon",
+    "cutadapt",
+    "dada2",
+    "quality-control"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg-disease",
+        "kegg-drug",
+        "kegg-network",
+        "kegg-pathway",
+        "kegg-variant"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "disease-name"
+        },
+        {
+          "format": "text",
+          "type": "drug-name"
+        },
+        {
+          "format": "text",
+          "type": "gene-name"
+        },
+        {
+          "format": "text",
+          "type": "variant-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "network",
+          "type": "disease-drug-variant-network"
+        },
+        {
+          "format": "text",
+          "type": "drug-repurposing-candidates"
+        },
+        {
+          "format": "text",
+          "type": "pathway-based-targets"
+        }
+      ],
+      "subdomain": "disease-drug-network",
+      "task": "disease-drug-variant-network-research"
+    }
+  ],
+  "description": "Explores disease-drug-variant relationships using KEGG's curated databases (Disease, Drug, Network, Variant, Pathway). Connects diseases to causal genes, drugs to molecular targets, and variants to pathways, enabling drug repurposing via shared pathways, mechanistic disease-gene-drug networks, and pathway-based target discovery. Distinguishes direct (binding) vs indirect (pathway co-membership) drug-target relationships.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-kegg-disease-drug",
+  "license": "Apache-2.0",
+  "name": "KEGG Disease-Drug-Variant Research",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-kegg-disease-drug",
+  "source_ref": "plugin/skills/tooluniverse-kegg-disease-drug/SKILL.md",
+  "tags": [
+    "disease",
+    "drug",
+    "kegg",
+    "network",
+    "pathway",
+    "variant"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

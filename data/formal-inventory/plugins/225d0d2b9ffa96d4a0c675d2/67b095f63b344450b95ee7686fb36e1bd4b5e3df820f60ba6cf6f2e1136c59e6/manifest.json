@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/225d0d2b9ffa96d4a0c675d2",
+  "entryVersion": "67b095f63b344450b95ee7686fb36e1bd4b5e3df820f60ba6cf6f2e1136c59e6",
+  "description": "面向公共卫生数据收集的确定性图编排插件（修复版本）：把任务规格、来源发现、证据获取、结构化抽取、验证、数据集组装建模为图节点，用固定边与条件边连接并维护共享状态。实现论文中的有界证据恢复循环：质量门评估未满足的证据需求，控制器按优先级规划最多 8 个恢复动作（每个动作最多 2 次尝试），执行后重新运行验证、规范化、链接与一致性检查，再重新评估质量门；没有可执行动作、预算耗尽或达到轮次上限时停止并发布当前数据包。插件注册编排服务 publicHealthGraphOrchestrator 及纯逻辑函数（图定义、条件边选择、恢复动作规划、预算/尝试限制、停止原因分类），并替换 @deepseek-ai/dsh-agent-loop：工厂驱动真实模型请求与工具调用获取证据、写入可重放的插件审计记录，并返回完整原生 SDK Agent（真实会话、宿主登记、cancel/whenIdle/runMaintenance/send/followup/steer/inject），由宿主原生会话语义驱动。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d4477f76dc7e275fe922943688ab130c1bb36222dbc2db6244586fb8b2d1bdbe"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "ba49466fee545c84f3f2660cb1c10026d1b9bb65ea858e508c9329ed22aa1711"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "62cbbba280b026356ad70a28e47b9f1b034519380e8a94b972bf8c5e555d7f64"
+    }
+  ]
+}

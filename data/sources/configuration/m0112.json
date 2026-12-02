@@ -1,0 +1,284 @@
+{
+  "source": {
+    "repository": "https://github.com/u14app/deep-research",
+    "revision": "4a211edd9face54d0786ecf73e69ce5257627e20",
+    "componentId": "u14app/deep-research:mcp:npm:deep-research"
+  },
+  "kind": "http-service",
+  "requirements": [
+    {
+      "name": "endpoint_url",
+      "scope": "client",
+      "kind": "endpoint",
+      "required": true,
+      "secret": false,
+      "description": "Actual deployed service URL ending in /api/mcp; source dependency installation does not deploy this service."
+    },
+    {
+      "name": "MCP_AI_PROVIDER",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": false,
+      "description": "Select the upstream AI provider and model identifiers."
+    },
+    {
+      "name": "MCP_THINKING_MODEL",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": false,
+      "description": "Select the upstream AI provider and model identifiers."
+    },
+    {
+      "name": "MCP_TASK_MODEL",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": false,
+      "description": "Select the upstream AI provider and model identifiers."
+    },
+    {
+      "name": "MCP_SEARCH_PROVIDER",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "description": "Search provider; upstream defaults to model."
+    },
+    {
+      "name": "GOOGLE_GENERATIVE_AI_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "description": "Provider credential configured by the service deployer; other providers use the corresponding variables documented in env.tpl.",
+      "condition": "MCP_AI_PROVIDER=google"
+    },
+    {
+      "name": "OPENAI_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "description": "Provider credential configured by the service deployer; other providers use the corresponding variables documented in env.tpl.",
+      "condition": "MCP_AI_PROVIDER=openai"
+    },
+    {
+      "name": "TAVILY_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "description": "Provider credential configured by the service deployer; other providers use the corresponding variables documented in env.tpl.",
+      "condition": "MCP_SEARCH_PROVIDER=tavily"
+    },
+    {
+      "name": "Authorization",
+      "scope": "client",
+      "kind": "header",
+      "required": false,
+      "secret": true,
+      "description": "Service access authorization, if enabled by its deployer; bind a credential environment variable rather than storing its value.",
+      "condition": "The deployment enables access authentication."
+    },
+    {
+      "name": "ANTHROPIC_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=anthropic and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "DEEPSEEK_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=deepseek and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "ATLASCLOUD_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=atlascloud and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "XAI_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=xai and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "MISTRAL_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=mistral and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "AZURE_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=azure and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "OPENROUTER_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=openrouter and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "OPENAI_COMPATIBLE_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_AI_PROVIDER=openaicompatible and the selected backend requires API authentication.",
+      "description": "API credential for the selected AI provider; configured by the service deployer."
+    },
+    {
+      "name": "FIRECRAWL_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_SEARCH_PROVIDER=firecrawl and the selected backend requires API authentication.",
+      "description": "API credential for the selected search provider; configured by the service deployer."
+    },
+    {
+      "name": "CRW_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_SEARCH_PROVIDER=crw and the selected backend requires API authentication.",
+      "description": "API credential for the selected search provider; configured by the service deployer."
+    },
+    {
+      "name": "EXA_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_SEARCH_PROVIDER=exa and the selected backend requires API authentication.",
+      "description": "API credential for the selected search provider; configured by the service deployer."
+    },
+    {
+      "name": "BOCHA_API_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "condition": "MCP_SEARCH_PROVIDER=bocha and the selected backend requires API authentication.",
+      "description": "API credential for the selected search provider; configured by the service deployer."
+    },
+    {
+      "name": "OPENAI_COMPATIBLE_API_BASE_URL",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "condition": "MCP_AI_PROVIDER=openaicompatible",
+      "description": "Backend-specific connection setting; follow the fixed-source env.tpl for defaults and supported values."
+    },
+    {
+      "name": "OLLAMA_API_BASE_URL",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "condition": "MCP_AI_PROVIDER=ollama",
+      "description": "Backend-specific connection setting; follow the fixed-source env.tpl for defaults and supported values."
+    },
+    {
+      "name": "SEARXNG_API_BASE_URL",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "condition": "MCP_SEARCH_PROVIDER=searxng",
+      "description": "Backend-specific connection setting; follow the fixed-source env.tpl for defaults and supported values."
+    },
+    {
+      "name": "AZURE_RESOURCE_NAME",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "condition": "MCP_AI_PROVIDER=azure",
+      "description": "Backend-specific connection setting; follow the fixed-source env.tpl for defaults and supported values."
+    },
+    {
+      "name": "AZURE_API_VERSION",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "condition": "MCP_AI_PROVIDER=azure",
+      "description": "Backend-specific connection setting; follow the fixed-source env.tpl for defaults and supported values."
+    },
+    {
+      "name": "GOOGLE_VERTEX_PROJECT",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "condition": "MCP_AI_PROVIDER=google-vertex",
+      "description": "Backend-specific connection setting; follow the fixed-source env.tpl for defaults and supported values."
+    },
+    {
+      "name": "GOOGLE_VERTEX_LOCATION",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": false,
+      "condition": "MCP_AI_PROVIDER=google-vertex",
+      "description": "Backend-specific connection setting; follow the fixed-source env.tpl for defaults and supported values."
+    },
+    {
+      "name": "ACCESS_PASSWORD",
+      "scope": "server",
+      "kind": "environment",
+      "required": false,
+      "secret": true,
+      "description": "Optional service access password; clients supply it through the Authorization header when enabled."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "README.md",
+      "sha256": "f1a19ca0125d5e2d3d3b28904f762f9299b10a5856cbb66b0418ed7f2c0623a5"
+    },
+    {
+      "path": "env.tpl",
+      "sha256": "10443fac5f90697a4893c153fcf4b695adec0d728eb039a57507ccc4062b6a78"
+    },
+    {
+      "path": "src/app/api/utils.ts",
+      "sha256": "53aed0e3c989de2c1ec87244a1358823a1b0a75d81881315ea51292c5c8a634e"
+    },
+    {
+      "path": "src/app/api/mcp/server.ts",
+      "sha256": "0822b9640011307d5023f1231d82ad7fb890c4652e154a2a922210016d7c207e"
+    }
+  ],
+  "transport": "streamable-http"
+}

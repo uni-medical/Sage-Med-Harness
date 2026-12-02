@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir-r4-us-core",
+          "type": "patient-health-record"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "plain-language",
+          "type": "coding-issue-report"
+        },
+        {
+          "format": "fhir-r4-us-core",
+          "type": "corrected-patient-health-record"
+        },
+        {
+          "format": "structured-request",
+          "type": "provider-correction-request"
+        }
+      ],
+      "subdomain": "health-informatics",
+      "task": "fhir-data-quality-evaluation-and-correction"
+    }
+  ],
+  "description": "Evaluate patient FHIR R4 US Core health records for coding issues such as deprecated code systems, invalid codes, and missing required fields, then produce plain-language issue reports with clinical impact, apply patient-approved corrections with full provenance tracking, and prepare structured correction requests for healthcare providers. Uses public terminology APIs to validate codes against ICD-10-CM, SNOMED CT, LOINC, CVX, and RxNorm.",
+  "id": "skill:aks129/healthclawguardrails/aks129-healthclawguardrails-skills-curatr",
+  "license": "MIT",
+  "name": "Curatr",
+  "provider": "skill:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "aks129/healthclawguardrails:skills/curatr",
+  "source_ref": "skills/curatr/SKILL.md",
+  "tags": [
+    "coding-issues",
+    "correction-request",
+    "data-quality",
+    "fhir",
+    "health-data",
+    "provenance"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

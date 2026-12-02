@@ -1,0 +1,85 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "string-database"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-gene-external-identifiers"
+        },
+        {
+          "type": "ncbi-taxonomy-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "string-protein-identifiers"
+        }
+      ],
+      "subdomain": "protein-interaction-analysis",
+      "task": "identifier-mapping"
+    },
+    {
+      "database": [
+        "string-database"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text-list",
+          "type": "string-protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "protein-interaction-network"
+        }
+      ],
+      "subdomain": "protein-interaction-analysis",
+      "task": "interaction-network-retrieval"
+    },
+    {
+      "database": [
+        "string-database"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text-list",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "png",
+          "type": "interaction-network-visualization"
+        }
+      ],
+      "subdomain": "protein-interaction-analysis",
+      "task": "network-visualization"
+    }
+  ],
+  "description": "Query the STRING REST API to map gene or protein identifiers, retrieve protein-protein interaction networks with evidence and confidence scores, and generate network visualizations. Inputs include protein or gene identifiers and optional species or network parameters; outputs include mapped identifiers, tabular interaction data, and PNG network images.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-string-database",
+  "license": null,
+  "name": "STRING Database",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/string-database",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/string-database/SKILL.md#evidence-82b47dcde6313eba",
+  "tags": [
+    "interaction-discovery",
+    "network-analysis",
+    "protein-protein-interactions",
+    "rest-api",
+    "string",
+    "systems-biology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

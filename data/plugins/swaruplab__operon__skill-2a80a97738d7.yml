@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: clip-seq-clip-qc
+description:
+  en: Comprehensive quality control for CLIP-seq libraries (eCLIP, iCLIP, iCLIP2,
+    PAR-CLIP) covering library complexity (preseq), FRiP, IDR replicate
+    reproducibility, read-distribution metagene, SMInput vs IgG control
+    rationale, rRNA / snoRNA contamination, fragment-length distribution, and
+    ENCODE-compliance thresholds. Use when assessing whether a CLIP library
+    passed, deciding lenient vs stringent peak thresholds, comparing replicates
+    with IDR rescue and self-consistency ratios, or distinguishing failed IP
+    from over-amplified library.
+  zh: Comprehensive quality control for CLIP-seq libraries (eCLIP, iCLIP, iCLIP2,
+    PAR-CLIP) covering library complexity (preseq), FRiP, IDR replicate
+    reproducibility, read-distribution metagene, SMInput vs IgG control
+    rationale, rRNA / snoRNA contamination, fragment-length distribution, and
+    ENCODE-compliance thresholds. Use when assessing whether a CLIP library
+    passed, deciding lenient vs stringent peak thresholds, comparing replicates
+    with IDR rescue and self-consistency ratios, or distinguishing failed IP
+    from over-amplified library.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fclip-seq-clip-qc#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/clip-seq-clip-qc.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

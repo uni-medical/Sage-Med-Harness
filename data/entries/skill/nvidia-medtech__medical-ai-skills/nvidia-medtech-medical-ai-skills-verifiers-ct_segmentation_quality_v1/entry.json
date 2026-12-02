@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "evidence-pack",
+          "type": "ct-segmentation-evidence-pack"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ct-segmentation-quality-report"
+        }
+      ],
+      "subdomain": "ct-segmentation",
+      "task": "segmentation-quality-verification"
+    }
+  ],
+  "description": "Audit an nv_segment_ct evidence pack containing a label-map output and validation artifacts for readability, geometry consistency, anatomy plausibility, requested-label containment, and optional per-class Dice and IoU against a recorded ground-truth label map. The skill produces a single-pack engineering quality report and is not intended for clinical interpretation.",
+  "id": "skill:nvidia-medtech/medical-ai-skills/nvidia-medtech-medical-ai-skills-verifiers-ct_segmentation_quality_v1",
+  "license": "Apache-2.0",
+  "name": "CT Segmentation Quality",
+  "provider": "skill:nvidia-medtech/medical-ai-skills",
+  "schema_version": 1,
+  "source_name": "nvidia-medtech/medical-ai-skills:verifiers/ct_segmentation_quality_v1",
+  "source_ref": "https://github.com/NVIDIA-Medtech/medical-AI-skills/blob/354aecf4c0eb9ff0370ec68299b02363f3404384/verifiers/ct_segmentation_quality_v1/SKILL.md#evidence-6a1466ec0eb36ee2",
+  "tags": [
+    "ct-segmentation",
+    "dice",
+    "iou",
+    "medical-imaging",
+    "nifti",
+    "segmentation-quality"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: admiral-adrs
+description:
+  en: Derives an ADaM Tumor Response Analysis Dataset (ADRS) using the {admiral}
+    and {admiralonco} R packages. Use when a user needs to create ADRS from SDTM
+    RS domain data, derive RECIST 1.1 response parameters (overall response,
+    confirmed response, best overall response, clinical benefit), or generate
+    QC-ready R code following CDISC ADaM and oncology conventions. Requires SDTM
+    RS input data, ADSL with randomization and treatment dates, and an ADaM ADRS
+    specification.
+  zh: Derives an ADaM Tumor Response Analysis Dataset (ADRS) using the {admiral}
+    and {admiralonco} R packages. Use when a user needs to create ADRS from SDTM
+    RS domain data, derive RECIST 1.1 response parameters (overall response,
+    confirmed response, best overall response, clinical benefit), or generate
+    QC-ready R code following CDISC ADaM and oncology conventions. Requires SDTM
+    RS input data, ADSL with randomization and treatment dates, and an ADaM ADRS
+    specification.
+source:
+  repository: https://github.com/RConsortium/pharma-skills
+  revision: 4bd5632509a343a674d0762266f1cea9a6d382ad
+install:
+  kind: skill
+  specifier: github:RConsortium/pharma-skills?path=admiral%2Fadmiral-adrs#4bd5632509a343a674d0762266f1cea9a6d382ad
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:RConsortium/pharma-skills:skill:admiral/admiral-adrs.
+    - Landed source
+      github:RConsortium/pharma-skills#4bd5632509a343a674d0762266f1cea9a6d382ad.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

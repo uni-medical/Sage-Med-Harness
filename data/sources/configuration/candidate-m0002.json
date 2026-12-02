@@ -1,0 +1,89 @@
+{
+  "source": {
+    "repository": "https://github.com/akutishevsky/withings-mcp",
+    "revision": "a7f78f52dec8231b1d7ef92d023c98679b98114a",
+    "componentId": "akutishevsky/withings-mcp:mcp:npm:withings-mcp"
+  },
+  "kind": "http-service",
+  "requirements": [
+    {
+      "name": "endpoint_url",
+      "scope": "client",
+      "kind": "endpoint",
+      "required": true,
+      "secret": false,
+      "description": "Actual deployed service URL ending in /mcp; source dependency installation does not deploy this service."
+    },
+    {
+      "name": "WITHINGS_CLIENT_ID",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": false,
+      "description": "Withings developer application client ID."
+    },
+    {
+      "name": "WITHINGS_CLIENT_SECRET",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "description": "Withings developer application secret."
+    },
+    {
+      "name": "WITHINGS_REDIRECT_URI",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": false,
+      "description": "Public OAuth callback URI matching the Withings application registration."
+    },
+    {
+      "name": "SUPABASE_URL",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": false,
+      "description": "Supabase project URL; initialize the upstream database schema."
+    },
+    {
+      "name": "SUPABASE_SECRET_KEY",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "description": "Supabase server-side service key."
+    },
+    {
+      "name": "ENCRYPTION_SECRET",
+      "scope": "server",
+      "kind": "environment",
+      "required": true,
+      "secret": true,
+      "description": "Server-side token encryption secret; follow the upstream generation and length requirements."
+    },
+    {
+      "name": "oauth_authorization",
+      "scope": "client",
+      "kind": "oauth",
+      "required": true,
+      "secret": false,
+      "description": "Complete the service authorization flow in an OAuth-capable MCP client; this source-package install does not initiate browser authorization."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "README.md",
+      "sha256": "582b83043c2e6d94bd14ef39b15b62f3e0c100114516200afd51b4922c61426a"
+    },
+    {
+      "path": ".env.example",
+      "sha256": "237ea337240034fd74057569d976f051ff9aa21486d259b9e1fddb27ecc06d06"
+    },
+    {
+      "path": "src/index.ts",
+      "sha256": "d64fe3350c63cf11ec47aaf2a184097eafe97d273e5f1501c2dd248b8043a97b"
+    }
+  ],
+  "transport": "streamable-http"
+}

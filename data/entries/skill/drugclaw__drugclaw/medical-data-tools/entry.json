@@ -1,0 +1,96 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "dicom",
+          "type": "dicom-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "report",
+          "type": "dicom-metadata-summary"
+        }
+      ],
+      "subdomain": "dicom",
+      "task": "dicom-metadata-inspection"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "dicom",
+          "type": "dicom-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dicom",
+          "type": "de-identified-dicom-files"
+        }
+      ],
+      "subdomain": "dicom",
+      "task": "dicom-de-identification"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "table",
+          "type": "physiological-signal-tables"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "summary",
+          "type": "signal-summaries"
+        }
+      ],
+      "subdomain": "biosignal-analysis",
+      "task": "physiological-signal-analysis"
+    },
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "table",
+          "type": "clinical-cohort-tables"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "report",
+          "type": "cohort-profile-summary"
+        }
+      ],
+      "subdomain": "cohort-analysis",
+      "task": "cohort-profiling"
+    }
+  ],
+  "description": "Inspect DICOM metadata or write de-identified DICOM copies from DICOM files, summarize ECG/PPG/EDA/RSP/EMG signal tables with NeuroKit2, and profile clinical cohort tables into summary reports.",
+  "id": "skill:drugclaw/drugclaw/medical-data-tools",
+  "license": "Apache-2.0",
+  "name": "Medical data tools",
+  "provider": "skill:drugclaw/drugclaw",
+  "schema_version": 1,
+  "source_name": "medical-data-tools",
+  "source_ref": "skills/medical/medical-data-tools/SKILL.md",
+  "tags": [
+    "biosignals",
+    "cohort-profiling",
+    "de-identification",
+    "dicom",
+    "medical-data",
+    "neurokit2"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

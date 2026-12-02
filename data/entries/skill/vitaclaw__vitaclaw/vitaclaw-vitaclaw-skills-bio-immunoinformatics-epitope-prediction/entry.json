@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "iedb"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "per-residue-b-cell-epitope-scores"
+        },
+        {
+          "type": "linear-b-cell-epitope-regions"
+        }
+      ],
+      "subdomain": "immunoinformatics",
+      "task": "b-cell-epitope-prediction"
+    },
+    {
+      "database": [
+        "iedb"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "hla-allele-list",
+          "type": "mhc-i-alleles"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "t-cell-mhc-binding-predictions"
+        }
+      ],
+      "subdomain": "immunoinformatics",
+      "task": "t-cell-epitope-prediction"
+    }
+  ],
+  "description": "Predict B-cell epitopes from protein sequences using IEDB BepiPred methods and identify continuous epitope regions with residue-level scores. Predict T-cell epitopes by querying IEDB MHC-I methods across supplied HLA alleles and aggregating the resulting binding predictions.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-bio-immunoinformatics-epitope-prediction",
+  "license": null,
+  "name": "Bio Immunoinformatics Epitope Prediction",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/bio-immunoinformatics-epitope-prediction",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/bio-immunoinformatics-epitope-prediction/SKILL.md#evidence-0358facdb4325b5b",
+  "tags": [
+    "b-cell",
+    "bepipred",
+    "epitope-prediction",
+    "iedb",
+    "immunoinformatics",
+    "t-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

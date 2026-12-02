@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ee3e4efa0052df0504f0960f",
+  "entryVersion": "5b7b8883840e5dd31e7a55b4efbc1f90cc3a42da8b36250646daca4ecafbef91",
+  "description": "修复版 evaluationFeedback 机制插件：从真实 assistant 消息解析阶段评审裁决（correct/incorrect + 错误原因/改进建议），按论文阶段顺序回灌反馈并驱动新一轮模型调用，超过最大轮次强制推进；同时暴露会话级评分（科室准确率、IoU、Claim Recall、诊断 1-5 分校验与聚合）与真实 session/event 统计（stats.events/observedEvents）。原生 ESM，不导入宿主包；服务通过 ctx.provide 注册、ctx.reflect.get 解析；回灌仅在存在真实 Agent 时以原生 agent.followup 排队，不嵌套 append。局限：确定性适配器只证明宿主接线与流程，不等同真实模型自主使用，也不构成医学有效性或临床验证。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bf998e30d78a1480800e81c0884fd17334296e93c84de4349d1fa26ebe97fabc"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "0b0734492669e9dab16faf28910475b38666d1247dbe03f1af53e437a246baed"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "037ff8d1f8a7e5c530e984debcb1bdd70c54ceb16a92035c2e52fca97453086b"
+    }
+  ]
+}

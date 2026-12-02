@@ -1,0 +1,94 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "species-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-or-csv",
+          "type": "reference-genome-download-links-and-metadata"
+        },
+        {
+          "format": "gtf-or-sequence-file",
+          "type": "reference-genome-files"
+        }
+      ],
+      "subdomain": "reference-genomes",
+      "task": "reference-genome-retrieval"
+    },
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-search-terms"
+        },
+        {
+          "format": "text",
+          "type": "species-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-or-csv",
+          "type": "gene-search-results"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-search"
+    },
+    {
+      "database": [
+        "ensembl",
+        "ncbi",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-transcript-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-or-csv",
+          "type": "gene-and-transcript-metadata"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-information-retrieval"
+    }
+  ],
+  "description": "gget is a command-line and Python toolkit for querying genomic databases and analysis methods. It accepts species names, gene search terms, or gene and transcript identifiers to produce reference-genome links and files, gene search results, and gene or transcript metadata from sources including Ensembl, UniProt, and NCBI.",
+  "id": "skill:ovachiever/droid-tings/ovachiever-droid-tings-skills-gget",
+  "license": "MIT",
+  "name": "Gget",
+  "provider": "skill:ovachiever/droid-tings",
+  "schema_version": 1,
+  "source_name": "ovachiever/droid-tings:skills/gget",
+  "source_ref": "https://github.com/ovachiever/droid-tings/blob/7acd12a7547ded8f801615e69c3b881a584ce323/skills/gget/SKILL.md#evidence-2c03f841f977f4ae",
+  "tags": [
+    "bioinformatics",
+    "ensembl",
+    "gene-annotation",
+    "gene-search",
+    "gget",
+    "reference-genomes"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

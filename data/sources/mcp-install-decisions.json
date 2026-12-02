@@ -1,0 +1,87 @@
+{
+  "_locked": false,
+  "schema_version": 1,
+  "checked_at": "2026-08-29",
+  "decisions": {
+    "AlterLab-IEU/AlterLab-Academic-Skills:mcp:config:mcp-servers/chemistry/.mcp.json:chemistry": {
+      "action": "github-python",
+      "source_paths": ["mcp-servers/chemistry/server.py"],
+      "python_requirements": ["fastmcp==3.4.7"],
+      "python_path": "mcp-servers/chemistry",
+      "python_module": "server",
+      "python_object": "mcp",
+      "server_name": "chemistry",
+      "description": "Chemical structure and compound database queries through public chemistry APIs."
+    },
+    "AlterLab-IEU/AlterLab-Academic-Skills:mcp:config:mcp-servers/genes-ontologies/.mcp.json:genes-ontologies": {
+      "action": "github-python",
+      "source_paths": ["mcp-servers/genes-ontologies/server.py"],
+      "python_requirements": ["fastmcp==3.4.7"],
+      "python_path": "mcp-servers/genes-ontologies",
+      "python_module": "server",
+      "python_object": "mcp",
+      "server_name": "genes-ontologies",
+      "description": "Gene, ontology, pathway, and functional annotation queries through public life-science APIs."
+    },
+    "AlterLab-IEU/AlterLab-Academic-Skills:mcp:config:mcp-servers/structures/.mcp.json:structures": {
+      "action": "github-python",
+      "source_paths": ["mcp-servers/structures/server.py"],
+      "python_requirements": ["fastmcp==3.4.7"],
+      "python_path": "mcp-servers/structures",
+      "python_module": "server",
+      "python_object": "mcp",
+      "server_name": "structures",
+      "description": "Protein and macromolecular structure queries through public structural biology APIs."
+    },
+    "AlterLab-IEU/AlterLab-Academic-Skills:mcp:config:mcp-servers/variants/.mcp.json:variants": {
+      "action": "github-python",
+      "source_paths": ["mcp-servers/variants/server.py"],
+      "python_requirements": ["fastmcp==3.4.7"],
+      "python_path": "mcp-servers/variants",
+      "python_module": "server",
+      "python_object": "mcp",
+      "server_name": "variants",
+      "env_refs": ["NCBI_API_KEY", "NCBI_EMAIL"],
+      "description": "Genetic variant queries through public NCBI and related variation APIs."
+    },
+    "ClawBio/ClawBio:mcp:source:clawbio/mcp_server.py": {
+      "action": "registry",
+      "specifier": "pypi:clawbio@0.6.1",
+      "selection": "clawbio",
+      "args": ["mcp"],
+      "python_requirements": ["mcp==1.28.1"],
+      "version_evidence": "clawbio/__init__.py"
+    },
+    "biocontext-ai/knowledgebase-mcp:mcp:pypi:biocontext_kb": {
+      "action": "registry",
+      "specifier": "pypi:biocontext_kb@0.2.1",
+      "selection": "biocontext-kb",
+      "allowed_registry_repositories": ["biocontext_ai/knowledgebase-mcp"]
+    },
+    "CopilotKit/open-multi-agent-canvas:mcp:pypi:mcp-agent": {
+      "action": "exclude",
+      "reason": "This repository is an agent application that consumes MCP servers, not an MCP server distribution. The same-name PyPI project cannot be associated with this repository."
+    },
+    "SuyashEkhande/Clinical-Trial-Gov-MCP:mcp:pypi:clinicaltrials-mcp": {
+      "action": "github-python",
+      "source_paths": ["__init__.py", "config.py", "core", "server.py", "tools", "utils"],
+      "python_requirements": ["aiohttp==3.14.3", "cachetools==7.1.7", "fastmcp==2.14.1", "pydantic==2.13.5"],
+      "python_path": ".",
+      "python_module": "server",
+      "python_object": "mcp",
+      "server_name": "clinicaltrials",
+      "description": "ClinicalTrials.gov search, analysis, patient matching, statistics, and export tools."
+    },
+    "vitorpavinato/ncbi-mcp-server:mcp:pypi:ncbi-mcp-server": {
+      "action": "github-python",
+      "source_paths": ["src/ncbi_mcp_server"],
+      "python_requirements": ["aiofiles==23.2.1", "httpx==0.27.2", "mcp==1.9.4", "python-dotenv==1.1.1", "redis==5.3.0", "typing-extensions==4.14.0"],
+      "python_path": "src",
+      "python_module": "ncbi_mcp_server.server",
+      "python_object": "mcp",
+      "server_name": "ncbi",
+      "env_refs": ["NCBI_API_KEY", "NCBI_EMAIL"],
+      "description": "NCBI and PubMed literature search with caching, batching, and local analytics support."
+    }
+  }
+}

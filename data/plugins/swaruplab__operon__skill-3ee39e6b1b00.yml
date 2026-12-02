@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: kallisto-bustools
+description:
+  en: scRNA-seq quantification with kallisto + bustools via kb-python.
+    Pseudoalignment-based — orders of magnitude faster than full alignment (STAR
+    / cellranger) while producing comparable count matrices. Covers index
+    generation (kb ref), per-sample quantification (kb count), supported
+    chemistries (10X v1/v2/v3, Drop-seq, CEL-Seq, inDrops, SMART-Seq), the nac
+    workflow for nascent/mature RNA (snRNA-seq + RNA velocity), and the handoff
+    to scanpy / Seurat / SCE for downstream analysis.
+  zh: scRNA-seq quantification with kallisto + bustools via kb-python.
+    Pseudoalignment-based — orders of magnitude faster than full alignment (STAR
+    / cellranger) while producing comparable count matrices. Covers index
+    generation (kb ref), per-sample quantification (kb count), supported
+    chemistries (10X v1/v2/v3, Drop-seq, CEL-Seq, inDrops, SMART-Seq), the nac
+    workflow for nascent/mature RNA (snRNA-seq + RNA velocity), and the handoff
+    to scanpy / Seurat / SCE for downstream analysis.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fkallisto-bustools#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/kallisto-bustools.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

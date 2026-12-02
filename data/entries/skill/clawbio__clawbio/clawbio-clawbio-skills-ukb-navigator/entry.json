@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uk-biobank"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "natural-language",
+          "type": "research-question"
+        },
+        {
+          "type": "uk-biobank-field-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "matched-field-report"
+        },
+        {
+          "format": "csv",
+          "type": "matched-fields-table"
+        }
+      ],
+      "subdomain": "biobank-schema",
+      "task": "semantic-search"
+    }
+  ],
+  "description": "Search the UK Biobank schema and related publications using a natural-language research question or UK Biobank field ID. The skill returns ranked matching fields with IDs, descriptions, relevance scores, and a markdown report plus CSV table, using ChromaDB-based semantic search with optional Voyage AI embeddings.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-ukb-navigator",
+  "license": "MIT",
+  "name": "UKB Navigator",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/ukb-navigator",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/ukb-navigator/SKILL.md#evidence-fede2ff8e08cdf1a",
+  "tags": [
+    "biobank-schema",
+    "chromadb",
+    "field-lookup",
+    "publication-search",
+    "semantic-search",
+    "uk-biobank"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

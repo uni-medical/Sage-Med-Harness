@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uk-biobank-pharma-proteomics-project"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-label"
+        },
+        {
+          "format": "text",
+          "type": "ancestry"
+        },
+        {
+          "format": "genomic-coordinates",
+          "type": "chromosome-region"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "harmonized-pqtl-variant-summary-statistics"
+        },
+        {
+          "format": "json",
+          "type": "release-manifest"
+        },
+        {
+          "format": "text",
+          "type": "human-readable-report"
+        }
+      ],
+      "subdomain": "proteomics",
+      "task": "pqtl-regional-summary-statistics-fetch"
+    }
+  ],
+  "description": "Fetch a regional slice of UK Biobank Pharma Proteomics Project plasma pQTL summary statistics for a specified protein, ancestry, and GRCh38 chromosomal interval. The Skill produces harmonized per-variant beta, standard error, p-value, MAF, and related metadata in a TSV slice, together with a release manifest and human-readable report, using Synapse-based file access.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-ukb-ppp-region-fetch",
+  "license": "MIT",
+  "name": "UKB-PPP Region Fetch",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/ukb-ppp-region-fetch",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/ukb-ppp-region-fetch/SKILL.md#evidence-20f38399dbe37c05",
+  "tags": [
+    "olink",
+    "pqtl",
+    "proteomics",
+    "region-fetch",
+    "summary-statistics",
+    "ukb-ppp"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

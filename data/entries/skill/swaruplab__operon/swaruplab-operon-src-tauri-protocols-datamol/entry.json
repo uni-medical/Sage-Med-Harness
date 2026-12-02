@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gcs",
+        "http",
+        "s3"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "selfies",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "inchi",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-files"
+        },
+        {
+          "format": "smi",
+          "type": "molecular-files"
+        },
+        {
+          "format": "csv-xlsx-parquet-json",
+          "type": "molecular-datasets"
+        },
+        {
+          "format": "rdkit",
+          "type": "molecule-objects"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit",
+          "type": "molecule-objects"
+        },
+        {
+          "format": "smiles-inchi-inchikey-selfies",
+          "type": "molecular-identifiers"
+        },
+        {
+          "format": "native",
+          "type": "standardized-molecules"
+        },
+        {
+          "format": "native",
+          "type": "molecular-descriptors"
+        },
+        {
+          "format": "native",
+          "type": "molecular-fingerprints"
+        },
+        {
+          "format": "sdf-smi-xlsx",
+          "type": "molecular-files"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-processing"
+    }
+  ],
+  "description": "Use Datamol, a Pythonic wrapper around RDKit, to parse, convert, standardize, read, write, and analyze molecular structures from formats such as SMILES, SELFIES, InChI, SDF, CSV, and Excel. It produces native rdkit.Chem.Mol objects, molecular identifiers, standardized structures, descriptors, fingerprints, and molecular files, with support for cloud paths through fsspec.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-datamol",
+  "license": "Apache-2.0 license",
+  "name": "Datamol",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/datamol",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/datamol/SKILL.md#evidence-092fde3484273e93",
+  "tags": [
+    "cheminformatics",
+    "datamol",
+    "drug-discovery",
+    "molecular-descriptors",
+    "molecular-standardization",
+    "rdkit"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/50086b48d94afecdf98f038b",
+  "entryVersion": "96c33f09daa7d6b0705dc09ff550000bc561b06e7be711c443fc01ff1dcd7105",
+  "description": "GeneAgent 四阶段自验证编排（generation → 过程名验证 R_P → modification retain/modify → 叙述验证 R_A → summarization），在真实 DSH Agent 回合中通过模型可见工具 geneagent_orchestrate 逐步推进同一状态机，使验证报告实际决定 retain/modify 与终止；作为 orchestration 扩展服务保留原生 AgentFactory。限制：claim 与基因符号采用确定性正则/大写 token 启发式，未接入论文的 18 个数据库，插件内无网络与模型调用，无并发与超时控制，不证明医学有效性。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "80a4718634af9d311f17d1d1544e9c768581bcf07b9ac549db0568690bdab891"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "bd1cce598d50a9957b0c7d736ded33e96f839854849fcb5f4d944a01f706a2f3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7988013ae7da81bc77ed937f0f2ef9900cee70f384f523d2c45cbfa6188a8414"
+    }
+  ]
+}

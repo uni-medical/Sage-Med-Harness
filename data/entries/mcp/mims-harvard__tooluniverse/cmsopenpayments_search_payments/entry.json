@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cms-open-payments"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "npi"
+        },
+        {
+          "type": "recipient-last-name"
+        },
+        {
+          "type": "manufacturer-id"
+        },
+        {
+          "type": "manufacturer-name"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "payment-records"
+        }
+      ],
+      "subdomain": "open-payments",
+      "task": "search-payments"
+    }
+  ],
+  "description": "Search CMS Open Payments (the Sunshine Act database) for payments and transfers of value from drug/device manufacturers to US physicians or teaching hospitals, or all payments by a manufacturer, for a selected program year. Accepts one identifying filter such as NPI, recipient last name, manufacturer ID, or manufacturer name, and returns itemized payment records with company, amount, date, and associated drug/device.",
+  "id": "mcp:mims-harvard/tooluniverse/cmsopenpayments_search_payments",
+  "license": "Apache-2.0",
+  "name": "CMS Open Payments search payments",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "CMSOpenPayments_search_payments",
+  "source_ref": "src/tooluniverse/data/cms_open_payments_tools.json",
+  "tags": [
+    "conflict-of-interest",
+    "health-data",
+    "manufacturer-payments",
+    "open-payments",
+    "physician-payments",
+    "sunshine-act"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

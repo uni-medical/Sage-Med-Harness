@@ -1,0 +1,128 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "database-or-organism-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "database-or-organism-list"
+        }
+      ],
+      "subdomain": "pathway-and-annotation-databases",
+      "task": "database-exploration"
+    },
+    {
+      "database": [
+        "kegg-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "kegg-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "kegg-entry-record"
+        },
+        {
+          "format": "r-object",
+          "type": "amino-acid-or-nucleotide-sequence"
+        }
+      ],
+      "subdomain": "sequence-and-annotation-retrieval",
+      "task": "kegg-entry-retrieval"
+    },
+    {
+      "database": [
+        "kegg-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "pathway-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "png",
+          "type": "pathway-map-image"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-map-download"
+    },
+    {
+      "database": [
+        "kegg-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-compound-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "gene-or-compound-search-results"
+        }
+      ],
+      "subdomain": "gene-and-compound-annotation",
+      "task": "kegg-record-search"
+    },
+    {
+      "database": [
+        "kegg-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "kegg-or-external-database-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "identifier-mapping"
+        }
+      ],
+      "subdomain": "identifier-cross-referencing",
+      "task": "identifier-conversion"
+    }
+  ],
+  "description": "Use the Bioconductor KEGGREST package to query the live KEGG REST API with KEGG identifiers, database or organism queries, and gene or compound search terms. It retrieves KEGG records and sequences, downloads pathway maps as PNG images, searches KEGG entries, and converts KEGG identifiers to or from external database IDs.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-keggrest",
+  "license": null,
+  "name": "Bioconductor KEGGREST",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/keggrest",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/keggrest/SKILL.md#evidence-8d28449299ccc816",
+  "tags": [
+    "genomics",
+    "identifier-conversion",
+    "kegg",
+    "kegg-rest-api",
+    "keggrest",
+    "pathway-maps"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nvidia-nvcf"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "env-var",
+          "type": "nvidia-api-key"
+        },
+        {
+          "format": "text",
+          "type": "synthetic-clinical-sentence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "wav",
+          "type": "synthesized-audio"
+        },
+        {
+          "format": "text",
+          "type": "asr-transcription"
+        },
+        {
+          "type": "smoke-test-result"
+        }
+      ],
+      "subdomain": "clinical-speech-processing",
+      "task": "clinical-asr-setup"
+    }
+  ],
+  "description": "Set up and verify access to NVIDIA's hosted clinical speech stack by checking NVIDIA_API_KEY, installing Python dependencies, and round-tripping a synthetic clinical sentence through Magpie TTS and Parakeet/Nemotron ASR via NVIDIA NVCF. The smoke test produces synthesized WAV audio, an ASR transcription, and a result indicating whether the user can advance to the next stage.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-digital-health-clinical-asr-setup",
+  "license": "Apache-2.0",
+  "name": "Digital health clinical ASR setup",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/digital-health-clinical-asr-setup",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/digital-health-clinical-asr-setup/SKILL.md#evidence-91c04d71c8749e15",
+  "tags": [
+    "bootstrap",
+    "clinical-asr",
+    "magpie-tts",
+    "nvcf",
+    "parakeet-asr",
+    "setup"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

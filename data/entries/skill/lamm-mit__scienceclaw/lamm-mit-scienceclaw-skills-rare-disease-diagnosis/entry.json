@@ -1,0 +1,75 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cellxgene",
+        "chipatlas",
+        "clinvar",
+        "gtex",
+        "hpo",
+        "omim",
+        "opentargets",
+        "orphanet"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "phenotype-descriptions"
+        },
+        {
+          "format": "hpo",
+          "type": "phenotype-terms"
+        },
+        {
+          "format": "genetic-data",
+          "type": "genetic-variants"
+        },
+        {
+          "format": "text",
+          "type": "family-history-and-inheritance-information"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "ranked-rare-disease-differential-diagnosis"
+        },
+        {
+          "format": "csv",
+          "type": "prioritized-gene-panel"
+        },
+        {
+          "format": "csv",
+          "type": "variant-interpretation"
+        },
+        {
+          "format": "markdown",
+          "type": "expression-validation"
+        }
+      ],
+      "subdomain": "rare-disease-diagnosis",
+      "task": "differential-diagnosis-and-gene-prioritization"
+    }
+  ],
+  "description": "Support rare-disease diagnostic assessment by standardizing patient phenotypes to HPO terms, matching them against disease resources, prioritizing genes for testing, and interpreting provided variants. The workflow produces a progressively updated Markdown report with a ranked differential diagnosis and next steps, a CSV gene panel, and, when variants are provided, a CSV variant-interpretation file, using resources including Orphanet, OMIM, HPO, ClinVar, OpenTargets, GTEx, CELLxGENE, and ChIPAtlas.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-rare-disease-diagnosis",
+  "license": "Apache-2.0",
+  "name": "Rare Disease Diagnosis",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/rare-disease-diagnosis",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/rare-disease-diagnosis/SKILL.md#evidence-e8b27b042fe2648b",
+  "tags": [
+    "clinvar",
+    "differential-diagnosis",
+    "gene-panel",
+    "hpo",
+    "orphanet",
+    "rare-disease"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

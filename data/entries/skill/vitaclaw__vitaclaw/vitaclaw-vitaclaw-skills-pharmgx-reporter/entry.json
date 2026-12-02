@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "23andme-raw-genotype-data"
+        },
+        {
+          "format": "text",
+          "type": "ancestrydna-raw-genotype-data"
+        },
+        {
+          "format": "txt.gz",
+          "type": "23andme-raw-genotype-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "pharmacogenomic-report"
+        },
+        {
+          "format": "json",
+          "type": "gene-profiles-and-drug-recommendations"
+        },
+        {
+          "format": "sh",
+          "type": "reproducibility-commands"
+        }
+      ],
+      "subdomain": "pharmacogenomics",
+      "task": "pharmacogenomic-reporting"
+    }
+  ],
+  "description": "Analyze 23andMe or AncestryDNA raw genotype data by extracting 31 pharmacogenomic SNPs across 12 genes, calling star alleles and metaboliser phenotypes, and matching them to CPIC drug guidance for 51 medications. The Skill produces a Markdown report, machine-readable JSON results, and reproducibility commands, with an optional single-drug lookup mode.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-pharmgx-reporter",
+  "license": "MIT",
+  "name": "PharmGx Reporter",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/pharmgx-reporter",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/pharmgx-reporter/SKILL.md#evidence-c535f441ed2132fa",
+  "tags": [
+    "23andme",
+    "ancestrydna",
+    "cpic",
+    "drug-gene-interactions",
+    "pharmacogenomics",
+    "star-alleles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "synthetic-held-out-phi-set"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "synthetic-held-out-phi-set"
+        },
+        {
+          "format": "json",
+          "type": "de-identification-evaluation-report"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "release-gate-report"
+        },
+        {
+          "format": "exit-status",
+          "type": "ci-gate-decision"
+        }
+      ],
+      "subdomain": "de-identification",
+      "task": "ci-regression-gating"
+    }
+  ],
+  "description": "Wire OpenMed de-identification evaluation into pytest, a CLI step, or GitHub Actions so builds fail when recall drops below a configured floor or critical PHI leakage is nonzero. The gate evaluates a synthetic held-out PHI set or candidate report with OpenMed's ReleaseGate and produces a release-gate report and CI decision.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-gating-deid-leakage",
+  "license": "Apache-2.0",
+  "name": "Gating De-id Leakage in CI",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/gating-deid-leakage",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/gating-deid-leakage/SKILL.md#evidence-2474436194c17853",
+  "tags": [
+    "ci",
+    "de-identification",
+    "leakage-gating",
+    "openmed",
+    "phi",
+    "pytest"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

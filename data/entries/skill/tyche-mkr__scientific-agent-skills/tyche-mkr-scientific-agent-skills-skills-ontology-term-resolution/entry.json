@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ebi-ontology-lookup-service"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "free-text-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv-or-json",
+          "type": "ontology-term-identifiers"
+        }
+      ],
+      "subdomain": "ontology",
+      "task": "term-resolution"
+    },
+    {
+      "database": [
+        "ebi-ontology-lookup-service"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "curie",
+          "type": "ontology-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv-or-json",
+          "type": "validation-verdicts"
+        }
+      ],
+      "subdomain": "ontology",
+      "task": "term-validation"
+    }
+  ],
+  "description": "Resolve free-text scientific labels to ontology term identifiers or validate existing CURIEs using live lookups against the EBI Ontology Lookup Service (OLS4). Results include matched labels, ontologies, match details, validation status, and replacement identifiers where applicable, emitted as TSV or JSON.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-ontology-term-resolution",
+  "license": "MIT",
+  "name": "Ontology Term Resolution",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/ontology-term-resolution",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/ontology-term-resolution/SKILL.md#evidence-7625142d2123d07a",
+  "tags": [
+    "controlled-vocabulary",
+    "curie",
+    "ols4",
+    "ontology",
+    "term-resolution",
+    "term-validation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

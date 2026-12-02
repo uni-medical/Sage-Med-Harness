@@ -1,0 +1,178 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embedding",
+          "type": "genomic-region-embeddings"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "region-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-region-sets"
+        },
+        {
+          "type": "metadata-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embedding",
+          "type": "joint-region-metadata-embeddings"
+        },
+        {
+          "format": "search-results",
+          "type": "cross-modal-region-label-search-results"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "metadata-aware-region-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "single-cell-atac-seq-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "embedding",
+          "type": "single-cell-embeddings"
+        },
+        {
+          "format": "cluster-assignments",
+          "type": "cell-clusters"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "single-cell-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "bed-file-collection"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "consensus-peak-set"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "consensus-peak-building"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "token-sequence",
+          "type": "region-tokens"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "region-tokenization"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "randomized-genomic-intervals"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "genomic-interval-randomization"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "embedding",
+          "type": "region-embeddings"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "embedding-quality-metrics"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "embedding-evaluation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "genomic-query",
+          "type": "genomic-region-queries"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "search-results",
+          "type": "genomic-search-results"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "genomic-region-search"
+    }
+  ],
+  "description": "Geniml provides unsupervised machine-learning workflows for BED-based genomic interval data, including Region2Vec and BEDspace embeddings, scATAC-seq cell embeddings, and consensus peak-set construction. It produces region, metadata, or cell embeddings, search and clustering results, tokenized or randomized intervals, embedding metrics, and reference peak sets.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-geniml",
+  "license": "BSD-2-Clause license",
+  "name": "Geniml",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/geniml",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/geniml/SKILL.md#evidence-6b0bc5c1dbef108c",
+  "tags": [
+    "bed",
+    "consensus-peaks",
+    "geniml",
+    "genomic-intervals",
+    "region-embeddings",
+    "scatac-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

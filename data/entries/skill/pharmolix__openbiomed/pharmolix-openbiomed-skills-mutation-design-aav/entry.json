@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cloud.tsinghua.edu.cn"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "aav-vp1-capsid-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "aav-mutant-library-with-predicted-fitness"
+        }
+      ],
+      "subdomain": "protein-engineering",
+      "task": "protein-mutation-design"
+    }
+  ],
+  "description": "Design a library of 96 AAV VP1 capsid protein mutants within a 28-amino-acid segment through multi-round iterative optimization. The workflow uses ESM2 sequence embeddings, an oracle prediction model, point mutations of up to four changes per sequence, and diversity-aware selection, then exports mutants sorted by predicted DNA packaging fitness in a two-column CSV file.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-mutation-design-aav",
+  "license": "MIT",
+  "name": "Mutation design AAV",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/mutation-design-aav",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/mutation-design-aav/SKILL.md#evidence-5cbed5771cfe9176",
+  "tags": [
+    "aav",
+    "csv",
+    "directed-evolution",
+    "esm2",
+    "protein-engineering",
+    "vp1"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

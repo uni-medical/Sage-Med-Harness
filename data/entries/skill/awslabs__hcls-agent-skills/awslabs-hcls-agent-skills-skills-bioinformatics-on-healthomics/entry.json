@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "aws-healthomics",
+        "ecr",
+        "s3"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "nextflow-or-wdl",
+          "type": "workflow-definition"
+        },
+        {
+          "format": "container-image",
+          "type": "workflow-containers"
+        },
+        {
+          "format": "fastq-bam-cram-vcf",
+          "type": "bioinformatics-input-data"
+        },
+        {
+          "format": "reference-data",
+          "type": "reference-genome-or-index"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "qc-report",
+          "type": "quality-control-results"
+        },
+        {
+          "format": "bam-cram",
+          "type": "alignment-results"
+        },
+        {
+          "format": "vcf-gvcf",
+          "type": "variant-calling-results"
+        },
+        {
+          "format": "counts-matrix",
+          "type": "rna-seq-quantification-results"
+        },
+        {
+          "format": "annotated-vcf",
+          "type": "variant-annotation-results"
+        },
+        {
+          "format": "methylation-calls",
+          "type": "methylation-analysis-results"
+        }
+      ],
+      "subdomain": "genomics-workflows",
+      "task": "bioinformatics-workflow-execution"
+    }
+  ],
+  "description": "Guide users through selecting, generating, registering, running, monitoring, and troubleshooting bioinformatics workflows on AWS HealthOmics using Nextflow or WDL. The skill uses workflow definitions, container images, and input data such as FASTQ, BAM/CRAM, VCF, and reference data to produce analysis results including QC reports, alignments, variant calls, RNA-seq count matrices, annotations, or methylation calls.",
+  "id": "skill:awslabs/hcls-agent-skills/awslabs-hcls-agent-skills-skills-bioinformatics-on-healthomics",
+  "license": null,
+  "name": "Bioinformatics Analysis on AWS HealthOmics",
+  "provider": "skill:awslabs/hcls-agent-skills",
+  "schema_version": 1,
+  "source_name": "awslabs/hcls-agent-skills:skills/bioinformatics-on-healthomics",
+  "source_ref": "https://github.com/awslabs/hcls-agent-skills/blob/ba800725b96f9590877f4144a20da40f53eb83cc/skills/bioinformatics-on-healthomics/SKILL.md#evidence-1fd1cdc5e69fefd7",
+  "tags": [
+    "bioinformatics",
+    "genomics",
+    "healthomics",
+    "nextflow",
+    "wdl",
+    "workflow-execution"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "patient-id"
+        },
+        {
+          "type": "medication-status"
+        },
+        {
+          "type": "start-date"
+        },
+        {
+          "type": "end-date"
+        },
+        {
+          "type": "result-limit"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medication-records"
+        }
+      ],
+      "subdomain": "medication-management",
+      "task": "medication-list-search"
+    }
+  ],
+  "description": "List a patient's medications, including prescribed orders (MedicationRequest) and self-reported/home meds (MedicationStatement), filtered by status and date range.",
+  "id": "mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_medication_requests",
+  "license": "MIT",
+  "name": "Search medication requests",
+  "provider": "mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir",
+  "schema_version": 1,
+  "source_name": "search_medication_requests",
+  "source_ref": "plugins/healthcare/servers/fhir/src/schemas.mjs",
+  "tags": [
+    "clinical-data",
+    "fhir",
+    "medication",
+    "medication-request",
+    "medication-statement",
+    "patient"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

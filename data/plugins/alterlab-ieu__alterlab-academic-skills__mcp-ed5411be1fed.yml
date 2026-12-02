@@ -1,0 +1,33 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:alterlab-ieu/alterlab-academic-skills
+name: genes-ontologies (reviewed GitHub source)
+description:
+  en: Gene, ontology, pathway, and functional annotation queries through public life-science APIs.
+  zh: Gene, ontology, pathway, and functional annotation queries through public life-science APIs.
+source:
+  repository: https://github.com/AlterLab-IEU/AlterLab-Academic-Skills
+  revision: 4a5b75358026b33d3e53101bf551331e12113bee
+install:
+  kind: mcp
+  selector: mcp-ed5411be1fed
+  specifier: github:AlterLab-IEU/AlterLab-Academic-Skills?path=mcp-servers%2Fgenes-ontologies#4a5b75358026b33d3e53101bf551331e12113bee
+  server_name: genes-ontologies-ed5411be
+  args: []
+  source_paths:
+    - mcp-servers/genes-ontologies/server.py
+  source_integrity: sha256:b78033b982c1da56135098bf300cae9194e77d8d417eee85a7686f97196b4931
+  python_requirements:
+    - fastmcp==3.4.7
+  python_path: mcp-servers/genes-ontologies
+  python_module: server
+  python_object: mcp
+verification:
+  status: source-reviewed
+  checked_at: 2026-08-29
+  runtime_tested: false
+  evidence:
+    - Only the declared source paths were read from Git revision a0064fd54180541785cd1986ad8eb1689b834270; their deterministic tree digest is sha256:b78033b982c1da56135098bf300cae9194e77d8d417eee85a7686f97196b4931.
+    - "Direct Python requirements are exact: fastmcp==3.4.7. Dependency wheels are resolved and recorded during isolated installation."
+    - The built-in launcher imports server:mcp; the catalog does not store an arbitrary shell command.
+    - MCP initialize and tools/list are required before the provider is activated. Runtime behavior and scientific or clinical validity are not claimed by source review.

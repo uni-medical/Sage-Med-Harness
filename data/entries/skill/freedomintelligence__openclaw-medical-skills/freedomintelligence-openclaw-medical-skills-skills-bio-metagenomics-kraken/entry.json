@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "refseq"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "metagenomic-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "kraken",
+          "type": "per-read-taxonomic-classifications"
+        },
+        {
+          "format": "text",
+          "type": "taxonomic-classification-report"
+        },
+        {
+          "format": "fastq",
+          "type": "classified-or-unclassified-reads"
+        }
+      ],
+      "subdomain": "metagenomics",
+      "task": "taxonomic-classification"
+    }
+  ],
+  "description": "Classify single-end or paired-end shotgun metagenomic reads by assigning taxonomic labels with exact k-mer matching against a Kraken2 reference database, including the documented RefSeq database. The skill produces per-read Kraken classifications, a tabular taxonomic report, and optionally separate classified and unclassified read files.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-metagenomics-kraken",
+  "license": null,
+  "name": "Bio metagenomics Kraken",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-metagenomics-kraken",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-metagenomics-kraken/SKILL.md#evidence-67ff1371b8ab3911",
+  "tags": [
+    "fastq",
+    "k-mer",
+    "kraken2",
+    "metagenomics",
+    "refseq",
+    "taxonomic-classification"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

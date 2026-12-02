@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:u9401066/pubmed-search-mcp
+name: analyze_search_query
+description:
+  en: Analyze a search query without executing the search.
+  zh: Analyze a search query without executing the search.
+source:
+  repository: https://github.com/u9401066/pubmed-search-mcp
+  revision: d7a4060f6009a1f08a28c30795a5b1680cdadef9
+install:
+  kind: mcp
+  selector: mcp-5710db5500ba
+  specifier: pypi:pubmed-search-mcp@0.7.4?entrypoint=pubmed-search-mcp
+  integrities:
+    linux-x64: sha256:efd0eade81d23b531273df54dfd2a87d873d709737e2a37167727529b5dd1b59
+  server_name: pubmed-search-mcp-5710db55
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:u9401066/pubmed-search-mcp:mcp:pypi:pubmed-search-mcp:analyze_search_query.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/5710db5500badb49/cordis.patch.yml."
+    - Landed source pypi:pubmed-search-mcp@0.7.4?entrypoint=pubmed-search-mcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

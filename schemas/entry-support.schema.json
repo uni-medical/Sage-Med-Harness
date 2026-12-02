@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Entry support policy and source-bound references",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "excludedRepositories",
+    "bindings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "excludedRepositories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "repository",
+          "reason"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^[\\w.-]+/[\\w.-]+$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "repository",
+          "revision",
+          "componentId",
+          "installSource",
+          "entryIds",
+          "references"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "pattern": "^https://github\\.com/[\\w.-]+/[\\w.-]+$"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{40}$"
+          },
+          "componentId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "installSource": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entryIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^mcp:[a-z0-9._-]+/[a-z0-9._-]+/[a-z0-9._-]+$"
+            }
+          },
+          "references": {
+            "$ref": "#/$defs/references"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "references": {
+      "type": "object",
+      "required": [
+        "configuration",
+        "installationObservation",
+        "configurationSha256",
+        "installationObservationSha256"
+      ],
+      "properties": {
+        "configuration": {
+          "type": "string",
+          "pattern": "^data/sources/configuration/[a-z0-9-]+\\.json$"
+        },
+        "installationObservation": {
+          "type": "string",
+          "pattern": "^data/sources/installations/[a-z0-9-]+\\.json$"
+        },
+        "configurationSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "installationObservationSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

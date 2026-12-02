@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "mcd",
+          "type": "raw-imaging-mass-cytometry-data"
+        },
+        {
+          "format": "csv",
+          "type": "channel-panel"
+        },
+        {
+          "format": "csv",
+          "type": "spillover-matrix"
+        },
+        {
+          "format": "image-data",
+          "type": "single-stain-controls"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tiff",
+          "type": "preprocessed-imc-images"
+        },
+        {
+          "format": "image-array",
+          "type": "cleaned-and-corrected-channel-images"
+        }
+      ],
+      "subdomain": "imaging-mass-cytometry",
+      "task": "data-preprocessing"
+    }
+  ],
+  "description": "Load raw imaging mass cytometry MCD data and preprocess multiplexed images using channel-panel settings, hot-pixel removal, normalization, and optional spillover correction. The workflow produces acquisition-level TIFF images and cleaned or corrected channel image arrays, using steinbock and related Python tools.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-imaging-mass-cytometry-data-preprocessing",
+  "license": null,
+  "name": "Bio-imaging mass cytometry data preprocessing",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-imaging-mass-cytometry-data-preprocessing",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-imaging-mass-cytometry-data-preprocessing/SKILL.md#evidence-f140adaa9353bc15",
+  "tags": [
+    "data-preprocessing",
+    "imaging-mass-cytometry",
+    "mcd",
+    "mibi",
+    "steinbock",
+    "tiff"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

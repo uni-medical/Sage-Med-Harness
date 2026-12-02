@@ -1,0 +1,123 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "python-nextflow-snakemake",
+          "type": "workflow-source-code"
+        },
+        {
+          "format": "latchfile-latchdir",
+          "type": "bioinformatics-data-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-workflow",
+          "type": "deployed-serverless-workflow"
+        },
+        {
+          "format": "web-interface",
+          "type": "workflow-user-interface"
+        }
+      ],
+      "subdomain": "workflow-development",
+      "task": "workflow-deployment"
+    },
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "latchfile-latchdir",
+          "type": "bioinformatics-data-files"
+        },
+        {
+          "format": "registry-records",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-storage",
+          "type": "organized-cloud-data"
+        },
+        {
+          "format": "registry-records",
+          "type": "structured-sample-records"
+        }
+      ],
+      "subdomain": "data-management",
+      "task": "bioinformatics-data-organization"
+    },
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "workflow-definition",
+          "type": "bioinformatics-workflow"
+        },
+        {
+          "format": "resource-specification",
+          "type": "compute-requirements"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-configuration",
+          "type": "resource-configured-workflow"
+        }
+      ],
+      "subdomain": "workflow-infrastructure",
+      "task": "compute-resource-configuration"
+    },
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "bioinformatics-dataset",
+          "type": "analysis-input-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "bioinformatics-workflow-results"
+        }
+      ],
+      "subdomain": "verified-workflows",
+      "task": "bioinformatics-pipeline-execution"
+    }
+  ],
+  "description": "Build and deploy bioinformatics workflows on the Latch platform using Python, Nextflow, or Snakemake, with cloud data abstractions, registry organization, configurable compute resources, and verified pipelines. The skill covers inputs such as workflow source code and bioinformatics data files and produces deployed serverless workflows, organized cloud data, configured resources, and workflow analysis results.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-integrations-latchbio-integration",
+  "license": "MIT",
+  "name": "LatchBio Integration",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-integrations/latchbio-integration",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-integrations/latchbio-integration/SKILL.md#evidence-c63938ff36d53b2a",
+  "tags": [
+    "bioinformatics",
+    "cloud-data-management",
+    "latch",
+    "nextflow",
+    "snakemake",
+    "workflow-deployment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

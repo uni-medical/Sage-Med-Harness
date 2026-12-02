@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chebi",
+        "kegg-compound",
+        "pubchem"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "metabolite-names"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metabolite-records"
+        }
+      ],
+      "subdomain": "metabolite-identification",
+      "task": "metabolite-name-to-id-mapping"
+    }
+  ],
+  "description": "Maps metabolite common names to standardized database identifiers (KEGG, PubChem, ChEBI) by resolving names against the KEGG compound database and retrieving cross-references; returns matched name, molecular formula, and exact mass for each metabolite. Useful for converting metabolite lists before pathway or enrichment analysis.",
+  "id": "mcp:mims-harvard/tooluniverse/metaboanalyst_name_to_id",
+  "license": "Apache-2.0",
+  "name": "MetaboAnalyst name to ID",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "MetaboAnalyst_name_to_id",
+  "source_ref": "src/tooluniverse/data/metaboanalyst_tools.json",
+  "tags": [
+    "chebi",
+    "kegg",
+    "metabolite-identification",
+    "metabolomics",
+    "name-to-id",
+    "pubchem"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

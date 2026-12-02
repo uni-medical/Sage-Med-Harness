@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-db",
+        "rcsb",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "text",
+          "type": "uniprot-accession"
+        },
+        {
+          "format": "text",
+          "type": "pdb-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb-or-mmcif",
+          "type": "protein-structure"
+        },
+        {
+          "format": "json",
+          "type": "structure-confidence-analysis"
+        },
+        {
+          "type": "rendered-protein-structure"
+        },
+        {
+          "format": "json",
+          "type": "experimental-structure-metadata"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "protein-structure-retrieval-prediction-analysis"
+    }
+  ],
+  "description": "Retrieve AlphaFold or experimental RCSB protein structures from UniProt or PDB identifiers, or predict a structure from an amino-acid sequence with ESMFold. The pipeline can analyze pLDDT and PAE confidence data, retrieve experimental structure metadata, and render protein structures with PyMOL.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-protein_structure_pipeline",
+  "license": "Apache-2.0",
+  "name": "Protein structure pipeline",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/protein_structure_pipeline",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/protein_structure_pipeline/SKILL.md#evidence-9bb49956570de6c6",
+  "tags": [
+    "alphafold",
+    "esmfold",
+    "pae",
+    "plddt",
+    "protein-structure",
+    "pymol"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

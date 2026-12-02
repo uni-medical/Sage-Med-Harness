@@ -1,0 +1,44 @@
+schema_version: 1
+type: skill
+name: curatr
+description:
+  en: "HealthClaw Curatr (healthclaw.io) — patient-facing FHIR data quality
+    evaluation and correction. Use when: (1) Evaluating a patient's health
+    record for coding issues (deprecated code systems, invalid codes, missing
+    required fields), (2) Presenting issues in plain language with clinical
+    impact, (3) Applying patient-approved corrections with full Provenance
+    tracking, (4) Preparing a structured correction request for the patient's
+    healthcare provider. Supports FHIR R4 US Core v9 resources: Condition,
+    AllergyIntolerance, MedicationRequest, Immunization, Procedure,
+    DiagnosticReport — with ICD-10-CM, SNOMED CT, LOINC, CVX, and RxNorm
+    validation via public terminology APIs."
+  zh: "HealthClaw Curatr (healthclaw.io) — patient-facing FHIR data quality
+    evaluation and correction. Use when: (1) Evaluating a patient's health
+    record for coding issues (deprecated code systems, invalid codes, missing
+    required fields), (2) Presenting issues in plain language with clinical
+    impact, (3) Applying patient-approved corrections with full Provenance
+    tracking, (4) Preparing a structured correction request for the patient's
+    healthcare provider. Supports FHIR R4 US Core v9 resources: Condition,
+    AllergyIntolerance, MedicationRequest, Immunization, Procedure,
+    DiagnosticReport — with ICD-10-CM, SNOMED CT, LOINC, CVX, and RxNorm
+    validation via public terminology APIs."
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fcuratr#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:aks129/HealthClawGuardrails:skill:skills/curatr.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "exocarta",
+        "uniprot",
+        "vesiclepedia"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "excel",
+          "type": "protein-identifiers-and-intensities"
+        },
+        {
+          "format": "csv",
+          "type": "protein-identifiers-and-intensities"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "four-class-protein-annotations"
+        },
+        {
+          "format": "figure-files",
+          "type": "classification-figures"
+        }
+      ],
+      "subdomain": "secretome-proteomics",
+      "task": "protein-existence-form-classification"
+    }
+  ],
+  "description": "Classify proteins detected in conditioned-medium or secretome proteomics into free soluble, dual free-and-EV, EV/exosome cargo, or background classes. The Skill accepts Excel or CSV files containing protein IDs and intensity columns, combines UniProt annotations with ExoCarta, Vesiclepedia, and literature-curated EV evidence, and produces classified_proteins.csv plus classification figures.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-secretome-classification",
+  "license": "MIT",
+  "name": "Secretome classification",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/secretome-classification",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/secretome-classification/SKILL.md#evidence-02289bb9f2029eef",
+  "tags": [
+    "conditioned-medium",
+    "exosome",
+    "extracellular-vesicles",
+    "proteomics",
+    "secretome",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

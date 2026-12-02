@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "huggingface-inference"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "type": "protein-sequence"
+        },
+        {
+          "type": "residue-position"
+        },
+        {
+          "type": "mutant-residue"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "variant-effect-score"
+        }
+      ],
+      "subdomain": "variant-effect-prediction",
+      "task": "missense-variant-scoring"
+    }
+  ],
+  "description": "Score a missense protein variant using ESM-2 masked-marginal log-likelihood ratio over HuggingFace's keyless hf-inference. Takes a wild-type protein sequence, 1-based position, and mutant residue; returns the log-likelihood ratio (logP(mutant) - logP(wild-type)).",
+  "id": "mcp:mims-harvard/tooluniverse/esm2_score_missense_variant",
+  "license": "Apache-2.0",
+  "name": "ESM2 score missense variant",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "ESM2_score_missense_variant",
+  "source_ref": "src/tooluniverse/data/esm2_variant_effect_tools.json",
+  "tags": [
+    "esm2",
+    "huggingface-inference",
+    "log-likelihood-ratio",
+    "missense-variant",
+    "protein-sequence",
+    "variant-effect-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

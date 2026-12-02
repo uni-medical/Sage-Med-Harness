@@ -1,0 +1,71 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "civic",
+        "clinicaltrials.gov",
+        "clinvar",
+        "opentargets"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "molecular-profile",
+          "type": "mutations"
+        },
+        {
+          "format": "string",
+          "type": "cancer-type"
+        },
+        {
+          "format": "biomarkers",
+          "type": "biomarker-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "treatment-recommendations",
+          "type": "therapy-options"
+        },
+        {
+          "format": "evidence-tiered",
+          "type": "actionability-assessment"
+        },
+        {
+          "format": "clinical-trials",
+          "type": "matching-trials"
+        },
+        {
+          "format": "resistance-mechanisms",
+          "type": "therapy-resistance"
+        },
+        {
+          "format": "prognosis",
+          "type": "prognostic-information"
+        }
+      ],
+      "subdomain": "precision-oncology",
+      "task": "treatment-recommendation"
+    }
+  ],
+  "description": "Generate cancer treatment recommendations from a patient's molecular profile (mutations, cancer type, biomarkers) using evidence from CIViC, ClinVar, OpenTargets, and ClinicalTrials.gov, with an evidence hierarchy prioritizing FDA-approved therapies, then tumor-agnostic approvals, clinical trials, and off-label options.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-precision-oncology",
+  "license": "Apache-2.0",
+  "name": "Precision Oncology Treatment Advisor",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-precision-oncology",
+  "source_ref": "plugin/skills/tooluniverse-precision-oncology/SKILL.md",
+  "tags": [
+    "cancer-treatment",
+    "civic",
+    "clinicaltrials.gov",
+    "clinvar",
+    "evidence-tiered",
+    "molecular-profile"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

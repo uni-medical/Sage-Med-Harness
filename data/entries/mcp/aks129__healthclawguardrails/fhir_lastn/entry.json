@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "observation-code"
+        },
+        {
+          "type": "patient-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "observation-records"
+        }
+      ],
+      "subdomain": "clinical-observations",
+      "task": "observation-lastn-query"
+    }
+  ],
+  "description": "Retrieves the most recent N observations per code using the standard FHIR $lastn operation, optionally filtered by code and patient.",
+  "id": "mcp:aks129/healthclawguardrails/fhir_lastn",
+  "license": "MIT",
+  "name": "Latest Observations",
+  "provider": "mcp:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "fhir_lastn",
+  "source_ref": "services/agent-orchestrator/src/tools.ts",
+  "tags": [
+    "clinical-data",
+    "fhir",
+    "health-data",
+    "lastn",
+    "observations",
+    "patient-monitoring"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

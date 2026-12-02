@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/74bbbd802c41294c48ac048b",
+  "entryVersion": "39d5887e72e50d2fa4be4fc4c44b51dbe9558557c8ed1a8c56526a96a4a8263d",
+  "description": "POPPER 上下文记忆组件：为设计智能体注册带插件前缀的 systemPrompt section 声明元数据隔离规则（仅允许表名/列名/示例行，禁止原始数据值与汇总统计），并注册一个动态 context，在每次 assemble 时把三类跨轮记忆（已成功子假设及 p 值、已失败实验及原因、被相关性检查拒绝的提案及其分数与原因）渲染为模型可见文本，按条目数与字符预算保留尾部窗口以避免重复提案。修复：自检不再对已加载插件的真实 ctx 重复 apply（改为读取已注册的 live service 并断言真实 assemble 结果），apply 变为幂等以复用已提供服务，被拒绝提案的 relevanceScore 在状态归一化往返后不再丢失。限制：仅 contextMemory 组件，不实现相关性检查、执行 Agent、p-to-e 校准或停止规则；元数据隔离是模型可见指令而非技术强制；记忆仅进程内、不跨进程持久化；不声称复现完整 POPPER，也未做临床或科学有效性验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6ffb103af14c4a3acf363762590292bc3bada6884a702073693de7d448dd5dfe"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "32c24f2ebcffa5a3abe49280db57c04779f7b3949b743b89b51ef6d66e8a311d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d07fa1cf61c950d72de96505c00aee2764d28c5e3ae96fe6f87a18a19cd9c295"
+    }
+  ]
+}

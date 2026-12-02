@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: healthex-export-redacted
+description:
+  en: "HealthEx → HealthClaw-redacted export via the official MCP Python SDK
+    (mcp>=1.2). Use when: (1) Pulling fresh clinical data from HealthEx as the
+    upstream source of truth (not from the local HealthClaw store), (2) Writing
+    a PHI-redacted snapshot to disk before any ingest, so the raw MCP response
+    never hits the filesystem, (3) Producing a single-file JSON or NDJSON bundle
+    for downstream import via `/import`, (4) Running the pipeline headlessly
+    from a Telegram bot or cron on the Mac mini. For the older direct-REST pull
+    against the local FHIR store, see the `healthex-export` skill."
+  zh: "HealthEx → HealthClaw-redacted export via the official MCP Python SDK
+    (mcp>=1.2). Use when: (1) Pulling fresh clinical data from HealthEx as the
+    upstream source of truth (not from the local HealthClaw store), (2) Writing
+    a PHI-redacted snapshot to disk before any ingest, so the raw MCP response
+    never hits the filesystem, (3) Producing a single-file JSON or NDJSON bundle
+    for downstream import via `/import`, (4) Running the pipeline headlessly
+    from a Telegram bot or cron on the Mac mini. For the older direct-REST pull
+    against the local FHIR store, see the `healthex-export` skill."
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fhealthex-export-redacted#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/healthex-export-redacted.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

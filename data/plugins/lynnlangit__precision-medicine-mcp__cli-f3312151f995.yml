@@ -1,0 +1,28 @@
+# LOCKED: false
+schema_version: 1
+type: cli
+provider_ref: cli:lynnlangit/precision-medicine-mcp
+name: mcp-deidentify
+description:
+  en: HIPAA-aligned de-identification server for Precision Medicine MCP — Stage 0 preprocessing
+  zh: HIPAA-aligned de-identification server for Precision Medicine MCP — Stage 0 preprocessing
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: cli
+  selector: cli-f3312151f995
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-deidentify&bin=mcp-deidentify#52394602b442f25808b5c6f96d7be1029d1cbf04
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:lynnlangit/precision-medicine-mcp:cli:servers/mcp-deidentify:mcp-deidentify.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/f3312151f995008d/dsh-med/providers/cli/github-pypi-mcp-deidentify-13642fae50931e3a/venv/bin/python."
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-deidentify#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

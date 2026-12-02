@@ -1,0 +1,134 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "peak-by-cell-accessibility-matrix"
+        },
+        {
+          "format": "h5",
+          "type": "peak-by-cell-accessibility-matrix"
+        },
+        {
+          "format": "loom",
+          "type": "peak-by-cell-accessibility-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "peak-by-cell-accessibility-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "peak-by-cell-accessibility-matrix"
+        },
+        {
+          "format": "10x-directory",
+          "type": "peak-by-cell-accessibility-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-anndata-with-leiden-lsi-and-umap"
+        },
+        {
+          "format": "csv",
+          "type": "cell-metadata-table"
+        },
+        {
+          "format": "csv",
+          "type": "cluster-summary-table"
+        },
+        {
+          "format": "csv",
+          "type": "lsi-variance-ratio-table"
+        },
+        {
+          "format": "csv",
+          "type": "peak-summary-table"
+        },
+        {
+          "format": "csv",
+          "type": "preprocessing-summary-table"
+        },
+        {
+          "format": "csv",
+          "type": "per-cell-qc-metrics-table"
+        },
+        {
+          "format": "csv",
+          "type": "umap-coordinate-table"
+        },
+        {
+          "format": "png",
+          "type": "clustering-comparison-figure"
+        },
+        {
+          "format": "png",
+          "type": "feature-umap-figure"
+        },
+        {
+          "format": "png",
+          "type": "lsi-variance-figure"
+        },
+        {
+          "format": "png",
+          "type": "pca-loadings-figure"
+        },
+        {
+          "format": "png",
+          "type": "pca-scatter-figure"
+        },
+        {
+          "format": "png",
+          "type": "pca-variance-figure"
+        },
+        {
+          "format": "png",
+          "type": "qc-violin-figure"
+        },
+        {
+          "format": "png",
+          "type": "top-accessible-peaks-figure"
+        },
+        {
+          "format": "text",
+          "type": "analysis-summary"
+        },
+        {
+          "format": "markdown",
+          "type": "preprocessing-report"
+        },
+        {
+          "format": "json",
+          "type": "processing-result"
+        }
+      ],
+      "subdomain": "single-cell-atac",
+      "task": "scatac-preprocessing"
+    }
+  ],
+  "description": "Preprocess a non-negative single-cell ATAC peak-by-cell accessibility matrix by filtering cells and peaks, retaining highly accessible peaks, and applying Signac-style TF-IDF, LSI, neighbor graph construction, UMAP, and Leiden clustering. The skill produces a clustered UMAP-ready AnnData object in H5AD format together with QC and cluster tables, visualizations, and processing reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scatac-scatac-preprocessing",
+  "license": "MIT",
+  "name": "scATAC preprocessing",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scatac/scatac-preprocessing",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scatac/scatac-preprocessing/SKILL.md#evidence-bb3b0e98b23808d0",
+  "tags": [
+    "anndata",
+    "leiden",
+    "lsi",
+    "scatac",
+    "single-cell",
+    "tfidf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

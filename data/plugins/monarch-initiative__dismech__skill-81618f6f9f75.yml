@@ -1,0 +1,33 @@
+schema_version: 1
+type: skill
+name: dismech-compliance
+description:
+  en: Skill for analyzing and improving compliance in the dismech knowledge base.
+    Use this skill when checking disorder file completeness, identifying missing
+    fields (ontology terms, evidence, descriptions), understanding weighted
+    priority scoring, and systematically improving knowledge base coverage.
+  zh: Skill for analyzing and improving compliance in the dismech knowledge base.
+    Use this skill when checking disorder file completeness, identifying missing
+    fields (ontology terms, evidence, descriptions), understanding weighted
+    priority scoring, and systematically improving knowledge base coverage.
+source:
+  repository: https://github.com/monarch-initiative/dismech
+  revision: d5f9baddec88d0020275614c6f2ae4570ecfb5da
+install:
+  kind: skill
+  specifier: github:monarch-initiative/dismech?path=.claude%2Fskills%2Fdismech-compliance#d5f9baddec88d0020275614c6f2ae4570ecfb5da
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:monarch-initiative/dismech:skill:.claude/skills/dismech-compliance.
+    - Landed source
+      github:monarch-initiative/dismech#d5f9baddec88d0020275614c6f2ae4570ecfb5da.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "string-api"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv-or-txt",
+          "type": "bulk-rna-seq-deg-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "hub-gene-table"
+        },
+        {
+          "format": "csv",
+          "type": "interaction-edge-table"
+        },
+        {
+          "format": "csv",
+          "type": "node-centrality-table"
+        },
+        {
+          "format": "png",
+          "type": "hub-gene-barplot"
+        },
+        {
+          "format": "png",
+          "type": "ppi-network-figure"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "analysis-result"
+        }
+      ],
+      "subdomain": "protein-interaction-network",
+      "task": "hub-gene-identification"
+    }
+  ],
+  "description": "Query the STRING API with a bulk RNA-seq differentially expressed gene list, construct the induced protein-protein interaction subgraph, and rank hub proteins by degree centrality. The Skill produces hub-gene, interaction-edge, and node-centrality tables, network figures, and report and result files.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-bulkrna-bulkrna-ppi-network",
+  "license": "MIT",
+  "name": "Bulk RNA PPI network",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/bulkrna/bulkrna-ppi-network",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/bulkrna/bulkrna-ppi-network/SKILL.md#evidence-7ac60b4e3e6b0391",
+  "tags": [
+    "bulkrna",
+    "hub-genes",
+    "network",
+    "ppi",
+    "protein-interaction",
+    "string"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

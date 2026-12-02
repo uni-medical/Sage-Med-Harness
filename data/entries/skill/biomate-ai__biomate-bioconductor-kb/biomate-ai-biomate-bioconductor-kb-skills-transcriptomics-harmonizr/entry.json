@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-data-frame-or-matrix",
+          "type": "feature-by-sample-expression-matrix"
+        },
+        {
+          "format": "r-data-frame",
+          "type": "sample-batch-metadata"
+        },
+        {
+          "format": "summarizedexperiment",
+          "type": "expression-assay-with-batch-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-data-frame-or-matrix",
+          "type": "batch-corrected-expression-matrix"
+        }
+      ],
+      "subdomain": "expression-data-harmonization",
+      "task": "batch-effect-correction"
+    }
+  ],
+  "description": "Correct batch effects in log-transformed feature-by-sample data containing missing values by dissecting the matrix for ComBat or limma processing, then returning a rebuilt batch-corrected expression matrix. HarmonizR accepts an R data frame, matrix, or SummarizedExperiment with batch metadata.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-harmonizr",
+  "license": null,
+  "name": "Bioconductor HarmonizR",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/harmonizr",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/harmonizr/SKILL.md#evidence-74fd5f6682cbd981",
+  "tags": [
+    "batch-effect-correction",
+    "combat",
+    "limma",
+    "missing-values",
+    "proteomics",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

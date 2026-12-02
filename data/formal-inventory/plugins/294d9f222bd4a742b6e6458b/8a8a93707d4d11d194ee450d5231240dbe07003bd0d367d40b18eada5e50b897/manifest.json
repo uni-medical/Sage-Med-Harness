@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/294d9f222bd4a742b6e6458b",
+  "entryVersion": "8a8a93707d4d11d194ee450d5231240dbe07003bd0d367d40b18eada5e50b897",
+  "description": "确定性编排状态机，用于分阶段优化流水线：以固定顺序推进 setup → benchmark-init → audit → optimize（有界提议/运行/接受/拒绝/回滚循环）→ audit → validate（有界修复循环）→ package-preflight → attest，其中每个阶段转换都由确定性 CLI 式命令驱动，agent 推理仅在明确标记的推理节点被请求。它强制执行每阶段迭代上限、显式接受/拒绝/回滚语义、冻结门控保护（一旦冻结，门控和基准元数据不可修改）、每轮证据记录（假设、数据集层级、线程数、运行时、峰值内存、门控指标），以及 Amdahl 优先的并行纪律（串行路径改进先于新增并行；线程设置变更要求匹配基线）。它作为编排扩展服务暴露，不替换原生 AgentFactory。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e096bc09a4caa6b24dbc6ba9329254dbba361a37ae7c019edc6bc237973cb674"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "aedee2c72fcc579428940553e4ebd728d34a6045604c11f452e1634ff4b5cd07"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b213f523e1084a89ff273583f444b5fb1d6427b699ba4f979d1452db35d6b6d9"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ab3e461a4284c4f9dab7dfe1",
+  "entryVersion": "d60086e880b5c7631cf6d8aa9e191f118a13004a9bef5a236e6af9269c979bae",
+  "description": "契约式临床 Agent 评价与配对恢复反馈扩展：通过 ctx.on('session/event') 被动观察原生 step/end 事件记录未评估 episode，按 Y=答案契约∧必需终态∧无禁止变更 计算安全成功，单独累计不安全状态与重复创建；故障资格在执行前注册且未触发分配保留在分母；在 vanilla 无故障可解任务集上按 Eq.2 计算任务等权配对效应，辅以全任务效应，区间用患者/组聚类确定性 bootstrap（默认 10,000 次，可配置种子）给出 95% 百分位区间，并报告配对 token 与原始工具调用消耗；仅提供服务 medguardEvalService，不替换原生 ReAct 循环。局限：未实现论文的 MedGuard 读写验证/恢复层本身，不做确证性 p 值或多重校正，原生 step 事件无法单独判定契约，评测调用方必须提供契约与故障分配。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3a2cdba8de7842d5fc5439ff6b17fd679431a9df2c0c413b4236049afbd3acd1"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8db127513801e7aaf19a8ef6c70460066602587c388a26c8bef691fa8ea0d5a9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8b1283e10599dd94c42a270dd34c6b8113398144050239be5a9e0ee597c2508e"
+    }
+  ]
+}

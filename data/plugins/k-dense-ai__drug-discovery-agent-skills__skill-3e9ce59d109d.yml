@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: binding-site-analysis
+description:
+  en: Decide whether a protein has a pocket worth targeting, and where it is,
+    before committing to a docking or design campaign. Use this skill to run
+    fpocket cavity detection, rank cavities by druggability and volume, compare
+    apo and holo conformations to spot induced fit, identify allosteric and
+    cryptic cavities that only open in simulation, and convert a chosen cavity
+    into the search box coordinates a docking run needs. Also trigger on
+    fpocket, cavity detection, druggability score, alpha sphere, cryptic pocket,
+    allosteric site, pocket volume, hotspot mapping, or undruggable target
+    assessment.
+  zh: Decide whether a protein has a pocket worth targeting, and where it is,
+    before committing to a docking or design campaign. Use this skill to run
+    fpocket cavity detection, rank cavities by druggability and volume, compare
+    apo and holo conformations to spot induced fit, identify allosteric and
+    cryptic cavities that only open in simulation, and convert a chosen cavity
+    into the search box coordinates a docking run needs. Also trigger on
+    fpocket, cavity detection, druggability score, alpha sphere, cryptic pocket,
+    allosteric site, pocket volume, hotspot mapping, or undruggable target
+    assessment.
+source:
+  repository: https://github.com/K-Dense-AI/drug-discovery-agent-skills
+  revision: f67572246d9bccc1514d3ece453da18987d77c91
+install:
+  kind: skill
+  specifier: github:K-Dense-AI/drug-discovery-agent-skills?path=skills%2Fbinding-site-analysis#f67572246d9bccc1514d3ece453da18987d77c91
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:K-Dense-AI/drug-discovery-agent-skills:skill:skills/binding-site-analysis.
+    - Landed source
+      github:K-Dense-AI/drug-discovery-agent-skills#f67572246d9bccc1514d3ece453da18987d77c91.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

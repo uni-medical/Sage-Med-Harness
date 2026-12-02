@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/947565062f8fd63b04e91097",
+  "entryVersion": "dc4c2c4b4c289939bf81ae8a605bee3ae7d2378787fedd9e20ee83a5b8912e4a",
+  "description": "修复 AMAR-Net 混合路由器 DSH 插件（源码论文 070_amar-net，IEEE TETCI 医学影像多 Agent 编排）：保留两阶段机制（Stage 1 确定性 O(N) 正则快速路径带词数上限与置信度门控；Stage 2 确定性 TLR 前向 z=W2·ReLU(W1x+b1)+b2 → s0=cos(σ(z)·2π) → 8 层 tanh 残差 → Wout → softmax；Gumbel-Softmax 退火采样、KL 蒸馏、r=α·U−λ·C 奖励、TV 效用上界、严格分层单向无环派发计划与步数上界）。修复内容：(1) 打包默认 fastPathRules 由空改为覆盖显式中英文影像/统计/流行病/IoT 意图的规则集，使安装副本（无 cordis 配置覆盖）的 Stage 1 真正可达且不再恒空；(2) 新增 agent/pre-step 瀑布监听，用本步真实 claimed 的用户提示调用 live 服务的 Stage 1，命中时把路由决策 + 派发计划以带 source 快照的 user 消息追加到本步消息（只有第 1 步注入、未命中或不明确提示零注入），使决策出现在真实回合的首个模型请求中并随输入变化；(3) 修正 tests.mjs 中数学错误断言：D_KL([0,1]||[0.5,0.5]) 为 ln2 而非 0，tlrForward 维度不匹配用例改为真正的 logits/actions 长度冲突；(4) 新增 routingNote 与服务快照测试、pre-step 注入行为测试（命中注入 1 条、歧义注入 0 条、非首步与中断不注入、自注入消息不再触发路由），并把 runtimeCheck 改为对真实宿主 ctx.reflect.get 取到的 live 服务断言，不再自建假 ctx；(5) 明确 KL 蒸馏的零概率约定：学生分布出现零概率即返回 Infinity（学生必须保持全支撑，塌缩学生不得被判为安全），教师零质量项按 0·log0=0 跳过，保持 D_KL([0,1]||[0.5,0.5])=ln2 与自身 KL=0。限制：仍为 extension（inject=[]，不替换 AgentFactory/ReActLoopAgent，不介入子 Agent 或工具的实际派发）；TLR 分支仅在有 embedding 时可达，路由决策以模型可见消息驱动后续工具/子 Agent 选择，未实现按 action 分配子 Agent 池或工具白名单；动作空间与权重来自注入配置，未做临床有效性验证。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "42c21694ea881db17d9ebc8a6e9f50a4290a2fb9c4c5d2cf7add270aead95091"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8c1798995ad533403a156992e5e57e9e2b78ec52712bd3e63b2dc8786dc891ae"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7351ea005441e5044628a9f8021e12cdcc005a3cba464317db7f0c931b68178f"
+    }
+  ]
+}

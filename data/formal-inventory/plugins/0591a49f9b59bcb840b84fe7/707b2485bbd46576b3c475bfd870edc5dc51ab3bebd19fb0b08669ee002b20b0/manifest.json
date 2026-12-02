@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0591a49f9b59bcb840b84fe7",
+  "entryVersion": "707b2485bbd46576b3c475bfd870edc5dc51ab3bebd19fb0b08669ee002b20b0",
+  "description": "修复 ACMG 规则级编排插件：把 7 条文献依赖规则（PVS1_RNA、PS2_PM6、PS3、PS4、PM3、PP1、PP4）作为互相独立的单规则决策单元，按真实 Agent 回合逐个驱动判定并回写结果；文献非依赖规则用确定性阈值先判定；两轮提示迭代只允许通用证据处理指引，并比较两轮前后判定一致率；保留反幻觉约束（未做基因型检测不得判 PS2/PM6、仅图内结果不得支撑 PS3、PM3 需相位确认）；按 ACMG/AMP 2015 Table 5 做致病与良性两臂聚合。局限：作为编排扩展插件，不替换 AgentFactory/ReAct，不新增原生控制算法；REVEL 0.73-0.773 区间采用 Pejaver 2022 校准取 PP3_Supporting；PP1 只做共分离计数校验，不臆造强度阈值。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6a2cfe37c1f1e56f2027ad9f93861a54ca5df9cb1e56c0b0dc0482e9ee4d2bba"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "daa39a980a32ba64550b71dfcb903f8efc957d021f96d3d2ab67243fa2858ff5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a06f56e164dc23e0524225a3d187c21b0ed35f8cb680932dbcfc9820d2804091"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a5854a0e04e1b4ef95dacfad",
+  "entryVersion": "82b78140704567f653c104817a9ab3b6eefe03b4fd8a91bdae5bcc770cafcf1d",
+  "description": "将 EHRAgent（Algorithm 1）的交互式 code-plan 循环发布为宿主上唯一的编排扩展服务 ehrAgentLoop，并附带一个 model-visible 的 system prompt 策略段落。插件自身不调用模型、不执行代码、不读取环境或文件：planner/executor/debugger 均由调用方注入，且不注册 agent factory，保留宿主原生 agent 循环。限制：只提供循环控制骨架与终止判定（success / terminate / TERMINATE / maxSteps），不包含 EHRAgent 原始论文的数据库工具层与执行沙箱；策略段落为建议性约束。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "362dde311e048eafc71684cd2a297298e9527b27cf52a199fdce5633c980f8ab"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8c5d8469559f1f4dcf76c758ad75d6a7321bd7dbdfeb53a1d9002504771f9bb6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4d424ac9843ba23cd2bc887e0e29928cf423c73dcbc6ecb7a949f4a7c422e2e3"
+    }
+  ]
+}

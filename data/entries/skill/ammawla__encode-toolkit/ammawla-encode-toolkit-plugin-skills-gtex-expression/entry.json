@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode",
+        "gtex"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "tpm",
+          "type": "tissue-gene-expression-data"
+        },
+        {
+          "format": "regulatory-element-annotations",
+          "type": "encode-regulatory-elements"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "expression-context",
+          "type": "tissue-specific-gene-expression-context"
+        },
+        {
+          "format": "enhancer-gene-links",
+          "type": "regulatory-element-gene-associations"
+        },
+        {
+          "format": "evidence",
+          "type": "regulatory-expression-correlation"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "expression-regulatory-integration"
+    }
+  ],
+  "description": "Integrate GTEx gene expression measurements across 54 human tissues with ENCODE regulatory elements to assess whether nearby genes are expressed in the relevant tissue. The Skill provides tissue-specific expression context, regulatory element–gene associations, and expression-based validation, including use of GTEx TPM values and eQTLs.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-gtex-expression",
+  "license": null,
+  "name": "GTEx expression",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/gtex-expression",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/gtex-expression/SKILL.md#evidence-948b426c4b81b111",
+  "tags": [
+    "encode",
+    "enhancer-gene-links",
+    "eqtl",
+    "gtex",
+    "regulatory-genomics",
+    "tissue-expression"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

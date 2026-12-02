@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "drugbank-database"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "xml",
+          "type": "parsed-drug-records"
+        },
+        {
+          "format": "dataframe",
+          "type": "drug-dataset"
+        }
+      ],
+      "subdomain": "drug-information",
+      "task": "drug-database-access"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-identifiers-or-keywords"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "drug-information-records"
+        }
+      ],
+      "subdomain": "drug-information",
+      "task": "drug-information-query"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-pairs-or-polypharmacy-regimens"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-interaction-results"
+        },
+        {
+          "format": "graph",
+          "type": "drug-interaction-network"
+        }
+      ],
+      "subdomain": "pharmacovigilance",
+      "task": "drug-drug-interaction-analysis"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-or-protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-target-and-pathway-mappings"
+        }
+      ],
+      "subdomain": "drug-targets",
+      "task": "drug-target-and-pathway-analysis"
+    }
+  ],
+  "description": "Access and analyze DrugBank data for drug profiles, chemical and pharmacology properties, drug-drug interactions, targets, enzymes, transporters, and biological pathways. The skill supports authenticated database access, XML parsing, searchable drug datasets, interaction networks, and drug-target or pathway mappings.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-databases-drugbank-database",
+  "license": "MIT",
+  "name": "DrugBank database",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-databases/drugbank-database",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-databases/drugbank-database/SKILL.md#evidence-4563ed4a07bf7182",
+  "tags": [
+    "drug-discovery",
+    "drug-drug-interactions",
+    "drug-information",
+    "drug-targets",
+    "drugbank",
+    "pharmacology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

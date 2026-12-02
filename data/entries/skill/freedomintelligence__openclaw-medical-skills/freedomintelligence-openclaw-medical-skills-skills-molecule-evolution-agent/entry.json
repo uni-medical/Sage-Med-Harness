@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "target-protein-name"
+        },
+        {
+          "format": "smiles",
+          "type": "seed-molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles",
+          "type": "top-candidate-molecule"
+        },
+        {
+          "type": "molecule-evolution-history"
+        }
+      ],
+      "subdomain": "medicinal-chemistry",
+      "task": "molecule-optimization"
+    }
+  ],
+  "description": "Iteratively modify a seed molecule for a specified protein target, using an LLM to suggest structural changes and a mock scoring function to select candidates. The Skill produces the top candidate in SMILES format together with the molecule evolution history.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-molecule-evolution-agent",
+  "license": null,
+  "name": "Molecule Evolution Agent",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/molecule-evolution-agent",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/molecule-evolution-agent/SKILL.md#evidence-cdaae3cf3b4a6047",
+  "tags": [
+    "de-novo-design",
+    "lead-optimization",
+    "llm",
+    "medicinal-chemistry",
+    "molecule-optimization",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

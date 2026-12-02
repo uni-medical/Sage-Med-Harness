@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: healthbankone
+description:
+  en: Pull verified medical records and digital-identity context from Health Bank
+    One (https://www.healthbankone.com) via their MCP server. HBO uses OAuth 2.x
+    with per-consumer authorization, so this skill drives an authorization-code
+    grant first, then runs the MCP pull, then ingests the redacted bundle into a
+    HealthClaw tenant. Use when the user wants to add HBO as a source alongside
+    HealthEx and Fasten Connect. Triggers on prompts like "connect Health Bank
+    One", "pull from HBO", "verify identity through Health Bank One".
+  zh: Pull verified medical records and digital-identity context from Health Bank
+    One (https://www.healthbankone.com) via their MCP server. HBO uses OAuth 2.x
+    with per-consumer authorization, so this skill drives an authorization-code
+    grant first, then runs the MCP pull, then ingests the redacted bundle into a
+    HealthClaw tenant. Use when the user wants to add HBO as a source alongside
+    HealthEx and Fasten Connect. Triggers on prompts like "connect Health Bank
+    One", "pull from HBO", "verify identity through Health Bank One".
+source:
+  repository: https://github.com/aks129/HealthClawGuardrails
+  revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+install:
+  kind: skill
+  specifier: github:aks129/HealthClawGuardrails?path=skills%2Fhealthbankone#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:aks129/HealthClawGuardrails:skill:skills/healthbankone.
+    - Landed source
+      github:aks129/HealthClawGuardrails#4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

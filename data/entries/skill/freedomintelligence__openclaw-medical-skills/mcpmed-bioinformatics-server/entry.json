@@ -1,0 +1,82 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "geo-search-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "geo-metadata"
+        }
+      ],
+      "subdomain": "geo",
+      "task": "metadata-retrieval"
+    },
+    {
+      "database": [
+        "string"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "protein-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-protein-interaction-network"
+        }
+      ],
+      "subdomain": "protein-interaction",
+      "task": "protein-protein-interaction-query"
+    },
+    {
+      "database": [
+        "ucsc-cell-browser"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "cell-browser-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "cell-browser-data"
+        }
+      ],
+      "subdomain": "cell-browser",
+      "task": "data-access"
+    }
+  ],
+  "description": "Serve as a Model Context Protocol (MCP) server for bioinformatics web services GEO, STRING, and UCSC Cell Browser, enabling standardized machine-actionable queries that retrieve GEO metadata, protein-protein interaction networks, and cell browser data.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/mcpmed-bioinformatics-server",
+  "license": "MIT",
+  "name": "MCPmed Bioinformatics Server",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "mcpmed-bioinformatics-server",
+  "source_ref": "skills/mcpmed-bioinformatics-server/SKILL.md",
+  "tags": [
+    "bioinformatics",
+    "geo",
+    "mcp",
+    "protein-protein-interaction",
+    "string",
+    "ucsc-cell-browser"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "apple-health",
+        "fitbit",
+        "oura-ring"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "health-data"
+        },
+        {
+          "format": "zip",
+          "type": "health-data"
+        },
+        {
+          "format": "csv",
+          "type": "health-data"
+        },
+        {
+          "format": "json",
+          "type": "health-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "standardized-health-data"
+        }
+      ],
+      "subdomain": "digital-health-integration",
+      "task": "health-data-import"
+    },
+    {
+      "database": [
+        "wellally.tech"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "standardized-health-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "article-recommendations"
+        }
+      ],
+      "subdomain": "knowledge-recommendation",
+      "task": "article-recommendation"
+    }
+  ],
+  "description": "Integrate digital health data from Apple Health, Fitbit, and Oura Ring, standardize it to a local format, and recommend relevant WellAlly.tech knowledge base articles based on the health data.",
+  "id": "skill:huifer/wellally-health/wellally-tech",
+  "license": "MIT",
+  "name": "WellAlly Digital Health Integration",
+  "provider": "skill:huifer/wellally-health",
+  "schema_version": 1,
+  "source_name": "wellally-tech",
+  "source_ref": "skills/wellally-tech/SKILL.md",
+  "tags": [
+    "apple-health",
+    "digital-health-integration",
+    "fitbit",
+    "health-data",
+    "oura-ring",
+    "wellally.tech"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

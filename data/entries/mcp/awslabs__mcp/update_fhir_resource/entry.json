@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "healthlake"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "healthlake-datastore-id"
+        },
+        {
+          "type": "fhir-resource-type"
+        },
+        {
+          "type": "fhir-resource-id"
+        },
+        {
+          "type": "fhir-resource-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "updated-fhir-resource"
+        }
+      ],
+      "subdomain": "clinical-records",
+      "task": "update-fhir-resource"
+    }
+  ],
+  "description": "Update an existing FHIR resource in a HealthLake datastore using its datastore ID, resource type, resource ID, and updated resource data.",
+  "id": "mcp:awslabs/mcp/update_fhir_resource",
+  "license": "Apache-2.0",
+  "name": "Update FHIR Resource",
+  "provider": "mcp:awslabs/mcp",
+  "schema_version": 1,
+  "source_name": "update_fhir_resource",
+  "source_ref": "https://github.com/awslabs/mcp/blob/2fec2904e21567090fa34412aa17a07d5c57edea/src/healthlake-mcp-server/awslabs/healthlake_mcp_server/server.py#evidence-822338c8c1f1b8bc",
+  "tags": [
+    "clinical-records",
+    "fhir",
+    "health-data",
+    "healthlake",
+    "resource-update"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "icd-10",
+        "snomed-ct"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "snomed-ct-concept-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "icd-10-code"
+        }
+      ],
+      "subdomain": "clinical-terminology",
+      "task": "snomed-to-icd10-mapping"
+    }
+  ],
+  "description": "Maps a SNOMED CT concept identifier to its corresponding ICD-10 code for cross-referencing clinical terminology with classification and billing systems. Accepts a SNOMED CT ID such as 73211009 and returns the mapped ICD-10 code or indicates no mapping.",
+  "id": "mcp:sidneybissoli/medical-terminologies-mcp/map_snomed_to_icd10",
+  "license": "MIT",
+  "name": "Map SNOMED CT to ICD-10",
+  "provider": "mcp:sidneybissoli/medical-terminologies-mcp",
+  "schema_version": 1,
+  "source_name": "map_snomed_to_icd10",
+  "source_ref": "src/tools/crosswalk.ts",
+  "tags": [
+    "billing",
+    "clinical-classification",
+    "code-mapping",
+    "icd-10",
+    "snomed-ct",
+    "terminology-mapping"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

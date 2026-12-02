@@ -1,0 +1,57 @@
+schema_version: 1
+type: skill
+name: drug-discovery-pipeline
+description:
+  en: "NOTE: molecule and target inputs and your NGC_API_KEY are transmitted to
+    external NVIDIA-hosted API endpoints on every call. Use local NIM containers
+    for confidential or proprietary data. Run a complete computational drug
+    discovery pipeline using NVIDIA BioNeMo NIMs: generate drug-like molecules
+    with GenMol, dock them to a protein target with DiffDock, then predict
+    binding affinity with Boltz2. Use this skill whenever the user wants to
+    generate and screen small molecule drug candidates, perform hit discovery,
+    optimize leads against a protein target, or do virtual screening combining
+    molecule generation, docking, and affinity prediction. Triggers on: drug
+    discovery pipeline, hit discovery, lead optimization, virtual screening,
+    molecule generation, molecular docking, binding affinity, GenMol, DiffDock,
+    Boltz2, SMILES, SAFE notation, NIM microservice. This is a multi-step
+    pipeline composing three BioNeMo NIMs."
+  zh: "NOTE: molecule and target inputs and your NGC_API_KEY are transmitted to
+    external NVIDIA-hosted API endpoints on every call. Use local NIM containers
+    for confidential or proprietary data. Run a complete computational drug
+    discovery pipeline using NVIDIA BioNeMo NIMs: generate drug-like molecules
+    with GenMol, dock them to a protein target with DiffDock, then predict
+    binding affinity with Boltz2. Use this skill whenever the user wants to
+    generate and screen small molecule drug candidates, perform hit discovery,
+    optimize leads against a protein target, or do virtual screening combining
+    molecule generation, docking, and affinity prediction. Triggers on: drug
+    discovery pipeline, hit discovery, lead optimization, virtual screening,
+    molecule generation, molecular docking, binding affinity, GenMol, DiffDock,
+    Boltz2, SMILES, SAFE notation, NIM microservice. This is a multi-step
+    pipeline composing three BioNeMo NIMs."
+source:
+  repository: https://github.com/NVIDIA-BioNeMo/bionemo-agent-toolkit
+  revision: 0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+install:
+  kind: skill
+  specifier: github:NVIDIA-BioNeMo/bionemo-agent-toolkit?path=nim-skills%2Fmeta-skills%2Fdrug-discovery-pipeline#0e67a612e4045f007e38fa77adc8f3ebfc5616b6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-30
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:NVIDIA-BioNeMo/bionemo-agent-toolkit:skill:skills/bionemo-agent-toolkit/skills/drug-discovery-pipeline.
+    - Existing QA receipt reused; no new installation time is asserted by this
+      Formal review.
+    - "QA installation receipt:
+      /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-late\
+      st/install/qa-home/groups/f90e26fc4cb7d1a7/skills/drug-discovery-pipeline\
+      ."
+    - Landed source
+      github:NVIDIA-BioNeMo/bionemo-agent-toolkit#0e67a612e4045f007e38fa77adc8f3ebfc5616b6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

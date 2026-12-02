@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "paired-end-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "peak-file",
+          "type": "chromatin-accessibility-peaks"
+        },
+        {
+          "format": "signal-track",
+          "type": "chromatin-accessibility-signal-tracks"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "atac-seq-processing"
+    }
+  ],
+  "description": "Process paired-end ATAC-seq FASTQ files through an ENCODE-style Nextflow workflow with quality control, Bowtie2 alignment, mitochondrial read removal, Tn5 offset correction, blacklist filtering, nucleosome-free fragment selection, peak calling, and replicate IDR analysis. The pipeline produces chromatin-accessibility peaks and signal tracks using Docker containers; TSS enrichment scoring is a manual post-processing step and is not computed by the workflow.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-pipeline-atacseq",
+  "license": null,
+  "name": "Pipeline ATAC-seq",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/pipeline-atacseq",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/pipeline-atacseq/SKILL.md#evidence-be4e3c428ee33dee",
+  "tags": [
+    "atac-seq",
+    "chromatin-accessibility",
+    "encode",
+    "fastq",
+    "nextflow",
+    "tn5-shift"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

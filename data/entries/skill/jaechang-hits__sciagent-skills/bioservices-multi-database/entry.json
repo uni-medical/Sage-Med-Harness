@@ -1,0 +1,112 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "protein-records"
+        }
+      ],
+      "subdomain": "protein-databases",
+      "task": "protein-query"
+    },
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "pathway-data"
+        },
+        {
+          "format": "text",
+          "type": "gene-interaction-networks"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-discovery"
+    },
+    {
+      "database": [
+        "chebi",
+        "chembl",
+        "kegg",
+        "pubchem",
+        "unichem"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "compound-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "cross-database-compound-mappings"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "compound-cross-referencing"
+    },
+    {
+      "database": [
+        "blast"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "sequence-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "similarity-search-results"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-similarity-search"
+    }
+  ],
+  "description": "Query 40+ bioinformatics web services, including UniProt, KEGG, ChEMBL, ChEBI, PubChem, UniChem, PSICQUIC, QuickGO, and BLAST, through a unified Python bioservices interface with built-in caching, rate limiting, and output format handling. Use it to search and retrieve protein information, discover KEGG pathways and extract gene/interaction networks, cross-reference compounds across chemical databases, and run BLAST sequence similarity searches.",
+  "id": "skill:jaechang-hits/sciagent-skills/bioservices-multi-database",
+  "license": "GPLv3",
+  "name": "BioServices Multi-Database Access",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "bioservices-multi-database",
+  "source_ref": "skills/genomics-bioinformatics/databases/bioservices-multi-database/SKILL.md",
+  "tags": [
+    "bioservices",
+    "blast",
+    "chembl",
+    "kegg",
+    "pubchem",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

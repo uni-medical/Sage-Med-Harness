@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numpy-array",
+          "type": "event-data"
+        },
+        {
+          "format": "dictionary",
+          "type": "fcs-metadata"
+        },
+        {
+          "type": "channel-information"
+        },
+        {
+          "format": "csv-or-dataframe",
+          "type": "event-data"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "fcs-file-parsing"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "numpy-array",
+          "type": "event-data"
+        },
+        {
+          "type": "channel-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-file"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "fcs-file-creation"
+    }
+  ],
+  "description": "Parse FCS 2.0–3.1 flow cytometry files to extract event data as NumPy arrays, metadata, channel information, and CSV or DataFrame representations, or create new FCS files from event arrays and channel labels. The skill uses the FlowIO Python library.",
+  "id": "skill:jimmc414/kosmos/jimmc414-kosmos-kosmos-claude-scientific-skills-scientific-skills-flowio",
+  "license": "MIT",
+  "name": "FlowIO",
+  "provider": "skill:jimmc414/kosmos",
+  "schema_version": 1,
+  "source_name": "jimmc414/kosmos:kosmos-claude-scientific-skills/scientific-skills/flowio",
+  "source_ref": "https://github.com/jimmc414/Kosmos/blob/6cfe7f690dec3730cf0bc1b4bf09bbd0f0d33e24/kosmos-claude-scientific-skills/scientific-skills/flowio/SKILL.md#evidence-c1a585d8aaabda11",
+  "tags": [
+    "csv",
+    "fcs",
+    "flow-cytometry",
+    "flowio",
+    "metadata",
+    "numpy"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: clinical-biostatistics-survival-analysis
+description:
+  en: Performs time-to-event analysis for clinical trials including Cox
+    proportional hazards regression with PH diagnostics, restricted mean
+    survival time (RMST) under non-PH, competing risks via Fine-Gray vs
+    cause-specific Cox, weighted log-rank and MaxCombo for non-proportional
+    hazards, recurrent events (Andersen-Gill, PWP, WLW), and interval-censored
+    data. Use when analyzing time-to-event endpoints (OS, PFS, DOR, TTR, TTNT)
+    in oncology or other clinical trials.
+  zh: Performs time-to-event analysis for clinical trials including Cox
+    proportional hazards regression with PH diagnostics, restricted mean
+    survival time (RMST) under non-PH, competing risks via Fine-Gray vs
+    cause-specific Cox, weighted log-rank and MaxCombo for non-proportional
+    hazards, recurrent events (Andersen-Gill, PWP, WLW), and interval-censored
+    data. Use when analyzing time-to-event endpoints (OS, PFS, DOR, TTR, TTNT)
+    in oncology or other clinical trials.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fclinical-biostatistics-survival-analysis#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/clinical-biostatistics-survival-analysis.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

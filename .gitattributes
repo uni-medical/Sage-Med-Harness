@@ -1,0 +1,51 @@
+# Exact upstream component-selection evidence: preserve original LF bytes.
+tests/fixtures/explicit-component-selection/* text eol=lf
+
+data/entries/**/*.json text eol=lf
+data/standardization/*.jsonl text eol=lf
+data/standardization/*.json text eol=lf
+
+# Byte-pinned upstream launcher fixtures must retain their original line endings.
+tests/fixtures/*-start.py text eol=lf
+
+# Fixed HealthClaw source evidence must retain exact upstream bytes.
+tests/fixtures/healthclaw-stdio/** -text
+# DEDA's reviewed upstream modules and manifest are pinned to LF bytes.
+tests/fixtures/deda-native/** text eol=lf
+# Preserve the audited fixed Scanpy manifest bytes.
+tests/fixtures/scanpy-vendored-pyproject.toml -text
+
+# Preserve reviewed upstream CRLF and EOF bytes used by SHA-256 checks.
+tests/fixtures/** whitespace=cr-at-eol,-blank-at-eof
+tests/fixtures/configured-withings/** -text
+tests/fixtures/configure-deep-research-package.json -text
+
+# Entry support payloads are byte-pinned by policy and must survive Git transport.
+data/sources/configuration/** -text
+data/sources/installations/** -text
+data/sources/configuration/** whitespace=cr-at-eol
+data/sources/installations/** whitespace=cr-at-eol
+
+# This fixture is checked against an immutable LF source digest.
+tests/fixtures/deep-research-package.json text eol=lf
+
+# Immutable catalog and evaluation archives are SHA256-bound across platforms.
+data/capabilities/*.json -text
+data/catalog-index.json -text
+data/entry-index.json -text
+data/search-index.json -text
+data/discovery/task-evaluation-v1.json -text
+data/discovery/source-bound-task-pilot-v2.json -text
+data/discovery/source-bound-task-pilot-v3.json -text
+
+data/capabilities/*.json whitespace=cr-at-eol
+data/catalog-index.json whitespace=cr-at-eol
+data/entry-index.json whitespace=cr-at-eol
+data/search-index.json whitespace=cr-at-eol
+data/discovery/task-evaluation-v1.json whitespace=cr-at-eol
+data/discovery/source-bound-task-pilot-v2.json whitespace=cr-at-eol
+# Retain verbatim archived reports, including their historical EOF spacing.
+docs/verification-reports/archive/** whitespace=-blank-at-eof
+
+# Published paper source/QC hashes bind LF Git blobs, including on Windows.
+data/formal-inventory/** text eol=lf

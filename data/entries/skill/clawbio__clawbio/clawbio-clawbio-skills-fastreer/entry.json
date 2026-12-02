@@ -1,0 +1,84 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-data"
+        },
+        {
+          "format": "dist",
+          "type": "phylogenetic-distance-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "nwk",
+          "type": "phylogenetic-tree"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-summary"
+        },
+        {
+          "format": "json",
+          "type": "result-metadata"
+        }
+      ],
+      "subdomain": "phylogenetics",
+      "task": "phylogenetic-tree-building"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-data"
+        },
+        {
+          "format": "fasta",
+          "type": "sequence-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dist",
+          "type": "phylogenetic-distance-matrix"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-summary"
+        },
+        {
+          "format": "json",
+          "type": "result-metadata"
+        }
+      ],
+      "subdomain": "phylogenetics",
+      "task": "genetic-distance-computation"
+    }
+  ],
+  "description": "Compute phylogenetic distance matrices from VCF or FASTA sequence data and build Newick trees from VCF data or PHYLIP distance matrices using the fastreeR hybrid Java/Python toolkit. The skill also produces an analysis summary and machine-readable result metadata.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-fastreer",
+  "license": "GPL-3.0",
+  "name": "FastreeR",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/fastreer",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/fastreer/SKILL.md#evidence-65187f5ffb16be97",
+  "tags": [
+    "distance-matrix",
+    "fasta",
+    "fastreer",
+    "phylogenetics",
+    "tree-building",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

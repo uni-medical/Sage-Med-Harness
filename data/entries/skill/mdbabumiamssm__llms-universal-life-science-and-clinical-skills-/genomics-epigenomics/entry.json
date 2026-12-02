@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "sequencing-reads"
+        },
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "narrowpeak",
+          "type": "peaks"
+        },
+        {
+          "format": "bed",
+          "type": "peak-regions"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "peak-calling"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "peak-regions"
+        },
+        {
+          "format": "fasta",
+          "type": "genome-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "txt",
+          "type": "motif-enrichment-results"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "motif-enrichment"
+    }
+  ],
+  "description": "Perform epigenomics analysis including ATAC-seq and ChIP-seq peak calling with MACS3, motif enrichment using Homer or MEME, and chromatin accessibility assessment. The skill takes sequencing reads or aligned BAM files as input and produces peak calls in narrowPeak or BED format, along with motif enrichment results.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/genomics-epigenomics",
+  "license": "MIT",
+  "name": "Epigenomics Analysis",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "genomics-epigenomics",
+  "source_ref": "Skills/Genomics/genomics-epigenomics/SKILL.md",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "epigenomics",
+    "macs3",
+    "motif-enrichment",
+    "peak-calling"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

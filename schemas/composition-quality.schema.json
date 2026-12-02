@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source composition quality decision ledger v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "artifact", "events"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "artifact": {"const": "dsh-med-composition-quality"},
+    "events": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/event"}}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "candidateId": {"type": "string", "pattern": "^composition:[a-f0-9]{40}$"},
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["candidateId", "snapshotId", "quote"],
+      "properties": {
+        "candidateId": {"$ref": "#/$defs/candidateId"},
+        "snapshotId": {"type": "string", "minLength": 1},
+        "quote": {"type": "string", "minLength": 8, "maxLength": 1200}
+      }
+    },
+    "origin": {
+      "oneOf": [
+        {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"const": "maintainer-source-review"}}},
+        {"type": "object", "additionalProperties": false, "required": ["kind", "inputRef", "resultRef"], "properties": {"kind": {"const": "llm-source-review"}, "inputRef": {"$ref": "#/$defs/sha"}, "resultRef": {"$ref": "#/$defs/sha"}}}
+      ]
+    },
+    "event": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "previous", "registryDigest", "reviewId", "candidateId", "action", "reason", "evidence", "origin"],
+      "properties": {
+        "id": {"$ref": "#/$defs/sha"},
+        "previous": {"anyOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
+        "registryDigest": {"$ref": "#/$defs/sha"},
+        "reviewId": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9._:-]+$"},
+        "candidateId": {"$ref": "#/$defs/candidateId"},
+        "action": {"enum": ["confirm", "withdraw", "restore", "supersede"]},
+        "replacementId": {"$ref": "#/$defs/candidateId"},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "evidence": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"$ref": "#/$defs/evidence"}},
+        "origin": {"$ref": "#/$defs/origin"}
+      },
+      "allOf": [{"if": {"properties": {"action": {"const": "supersede"}}}, "then": {"required": ["replacementId"]}, "else": {"not": {"required": ["replacementId"]}}}]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "methylation-tracks"
+        },
+        {
+          "format": "bedgraph",
+          "type": "methylation-tracks"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "dmr-dmc-results"
+        },
+        {
+          "format": "tsv",
+          "type": "significant-differential-methylation-regions"
+        },
+        {
+          "format": "bed",
+          "type": "significant-differential-methylation-regions"
+        },
+        {
+          "format": "pdf",
+          "type": "methylation-plots"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "differential-methylation-analysis"
+    }
+  ],
+  "description": "Analyze DNA methylation differences between experimental conditions from WGBS BED or BedGraph methylation tracks. The workflow standardizes per-sample methylation tables, builds a merged Metilene input, runs Metilene for DMR and DMC detection, filters significant results, exports TSV and BED files, and generates summary plots.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-21.differential-methylation",
+  "license": "MIT",
+  "name": "Differential methylation",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:21.differential-methylation",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/21.differential-methylation/SKILL.md#evidence-dbf99a584b1c66b0",
+  "tags": [
+    "bed",
+    "dmc",
+    "dmr",
+    "dna-methylation",
+    "metilene",
+    "wgbs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

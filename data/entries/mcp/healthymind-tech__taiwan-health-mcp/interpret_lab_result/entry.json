@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "loinc"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "loinc-code"
+        },
+        {
+          "type": "lab-value"
+        },
+        {
+          "type": "age"
+        },
+        {
+          "type": "gender"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reference-range"
+        },
+        {
+          "type": "lab-result-interpretation"
+        }
+      ],
+      "subdomain": "laboratory-medicine",
+      "task": "lab-result-interpretation"
+    }
+  ],
+  "description": "Interprets one laboratory result against an applicable age- and gender-stratified LOINC reference range using a LOINC code, measured value, age, and gender. Returns the reference range, measured value, and a normal, high, or low flag; reference values are general guidance only.",
+  "id": "mcp:healthymind-tech/taiwan-health-mcp/interpret_lab_result",
+  "license": null,
+  "name": "Interpret Lab Result",
+  "provider": "mcp:healthymind-tech/taiwan-health-mcp",
+  "schema_version": 1,
+  "source_name": "interpret_lab_result",
+  "source_ref": "https://github.com/healthymind-tech/taiwan-health-mcp/blob/18935bebcce96dca729efa771b79fa224a347b48/node-server/src/mcp.ts#tool-interpret_lab_result",
+  "tags": [
+    "clinical-medicine",
+    "lab-interpretation",
+    "lab-result",
+    "laboratory-medicine",
+    "loinc",
+    "reference-range"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

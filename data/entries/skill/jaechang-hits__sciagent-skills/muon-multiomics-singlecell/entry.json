@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "multi-omics-single-cell-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-multi-omics-data"
+        },
+        {
+          "format": "h5ad",
+          "type": "wnn-joint-embedding"
+        },
+        {
+          "format": "h5ad",
+          "type": "mofa-factors"
+        }
+      ],
+      "subdomain": "single-cell-multiomics",
+      "task": "multi-modal-single-cell-analysis"
+    }
+  ],
+  "description": "Multi-modal single-cell analysis with muon/MuData, jointly analyzing two or more omics modalities from the same cells, such as RNA+ATAC (10x Multiome) or CITE-seq RNA+protein. The Skill applies per-modality preprocessing (TF-IDF/LSI for ATAC, CLR normalization for surface proteins), constructs Weighted Nearest Neighbor (WNN) joint embeddings, and performs MOFA factor analysis on multi-omics data held as per-modality AnnData objects with shared observation axes.",
+  "id": "skill:jaechang-hits/sciagent-skills/muon-multiomics-singlecell",
+  "license": "BSD-3-Clause",
+  "name": "Multi-modal single-cell analysis with muon",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "muon-multiomics-singlecell",
+  "source_ref": "skills/systems-biology-multiomics/muon-multiomics-singlecell/SKILL.md",
+  "tags": [
+    "cite-seq",
+    "mudata",
+    "multiome",
+    "multiomics",
+    "muon",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

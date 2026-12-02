@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "filtered-alignment-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bigwig",
+          "type": "normalized-signal-tracks"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "signal-track-generation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bigwig",
+          "type": "signal-tracks"
+        },
+        {
+          "format": "gtf-or-bed",
+          "type": "genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "matrix-and-plots",
+          "type": "signal-profiles"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "signal-profile-visualization"
+    }
+  ],
+  "description": "Generate RPM-normalized BigWig signal tracks from filtered BAM files for ATAC-seq or ChIP-seq visualization, applying Tn5 offset correction for ATAC-seq when appropriate. The skill can also produce signal-profile matrices and plots around transcription start sites or target regions from BigWig tracks and GTF or BED regions.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-6.track-generation",
+  "license": "MIT",
+  "name": "Track generation",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:6.track-generation",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/6.track-generation/SKILL.md#evidence-68bfede912dcd560",
+  "tags": [
+    "atac-seq",
+    "bam",
+    "bigwig",
+    "chip-seq",
+    "signal-profiles",
+    "tn5"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

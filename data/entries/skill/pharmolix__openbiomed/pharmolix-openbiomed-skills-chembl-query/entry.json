@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "target-name"
+        },
+        {
+          "type": "uniprot-id"
+        },
+        {
+          "format": "text",
+          "type": "activity-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "target-compound-bioactivity-records"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "target-based-compound-search"
+    },
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "molecule-name"
+        },
+        {
+          "format": "smiles",
+          "type": "molecule-structure"
+        },
+        {
+          "type": "chembl-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "molecule-bioactivity-profile"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecule-bioactivity-search"
+    },
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "disease-indication"
+        },
+        {
+          "type": "clinical-phase-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "indication-based-drug-records"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "indication-based-drug-search"
+    }
+  ],
+  "description": "Query the ChEMBL database for drug-like compound bioactivity using a protein target, molecule identifier or structure, or disease indication. Results include compound, target, activity, indication, and clinical-phase fields depending on the query type.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-chembl-query",
+  "license": "MIT",
+  "name": "ChEMBL Query",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/chembl-query",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/chembl-query/SKILL.md#evidence-0a09e14cfc5bdb82",
+  "tags": [
+    "bioactivity",
+    "chembl",
+    "drug-discovery",
+    "indication",
+    "molecule",
+    "target"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,101 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-biomart"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-identifier-mappings"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-id-conversion"
+    },
+    {
+      "database": [
+        "ensembl-biomart"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-annotations"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-annotation-retrieval"
+    },
+    {
+      "database": [
+        "ensembl-biomart"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "cross-species-gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ortholog-mappings"
+        }
+      ],
+      "subdomain": "comparative-genomics",
+      "task": "ortholog-mapping"
+    },
+    {
+      "database": [
+        "ensembl-biomart"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-or-transcript-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sequence",
+          "type": "protein-or-transcript-sequences"
+        }
+      ],
+      "subdomain": "sequence-annotation",
+      "task": "sequence-retrieval"
+    }
+  ],
+  "description": "Use the Bioconductor biomaRt package to query Ensembl BioMart for gene ID conversions, gene annotations such as coordinates and GO terms, cross-species ortholog mappings, and protein or transcript sequences. The skill requires internet access to Ensembl servers and returns tabular mappings or annotations and sequence results.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-annotation-biomart",
+  "license": null,
+  "name": "Bioconductor biomaRt",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/annotation/biomart",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/annotation/biomart/SKILL.md#evidence-5587ba545850f459",
+  "tags": [
+    "biomart",
+    "ensembl",
+    "gene-annotation",
+    "gene-id-mapping",
+    "ortholog-mapping",
+    "sequence-retrieval"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

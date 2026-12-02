@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir-coverage",
+        "fhir-patient",
+        "fhir-relatedperson"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-resource"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "patient-demographics-summary"
+        }
+      ],
+      "subdomain": "patient-data",
+      "task": "demographics-summary"
+    }
+  ],
+  "description": "Retrieves and formats a complete patient demographic summary from FHIR Patient, RelatedPerson, and Coverage resources, including identifiers, contact information, emergency contacts, insurance, preferred language, communication preferences, and advance directive status, while flagging missing critical data elements.",
+  "id": "skill:langcare/langcare-mcp-fhir/patient-demographics-summary",
+  "license": "MIT",
+  "name": "Patient demographics summary",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "patient-demographics-summary",
+  "source_ref": "skills/core/patient-data-summary/patient-demographics-summary/SKILL.md",
+  "tags": [
+    "emergency-contacts",
+    "fhir",
+    "health-data",
+    "insurance-info",
+    "patient-demographics",
+    "patient-summary"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

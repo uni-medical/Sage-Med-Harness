@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: coordination-of-benefits
+description:
+  en: Reasoning skill for Coordination of Benefits (COB) determination in
+    healthcare claims. Use when a claim involves multiple insurers and the user
+    needs to know which plan pays first, how to sequence billing, or why a
+    COB-related denial or underpayment occurred. Covers Medicare Secondary Payer
+    (MSP) rules and NAIC commercial COB order-of-benefits logic. Triggers
+    include \"coordination of benefits\", \"COB\", \"Medicare secondary payer\",
+    \"MSP\", \"which insurance is primary\", \"birthday rule\", \"primary
+    payer\", \"secondary payer\", \"COB denial\", \"working aged\", \"ESRD
+    coordination\", \"disability MSP\", \"workers comp primary\", \"no-fault
+    primary\", \"auto insurance primary\", \"COB order of benefits\", \"dual
+    coverage\", \"double coverage\", \"two insurances\", \"secondary billing\",
+    \"crossover claim\", \"COB adjustment\", \"non-duplication\", \"benefits
+    coordination error\".
+  zh: Reasoning skill for Coordination of Benefits (COB) determination in
+    healthcare claims. Use when a claim involves multiple insurers and the user
+    needs to know which plan pays first, how to sequence billing, or why a
+    COB-related denial or underpayment occurred. Covers Medicare Secondary Payer
+    (MSP) rules and NAIC commercial COB order-of-benefits logic. Triggers
+    include \"coordination of benefits\", \"COB\", \"Medicare secondary payer\",
+    \"MSP\", \"which insurance is primary\", \"birthday rule\", \"primary
+    payer\", \"secondary payer\", \"COB denial\", \"working aged\", \"ESRD
+    coordination\", \"disability MSP\", \"workers comp primary\", \"no-fault
+    primary\", \"auto insurance primary\", \"COB order of benefits\", \"dual
+    coverage\", \"double coverage\", \"two insurances\", \"secondary billing\",
+    \"crossover claim\", \"COB adjustment\", \"non-duplication\", \"benefits
+    coordination error\".
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fcoordination-of-benefits#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/coordination-of-benefits.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

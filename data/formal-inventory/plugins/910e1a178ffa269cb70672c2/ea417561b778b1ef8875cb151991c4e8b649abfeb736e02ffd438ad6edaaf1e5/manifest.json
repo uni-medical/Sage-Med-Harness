@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/910e1a178ffa269cb70672c2",
+  "entryVersion": "ea417561b778b1ef8875cb151991c4e8b649abfeb736e02ffd438ad6edaaf1e5",
+  "description": "MDAgents 轮次反馈评价器（修复版）：读取已存储的 DSH plugin record 轮次协议 plugin:mdagents-feedback/round/start|stance|round/end，把每个 agent 的显式最终答案与置信度聚合成答案分布、归一化熵 H=-Σ p log2 p、共识判定与确定性 moderator 反馈（reconcile-with-majority / reconsider-low-confidence / justify-majority），并维护逐轮熵序列做收敛判定与失败分类；以只读服务 mdagentsFeedbackEvaluator 暴露 getSessionState/latestFeedback/classify/convergence/reset/config。用途：多 agent 讨论每一轮结束后做证据化的一致性评价。限制：纯观察型扩展，不替换 AgentFactory/agent-loop，不新增模型回合，不修改或注入模型可见请求，不自行写会话事件（轮次记录由宿主轮次驱动器用 SDK appendPluginRecord 写入且必须 ignorable 以便重放）；仅解析显式 answer marker，缺省共识阈值 0.75、轮次预算 5；不声称临床或科学有效性。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8212ce891f3f6d6b296644c0b6f65d8e8e8baf728fcb6ed1876a84d8de262c90"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "828470dda772303e5afb1e1e453a6e394a06ebfef4a52bf8a88e7c5e1606bc73"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fd9974c0d44f889d0aa1ba6818d585adb9d4d9f822062024a31f4d5cba1c36ef"
+    }
+  ]
+}

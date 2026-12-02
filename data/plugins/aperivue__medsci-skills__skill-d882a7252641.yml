@@ -1,0 +1,44 @@
+schema_version: 1
+type: skill
+name: find-journal
+description:
+  en: Journal recommendation engine for medical manuscripts. 2-pass matching
+    against a curated public profile library plus any user-local private
+    profiles, enriched with detailed write-paper profiles for top-5 output.
+    Returns ranked recommendations with scope fit rationale, AI disclosure
+    policy, and homepage links. Impact-factor and APC figures in a profile are
+    point-in-time and may be stale — verify current metrics at the journal site.
+    A pre-ranking acceptance-readiness pre-flight scans the manuscript for
+    design-ceiling, unfixable-defect, and importance-risk signals to add an
+    acceptance-feasibility axis alongside scope fit, and the output includes a
+    reject-fallback cascade plan.
+  zh: Journal recommendation engine for medical manuscripts. 2-pass matching
+    against a curated public profile library plus any user-local private
+    profiles, enriched with detailed write-paper profiles for top-5 output.
+    Returns ranked recommendations with scope fit rationale, AI disclosure
+    policy, and homepage links. Impact-factor and APC figures in a profile are
+    point-in-time and may be stale — verify current metrics at the journal site.
+    A pre-ranking acceptance-readiness pre-flight scans the manuscript for
+    design-ceiling, unfixable-defect, and importance-risk signals to add an
+    acceptance-feasibility axis alongside scope fit, and the output includes a
+    reject-fallback cascade plan.
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Ffind-journal#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:Aperivue/medsci-skills:skill:skills/find-journal.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

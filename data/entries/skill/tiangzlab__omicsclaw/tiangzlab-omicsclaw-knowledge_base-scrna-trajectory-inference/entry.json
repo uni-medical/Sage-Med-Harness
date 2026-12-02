@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-single-cell-expression-data"
+        },
+        {
+          "format": "h5ad",
+          "type": "spliced-unspliced-count-layers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "trajectory-annotated-expression-data"
+        },
+        {
+          "format": "pkl",
+          "type": "trajectory-analysis-results"
+        },
+        {
+          "format": "csv",
+          "type": "pseudotime-assignments"
+        },
+        {
+          "format": "csv",
+          "type": "trajectory-associated-genes"
+        },
+        {
+          "format": "csv",
+          "type": "rna-velocity-genes"
+        },
+        {
+          "format": "csv",
+          "type": "cell-fate-probabilities"
+        },
+        {
+          "format": "png-svg",
+          "type": "trajectory-visualizations"
+        },
+        {
+          "format": "pdf",
+          "type": "trajectory-analysis-report"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "trajectory-inference"
+    }
+  ],
+  "description": "Infer differentiation or disease trajectories from preprocessed single-cell RNA-seq data in AnnData format, ordering cells by pseudotime and identifying branching points, terminal fates, and genes associated with state transitions. The workflow uses PAGA and diffusion pseudotime, with optional scVelo RNA velocity and CellRank fate mapping, and produces structured analysis objects, CSV result tables, trajectory visualizations, and PDF reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-knowledge_base-scrna-trajectory-inference",
+  "license": "Apache-2.0",
+  "name": "Single-Cell Trajectory Inference",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:knowledge_base/scrna-trajectory-inference",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/knowledge_base/scrna-trajectory-inference/SKILL.md#evidence-69f38ff530a0f3aa",
+  "tags": [
+    "cellrank",
+    "pseudotime",
+    "rna-velocity",
+    "scanpy",
+    "single-cell-rna-seq",
+    "trajectory-inference"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

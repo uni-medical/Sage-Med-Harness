@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir-observation"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "structured",
+          "type": "procedure-details"
+        },
+        {
+          "format": "structured",
+          "type": "patient-conditions"
+        },
+        {
+          "format": "structured",
+          "type": "asa-classification"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured",
+          "type": "lab-requirements"
+        },
+        {
+          "format": "structured",
+          "type": "lab-order-recommendations"
+        }
+      ],
+      "subdomain": "preoperative-care",
+      "task": "preoperative-lab-assessment"
+    }
+  ],
+  "description": "Determines required preoperative labs based on planned procedure risk, patient comorbidities, ASA physical status classification, and current medications. Queries existing FHIR Observation resources to identify which required labs are already available and generates orders for missing labs.",
+  "id": "skill:langcare/langcare-mcp-fhir/preoperative-lab-checklist",
+  "license": "MIT",
+  "name": "Preoperative Lab Checklist",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "preoperative-lab-checklist",
+  "source_ref": "skills/core/lab-diagnostics/preoperative-lab-checklist/SKILL.md",
+  "tags": [
+    "asa-classification",
+    "fhir",
+    "lab-diagnostics",
+    "lab-orders",
+    "preoperative",
+    "surgical-clearance"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

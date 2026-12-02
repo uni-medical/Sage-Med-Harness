@@ -1,0 +1,35 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:shkyyy18/mi_fitness_data_bridge
+name: query_abnormal_heart_beat
+description:
+  en: Read device-reported abnormal-heartbeat events starting within an inclusive YYYY-MM-DD range. Returns data.events [{event_id, start_at, end_at, duration_seconds}] and data.count, earliest first. limit defaults to 5000; no pagination cursor, so narrow dates or request a smaller limit. Events are upstream flags, not a diagnosis; an empty list is not evidence of a healthy heart. Use query_heart_rate for ordinary bpm samples, not this event list. Read-only local SQLite query; no cloud request or automatic sync. Requires a configured local account/cache. Returns JSON text with status, source=cache, generated_at and data; empty lists mean no cached matches, not zero measurements. Use get_data_coverage to inspect availability or sync_data to refresh with user consent.
+  zh: Read device-reported abnormal-heartbeat events starting within an inclusive YYYY-MM-DD range. Returns data.events [{event_id, start_at, end_at, duration_seconds}] and data.count, earliest first. limit defaults to 5000; no pagination cursor, so narrow dates or request a smaller limit. Events are upstream flags, not a diagnosis; an empty list is not evidence of a healthy heart. Use query_heart_rate for ordinary bpm samples, not this event list. Read-only local SQLite query; no cloud request or automatic sync. Requires a configured local account/cache. Returns JSON text with status, source=cache, generated_at and data; empty lists mean no cached matches, not zero measurements. Use get_data_coverage to inspect availability or sync_data to refresh with user consent.
+source:
+  repository: https://github.com/shkyyy18/mi_fitness_data_bridge
+  revision: 67231fb741278c25c2fd9ac9c32c9b57afea765d
+install:
+  kind: mcp
+  selector: mcp-d064f4d82ddf
+  specifier: github:shkyyy18/mi_fitness_data_bridge?bin=mi-fitness-mcp#67231fb741278c25c2fd9ac9c32c9b57afea765d
+  server_name: mi-fitness-mcp-d064f4d8
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - query_abnormal_heart_beat
+    - query_heart_rate
+    - query_spo2
+    - workout_series
+  evidence:
+    - 05 QA source_ok for entry:shkyyy18/mi_fitness_data_bridge:mcp:pypi:mi-fitness-data-bridge:query_abnormal_heart_beat.
+    - QA observed at 2026-09-30T09:56:59.078Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-historical-109/repair4-loop/install/qa-home/groups/d064f4d82ddfe9e6/cordis.patch.yml."
+    - Landed source github:shkyyy18/mi_fitness_data_bridge#67231fb741278c25c2fd9ac9c32c9b57afea765d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

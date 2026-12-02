@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-rna-expression-data"
+        },
+        {
+          "format": "10x-h5",
+          "type": "single-cell-rna-expression-data"
+        },
+        {
+          "format": "10x-directory",
+          "type": "single-cell-rna-expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "filtered-single-cell-expression-data"
+        },
+        {
+          "type": "before-after-qc-plots"
+        },
+        {
+          "format": "json",
+          "type": "qc-summary"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "single-cell-rna-qc"
+    }
+  ],
+  "description": "Apply a MAD-based single-cell RNA-seq quality-control workflow to .h5ad, 10x .h5, or 10x directory inputs, using configurable mitochondrial and ribosomal patterns and QC thresholds. The workflow filters cells and genes and produces filtered .h5ad files, before-and-after QC plots, and a qc_summary.json documenting parameters.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-genomics-single_cell_rna_qc",
+  "license": null,
+  "name": "Single-cell RNA QC",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Genomics/Single_Cell_RNA_QC",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Genomics/Single_Cell_RNA_QC/SKILL.md#evidence-e78795f6362239bf",
+  "tags": [
+    "h5ad",
+    "mad",
+    "quality-control",
+    "scanpy",
+    "scrnaseq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

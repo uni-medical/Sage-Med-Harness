@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a7189d530e9caf508b6cfa4c",
+  "entryVersion": "5581004fe1e766ce4d4c3f1e788e3c2b68cc56bd57e5acb899a9eb493b884803",
+  "description": "跨代假设谱系记忆（修复版）：为每个候选假设维护不可变记录（唯一 id、结构化文本、父代 id、生成算子及变体、创建代际、当代适应度），池化按 id 去重而非按文本去重，跨代保留全部记录以支持谱系追溯；适应度标定显式保留初始乘数 a 并仅按幸存者上一代分数调整偏移 b；通过 systemPrompt context 动态注入当前种群摘要。本次修复重复 apply 导致服务重复注册、store 未校验且未冻结记录快照、后续标定用当前 sd 重新近似 a 三个缺陷，并让安装自测改为读取宿主已发布服务。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e7f357d972e58a1f50833517549c375d34c958806b3be5ac744a924c05aa796a"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "aeafa53daacf0afb7bacf8245c00597b4aa837a436807893b188a8b224605018"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "177b4393622baee7f1335a6b11f89113849c04986de75d24ba587c494ef86a24"
+    }
+  ]
+}

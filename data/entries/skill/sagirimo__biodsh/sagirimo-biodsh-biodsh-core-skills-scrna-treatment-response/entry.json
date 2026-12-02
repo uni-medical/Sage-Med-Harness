@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-single-cell-rna-sequencing-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "specimen-cell-compositions"
+        },
+        {
+          "format": "csv",
+          "type": "patient-compositions"
+        },
+        {
+          "format": "csv",
+          "type": "response-associations"
+        },
+        {
+          "format": "csv",
+          "type": "excluded-patient-records"
+        },
+        {
+          "format": "csv",
+          "type": "therapy-and-timepoint-confounding-counts"
+        },
+        {
+          "format": "json",
+          "type": "treatment-response-analysis-report"
+        },
+        {
+          "format": "png",
+          "type": "umap-annotation-maps"
+        },
+        {
+          "format": "png",
+          "type": "patient-composition-plot"
+        },
+        {
+          "format": "png",
+          "type": "cohort-flow-plot"
+        },
+        {
+          "format": "png",
+          "type": "response-association-plot"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "treatment-response-association"
+    }
+  ],
+  "description": "Compare immune-cell compositions between response groups from an annotated AnnData .h5ad file containing specimen, patient, response, therapy, timepoint, broad-cell, T-cell-state, and UMAP fields. The skill aggregates specimens and timepoints at the patient level and produces composition tables, response-association statistics, exclusion and confounding records, a JSON report, and diagnostic plots using seeded permutation tests, bootstrap intervals, Cliff's delta, and Benjamini-Hochberg correction.",
+  "id": "skill:sagirimo/biodsh/sagirimo-biodsh-biodsh-core-skills-scrna-treatment-response",
+  "license": "MIT",
+  "name": "scRNA-seq treatment-response association",
+  "provider": "skill:sagirimo/biodsh",
+  "schema_version": 1,
+  "source_name": "sagirimo/biodsh:biodsh-core/skills/scrna-treatment-response",
+  "source_ref": "https://github.com/sagirimo/BioDSH/blob/588fb4f44c24ecd2d7c3da6fee8226cbfff81be6/biodsh-core/skills/scrna-treatment-response/SKILL.md#evidence-f23e91aff3640957",
+  "tags": [
+    "anndata",
+    "h5ad",
+    "patient-level-aggregation",
+    "scrna-seq",
+    "single-cell-transcriptomics",
+    "treatment-response"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

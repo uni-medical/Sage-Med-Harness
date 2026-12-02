@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model-selected retrieval candidates, not accepted relations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["candidateIds", "searchQueries", "requestMore", "reason"],
+  "properties": {
+    "candidateIds": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "searchQueries": {"type": "array", "maxItems": 3, "items": {"type": "string", "minLength": 1, "maxLength": 200}},
+    "requestMore": {"type": "boolean"},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 4000}
+  },
+  "$comment": "No retention quota or minimum. IDs must also belong to offered cards; enforced by parser. Page size 100, at most 2 pages and final context capacity 100 bound cost and context, not completeness or desired count. All raw selection requests and responses are retained alongside discovery and matching provenance."
+}

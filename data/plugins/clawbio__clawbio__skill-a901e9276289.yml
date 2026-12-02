@@ -1,0 +1,32 @@
+schema_version: 1
+type: skill
+name: gi-expression
+description:
+  en: Predict tissue / cell-type expression (log TPM + TPM) from a 9,198–500,000
+    bp TSS-centered DNA sequence (longer than one 9,198 bp window needs
+    --tss-index) using the Genomic Intelligence G0 Expression model, via the
+    hosted /v1/tasks/expression/predict
+  zh: Predict tissue / cell-type expression (log TPM + TPM) from a 9,198–500,000
+    bp TSS-centered DNA sequence (longer than one 9,198 bp window needs
+    --tss-index) using the Genomic Intelligence G0 Expression model, via the
+    hosted /v1/tasks/expression/predict
+source:
+  repository: https://github.com/ClawBio/ClawBio
+  revision: ed313b5a295cdb55d388156a33fa1b5b68d122a6
+install:
+  kind: skill
+  specifier: github:ClawBio/ClawBio?path=skills%2Fgi-expression#ed313b5a295cdb55d388156a33fa1b5b68d122a6
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:ClawBio/ClawBio:skill:skills/gi-expression.
+    - Landed source
+      github:ClawBio/ClawBio#ed313b5a295cdb55d388156a33fa1b5b68d122a6.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nvidia-nim"
+      ],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "type": "ct-image-url"
+        },
+        {
+          "type": "class-prompts"
+        },
+        {
+          "type": "point-prompts"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "segmentation-masks"
+        }
+      ],
+      "subdomain": "3d-image-segmentation",
+      "task": "3d-medical-image-segmentation"
+    }
+  ],
+  "description": "Segments 3D medical images (CT scans) into organ and structure masks using VISTA-3D via NVIDIA NIM. Accepts an image URL (NIfTI/NRRD), class prompts, and optional point prompts, and returns a ZIP file of segmentation masks.",
+  "id": "mcp:mims-harvard/tooluniverse/nvidianim_vista3d",
+  "license": "Apache-2.0",
+  "name": "NVIDIA NIM VISTA-3D",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "NvidiaNIM_vista3d",
+  "source_ref": "src/tooluniverse/data/nvidia_nim_tools.json",
+  "tags": [
+    "3d-segmentation",
+    "ct-scan",
+    "medical-imaging",
+    "nvidia-nim",
+    "organ-segmentation",
+    "vista-3d"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,29 @@
+description:
+  en: |-
+    Generates FHIR ServiceRequest resources for specialist referrals with auto-populated clinical context including
+    reason for referral, relevant labs, imaging, medications, and specific clinical questions.
+    Use when user asks to "refer patient to", "generate referral", "send to specialist", "consult request",
+    "get a cardiology/GI/neuro/etc referral", or needs to "order a consult".
+    Do NOT use for inpatient consult notes, transfer-of-care documents, or discharge planning.
+  zh: |-
+    Generates FHIR ServiceRequest resources for specialist referrals with auto-populated clinical context including
+    reason for referral, relevant labs, imaging, medications, and specific clinical questions.
+    Use when user asks to "refer patient to", "generate referral", "send to specialist", "consult request",
+    "get a cardiology/GI/neuro/etc referral", or needs to "order a consult".
+    Do NOT use for inpatient consult notes, transfer-of-care documents, or discharge planning.
+install:
+  kind: skill
+  specifier: github:langcare/langcare-mcp-fhir?path=skills%2Fcore%2Fcare-coordination%2Freferral-generator#430598bb5a76619ef55fa34fb1fd90c65f3d4783
+name: referral-generator
+schema_version: 1
+source:
+  repository: https://github.com/langcare/langcare-mcp-fhir
+  revision: 430598bb5a76619ef55fa34fb1fd90c65f3d4783
+type: skill
+verification:
+  checked_at: 2026-09-08
+  evidence:
+    - Complete selected Skill directory passed the lightweight static audit (3 files, 33879 bytes).
+    - "Reviewed content digest: sha256:0c3677da90d95169c5b36b53db17e6809e5b3ac8c1bb561d3111d55b7ea8b80d"
+  runtime_tested: false
+  status: source-reviewed

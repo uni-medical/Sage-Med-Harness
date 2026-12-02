@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/77852596746e73228cd0696b",
+  "entryVersion": "cae57183998e41e874eea4dfbeab9d06621f8fc0917e4cb7f4fe8a0e9a66e5bd",
+  "description": "把 MedSkillAudit 论文的评审共识与一致性统计固化为 evaluationFeedback 扩展服务：宿主真实会话写入 plugin:med-skill-audit/evaluate 后，插件按论文 §2.5/§2.6 计算共识分、共识处置、共识高风险、逐维分数缺口与五条优化标记，并把 ICC(2,1)、线性加权 κ、Bland-Altman 偏差与分层统计作为审计报告写回 plugin:med-skill-audit/report 原生记录，同时通过 ctx.provide('medSkillAuditEvaluation') 暴露 evaluate/history/latest。局限：仅统计聚合，不做语义审阅或临床判断；不替换原生 AgentFactory、不驱动模型与工具；需要宿主提供 loader 与 SessionStore；报告分数取决于输入评审数据的质量。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5285eada1a63b2ebb702e79f7fd762bdf688b509ce7cac2d41add7d2234c99ec"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "16973d2937e5aba5236b64afecf506dc9639d13d4bcce8f4cfc5e4f897f1037e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c4c57a15d591728feb1acffe9a83e9e03bda5b2ef8f75191ebc7b159a328247d"
+    }
+  ]
+}

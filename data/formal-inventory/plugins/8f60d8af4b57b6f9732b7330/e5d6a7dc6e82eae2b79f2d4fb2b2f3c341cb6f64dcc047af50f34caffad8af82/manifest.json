@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8f60d8af4b57b6f9732b7330",
+  "entryVersion": "e5d6a7dc6e82eae2b79f2d4fb2b2f3c341cb6f64dcc047af50f34caffad8af82",
+  "description": "PaperQA2 证据记忆修复版（修订 2）：重叠分块保留字符偏移；确定性混合嵌入（稠密哈希 + 稀疏关键词）余弦 top-k 召回、结构化证据记录（摘要 + 0-10 分 + 元数据）；累积进 Agent 状态并以 (chunkId, score N/10) 形式经 systemPrompt 插件前缀 section 渲染；Algorithm 1 FilterOverlap 引文遍历（θo=ceil(α×|Dprev|)、按重叠分桶、futureCiters 降序、limit、排除 Dprev）。自检复用宿主已安装的 service 实例，不重复 apply。保留原生 Agent 循环，不调用模型或网络，不替代 AgentFactory，不宣称科学或临床有效性。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e4f406ca627de7ebd6d6efe8bbcb979a244759e2b5ed55ba10602dd9645085d5"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "02c2afb42883877cbc82e44a6abdbbeb97acf1fc1ac01c68abd2f1a406fd1658"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "43897b5cf52dfbe7371f6defbfcc4785e72b34a632f3650a6b9c7111dd363319"
+    }
+  ]
+}

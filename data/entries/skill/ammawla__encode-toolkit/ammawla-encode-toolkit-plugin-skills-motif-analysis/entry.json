@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode",
+        "jaspar"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "chip-seq-or-atac-seq-peak-coordinates"
+        },
+        {
+          "format": "narrowpeak",
+          "type": "chip-seq-peak-records"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "motif-report",
+          "type": "de-novo-and-known-motif-enrichment-results"
+        },
+        {
+          "format": "motif-report",
+          "type": "transcription-factor-and-cofactor-motif-results"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "motif-enrichment-analysis"
+    }
+  ],
+  "description": "Analyze ENCODE ChIP-seq or ATAC-seq peak regions for de novo and known transcription factor binding motif enrichment, including potential co-binding motifs. The workflow prepares sequences from peak coordinates and uses HOMER or MEME Suite with known motif profiles such as JASPAR to produce motif enrichment and discovery reports.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-motif-analysis",
+  "license": null,
+  "name": "Motif analysis",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/motif-analysis",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/motif-analysis/SKILL.md#evidence-dc74b6aec675cd32",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "encode",
+    "homer",
+    "meme-suite",
+    "motif-enrichment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

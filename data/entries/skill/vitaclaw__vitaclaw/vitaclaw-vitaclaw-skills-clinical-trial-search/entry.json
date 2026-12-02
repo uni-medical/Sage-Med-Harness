@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "trial-search-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "structured-clinical-trial-report"
+        }
+      ],
+      "subdomain": "clinical-trials",
+      "task": "trial-search"
+    },
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "nct-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "clinical-trial-details"
+        }
+      ],
+      "subdomain": "clinical-trials",
+      "task": "trial-detail-lookup"
+    }
+  ],
+  "description": "Search ClinicalTrials.gov through its API v2 using condition, intervention, location, and trial-status filters, or retrieve a single trial by NCT ID. Search results are formatted as structured Markdown reports, while individual trial lookups return detailed structured trial data.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-clinical-trial-search",
+  "license": null,
+  "name": "Clinical Trial Search",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/clinical-trial-search",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/clinical-trial-search/SKILL.md#evidence-a800513f32364a9e",
+  "tags": [
+    "clinical-research",
+    "clinical-trials",
+    "clinicaltrials.gov",
+    "nct",
+    "trial-details",
+    "trial-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

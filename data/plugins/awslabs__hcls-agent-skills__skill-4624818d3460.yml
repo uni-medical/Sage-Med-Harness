@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: claims-analytics
+description:
+  en: Pipeline skill for healthcare claims data parsing, analysis, and fraud
+    detection. Use when the user asks to parse X12 837 or 835 claim files,
+    manipulate ICD-10 CPT or HCPCS codes, detect billing pattern anomalies,
+    profile providers against specialty peers, identify outlier billing
+    behavior, validate NCCI edits programmatically, detect duplicate claims, run
+    Benford's law analysis on charges, build claims data pipelines, or analyze
+    E&M code distributions. Triggers include "parse X12 837", "parse 835",
+    "claims SQL", "ICD-10 manipulation", "CPT code analysis", "provider
+    profiling", "billing outlier", "NCCI validation code", "duplicate claim
+    detection", "Benford's law charges", "claims ETL", "E&M distribution
+    analysis", "claims analytics pipeline".
+  zh: Pipeline skill for healthcare claims data parsing, analysis, and fraud
+    detection. Use when the user asks to parse X12 837 or 835 claim files,
+    manipulate ICD-10 CPT or HCPCS codes, detect billing pattern anomalies,
+    profile providers against specialty peers, identify outlier billing
+    behavior, validate NCCI edits programmatically, detect duplicate claims, run
+    Benford's law analysis on charges, build claims data pipelines, or analyze
+    E&M code distributions. Triggers include "parse X12 837", "parse 835",
+    "claims SQL", "ICD-10 manipulation", "CPT code analysis", "provider
+    profiling", "billing outlier", "NCCI validation code", "duplicate claim
+    detection", "Benford's law charges", "claims ETL", "E&M distribution
+    analysis", "claims analytics pipeline".
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fclaims-analytics#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/claims-analytics.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

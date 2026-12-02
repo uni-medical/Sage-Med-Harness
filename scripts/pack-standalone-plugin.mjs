@@ -1,0 +1,95 @@
+// Standalone workbench assembly, local only. Usage: npm run release:standalone -- --out <absolute-directory>
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { promises as fs, constants } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as tar from 'tar'
+import { filesUnder, inspectArchive, stageDependencies, stagePaperReferences } from './release-staging.mjs'
+
+const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)))
+const plugin = path.join(root, 'integrations/shusheng-qingnang')
+const json = async file => JSON.parse(await fs.readFile(file, 'utf8'))
+const args = process.argv.slice(2)
+assert(args.length === 2 && args[0] === '--out' && path.isAbsolute(args[1]), 'Use npm run release:standalone -- --out <absolute directory outside checkout>')
+const outside = (base, child) => path.isAbsolute(path.relative(base, child)) || path.relative(base, child).startsWith('..' + path.sep)
+const out = path.resolve(args[1])
+assert(outside(root, out) && path.parse(out).root !== out, 'Use an output directory outside the source checkout')
+await fs.mkdir(out, { recursive: true })
+assert.equal(await fs.realpath(out), out, 'Output directory cannot traverse links')
+const npmCli = process.env.npm_execpath
+assert(npmCli && path.isAbsolute(npmCli), 'Run via npm run release:standalone')
+const run = (exe, argv, cwd = root) => execFileSync(exe, argv, { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: 80 * 1024 * 1024 })
+const temp = await fs.mkdtemp(path.join(out, '.pack-'))
+const stage = path.join(temp, 'package')
+const runtime = 'runtime/dsh-med'
+const core = path.join(stage, runtime)
+const digest = async files => Promise.all(files.map(async name => createHash('sha256').update(await fs.readFile(path.join(root,name))).digest('hex')))
+try {
+  const corePackage = await json(path.join(root, 'package.json'))
+  const inputs = async () => [...(await filesUnder(path.join(root, 'src'), 'src/')), 'package.json', 'tsconfig.json', 'pnpm-lock.yaml']
+  const before = await inputs()
+  const sourceHashes = await digest(before)
+  await fs.mkdir(core, { recursive: true })
+  // Compile directly into our unique build directory: never consume stale dist or clean a shared checkout.
+  const compiled = path.join(temp, 'compiled')
+  run(process.execPath, [path.join(root, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json', '--outDir', compiled])
+  // Keep production JS byte-identical to `npm run build`, without shipping maps or types.
+  for (const name of (await filesUnder(compiled)).filter(file => file.endsWith('.js'))) {
+    const target = path.join(core, 'dist', name)
+    await fs.mkdir(path.dirname(target), { recursive: true })
+    await fs.copyFile(path.join(compiled, name), target, constants.COPYFILE_EXCL)
+  }
+  for (const file of ['dist/cli.js', 'dist/dsh-med.js']) await fs.chmod(path.join(core, file), 0o755)
+  // catalog-index / search-index are build outputs (gitignored). The release script runs `build`
+  // first; refuse to ship a stale or missing copy rather than silently omitting the search index.
+  for (const [name, source] of [['data/catalog-index.json', 'data/plugins'], ['data/search-index.json', 'data/entry-index.json + data/standardization/entries.jsonl']]) {
+    await fs.access(path.join(root, name)).catch(() => { throw new Error(`${name} is missing; run \`pnpm run build\` (rebuilds it from ${source}) before packing`) })
+  }
+  const publicInputs = corePackage.files.filter(item => item.startsWith('data/') || item.startsWith('schemas/'))
+  const selected = new Set(['package.json', 'LICENSE'])
+  for await (const item of fs.glob(publicInputs, { cwd: root })) {
+    const source = path.resolve(root, item)
+    assert(!outside(root, source) && await fs.realpath(source) === source, `Unexpected link/path: ${item}`)
+    if ((await fs.lstat(source)).isFile()) selected.add(item)
+  }
+  for (const name of selected) {
+    const target = path.join(core, name)
+    await fs.mkdir(path.dirname(target), { recursive: true })
+    await fs.copyFile(path.join(root, name), target, constants.COPYFILE_EXCL)
+  }
+  const cliDependencies = await stageDependencies(root, core, corePackage)
+  const head = run('git', ['rev-parse', 'HEAD']).trim()
+  const { checkedReferences, checkedReceipts } = await stagePaperReferences(temp, core, head, run)
+  // Use npm's existing plugin contract, including automatic metadata; verify every byte against source.
+  const [pack] = JSON.parse(run(process.execPath, [npmCli, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', temp], plugin))
+  assert.equal(path.basename(pack.filename), pack.filename)
+  const thin = path.join(temp, pack.filename)
+  run(process.execPath, ['scripts/verify-package.mjs', thin], plugin)
+  await tar.x({ file: thin, cwd: stage, strip: 1, strict: true })
+  const manifestPath = path.join(stage, 'package.json')
+  const manifest = await json(manifestPath)
+  const pluginDependencies = await stageDependencies(plugin, stage, manifest, 'npm')
+  manifest.bundleDependencies = Object.keys(manifest.dependencies).sort()
+  manifest.files.push(runtime + '/')
+  await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+  const names = (await filesUnder(stage)).sort()
+  const expected = new Set(names.map(name => 'package/' + name))
+  for (const file of ['package.json', 'dist/dsh-med.js', 'dist/install/index.js', 'dist/install/shared.js', 'dist/install/orchestrate.js', 'data/catalog-index.json', 'data/entry-index.json', 'schemas/entry.schema.json', ...[...cliDependencies.keys()].map(n => `node_modules/${n}/package.json`)]) assert(expected.has(`package/${runtime}/${file}`), `Missing runtime file: ${file}`)
+  for (const name of pluginDependencies.keys()) assert(expected.has(`package/node_modules/${name}/package.json`))
+  assert(!names.some(name => /(?:^|\/)(?:\.git|\.env(?:\.[^/]*)?|sessions?|credentials?|secrets?|runs|logs?|\.DS_Store)(?:\/|$)/i.test(name)), 'Unexpected private runtime material')
+  const result = path.join(temp, 'standalone.tgz')
+  // npm pack normally prunes nested node_modules. Write the reviewed, explicit file set instead.
+  await tar.c({ file: result, cwd: stage, prefix: 'package', gzip: true, portable: true, noMtime: true, strict: true }, names)
+  assert.deepEqual(await inspectArchive(result, name => expected.has(name)), expected)
+  assert.deepEqual(await inputs(), before, 'Compiler inputs changed during pack')
+  assert.deepEqual(await digest(before), sourceHashes, 'Compiler inputs changed during pack')
+  const archive = path.join(out, pack.filename)
+  // Atomic, no-overwrite publication of this local artifact, on the same filesystem.
+  await fs.link(result, archive)
+  console.log(JSON.stringify({ archive, bytes: (await fs.stat(archive)).size, sha256: createHash('sha256').update(await fs.readFile(archive)).digest('hex'), files: names.length, pluginDependencies: [...pluginDependencies.keys()], cliDependencies: [...cliDependencies.keys()], checkedReferences, checkedReceipts }))
+} finally {
+  assert(path.dirname(temp) === out && path.basename(temp).startsWith('.pack-') && await fs.realpath(temp) === temp)
+  await fs.rm(temp, { recursive: true, force: true })
+}

@@ -1,0 +1,104 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "drugbank-records"
+        },
+        {
+          "format": "text",
+          "type": "drug-identifiers-or-keywords"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "drug-information-records"
+        }
+      ],
+      "subdomain": "drug-information",
+      "task": "drug-information-querying"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "drugbank-records"
+        },
+        {
+          "format": "text",
+          "type": "drug-pairs-or-polypharmacy-regimens"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-interaction-records"
+        },
+        {
+          "type": "interaction-matrix"
+        },
+        {
+          "format": "graph",
+          "type": "interaction-network"
+        }
+      ],
+      "subdomain": "drug-safety",
+      "task": "drug-drug-interaction-analysis"
+    },
+    {
+      "database": [
+        "drugbank"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "drugbank-records"
+        },
+        {
+          "format": "text",
+          "type": "drug-or-protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-target-associations"
+        },
+        {
+          "type": "drug-pathway-associations"
+        }
+      ],
+      "subdomain": "drug-targets",
+      "task": "drug-target-and-pathway-analysis"
+    }
+  ],
+  "description": "Access authenticated DrugBank XML data and query drug identifiers, names, CAS numbers, or keywords to extract chemical, pharmacology, clinical, and cross-reference information as searchable DataFrames. The skill also analyzes DrugBank drug-drug interactions and drug-target or pathway associations, producing interaction records, matrices or networks, and target or pathway datasets.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-drugbank-database",
+  "license": null,
+  "name": "DrugBank database",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/drugbank-database",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/drugbank-database/SKILL.md#evidence-3cc3775a6423ca1e",
+  "tags": [
+    "drug-drug-interactions",
+    "drug-information",
+    "drug-targets",
+    "drugbank",
+    "pathways",
+    "pharmacology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,88 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cosmic"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "request",
+          "type": "authenticated-download-request"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "cancer-mutation-data"
+        },
+        {
+          "format": "vcf",
+          "type": "coding-mutation-data"
+        }
+      ],
+      "subdomain": "cancer-genomics",
+      "task": "mutation-data-download"
+    },
+    {
+      "database": [
+        "cosmic"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "request",
+          "type": "authenticated-download-request"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "cancer-gene-census"
+        }
+      ],
+      "subdomain": "cancer-genomics",
+      "task": "cancer-gene-list-retrieval"
+    },
+    {
+      "database": [
+        "cosmic"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "request",
+          "type": "authenticated-download-request"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "mutational-signature-profiles"
+        }
+      ],
+      "subdomain": "cancer-genomics",
+      "task": "mutational-signature-retrieval"
+    }
+  ],
+  "description": "Access the authenticated COSMIC cancer mutation database to download cancer mutation datasets, the Cancer Gene Census, and mutational signature profiles. Downloads include TSV, VCF, and CSV files that can be read programmatically with Python data tools.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-cosmic-database",
+  "license": null,
+  "name": "COSMIC database",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/cosmic-database",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/cosmic-database/SKILL.md#evidence-810f0d695bbc2793",
+  "tags": [
+    "cancer-gene-census",
+    "cancer-genomics",
+    "cosmic",
+    "mutational-signatures",
+    "precision-oncology",
+    "somatic-mutations"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

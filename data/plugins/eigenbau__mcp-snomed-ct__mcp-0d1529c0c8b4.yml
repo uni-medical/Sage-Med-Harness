@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:eigenbau/mcp-snomed-ct
+name: snomed_get_by_code
+description:
+  en: "Fetch full details for a known SNOMED CT concept ID. Returns the preferred term, fully specified name, and all synonyms for the given concept code. Args: params (GetByCodeInput): - code (str): SNOMED CT numeric concept ID (e.g. '229070002') Returns: str: JSON with keys: query, results[], error"
+  zh: "Fetch full details for a known SNOMED CT concept ID. Returns the preferred term, fully specified name, and all synonyms for the given concept code. Args: params (GetByCodeInput): - code (str): SNOMED CT numeric concept ID (e.g. '229070002') Returns: str: JSON with keys: query, results[], error"
+source:
+  repository: https://github.com/eigenbau/mcp-snomed-ct
+  revision: 8e0356f293bc2c047914b4202cb02ad9804850eb
+install:
+  kind: mcp
+  selector: mcp-0d1529c0c8b4
+  specifier: github:eigenbau/mcp-snomed-ct?bin=mcp#8e0356f293bc2c047914b4202cb02ad9804850eb
+  server_name: mcp-0d1529c0
+  args: []
+  env_refs:
+    - FHIR_REMOTE_URL
+    - SNOMED_BACKEND
+    - SNOMED_DOMAINS
+    - SNOWSTORM_LOCAL_URL
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:eigenbau/mcp-snomed-ct:mcp:pypi:snomed-ct-mcp:snomed_get_by_code.
+    - Landed source github:eigenbau/mcp-snomed-ct#8e0356f293bc2c047914b4202cb02ad9804850eb.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

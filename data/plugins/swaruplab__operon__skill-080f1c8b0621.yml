@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: causal-genomics-genomic-sem
+description:
+  en: Fits structural equation models to GWAS summary statistics using GenomicSEM
+    (Grotzinger 2019), including common-factor models, confirmatory factor
+    models, ESEM, common-factor GWAS with Q_SNP heterogeneity, multivariate Wald
+    tests, and stratified GenomicSEM partitioned heritability. Reconciles
+    results against MTAG multi-trait analysis. Handles sample overlap via the
+    LDSC sampling-covariance matrix, identifies and resolves Heywood cases, and
+    verifies model fit with CFI / RMSEA. Use when modeling latent genetic
+    architecture across correlated traits, running multivariate GWAS on a shared
+    factor, distinguishing factor-mediated from trait-specific SNP effects, or
+    comparing GenomicSEM common-factor results against MTAG when both depend on
+    accurate sampling covariance.
+  zh: Fits structural equation models to GWAS summary statistics using GenomicSEM
+    (Grotzinger 2019), including common-factor models, confirmatory factor
+    models, ESEM, common-factor GWAS with Q_SNP heterogeneity, multivariate Wald
+    tests, and stratified GenomicSEM partitioned heritability. Reconciles
+    results against MTAG multi-trait analysis. Handles sample overlap via the
+    LDSC sampling-covariance matrix, identifies and resolves Heywood cases, and
+    verifies model fit with CFI / RMSEA. Use when modeling latent genetic
+    architecture across correlated traits, running multivariate GWAS on a shared
+    factor, distinguishing factor-mediated from trait-specific SNP effects, or
+    comparing GenomicSEM common-factor results against MTAG when both depend on
+    accurate sampling covariance.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcausal-genomics-genomic-sem#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/causal-genomics-genomic-sem.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

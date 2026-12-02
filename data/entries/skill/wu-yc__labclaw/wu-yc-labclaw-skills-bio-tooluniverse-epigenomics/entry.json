@@ -1,0 +1,145 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "format": "illumina-manifest",
+          "type": "array-annotation"
+        },
+        {
+          "format": "clinical-data",
+          "type": "multi-sample-clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-methylation-statistics"
+        },
+        {
+          "type": "age-related-cpg-results"
+        },
+        {
+          "type": "chromosome-methylation-density-statistics"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "methylation-analysis"
+    },
+    {
+      "database": [
+        "chipatlas",
+        "encode",
+        "jaspar",
+        "remap"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "chip-seq-peaks"
+        },
+        {
+          "format": "bigwig",
+          "type": "chromatin-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "peak-statistics"
+        },
+        {
+          "type": "motif-enrichment-results"
+        },
+        {
+          "type": "coverage-statistics"
+        },
+        {
+          "type": "regulatory-annotations"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "chip-seq-peak-analysis"
+    },
+    {
+      "database": [
+        "encode",
+        "regulomedb",
+        "screen"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "atac-seq-peaks"
+        },
+        {
+          "format": "bigwig",
+          "type": "chromatin-accessibility-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "chromatin-accessibility-statistics"
+        },
+        {
+          "type": "regulatory-element-overlap-results"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "atac-seq-accessibility-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-expression-data"
+        },
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "format": "clinical-data",
+          "type": "multi-sample-clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "expression-methylation-correlation-results"
+        },
+        {
+          "type": "cross-modality-missing-data-statistics"
+        }
+      ],
+      "subdomain": "multi-omics",
+      "task": "epigenomic-data-integration"
+    }
+  ],
+  "description": "Process methylation arrays, ChIP-seq peaks, ATAC-seq signals, and related clinical or expression data to answer epigenomic questions such as differential methylation, CpG density, chromatin accessibility, peak overlap, and cross-modality correlation. The skill uses Python scientific-computing tools and ToolUniverse annotation services including Ensembl, ENCODE, SCREEN, JASPAR, ReMap, RegulomeDB, and ChIPAtlas.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-tooluniverse-epigenomics",
+  "license": null,
+  "name": "ToolUniverse epigenomics",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/tooluniverse-epigenomics",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/tooluniverse-epigenomics/SKILL.md#evidence-f0b58c4c2f5b7532",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "cpg",
+    "epigenomics",
+    "methylation",
+    "multi-omics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

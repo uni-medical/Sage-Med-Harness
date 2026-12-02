@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "eicu",
+        "mimic-iii",
+        "mimic-iv",
+        "omop-cdm"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "ehr",
+          "type": "patient-visit-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "model",
+          "type": "trained-prediction-model"
+        },
+        {
+          "format": "metrics",
+          "type": "evaluation-results"
+        },
+        {
+          "format": "calibration",
+          "type": "calibration-results"
+        },
+        {
+          "format": "interpretation",
+          "type": "clinical-interpretation"
+        }
+      ],
+      "subdomain": "predictive-modeling",
+      "task": "ehr-prediction"
+    }
+  ],
+  "description": "End-to-end EHR predictive modeling pipeline with PyHealth, covering dataset loading, task definition, model training, evaluation, calibration, and clinical interpretation. It accepts patient visit records from MIMIC-III, MIMIC-IV, eICU, OMOP-CDM, or custom datasets and produces trained prediction models with evaluation metrics, calibration results, and clinical interpretations.",
+  "id": "skill:zongtingwei/bioclaw_skills_hub/ehr-analysis",
+  "license": "MIT",
+  "name": "EHR analysis",
+  "provider": "skill:zongtingwei/bioclaw_skills_hub",
+  "schema_version": 1,
+  "source_name": "ehr-analysis",
+  "source_ref": "skills/ehr-analysis/SKILL.md",
+  "tags": [
+    "ehr",
+    "eicu",
+    "mimic-iii",
+    "mimic-iv",
+    "predictive-modeling",
+    "pyhealth"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,27 @@
+schema_version: 1
+type: cli
+provider_ref: cli:open-medica/open-medical-skills
+name: awslabs.healthlake-mcp-server
+description:
+  en: awslabs.healthlake-mcp-server
+  zh: awslabs.healthlake-mcp-server
+source:
+  repository: https://github.com/Open-Medica/open-medical-skills
+  revision: 0275541192e5875baa17085483586dd76b26c84e
+install:
+  kind: cli
+  selector: cli-23ee7da3517c
+  specifier: pypi:awslabs.healthlake-mcp-server@0.0.10?kind=cli&entrypoint=awslabs.healthlake-mcp-server
+  integrities:
+    linux-x64: sha256:52aa95b3f844a8d83ba1076356ad8c8d16cc4391f20b816d6a18663273e71446
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:Open-Medica/open-medical-skills:cli:plugins/aws-healthlake-fhir:awslabs.healthlake-mcp-server.
+    - Landed source pypi:awslabs.healthlake-mcp-server@0.0.10?kind=cli&entrypoint=awslabs.healthlake-mcp-server.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

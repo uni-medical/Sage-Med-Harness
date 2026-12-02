@@ -1,0 +1,28 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: assess_cnv_detectability
+description:
+  en: 'Answer "could we even have seen this effect?" before running the test. Callable on its own, and its output is embedded in every imbalance result so a number can never be read without its power context. The standard error uses the BLOCK count, not the site count — using sites overstates power by sqrt(sites / blocks). Emits the depth-scaling ceiling: per-site variance approaches 0.25/(s+1) and no sequencing depth crosses it, so any recommendation to sequence deeper states what the extra depth actually buys. Args: purity: Tumour purity; every expected deviation is linear in it. region_sites: Post-QC sites in the region of interest. overdispersion_s: Beta-binomial concentration from qc_heterozygous_sites. chemistry: The `value` payload from detect_library_chemistry. REQUIRED. synthetic_inputs: Declare that the inputs are synthetic; propagates. Returns: A GradedResult carrying expected deviations for all four copy-number events, the minimum detectable effect, the loss/gain separation, and the depth-scaling table.'
+  zh: 'Answer "could we even have seen this effect?" before running the test. Callable on its own, and its output is embedded in every imbalance result so a number can never be read without its power context. The standard error uses the BLOCK count, not the site count — using sites overstates power by sqrt(sites / blocks). Emits the depth-scaling ceiling: per-site variance approaches 0.25/(s+1) and no sequencing depth crosses it, so any recommendation to sequence deeper states what the extra depth actually buys. Args: purity: Tumour purity; every expected deviation is linear in it. region_sites: Post-QC sites in the region of interest. overdispersion_s: Beta-binomial concentration from qc_heterozygous_sites. chemistry: The `value` payload from detect_library_chemistry. REQUIRED. synthetic_inputs: Declare that the inputs are synthetic; propagates. Returns: A GradedResult carrying expected deviations for all four copy-number events, the minimum detectable effect, the loss/gain separation, and the depth-scaling table.'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-c3d3be0722ea
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-genomic-results&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-c3d3be07
+  args: []
+  env_refs:
+    - GENOMIC_RESULTS_DRY_RUN
+    - JOSERFC
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-genomic-results:assess_cnv_detectability.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-genomic-results#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

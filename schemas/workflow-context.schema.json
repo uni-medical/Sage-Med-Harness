@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/workflow-context.schema.json",
+  "title": "DSH workflow durable context index, not scientific validation",
+  "type": "object",
+  "required": ["schemaVersion", "kind", "runId", "contractSha256", "boundary", "execution", "semanticReview", "fields", "artifacts", "failures", "files"],
+  "properties": {
+    "schemaVersion": {"const": 1}, "kind": {"const": "dsh-workflow-context"},
+    "runId": {"type": "string", "minLength": 1}, "contractSha256": {"$ref": "#/$defs/sha"}, "boundary": {"type": "string"},
+    "semanticReview": {"const": "not-integrated"},
+    "execution": {"type": "object", "required": ["outcome", "stopReason", "roundsUsed", "roundsRemaining", "automaticReplay"], "properties": {"outcome": {"enum": ["complete", "partial", "blocked", "needs-input", "failed"]}, "stopReason": {"type": "string"}, "roundsUsed": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}, "roundsRemaining": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}, "automaticReplay": {"const": false}}, "additionalProperties": false},
+    "fields": {"type": "array", "items": {"type": "object", "required": ["key", "capabilityId", "field", "status", "nextAction", "issues", "currentEvidenceIds", "preservable"], "properties": {
+      "key": {"type": "string"}, "capabilityId": {"type": "string"}, "field": {"type": "string"},
+      "status": {"enum": ["missing-answer", "needs-evidence", "needs-revision", "field-checked", "not-checked"]},
+      "nextAction": {"enum": ["inspect-existing-evidence", "obtain-evidence", "revise-field", "preserve-field", "assess-field", "qualify-evidence"]},
+      "evidenceState": {"enum": ["missing-source", "available-unread", "read-unassessed", "source-rejected", "wording-revision"], "description": "Field-local evidence navigation; never an independent scientific support verdict. Optional on historical schema-1 contexts."},
+      "actionReason": {"type": "string", "minLength": 1, "maxLength": 4000, "description": "Recorded reason for the field-local next action; optional on historical schema-1 contexts."},
+      "issues": {"type": "array", "items": {"type": "object", "required": ["code", "detail"], "properties": {"code": {"type": "string"}, "detail": {"type": "string"}}, "additionalProperties": false}},
+      "currentEvidenceIds": {"type": "array", "items": {"type": "string"}}, "preservable": {"type": "boolean"},
+      "lastSubmission": {"type": "object", "required": ["round", "report", "valueSha256", "evidenceIds"], "properties": {"round": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}, "report": {"$ref": "#/$defs/file"}, "valueSha256": {"$ref": "#/$defs/sha"}, "evidenceIds": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}
+    }, "additionalProperties": false}},
+    "artifacts": {"type": "array", "maxItems": 2500, "items": {"type": "object", "required": ["id", "source", "provider", "toolName", "retrievedAt", "rawResponsePath", "rawResponseSha256", "referencedBy", "explicitlyRead"], "properties": {"id": {"type": "string"}, "source": {"type": "string"}, "provider": {"type": "string"}, "toolName": {"type": "string"}, "toolVersion": {"type": "string"}, "retrievedAt": {"type": "string"}, "url": {"type": "string"}, "rawResponsePath": {"type": "string"}, "rawResponseSha256": {"$ref": "#/$defs/sha"}, "referencedBy": {"type": "array", "items": {"type": "string"}}, "explicitlyRead": {"type": "boolean"}}, "additionalProperties": false}},
+    "failures": {"type": "array", "items": {"type": "object", "required": ["round", "kind", "detail"], "properties": {"round": {"type": "integer"}, "kind": {"type": "string"}, "name": {"type": "string"}, "url": {"type": "string"}, "detail": {"type": "string"}, "arguments": {"type": "string"}}, "additionalProperties": false}},
+    "files": {"type": "array", "items": {"$ref": "#/$defs/file"}}
+  },
+  "additionalProperties": false,
+  "$defs": {"sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "file": {"type": "object", "required": ["path", "sha256"], "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"$ref": "#/$defs/sha"}}, "additionalProperties": false}}
+}

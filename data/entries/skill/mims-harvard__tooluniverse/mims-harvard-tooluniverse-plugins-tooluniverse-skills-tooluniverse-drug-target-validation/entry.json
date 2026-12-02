@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold",
+        "chembl",
+        "clinicaltrials.gov",
+        "drugbank",
+        "gtex",
+        "gwas-catalog",
+        "hpa",
+        "open-targets",
+        "pdb",
+        "proteinsplus"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-target"
+        },
+        {
+          "format": "text",
+          "type": "disease-context"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "target-validation-report"
+        },
+        {
+          "format": "numeric-score",
+          "type": "target-validation-score"
+        },
+        {
+          "format": "categorical",
+          "type": "priority-tier"
+        },
+        {
+          "format": "categorical",
+          "type": "go-no-go-recommendation"
+        }
+      ],
+      "subdomain": "drug-target-validation",
+      "task": "target-validation"
+    }
+  ],
+  "description": "Evaluate a drug target hypothesis for a specified disease using genetic evidence, druggability, safety, competitive landscape, chemical matter, and computational predictions. The pipeline produces a cited validation report with a 0-100 Target Validation Score, priority tier, and GO/NO-GO recommendation, using resources such as Open Targets, the GWAS Catalog, GTEx, ChEMBL, DrugBank, and ClinicalTrials.gov.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-drug-target-validation",
+  "license": "Apache-2.0",
+  "name": "Drug target validation",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-drug-target-validation",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-drug-target-validation/SKILL.md#evidence-06c45db2ad1e90fc",
+  "tags": [
+    "chembl",
+    "clinicaltrials.gov",
+    "drug-target-validation",
+    "open-targets",
+    "pharmacology",
+    "target-validation-score"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

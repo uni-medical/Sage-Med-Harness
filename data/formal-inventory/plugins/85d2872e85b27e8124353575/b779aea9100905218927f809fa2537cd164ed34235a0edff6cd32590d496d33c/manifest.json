@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/85d2872e85b27e8124353575",
+  "entryVersion": "b779aea9100905218927f809fa2537cd164ed34235a0edff6cd32590d496d33c",
+  "description": "患者级纵向症状时间线记忆：对原始临床笔记做确定性分句与噪声过滤（3-125 token、纯数字、缺失时间戳丢弃），用调用方提供的分类器打标签，按事件时间与年龄排序聚合为带时间戳的画像，并只把 cutoff 之前的观察窗口注入 system-prompt；同时暴露可编程服务供会话写入、切换受试者与查看快照。局限：正则分句、空白分词近似、单主体、仅上界窗口，分类器由调用方提供，非临床验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7b9bbacac6dea759f0758fa3dedb0fe371bdb9104b3f83532b2d402c1d3d59e1"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "e87d75b4b78ce979b3d5a4796c998382dc5b55f95b54484f6b8732fe156ce803"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f14014112b5aec63d8f77552d2e06ec4f0fec69b377f39a037e5f7a0be608864"
+    }
+  ]
+}

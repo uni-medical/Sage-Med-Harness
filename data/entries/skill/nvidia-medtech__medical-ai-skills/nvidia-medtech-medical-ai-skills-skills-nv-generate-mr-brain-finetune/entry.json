@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "nifti-datalist"
+        },
+        {
+          "format": "nifti",
+          "type": "mr-brain-training-volumes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "checkpoint",
+          "type": "finetuned-model-checkpoint"
+        },
+        {
+          "format": "directory",
+          "type": "inference-outputs"
+        },
+        {
+          "format": "json",
+          "type": "result-metadata"
+        }
+      ],
+      "subdomain": "brain-mri",
+      "task": "diffusion-model-finetuning"
+    }
+  ],
+  "description": "Fine-tune the NV-Generate-CTMR rflow-mr-brain v1 diffusion UNet using user-supplied T1, T2, FLAIR, SWI, or MRA NIfTI training volumes described by a datalist. The workflow produces a finetuned model checkpoint, optional inference outputs, and result metadata through the upstream training scripts.",
+  "id": "skill:nvidia-medtech/medical-ai-skills/nvidia-medtech-medical-ai-skills-skills-nv-generate-mr-brain-finetune",
+  "license": "Apache-2.0",
+  "name": "NV Generate MR Brain Finetune",
+  "provider": "skill:nvidia-medtech/medical-ai-skills",
+  "schema_version": 1,
+  "source_name": "nvidia-medtech/medical-ai-skills:skills/nv-generate-mr-brain-finetune",
+  "source_ref": "https://github.com/NVIDIA-Medtech/medical-AI-skills/blob/354aecf4c0eb9ff0370ec68299b02363f3404384/skills/nv-generate-mr-brain-finetune/SKILL.md#evidence-82f2481cb1e6b7ac",
+  "tags": [
+    "brain",
+    "diffusion-model",
+    "finetuning",
+    "mri",
+    "nifti",
+    "rflow-mr-brain"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

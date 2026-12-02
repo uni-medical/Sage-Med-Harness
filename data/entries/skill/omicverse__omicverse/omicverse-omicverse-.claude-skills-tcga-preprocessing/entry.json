@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gdc-data-portal",
+        "tcga"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "tsv",
+          "type": "gdc-sample-sheet"
+        },
+        {
+          "format": "expression-archives",
+          "type": "bulk-rna-seq-expression-data"
+        },
+        {
+          "format": "xml-json",
+          "type": "clinical-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-expression-matrix"
+        },
+        {
+          "type": "kaplan-meier-survival-curve"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "tcga-preprocessing-and-survival-analysis"
+    }
+  ],
+  "description": "Preprocess TCGA bulk RNA-seq data downloaded from the GDC Data Portal with omicverse's pyTCGA helper, combining sample sheets, expression archives, and clinical metadata into normalized AnnData objects with counts, FPKM, and TPM layers. The workflow initializes survival metadata, performs median-split Kaplan-Meier analysis with log-rank testing, and exports annotated results as H5AD files.",
+  "id": "skill:omicverse/omicverse/omicverse-omicverse-.claude-skills-tcga-preprocessing",
+  "license": null,
+  "name": "TCGA bulk data preprocessing with OmicVerse",
+  "provider": "skill:omicverse/omicverse",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse:.claude/skills/tcga-preprocessing",
+  "source_ref": "https://github.com/omicverse/omicverse/blob/f23beefa76f633bbc41f77bb493b810ffb960208/.claude/skills/tcga-preprocessing/SKILL.md#evidence-fc57a6f97cc62830",
+  "tags": [
+    "bulk-rna-seq",
+    "gdc",
+    "h5ad",
+    "omicverse",
+    "survival-analysis",
+    "tcga"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

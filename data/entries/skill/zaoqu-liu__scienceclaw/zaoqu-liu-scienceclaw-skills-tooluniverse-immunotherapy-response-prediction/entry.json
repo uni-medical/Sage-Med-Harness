@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "cancer-type"
+        },
+        {
+          "format": "text",
+          "type": "somatic-mutations"
+        },
+        {
+          "type": "tumor-mutational-burden"
+        },
+        {
+          "format": "percentage",
+          "type": "pd-l1-expression"
+        },
+        {
+          "format": "categorical",
+          "type": "msi-status"
+        },
+        {
+          "type": "immune-infiltration"
+        },
+        {
+          "format": "text",
+          "type": "hla-type"
+        },
+        {
+          "format": "text",
+          "type": "prior-treatments"
+        },
+        {
+          "format": "text",
+          "type": "intended-ici"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ici-response-score"
+        },
+        {
+          "format": "categorical",
+          "type": "response-likelihood-tier"
+        },
+        {
+          "format": "structured-text",
+          "type": "ici-drug-recommendations"
+        },
+        {
+          "format": "structured-text",
+          "type": "resistance-risk-factors"
+        },
+        {
+          "format": "structured-text",
+          "type": "monitoring-plan"
+        },
+        {
+          "type": "evidence-graded-analysis"
+        }
+      ],
+      "subdomain": "oncology",
+      "task": "immunotherapy-response-prediction"
+    }
+  ],
+  "description": "Integrate cancer type, somatic mutations, and available biomarkers such as TMB, PD-L1, and MSI status to predict response to immune checkpoint inhibitors. The skill produces a quantitative ICI Response Score, response likelihood tier, drug-specific recommendations, resistance risk factors, and a monitoring plan through cancer-specific, evidence-graded multi-biomarker analysis.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-tooluniverse-immunotherapy-response-prediction",
+  "license": "MIT",
+  "name": "Immunotherapy response prediction",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/tooluniverse-immunotherapy-response-prediction",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/tooluniverse-immunotherapy-response-prediction/SKILL.md#evidence-fb3f03b790a68ef2",
+  "tags": [
+    "biomarker-integration",
+    "immune-checkpoint-inhibitors",
+    "immunotherapy",
+    "oncology",
+    "pd-l1",
+    "tumor-mutational-burden"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

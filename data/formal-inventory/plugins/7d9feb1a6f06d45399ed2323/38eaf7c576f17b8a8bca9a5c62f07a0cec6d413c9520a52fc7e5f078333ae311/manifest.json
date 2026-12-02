@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7d9feb1a6f06d45399ed2323",
+  "entryVersion": "38eaf7c576f17b8a8bca9a5c62f07a0cec6d413c9520a52fc7e5f078333ae311",
+  "description": "两阶段编排扩展（修复版 v2）：规划阶段把工具定义、指南文本与患者信息交给可注入的规划器（planner），要求返回 JSON 数组形式的工具调用序列；用内置的确定性 JSON-schema 子集校验器（type/required/properties/items/enum/minimum/maximum/minItems/maxItems/additionalProperties）校验，违规时把结构化错误回传规划器迭代自精炼，超过 maxRefineRounds 则拒绝并返回诊断。执行阶段由确定性引擎按序派发每个调用，把前一步输出作为后一步输入（step 输出按 id 存入上下文，参数可用 $ref 引用，内联 ${voxels: Set} 掩膜参数原样透传），支持 union/dilate/subtract 等几何算子与 segment 委托给宿主注册的工具执行器；全部完成后执行轮廓平滑与补洞后处理。系统提示中固定执行顺序模板（查询 ROI/模型 → segment OAR → union 排除掩膜 → dilate GTV → subtract → dilate 得 PTV → 校验）。作为 orchestration 扩展服务注册（ctx.provide('oncoagentPlanExecute', ...)）并提供模型可见工具 oncoagent_plan_execute，不替换 AgentFactory，不注册第二个 AgentFactory。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f371fb6312b345288a3bf0902d8e23f0d05fe11282c1a9de4c397c3ebc5e42fc"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "e56f3031b23fb1522ca74185986fdaca5b591815cc425d58ad6964a9daa92615"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8c80c3fcfb4fb7bde942df01a108ce25c3d8bc892667c4d0acab8c72c305ff34"
+    }
+  ]
+}

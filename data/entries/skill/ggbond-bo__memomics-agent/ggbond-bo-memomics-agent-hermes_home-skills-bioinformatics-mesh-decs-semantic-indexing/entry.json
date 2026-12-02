@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "pubmed-literature-record"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "label-list",
+          "type": "mesh-descriptors"
+        }
+      ],
+      "subdomain": "biomedical-literature",
+      "task": "mesh-indexing"
+    },
+    {
+      "database": [
+        "decs",
+        "lilacs"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "literature-record",
+          "type": "spanish-biomedical-literature"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-id-list",
+          "type": "decs-codes"
+        }
+      ],
+      "subdomain": "biomedical-literature",
+      "task": "decs-indexing"
+    }
+  ],
+  "description": "Extract official MeSH descriptors from PubMed records, including all DescriptorName elements and demographic terms, or resolve Spanish LILACS/MESINESP DeCS descriptors to BIREME numeric IDs. The workflow uses PubMed eFetch XML for MeSH indexing and the BIREME DeCS resource for DeCS code resolution rather than inferring labels from abstracts.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-mesh-decs-semantic-indexing",
+  "license": "MIT",
+  "name": "MeSH DeCS Semantic Indexing",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/mesh-decs-semantic-indexing",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/mesh-decs-semantic-indexing/SKILL.md#evidence-dc3bae3648eeb59d",
+  "tags": [
+    "biomedical-literature",
+    "decs",
+    "lilacs",
+    "mesh",
+    "pubmed",
+    "semantic-indexing"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

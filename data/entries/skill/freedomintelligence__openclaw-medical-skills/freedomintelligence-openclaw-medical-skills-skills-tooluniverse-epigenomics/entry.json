@@ -1,0 +1,164 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "format": "illumina-manifest",
+          "type": "methylation-array-metadata"
+        },
+        {
+          "type": "clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "filtered-cpg-sites"
+        },
+        {
+          "type": "differential-methylation-results"
+        },
+        {
+          "type": "age-related-cpg-results"
+        },
+        {
+          "type": "chromosome-level-methylation-statistics"
+        }
+      ],
+      "subdomain": "methylation-analysis",
+      "task": "methylation-statistics"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "chip-seq-peaks"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "peak-statistics"
+        },
+        {
+          "type": "motif-enrichment-results"
+        },
+        {
+          "type": "promoter-overlap-results"
+        },
+        {
+          "type": "coverage-statistics"
+        }
+      ],
+      "subdomain": "chromatin-immunoprecipitation-sequencing",
+      "task": "chip-seq-peak-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "atac-seq-peaks"
+        },
+        {
+          "format": "bigwig",
+          "type": "chromatin-accessibility-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "chromatin-accessibility-statistics"
+        },
+        {
+          "type": "enhancer-overlap-results"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "atac-seq-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-expression-data"
+        },
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "type": "multi-sample-clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "expression-methylation-correlation-results"
+        },
+        {
+          "type": "cross-modality-missing-data-statistics"
+        }
+      ],
+      "subdomain": "multi-omics-integration",
+      "task": "epigenomic-data-integration"
+    },
+    {
+      "database": [
+        "chipatlas",
+        "encode",
+        "ensembl",
+        "jaspar",
+        "regulomedb",
+        "remap",
+        "screen"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "processed-epigenomic-regions"
+        },
+        {
+          "type": "cpg-or-peak-results"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "regulatory-element-annotations"
+        },
+        {
+          "type": "nearest-gene-mappings"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "epigenomic-annotation"
+    }
+  ],
+  "description": "Analyze methylation arrays, ChIP-seq peaks, ATAC-seq signals, and integrated expression–methylation data to produce filtered CpG results, differential methylation and chromatin statistics, overlap and enrichment results, correlations, and missing-data summaries. The skill uses Python data-analysis methods and ToolUniverse annotation services including Ensembl, ENCODE, SCREEN, JASPAR, ReMap, RegulomeDB, and ChIPAtlas for regulatory context.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-tooluniverse-epigenomics",
+  "license": null,
+  "name": "ToolUniverse Epigenomics",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/tooluniverse-epigenomics",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/tooluniverse-epigenomics/SKILL.md#evidence-38278400d85f24f1",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "cpg",
+    "epigenomics",
+    "methylation",
+    "multi-omics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

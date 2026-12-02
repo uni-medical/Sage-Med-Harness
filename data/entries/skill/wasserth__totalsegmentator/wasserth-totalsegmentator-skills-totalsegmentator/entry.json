@@ -1,0 +1,99 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "nifti",
+          "type": "medical-image-file"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "modality-label"
+        }
+      ],
+      "subdomain": "modality-detection",
+      "task": "medical-image-modality-detection"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "nifti",
+          "type": "medical-image-file"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "estimated-contrast-phase"
+        }
+      ],
+      "subdomain": "contrast-analysis",
+      "task": "contrast-phase-estimation"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "nifti-or-dicom",
+          "type": "medical-image-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "body-statistics-estimates"
+        }
+      ],
+      "subdomain": "body-composition",
+      "task": "body-statistics-estimation"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "nifti",
+          "type": "medical-image-file"
+        },
+        {
+          "format": "dicom-directory-or-zip",
+          "type": "medical-image-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "anatomical-or-pathological-masks"
+        },
+        {
+          "type": "structure-volume-and-mean-intensity-statistics"
+        }
+      ],
+      "subdomain": "image-segmentation",
+      "task": "anatomical-and-pathological-segmentation"
+    }
+  ],
+  "description": "Use TotalSegmentator MCP tools to analyze NIfTI files, DICOM directories, or DICOM ZIP archives for modality and contrast-phase estimation, body-statistics estimation, and anatomical or pathological segmentation. The workflow can produce masks, structure volumes, and mean image-intensity or HU statistics.",
+  "id": "skill:wasserth/totalsegmentator/wasserth-totalsegmentator-skills-totalsegmentator",
+  "license": "Apache-2.0",
+  "name": "TotalSegmentator",
+  "provider": "skill:wasserth/totalsegmentator",
+  "schema_version": 1,
+  "source_name": "wasserth/totalsegmentator:skills/totalsegmentator",
+  "source_ref": "https://github.com/wasserth/TotalSegmentator/blob/bf691a6b22acba1ee1d5a75585755023bec2c367/skills/totalsegmentator/SKILL.md#evidence-a7b7b5fcc26ce1ed",
+  "tags": [
+    "ct",
+    "dicom",
+    "medical-imaging",
+    "mr",
+    "nifti",
+    "segmentation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

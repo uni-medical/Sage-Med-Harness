@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar",
+        "gwas-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "23andme-raw-genotype-data"
+        },
+        {
+          "format": "csv",
+          "type": "consumer-genotype-data"
+        },
+        {
+          "format": "vcf",
+          "type": "variant-calls"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "personalized-nutrition-report"
+        },
+        {
+          "format": "png",
+          "type": "nutrient-risk-radar-chart"
+        },
+        {
+          "format": "png",
+          "type": "gene-nutrient-heatmap"
+        },
+        {
+          "format": "bundle",
+          "type": "reproducibility-bundle"
+        }
+      ],
+      "subdomain": "nutrigenomics",
+      "task": "nutrigenomic-interpretation"
+    }
+  ],
+  "description": "Generate a personalized nutrition report from 23andMe, AncestryDNA, or VCF genotype data by interrogating a curated panel of nutritionally relevant SNPs. The skill produces a Markdown report with risk scores and dietary or supplementation guidance, nutrient visualizations, and a reproducibility bundle with commands, environment details, and SHA-256 checksums.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-nutrigx",
+  "license": "MIT",
+  "name": "NutriGx Advisor",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/nutrigx",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/nutrigx/SKILL.md#evidence-1ab5d7247903a5df",
+  "tags": [
+    "23andme",
+    "ancestrydna",
+    "genetics",
+    "nutrigenomics",
+    "nutrition",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

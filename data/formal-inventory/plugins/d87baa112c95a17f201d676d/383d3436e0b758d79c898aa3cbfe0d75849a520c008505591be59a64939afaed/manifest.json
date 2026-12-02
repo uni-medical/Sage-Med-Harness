@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d87baa112c95a17f201d676d",
+  "entryVersion": "383d3436e0b758d79c898aa3cbfe0d75849a520c008505591be59a64939afaed",
+  "description": "会话级协作记忆（MDAgents 改编）：为每个会话维护一个带唯一前缀的协作记忆存储，记录每轮讨论的 Log 与 moderator 的 Feedback（按轮次追加，供后续轮次与最终决策读取），并累积 high 复杂度路径下各团队的 Reports；同时用答案分布熵 H=-Σp(xi)log2p(xi) 计算共识收敛度。通过 ctx.systemPrompt.section/context 把当前记忆摘要（轮次数、最近 Log/Feedback、Reports 数量、最新熵与共识状态）注入真实 prompt 组装结果，每次 assemble 动态生成文本。提供纯逻辑函数（熵计算、记忆追加、摘要渲染、输入校验）供独立断言。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "08bb78d2b1ef538856b03450398d4083e5513967ae3fd92c37dc908d96d4378f"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "9e778184b2aa0eb6e94b8dba6eef606b38b50242100803bcd5a01358a3049b2e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "62ca34811dcda5e11a72c55421216da616f3b9bac7c9904d23829e1439ef2d1f"
+    }
+  ]
+}

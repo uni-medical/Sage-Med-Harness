@@ -1,0 +1,105 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "brenda"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "ec-number"
+        },
+        {
+          "format": "text",
+          "type": "organism-filter"
+        },
+        {
+          "format": "text",
+          "type": "substrate-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "enzyme-kinetic-parameters"
+        }
+      ],
+      "subdomain": "enzyme-kinetics",
+      "task": "kinetic-parameter-retrieval"
+    },
+    {
+      "database": [
+        "brenda"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "ec-number"
+        },
+        {
+          "format": "text",
+          "type": "organism-filter"
+        },
+        {
+          "format": "text",
+          "type": "reaction-query"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "enzyme-reaction-information"
+        }
+      ],
+      "subdomain": "enzyme-reactions",
+      "task": "reaction-information-retrieval"
+    },
+    {
+      "database": [
+        "brenda"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "substrate-query"
+        },
+        {
+          "format": "text",
+          "type": "product-query"
+        },
+        {
+          "format": "text",
+          "type": "reaction-pattern"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "matching-enzyme-records"
+        }
+      ],
+      "subdomain": "enzyme-discovery",
+      "task": "enzyme-search"
+    }
+  ],
+  "description": "Query the BRENDA enzyme database through its SOAP API to retrieve kinetic parameters such as Km and kcat, reaction information, organism data, and enzymes matching substrate, product, or reaction queries. Results include structured enzyme records, kinetic data, reaction equations, substrates, and products.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-brenda-database",
+  "license": null,
+  "name": "BRENDA database",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/brenda-database",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/brenda-database/SKILL.md#evidence-01423ab27a4d5f88",
+  "tags": [
+    "brenda",
+    "enzyme-discovery",
+    "enzyme-kinetics",
+    "enzyme-reactions",
+    "metabolic-pathways",
+    "soap-api"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

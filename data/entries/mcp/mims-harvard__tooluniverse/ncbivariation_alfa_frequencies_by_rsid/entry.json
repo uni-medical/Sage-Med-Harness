@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alfa",
+        "dbsnp",
+        "ncbi-variation-services"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "dbsnp-rsid"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "allele-frequency-records"
+        }
+      ],
+      "subdomain": "population-genetics",
+      "task": "allele-frequency-lookup"
+    }
+  ],
+  "description": "Retrieves ALFA per-ancestry allele frequencies and allele counts for a dbSNP rsID from NCBI Variation Services, resolving population/ancestry information and aggregating dbGaP subjects. Accepts rsID with or without the 'rs' prefix and returns frequencies broken down by population/ancestry.",
+  "id": "mcp:mims-harvard/tooluniverse/ncbivariation_alfa_frequencies_by_rsid",
+  "license": "Apache-2.0",
+  "name": "NCBI Variation ALFA frequencies by rsID",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "NCBIVariation_alfa_frequencies_by_rsid",
+  "source_ref": "src/tooluniverse/data/ncbi_variation_tools.json",
+  "tags": [
+    "alfa",
+    "allele-frequency",
+    "dbsnp-rsid",
+    "ncbi-variation-services",
+    "population-genetics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

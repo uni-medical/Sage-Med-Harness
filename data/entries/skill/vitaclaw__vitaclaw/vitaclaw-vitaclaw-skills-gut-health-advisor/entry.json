@@ -1,0 +1,94 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "structured-fields",
+          "type": "digestive-symptom-record"
+        },
+        {
+          "format": "structured-fields",
+          "type": "bowel-movement-record"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-log",
+          "type": "digestive-symptom-log"
+        },
+        {
+          "format": "structured-log",
+          "type": "bristol-stool-classification"
+        }
+      ],
+      "subdomain": "gut-health",
+      "task": "digestive-symptom-tracking"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "free-text",
+          "type": "food-intake-and-trigger-data"
+        },
+        {
+          "format": "structured-fields",
+          "type": "digestive-symptom-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "fodmap-dietary-guidance"
+        },
+        {
+          "format": "text",
+          "type": "probiotic-prebiotic-recommendations"
+        }
+      ],
+      "subdomain": "gut-health",
+      "task": "digestive-dietary-guidance"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "longitudinal-records",
+          "type": "digestive-pattern-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "digestive-pattern-analysis"
+        }
+      ],
+      "subdomain": "gut-health",
+      "task": "digestive-pattern-monitoring"
+    }
+  ],
+  "description": "Track digestive symptoms and bowel movements using structured dates, times, symptom details, severity, meal associations, food triggers, stress levels, notes, and Bristol Stool Scale types. The Skill provides general gut-health guidance including FODMAP dietary information, probiotic and prebiotic recommendations, and monitoring of digestive patterns over time; it is not a diagnostic tool.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-gut-health-advisor",
+  "license": null,
+  "name": "Gut Health Advisor",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/gut-health-advisor",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/gut-health-advisor/SKILL.md#evidence-c15e8244ee36f76e",
+  "tags": [
+    "bristol-stool-scale",
+    "digestive-symptom-tracking",
+    "fodmap",
+    "gut-health",
+    "prebiotics",
+    "probiotics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: genome-assembly-hifi-assembly
+description:
+  en: Assembles haplotype-resolved diploid and telomere-to-telomere (T2T) genomes
+    from PacBio HiFi reads with hifiasm (HiFi-only, Hi-C, or trio phasing) and
+    verkko (HiFi + ultralong ONT for T2T), extracting contigs from GFA and
+    routing phasing QC to k-mer/trio metrics. Covers why a primary assembly is a
+    haplotype mosaic that exists in no cell, partial-vs-full phasing (the .bp.
+    vs .dip. filename convention), the purge-default trap on inbred samples, the
+    --hom-cov coverage-estimate alarm, and verkko-vs-hifiasm for T2T. Use when
+    assembling a diploid eukaryote from HiFi, phasing haplotypes with parents
+    (trio) or Hi-C, deciding whether to chase T2T, or diagnosing switch errors
+    invisible to N50/BUSCO/QV.
+  zh: Assembles haplotype-resolved diploid and telomere-to-telomere (T2T) genomes
+    from PacBio HiFi reads with hifiasm (HiFi-only, Hi-C, or trio phasing) and
+    verkko (HiFi + ultralong ONT for T2T), extracting contigs from GFA and
+    routing phasing QC to k-mer/trio metrics. Covers why a primary assembly is a
+    haplotype mosaic that exists in no cell, partial-vs-full phasing (the .bp.
+    vs .dip. filename convention), the purge-default trap on inbred samples, the
+    --hom-cov coverage-estimate alarm, and verkko-vs-hifiasm for T2T. Use when
+    assembling a diploid eukaryote from HiFi, phasing haplotypes with parents
+    (trio) or Hi-C, deciding whether to chase T2T, or diagnosing switch errors
+    invisible to N50/BUSCO/QV.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-assembly-hifi-assembly#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-assembly-hifi-assembly.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

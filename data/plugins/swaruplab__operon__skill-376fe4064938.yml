@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: crispr-screens-copy-number-correction
+description:
+  en: Corrects the gene-independent copy-number artifact in CRISPR-Cas9 screens
+    (Aguirre 2016 / Munoz 2016 Cancer Discov) where amplified loci appear
+    essential from DNA-damage burden of simultaneous cuts. Covers the
+    p53-dependent G2-arrest mechanism, CRISPRcleanR (Iorio 2018) unsupervised
+    pre-hoc correction, CERES (Meyers 2017) joint CN + gene-effect model,
+    Chronos (Dempster 2021) DepMap-standard population-dynamics + CN model with
+    lowest residual bias, the decision tree by data availability, the Spearman
+    LFC-vs-CN diagnostic, focal-amplification examples (ERBB2 in HER2+, MYC in
+    colorectal, FGFR1 in head and neck), and CRISPRi/a alternatives that bypass
+    the artifact. Use when screening cancer cell lines, diagnosing essentiality
+    at amplified loci, choosing CRISPRcleanR / CERES / Chronos, deciding whether
+    CN correction is needed before MAGeCK / BAGEL2 / drugZ, or switching from
+    Cas9 to CRISPRi.
+  zh: Corrects the gene-independent copy-number artifact in CRISPR-Cas9 screens
+    (Aguirre 2016 / Munoz 2016 Cancer Discov) where amplified loci appear
+    essential from DNA-damage burden of simultaneous cuts. Covers the
+    p53-dependent G2-arrest mechanism, CRISPRcleanR (Iorio 2018) unsupervised
+    pre-hoc correction, CERES (Meyers 2017) joint CN + gene-effect model,
+    Chronos (Dempster 2021) DepMap-standard population-dynamics + CN model with
+    lowest residual bias, the decision tree by data availability, the Spearman
+    LFC-vs-CN diagnostic, focal-amplification examples (ERBB2 in HER2+, MYC in
+    colorectal, FGFR1 in head and neck), and CRISPRi/a alternatives that bypass
+    the artifact. Use when screening cancer cell lines, diagnosing essentiality
+    at amplified loci, choosing CRISPRcleanR / CERES / Chronos, deciding whether
+    CN correction is needed before MAGeCK / BAGEL2 / drugZ, or switching from
+    Cas9 to CRISPRi.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcrispr-screens-copy-number-correction#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/crispr-screens-copy-number-correction.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "genomic-variant-files"
+        },
+        {
+          "format": "region-sample-selection",
+          "type": "variant-query-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tiledb-array",
+          "type": "genomic-variant-dataset"
+        },
+        {
+          "format": "pandas-dataframe",
+          "type": "queried-variant-records"
+        },
+        {
+          "format": "vcf",
+          "type": "exported-variant-records"
+        }
+      ],
+      "subdomain": "variant-storage",
+      "task": "variant-storage-and-retrieval"
+    }
+  ],
+  "description": "Store population-scale VCF and BCF genomic variant files in TileDB-VCF datasets, then retrieve records by genomic region and sample selection. Queries can return pandas DataFrames or export selected variants to VCF, with support for local and cloud-backed storage.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-tiledbvcf",
+  "license": "Apache-2.0",
+  "name": "TileDB-VCF",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/tiledbvcf",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/tiledbvcf/SKILL.md#evidence-133d681a5837e483",
+  "tags": [
+    "bcf",
+    "genomics",
+    "tiledb-vcf",
+    "variant-query",
+    "variant-storage",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

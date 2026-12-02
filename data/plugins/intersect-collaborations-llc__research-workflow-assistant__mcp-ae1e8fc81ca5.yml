@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:intersect-collaborations-llc/research-workflow-assistant
+name: get_author
+description:
+  en: "Get an author's profile including h-index and publication metrics. Args: author_id: Semantic Scholar author ID (numeric string). Returns: Author profile with metrics and recent papers."
+  zh: "Get an author's profile including h-index and publication metrics. Args: author_id: Semantic Scholar author ID (numeric string). Returns: Author profile with metrics and recent papers."
+source:
+  repository: https://github.com/Intersect-Collaborations-LLC/research-workflow-assistant
+  revision: 51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+install:
+  kind: mcp
+  selector: mcp-ae1e8fc81ca5
+  specifier: github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fsemantic-scholar-server&bin=semantic-scholar-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+  server_name: semantic-scholar-server-ae1e8fc8
+  args: []
+  env_refs:
+    - S2_API_KEY
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:Intersect-Collaborations-LLC/research-workflow-assistant:mcp:pypi:semantic-scholar-server:get_author.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/ae1e8fc81ca528c6/cordis.patch.yml."
+    - Landed source github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fsemantic-scholar-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

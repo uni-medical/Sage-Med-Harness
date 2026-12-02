@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9ee74d4f9ea0fed5002f5856",
+  "entryVersion": "19885bf6bbf434692743aba8e06337f08168919a5d135689cc74e3215dd8b77d",
+  "description": "评价反馈机制（修复版）：从湿实验响应矩阵出发，按供体车辆对照离散度生成分层阈值，对每个(药物,模块)计算 paper 约定的改善量 -direction*delta 并打出 BETTER/WORSE 标签；跨药物/供体/方向运行 Analyzer 不对称检测，Planner 在检测到不对称时提出 min(D,U) 平衡约束评分规则替代等权均值，Auditor 逐要素核查提案是否引用 Analyzer 实际呈现的发现并批准或退回，新规则须在独立化合物集与功能读出（Spearman）上验证后才锁定；同时提供预测器置信度校准（分箱 precision + Wilson 区间）与模块级 macro-F1/MCC。通过 ctx.on('session/event') 观察真实会话事件，并以 medEvalSelfAuditService 暴露只读评价服务。限制：仅提供评价/观测服务，不修改模型侧编排或 Agent 工厂；不宣称临床或科学效力；供体对照缺失的行显式列为未标注而非借用其他供体阈值。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a6c10d127da63a6dc61bf0f8627b1067ae74ad59cf2dd1b7a5ca4b2539eeebec"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "40c5781ce7454f4a502bd5619f642b28d537d9a0657cb1c1f355277d2bd7b3d1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5cfea3001e537cfc81ad911b116178e5b692104737f4f5c49c505be41d133a5d"
+    }
+  ]
+}

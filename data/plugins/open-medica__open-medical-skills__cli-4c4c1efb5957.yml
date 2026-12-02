@@ -1,0 +1,30 @@
+# LOCKED: false
+schema_version: 1
+type: cli
+provider_ref: cli:open-medica/open-medical-skills
+name: openemr-mcp
+description:
+  en: MCP server for OpenEMR -- patient, medication, FDA drug safety, and clinical trajectory tools for Claude Desktop, Cursor, and any MCP-compatible AI client
+  zh: MCP server for OpenEMR -- patient, medication, FDA drug safety, and clinical trajectory tools for Claude Desktop, Cursor, and any MCP-compatible AI client
+source:
+  repository: https://github.com/Open-Medica/open-medical-skills
+  revision: 0275541192e5875baa17085483586dd76b26c84e
+install:
+  kind: cli
+  selector: cli-4c4c1efb5957
+  specifier: pypi:openemr-mcp@0.1.0?kind=cli&entrypoint=openemr-mcp
+  integrities:
+    linux-x64: sha256:437aa3fce346a1e3c446458f4c64323fa1a5b3fefff75a00719e20d8d9b1dee2
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:Open-Medica/open-medical-skills:cli:plugins/openemr-integration:openemr-mcp.
+    - QA observed at 2026-09-30T10:08:54.430Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-historical-109/repair4-loop/install/qa-home/groups/4c4c1efb5957088a/dsh-med/providers/cli/pypi-cli-openemr-mcp-6ad500943aac/venv/bin/openemr-mcp."
+    - Landed source pypi:openemr-mcp@0.1.0?kind=cli&entrypoint=openemr-mcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

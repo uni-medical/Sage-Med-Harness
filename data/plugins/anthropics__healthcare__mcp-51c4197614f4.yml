@@ -1,0 +1,25 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:anthropics/healthcare
+name: capability
+description:
+  en: Fetch the server's CapabilityStatement (GET /metadata).
+  zh: Fetch the server's CapabilityStatement (GET /metadata).
+source:
+  repository: https://github.com/anthropics/healthcare
+  revision: c7ed150d376bdd13219eb0bfeb4203e12da85516
+install:
+  kind: mcp
+  selector: mcp-51c4197614f4
+  specifier: github:anthropics/healthcare?path=plugins%2Fhealthcare%2Fservers%2Ffhir&bin=mcp-server-fhir#c7ed150d376bdd13219eb0bfeb4203e12da85516
+  server_name: mcp-server-fhir-51c41976
+  args: []
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:anthropics/healthcare:mcp:npm:@anthropic-ai/mcp-server-fhir:capability.
+    - Landed source github:anthropics/healthcare?path=plugins%2Fhealthcare%2Fservers%2Ffhir#c7ed150d376bdd13219eb0bfeb4203e12da85516.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

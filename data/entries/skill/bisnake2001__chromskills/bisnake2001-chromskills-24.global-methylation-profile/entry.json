@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "txdb.hsapiens.ucsc.hg38.knowngene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "per-cpg-methylation-call-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "methylation-summary-statistics"
+        },
+        {
+          "format": "pdf",
+          "type": "genomic-feature-distribution-plots"
+        },
+        {
+          "format": "pdf",
+          "type": "methylation-density-distribution-plots"
+        },
+        {
+          "format": "pdf",
+          "type": "pca-scatterplot"
+        },
+        {
+          "format": "pdf",
+          "type": "sample-correlation-heatmap"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "global-methylation-profiling"
+    }
+  ],
+  "description": "Profile genome-wide DNA methylation from per-CpG methylation call files for one or multiple samples, including methylation density distributions, genomic feature summaries, and multi-sample PCA and hierarchical-clustering visualizations. The workflow uses R packages such as methylKit and genomation and requires the genome assembly and methylation, coverage, and strand columns to be specified.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-24.global-methylation-profile",
+  "license": "MIT",
+  "name": "Global methylation profile",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:24.global-methylation-profile",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/24.global-methylation-profile/SKILL.md#evidence-2b43f6a34a5bb69c",
+  "tags": [
+    "dna-methylation",
+    "hierarchical-clustering",
+    "methylation-profiling",
+    "methylkit",
+    "pca",
+    "wgbs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

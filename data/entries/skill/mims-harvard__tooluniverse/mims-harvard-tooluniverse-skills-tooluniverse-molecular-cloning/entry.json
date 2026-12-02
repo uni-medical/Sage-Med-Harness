@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "nucleotide-sequence",
+          "type": "dna-fragments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "assembly-design",
+          "type": "gibson-overlaps"
+        },
+        {
+          "format": "nucleotide-sequence",
+          "type": "fragments-with-homology-arms"
+        }
+      ],
+      "subdomain": "molecular-cloning",
+      "task": "gibson-assembly-design"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "nucleotide-sequence",
+          "type": "dna-parts"
+        },
+        {
+          "format": "enzyme-name",
+          "type": "type-iis-restriction-enzyme"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "assembly-design",
+          "type": "unique-four-base-overhangs"
+        },
+        {
+          "format": "nucleotide-sequence",
+          "type": "parts-with-type-iis-sites"
+        }
+      ],
+      "subdomain": "molecular-cloning",
+      "task": "golden-gate-assembly-design"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "nucleotide-sequence",
+          "type": "plasmid-sequences"
+        },
+        {
+          "format": "enzyme-name",
+          "type": "assembly-enzyme"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "assembly-analysis",
+          "type": "assembled-product-features"
+        },
+        {
+          "format": "gene-annotation",
+          "type": "expressed-orf-and-grna-target"
+        }
+      ],
+      "subdomain": "molecular-cloning",
+      "task": "cloning-reaction-analysis"
+    }
+  ],
+  "description": "Design Gibson Assembly overlaps or Golden Gate Type IIS overhangs for joining DNA fragments, including domestication and junction-uniqueness considerations. It can also analyze a stated cloning reaction from plasmid sequences and an enzyme to identify the assembled product, expressed ORF, and gRNA spacer target gene.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-skills-tooluniverse-molecular-cloning",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Molecular Cloning",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:skills/tooluniverse-molecular-cloning",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/skills/tooluniverse-molecular-cloning/SKILL.md#evidence-1ddc1bd35f547697",
+  "tags": [
+    "dna-assembly",
+    "gibson-assembly",
+    "golden-gate",
+    "molecular-cloning",
+    "plasmid-design",
+    "type-iis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

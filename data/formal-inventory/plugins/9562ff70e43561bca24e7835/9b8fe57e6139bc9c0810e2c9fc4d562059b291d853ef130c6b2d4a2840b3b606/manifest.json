@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9562ff70e43561bca24e7835",
+  "entryVersion": "9b8fe57e6139bc9c0810e2c9fc4d562059b291d853ef130c6b2d4a2840b3b606",
+  "description": "Rollout-level reward scoring and backpropagation for MCTS-style search, implemented as a DSH evaluationFeedback mechanism. The plugin observes real session events and maintains a per-session reward ledger. For each leaf candidate it computes: (1) a relative reward = frequency of the modal answer among k sampled answers (self-consistency), and (2) an absolute reward = fraction of 'yes' verdicts among k binary interaction judgments. The final reward is the arithmetic mean of the two, clamped to [0,1]. The plugin then backpropagates that reward up a caller-supplied ancestor path, updating each node's visit count and mean value, and exposes the updated tree statistics plus a UCT score helper so a search controller can select the next node. All scoring math is deterministic and pure; the plugin never calls a model itself, it only consumes answers/verdicts that the host supplies. It registers a prefixed evaluation service and a prefixed prompt context summarizing the current reward statistics, and records every scoring event from the real session event stream.",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "582db1eb11edc0ecd811dff0a29877716b9b99a160791f5bf8d6fe1ae4c3bcdf"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "7ee40423723bc77734cfe0ff2b1c6990117716c81ca0a0092e97c0395666b4a3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "bd1ac28245d1234c12153bf06bfd1d6b335e2ebef9b8debbd832661b96e6392b"
+    }
+  ]
+}

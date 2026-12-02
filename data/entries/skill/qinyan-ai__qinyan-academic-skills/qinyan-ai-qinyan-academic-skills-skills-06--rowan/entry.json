@@ -1,0 +1,116 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pka-prediction"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "molecular-property-prediction"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecular-structure-ensemble",
+          "type": "optimized-conformers"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "conformer-search"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecular-structure",
+          "type": "optimized-molecule"
+        },
+        {
+          "type": "molecular-energy"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "geometry-optimization"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb-id-and-molecular-structure",
+          "type": "protein-and-small-molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "docking-results",
+          "type": "protein-ligand-binding-predictions"
+        }
+      ],
+      "subdomain": "structure-based-drug-discovery",
+      "task": "protein-ligand-docking"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "protein-sequence-or-structure",
+          "type": "protein-pair"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "protein-complex-structure",
+          "type": "predicted-protein-cofold"
+        }
+      ],
+      "subdomain": "protein-structure-prediction",
+      "task": "protein-cofolding"
+    }
+  ],
+  "description": "Rowan provides a Python API for cloud-based computational chemistry workflows, including pKa and other molecular property predictions, conformer searching, geometry optimization, protein-ligand docking, and AI protein cofolding. It accepts molecular structures such as SMILES, protein targets, and related structural inputs, and produces predicted properties, optimized structures, conformer ensembles, docking results, and protein complex structures using cloud compute resources.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-06--rowan",
+  "license": "Proprietary (API key required)",
+  "name": "Rowan",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/06-化学信息与药物发现/rowan",
+  "source_ref": "source:sha256:d4f6ac0e5d53ba6a529e81fd0c28226c440f8a2b880d959df912ed220a5b5c7c",
+  "tags": [
+    "conformer-search",
+    "molecular-docking",
+    "pka",
+    "protein-cofolding",
+    "quantum-chemistry",
+    "rowan"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

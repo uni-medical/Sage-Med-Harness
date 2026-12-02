@@ -1,0 +1,88 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "dicom",
+          "type": "dicom-datasets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "aggregate-metadata"
+        },
+        {
+          "format": "json",
+          "type": "technical-preflight-results"
+        },
+        {
+          "format": "dicom",
+          "type": "transformed-dicom-datasets"
+        }
+      ],
+      "subdomain": "dicom-processing",
+      "task": "dicom-dataset-inspection"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "dicom",
+          "type": "dicom-pixel-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rendered-dicom-frame"
+        }
+      ],
+      "subdomain": "dicom-pixel-processing",
+      "task": "dicom-frame-rendering"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "dicom",
+          "type": "dicom-datasets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dicom",
+          "type": "pseudonymized-dicom-derivative"
+        },
+        {
+          "type": "deidentification-audit"
+        }
+      ],
+      "subdomain": "dicom-deidentification",
+      "task": "dicom-pseudonymization-review"
+    }
+  ],
+  "description": "Use pydicom 3.0.2 to read, inspect, write, transform, and preflight authorized local DICOM datasets, metadata, transfer syntaxes, frames, and pixel data. The workflows produce aggregate metadata and technical checks, rendered non-diagnostic frames, transformed or pseudonymized DICOM derivatives, and de-identification audit results.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-pydicom",
+  "license": "MIT",
+  "name": "Pydicom DICOM processing",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/pydicom",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/pydicom/SKILL.md#evidence-f2965fbdc435bb83",
+  "tags": [
+    "de-identification",
+    "dicom",
+    "medical-imaging",
+    "pixel-data",
+    "pydicom",
+    "transfer-syntax"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

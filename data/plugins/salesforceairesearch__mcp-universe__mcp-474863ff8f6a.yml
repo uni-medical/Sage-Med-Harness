@@ -1,0 +1,40 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:salesforceairesearch/mcp-universe
+name: google_search
+description:
+  en: google_search
+  zh: google_search
+source:
+  repository: https://github.com/SalesforceAIResearch/MCP-Universe
+  revision: 48b453021694d9823d308627fb7f6b7edd29541a
+install:
+  kind: mcp
+  selector: mcp-474863ff8f6a
+  specifier: github:SalesforceAIResearch/MCP-Universe?bin=mcp-build-plus#48b453021694d9823d308627fb7f6b7edd29541a
+  server_name: mcp-build-plus-474863ff
+  args: []
+  env_refs:
+    - CREDENTIALS_PATH
+    - DRIVE_FOLDER_ID
+    - JINA_API_KEY
+    - JINA_BASE_URL
+    - SANDBOX_ADDRESS
+    - SANDBOX_HOST_PORT
+    - SERPER_API_KEY
+    - SERPER_BASE_URL
+    - SERP_API_KEY
+    - SERVICE_ACCOUNT_PATH
+    - SUMMARY_LLM_API_KEY
+    - SUMMARY_LLM_BASE_URL
+    - SUMMARY_LLM_MODEL_NAME
+    - TOKEN_PATH
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:SalesforceAIResearch/MCP-Universe:mcp:pypi:mcpuniverse:google_search.
+    - Landed source github:SalesforceAIResearch/MCP-Universe#48b453021694d9823d308627fb7f6b7edd29541a.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

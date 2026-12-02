@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-scrna-anndata"
+        },
+        {
+          "format": "gmt-or-library-alias",
+          "type": "gene-set-library"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "pathway-enrichment-result-tables"
+        },
+        {
+          "format": "png",
+          "type": "enrichment-figures"
+        },
+        {
+          "format": "h5ad",
+          "type": "processed-anndata"
+        },
+        {
+          "format": "markdown",
+          "type": "enrichment-report"
+        },
+        {
+          "format": "json",
+          "type": "result-summary"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "pathway-enrichment"
+    }
+  ],
+  "description": "Perform per-group pathway enrichment for clustered or labelled scRNA-seq AnnData using ORA, pre-ranked GSEA, R-backed GSEA, or GSVA against a gene-set library. The skill produces standardized enrichment tables, group summaries, visualizations, a report, and processed AnnData outputs using Python or R engines.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-enrichment",
+  "license": "MIT",
+  "name": "scRNA pathway enrichment",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-enrichment",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-enrichment/SKILL.md#evidence-a05cfa9e30abb73f",
+  "tags": [
+    "gsea",
+    "gsva",
+    "ora",
+    "pathway-enrichment",
+    "scrna",
+    "singlecell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

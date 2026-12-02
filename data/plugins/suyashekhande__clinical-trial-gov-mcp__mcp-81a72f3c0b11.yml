@@ -1,0 +1,41 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:suyashekhande/clinical-trial-gov-mcp
+name: clinicaltrials (reviewed GitHub source)
+description:
+  en: ClinicalTrials.gov search, analysis, patient matching, statistics, and export tools.
+  zh: ClinicalTrials.gov search, analysis, patient matching, statistics, and export tools.
+source:
+  repository: https://github.com/SuyashEkhande/Clinical-Trial-Gov-MCP
+  revision: 3045d689f1a3fe5656c190c3956ecac1b9dbfa6a
+install:
+  kind: mcp
+  selector: mcp-81a72f3c0b11
+  specifier: github:SuyashEkhande/Clinical-Trial-Gov-MCP?path=.#3045d689f1a3fe5656c190c3956ecac1b9dbfa6a
+  server_name: clinicaltrials-81a72f3c
+  args: []
+  source_paths:
+    - __init__.py
+    - config.py
+    - core
+    - server.py
+    - tools
+    - utils
+  source_integrity: sha256:0633eefb7b0dc9975eed25ef7ed655b5b09747b291e14b7eedee404a23e46f48
+  python_requirements:
+    - aiohttp==3.14.3
+    - cachetools==7.1.7
+    - fastmcp==2.14.1
+    - pydantic==2.13.5
+  python_path: .
+  python_module: server
+  python_object: mcp
+verification:
+  status: source-reviewed
+  checked_at: 2026-08-29
+  runtime_tested: false
+  evidence:
+    - Only the declared source paths were read from Git revision 3045d689f1a3fe5656c190c3956ecac1b9dbfa6a; their deterministic tree digest is sha256:0633eefb7b0dc9975eed25ef7ed655b5b09747b291e14b7eedee404a23e46f48.
+    - "Direct Python requirements are exact: aiohttp==3.14.3, cachetools==7.1.7, fastmcp==2.14.1, pydantic==2.13.5. Dependency wheels are resolved and recorded during isolated installation."
+    - The built-in launcher imports server:mcp; the catalog does not store an arbitrary shell command.
+    - MCP initialize and tools/list are required before the provider is activated. Runtime behavior and scientific or clinical validity are not claimed by source review.

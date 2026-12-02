@@ -1,0 +1,107 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ncbi-datasets"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "organism-name-or-taxid"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "assembly-inventory"
+        },
+        {
+          "format": "json",
+          "type": "reference-or-representative-assembly"
+        }
+      ],
+      "subdomain": "genome-assembly",
+      "task": "assembly-discovery"
+    },
+    {
+      "database": [
+        "ncbi-datasets"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "assembly-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "assembly-qc-metrics"
+        }
+      ],
+      "subdomain": "genome-assembly",
+      "task": "assembly-quality-control"
+    },
+    {
+      "database": [
+        "ncbi-datasets"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "assembly-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "chromosome-and-plasmid-map"
+        }
+      ],
+      "subdomain": "genome-assembly",
+      "task": "replicon-mapping"
+    },
+    {
+      "database": [
+        "ncbi-datasets"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "organism-name-or-taxid"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ranked-assembly-comparison"
+        }
+      ],
+      "subdomain": "genome-assembly",
+      "task": "assembly-comparison"
+    }
+  ],
+  "description": "Discover genome assemblies for an organism or taxon, retrieve assembly quality metrics, map chromosomes and plasmids, and compare candidate assemblies using live NCBI Datasets genome tools. Inputs include organism names, taxids, or GCF/GCA assembly accessions; outputs include assembly inventories, reference or representative selections, QC metrics, replicon maps, and ranked comparisons.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-microbial-genome-characterization",
+  "license": "Apache-2.0",
+  "name": "Microbial genome characterization",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-microbial-genome-characterization",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-microbial-genome-characterization/SKILL.md#evidence-66bc2a571815edf8",
+  "tags": [
+    "assembly-qc",
+    "genome-assembly",
+    "n50",
+    "ncbi-datasets",
+    "plasmid",
+    "replicon-mapping"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

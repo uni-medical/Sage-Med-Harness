@@ -1,0 +1,147 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-regions"
+        },
+        {
+          "format": "region-universe",
+          "type": "reference-peaks"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "region-embeddings"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "region-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "region-sets"
+        },
+        {
+          "format": "labels",
+          "type": "metadata-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "joint-region-metadata-embeddings"
+        },
+        {
+          "type": "embedding-distances"
+        },
+        {
+          "format": "search-results",
+          "type": "cross-modal-region-label-queries"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "joint-embedding-search"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "single-cell-atac-seq-peak-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-embeddings"
+        },
+        {
+          "format": "cluster-labels",
+          "type": "cell-clusters"
+        },
+        {
+          "type": "cell-embedding-visualizations"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "single-cell-embedding"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "bed-file-collection"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "consensus-peak-universe"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "consensus-peak-building"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-regions"
+        },
+        {
+          "type": "region-embeddings"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tokens",
+          "type": "region-tokens"
+        },
+        {
+          "format": "bed",
+          "type": "randomized-genomic-regions"
+        },
+        {
+          "type": "embedding-evaluation-metrics"
+        },
+        {
+          "format": "search-results",
+          "type": "genomic-region-query-results"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "genomic-interval-utilities"
+    }
+  ],
+  "description": "Geniml provides machine-learning workflows for BED-based genomic interval data, including Region2Vec and BEDspace embeddings, scATAC-seq cell embeddings, consensus peak universes, and supporting tokenization, evaluation, randomization, caching, and search utilities. It accepts BED collections, region universes, metadata labels, and AnnData peak data and produces region or cell embeddings, consensus peak sets, clustering results, distances, metrics, and genomic query results.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-05--geniml",
+  "license": "BSD-2-Clause license",
+  "name": "Geniml",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/05-生物信息与基因组学/geniml",
+  "source_ref": "source:sha256:1af13cdddb7bbfa79c97d4c51b096c236393ef1651c7f62c237f65db6c914692",
+  "tags": [
+    "bed",
+    "consensus-peaks",
+    "geniml",
+    "genomic-intervals",
+    "region-embeddings",
+    "scatac-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

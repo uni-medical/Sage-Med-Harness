@@ -1,0 +1,102 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "dicom",
+          "type": "medical-images"
+        },
+        {
+          "format": "text",
+          "type": "clinical-context"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "structured-radiology-report"
+        },
+        {
+          "format": "text",
+          "type": "imaging-assessment"
+        }
+      ],
+      "subdomain": "diagnostic-radiology",
+      "task": "image-interpretation-and-reporting"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "type": "ctdivol-and-dlp"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "effective-radiation-dose"
+        }
+      ],
+      "subdomain": "radiation-dose",
+      "task": "dose-calculation"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "contrast-safety-factors"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "contrast-safety-assessment"
+        }
+      ],
+      "subdomain": "contrast-safety",
+      "task": "contrast-screening"
+    },
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-scenario"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "imaging-pathway-guidance"
+        }
+      ],
+      "subdomain": "imaging-guidelines",
+      "task": "appropriateness-guidance"
+    }
+  ],
+  "description": "Support multimodality radiology image interpretation and structured reporting using original DICOM images, clinical context, and frameworks including BI-RADS, TI-RADS, Fleischner, LI-RADS, and Lung-RADS. The Skill also calculates radiation dose, screens contrast-related factors, and provides imaging pathway guidance; image interpretation requires qualified radiologists with access to the original images and clinical context.",
+  "id": "skill:theneoai/awesome-skills/theneoai-awesome-skills-skills-persona-healthcare-radiologist",
+  "license": null,
+  "name": "Radiologist",
+  "provider": "skill:theneoai/awesome-skills",
+  "schema_version": 1,
+  "source_name": "theneoai/awesome-skills:skills/persona/healthcare/radiologist",
+  "source_ref": "https://github.com/theneoai/awesome-skills/blob/61fe4f2bb47d6b61505b1b78c2b8ae5fd1ca38dd/skills/persona/healthcare/radiologist/SKILL.md#evidence-e892e4a6063c2db8",
+  "tags": [
+    "contrast-safety",
+    "ct",
+    "medical-imaging",
+    "mri",
+    "radiology",
+    "structured-reporting"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

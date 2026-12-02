@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bc7ada0e4973afe33bb9ee2e",
+  "entryVersion": "43c2a99a948dff27cf407aa18301429745723fd95a8c21bc181d4c8b766ba4fc",
+  "description": "MDAgents 风格自适应协作编排器（orchestration 扩展服务，不替换原生 AgentFactory/agent-loop）：classifyComplexity 用可注入的确定性规则（模态、选项数、证据数、关键词）把查询分为 low/moderate/high 并返回命中理由；planCollaboration 生成计划：low 单步 solo-answer，moderate 生成 MDT 每轮讨论+mdt-discussion、consensus-check、moderator-feedback 步并带共识提前终止条件，high 生成 ICT 逐团队 ict-report 加 final-decision；evaluateConsensus 用答案分布归一化熵与多数票占比阈值判定共识（附录 B 熵公式）；runPlan 以注入 executor 逐步执行，强制 maxSteps、轮次/步数上限与 abort 取消，记录每步日志，不内置模型调用。插件通过 ctx.provide 暴露 mdagentsOrchestrator 服务，并用 ctx.systemPrompt.section 注册 mdagents-orchestrator/plan 引导段（均为 Cordis fiber effect，卸载时自动清理），apply 不返回值以避免 Cordis 把对象当作无效 effect；不注册第二个 AgentFactory。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "782bd30ac1d98523213a5b993b941f1d9d8d6de3da78674629ebc9347597dbbc"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "a8c664c27c31d56b6412519d78cb3202d54f69e889031d80e773baa2416d7ba8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "42e720e4aec07720728b53e1c8d0208eb27264d8c0496eb236cff6898f7cc8b0"
+    }
+  ]
+}

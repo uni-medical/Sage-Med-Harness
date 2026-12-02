@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/067fd611907f4a7422eb0aba",
+  "entryVersion": "3baf4378f8bdbe509abce5589550f77537fc928a9b86e32e52bd4bb9b426a205",
+  "description": "癫痫脑电警报的人工反馈迭代改进机制：把用户对警报的 yes/no/uncertain 标注转成弱标签（uncertain 排除），按 3 小时窗口与验证 AUROC 区间(0.5-0.98)决定是否微调，选择 10 个置信度最低的 90 秒片段做主动学习，并记录真实会话事件、token 消耗与失败分类，向模型暴露反馈状态摘要。局限：不训练模型、不生成预测，AUROC 与事件指标需调用方传入，标签质量依赖人工标注，未做临床验证。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4b625419f13380c3ccd1734242c59dc703d1eb37ceb4e9f47f5c5b2d287f2e5f"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "e8c79c8c44cb44eddde87f9782cc38c498fadf9c9ea914bc91e96f0604fd5613"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b48c602c20aa9afa53fd6689892aa4dc815525ca7724af9ab2b8d8712a6a8653"
+    }
+  ]
+}

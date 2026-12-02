@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "raw-single-cell-rna-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "per-file-sample-and-per-base-quality-summaries"
+        },
+        {
+          "format": "png",
+          "type": "quality-adapter-gc-and-read-structure-figures"
+        },
+        {
+          "format": "html",
+          "type": "multiqc-report"
+        },
+        {
+          "format": "markdown",
+          "type": "quality-control-report"
+        },
+        {
+          "format": "json",
+          "type": "quality-control-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-sequencing",
+      "task": "fastq-quality-control"
+    }
+  ],
+  "description": "Assess raw single-cell RNA-seq FASTQ files or directories before read counting by summarizing Phred quality, GC content, adapter content, read length, and read structure. The skill uses FastQC and MultiQC when available and otherwise provides a Python-based fallback with CSV summaries, diagnostic figures, and Markdown/JSON reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-fastq-qc",
+  "license": "MIT",
+  "name": "Single-cell FASTQ quality control",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-fastq-qc",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-fastq-qc/SKILL.md#evidence-0c606ac89b80a94f",
+  "tags": [
+    "fastq",
+    "fastqc",
+    "multiqc",
+    "quality-control",
+    "scrna",
+    "singlecell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

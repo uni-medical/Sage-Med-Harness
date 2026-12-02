@@ -1,0 +1,124 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "tcga"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "raw-counts"
+        },
+        {
+          "format": "data-frame",
+          "type": "gene-coverage"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-symbols"
+        },
+        {
+          "type": "fpkm-expression"
+        },
+        {
+          "type": "tpm-expression"
+        }
+      ],
+      "subdomain": "gene-expression-normalization",
+      "task": "tcga-id-conversion-and-normalization"
+    },
+    {
+      "database": [
+        "geo",
+        "tcga"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "matrix-or-summarizedexperiment",
+          "type": "rna-seq-counts"
+        },
+        {
+          "type": "sample-group-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "differential-expression-results"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "differential-expression-analysis"
+    },
+    {
+      "database": [
+        "tcga"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-level-copy-number-scores"
+        },
+        {
+          "type": "sample-groups"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "differential-copy-number-variation-genes"
+        }
+      ],
+      "subdomain": "copy-number-variation",
+      "task": "differential-copy-number-analysis"
+    },
+    {
+      "database": [
+        "tcga"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "cpg-methylation-beta-values"
+        },
+        {
+          "type": "sample-groups"
+        },
+        {
+          "format": "data-frame",
+          "type": "cpg-to-gene-mapping"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "differentially-methylated-genes"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "differential-methylation-analysis"
+    }
+  ],
+  "description": "GeoTcgaData provides R and Bioconductor workflows for converting TCGA gene identifiers, normalizing raw RNA-seq counts to FPKM or TPM, and analyzing differential expression, copy-number variation, and DNA methylation from GEO or TCGA-related data. It accepts count, copy-number, and methylation matrices with sample annotations or gene mappings and produces normalized expression matrices or differential-analysis result data frames.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-geotcgadata",
+  "license": null,
+  "name": "GeoTcgaData",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/geotcgadata",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/geotcgadata/SKILL.md#evidence-6064fc11dd210adf",
+  "tags": [
+    "bioconductor",
+    "differential-expression",
+    "dna-methylation",
+    "geo",
+    "geotcgadata",
+    "tcga"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

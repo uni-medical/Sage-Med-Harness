@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: genome-intervals-overlap-significance
+description:
+  en: Tests whether two genomic interval sets overlap (colocalize) more than
+    expected by chance using a permutation test against a structured-genome null
+    model. Covers bedtools fisher (analytic 2x2 screen), bedtools shuffle +
+    jaccard permutation, GAT (isochore/GC-conditioned simulation with FDR),
+    regioneR (flexible permutation, randomizeRegions vs
+    circularRandomizeRegions, localZScore), LOLA (universe-relative Fisher
+    against a region database), and GREAT/rGREAT (regulatory-domain binomial +
+    hypergeometric for ontology-from-regions). Stresses the universe/background
+    choice, matched background, blacklist exclusion, and multiple-testing
+    control. Use when asking whether peaks/regions are enriched at
+    enhancers/TFBS/features, scoring region-set colocalization or region-set
+    enrichment, comparing CNV/SV concordance, or turning an overlap count into a
+    defensible p-value.
+  zh: Tests whether two genomic interval sets overlap (colocalize) more than
+    expected by chance using a permutation test against a structured-genome null
+    model. Covers bedtools fisher (analytic 2x2 screen), bedtools shuffle +
+    jaccard permutation, GAT (isochore/GC-conditioned simulation with FDR),
+    regioneR (flexible permutation, randomizeRegions vs
+    circularRandomizeRegions, localZScore), LOLA (universe-relative Fisher
+    against a region database), and GREAT/rGREAT (regulatory-domain binomial +
+    hypergeometric for ontology-from-regions). Stresses the universe/background
+    choice, matched background, blacklist exclusion, and multiple-testing
+    control. Use when asking whether peaks/regions are enriched at
+    enhancers/TFBS/features, scoring region-set colocalization or region-set
+    enrichment, comparing CNV/SV concordance, or turning an overlap count into a
+    defensible p-value.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-intervals-overlap-significance#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-intervals-overlap-significance.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

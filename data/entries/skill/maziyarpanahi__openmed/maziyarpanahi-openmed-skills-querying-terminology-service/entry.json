@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hapi-fhir",
+        "ontoserver",
+        "tx.fhir.org"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-json",
+          "type": "clinical-codes"
+        },
+        {
+          "format": "fhir-json",
+          "type": "valueset-or-conceptmap-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir-json",
+          "type": "validated-code"
+        },
+        {
+          "format": "fhir-json",
+          "type": "expanded-valueset"
+        },
+        {
+          "format": "fhir-json",
+          "type": "code-properties"
+        },
+        {
+          "format": "fhir-json",
+          "type": "translated-code"
+        }
+      ],
+      "subdomain": "clinical-terminology",
+      "task": "terminology-service-querying"
+    }
+  ],
+  "description": "Query a user-supplied FHIR terminology server to validate clinical codes, expand ValueSets with filters or ECL, look up code displays and properties, and translate codes between systems. The thin client uses standard FHIR operations and produces FHIR JSON results from servers such as Ontoserver, HAPI FHIR, or tx.fhir.org.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-querying-terminology-service",
+  "license": "Apache-2.0",
+  "name": "Querying terminology service",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/querying-terminology-service",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/querying-terminology-service/SKILL.md#evidence-9d2f4e7290f2e031",
+  "tags": [
+    "code-lookup",
+    "code-translation",
+    "code-validation",
+    "fhir",
+    "terminology-service",
+    "valueset-expansion"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

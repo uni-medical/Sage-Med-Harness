@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:intersect-collaborations-llc/research-workflow-assistant
+name: bbt_cayw
+description:
+  en: "Trigger Better BibTeX's Cite-As-You-Write picker. Opens the BBT citation picker dialog in Zotero for the user to select references interactively. Requires Zotero to be running with BBT. Returns: Dictionary with the selected citation(s) in pandoc format."
+  zh: "Trigger Better BibTeX's Cite-As-You-Write picker. Opens the BBT citation picker dialog in Zotero for the user to select references interactively. Requires Zotero to be running with BBT. Returns: Dictionary with the selected citation(s) in pandoc format."
+source:
+  repository: https://github.com/Intersect-Collaborations-LLC/research-workflow-assistant
+  revision: 51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+install:
+  kind: mcp
+  selector: mcp-af6684bb1d76
+  specifier: github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fzotero-local-server&bin=zotero-local-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d
+  server_name: zotero-local-server-af6684bb
+  args: []
+  env_refs:
+    - ZOTERO_DATA_DIR
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA source_ok for entry:Intersect-Collaborations-LLC/research-workflow-assistant:mcp:pypi:zotero-local-server:bbt_cayw.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/af6684bb1d767569/cordis.patch.yml."
+    - Landed source github:Intersect-Collaborations-LLC/research-workflow-assistant?path=mcp-servers%2Fzotero-local-server#51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

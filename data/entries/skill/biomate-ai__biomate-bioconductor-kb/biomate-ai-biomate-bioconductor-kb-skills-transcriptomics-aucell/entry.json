@@ -1,0 +1,89 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "sparse-matrix",
+          "type": "single-cell-expression-matrix"
+        },
+        {
+          "format": "r-object",
+          "type": "gene-sets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "per-cell-gene-set-auc-scores"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "gene-set-activity-scoring"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "sparse-matrix",
+          "type": "single-cell-expression-matrix"
+        },
+        {
+          "format": "r-object",
+          "type": "gene-sets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-list",
+          "type": "thresholded-cell-assignments"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "cell-state-classification"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "sparse-matrix",
+          "type": "single-cell-expression-matrix"
+        },
+        {
+          "format": "r-object",
+          "type": "gene-sets"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-signature-activity-visualization"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "signature-activity-visualization"
+    }
+  ],
+  "description": "Use AUCell to score gene sets, signatures, or modules in single-cell RNA-seq expression matrices by calculating per-cell area-under-the-curve activity scores from rank-based gene profiles. The scores can support threshold-based cell-state assignments and visualization of signature activity across t-SNE or UMAP cell populations.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-aucell",
+  "license": null,
+  "name": "Bioconductor AUCell",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/aucell",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/aucell/SKILL.md#evidence-a32e38058b05a50f",
+  "tags": [
+    "aucell",
+    "bioconductor",
+    "cell-state-classification",
+    "gene-set-scoring",
+    "gene-signatures",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

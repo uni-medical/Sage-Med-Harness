@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5ef7a7b2ee67956a2bdbba38",
+  "entryVersion": "d9b21a473ee92f02e4781bd806b7c8b8818436a32a6240dfe26a5cce21003b0b",
+  "description": "用途：为化学结构优化回合提供结构索引经验回放记忆与有界恢复锚点。记录仅保留源/目标规范结构键、目标分变化、目标下标量变化、属性数值变化与来源轮次/阶段；以 Morgan 风格指纹（radius=2, 2048 bits）的 L2 距离检索，先按改进准则与允许来源阶段过滤，再稳定排序取 top-k=5，仅回放规范结构对与有限数值；归档容量 1000、FIFO 淘汰、支持序列化/恢复。连续 5 个无改进回合后，从严格优于最佳可行目标分的观测中选择至多 2 个近可行 Pareto 锚点作为附加上下文，不替换现任、不改变接受规则。通过 ctx.systemPrompt.context 注册动态上下文并在每次 assemble 时重建。限制：指纹为文档化确定性哈希替代，不是真实化学 Morgan 实现；不回放模型原始文本；不提供工具、不改变 Agent 循环与接受规则；不证明真实模型自主使用或医学有效性。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d50bf0389ebd308a166a00827c60b459535574880309d106b63f3130d8791efe"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "e5c6f3fd4516ba2ac052c11c104cdc452bb4e160426e899f3270f53730bde335"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2a4f8522d9f5c4a3acbb9ae649736d6c374450dbee954c3fff012931a052a583"
+    }
+  ]
+}

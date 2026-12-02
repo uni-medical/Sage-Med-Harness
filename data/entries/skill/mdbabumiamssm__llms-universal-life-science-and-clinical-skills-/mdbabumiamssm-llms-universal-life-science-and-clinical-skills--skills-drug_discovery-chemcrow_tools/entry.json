@@ -1,0 +1,136 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ibm-rxn"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "chemical-name-or-smiles",
+          "type": "target-molecule"
+        },
+        {
+          "format": "text",
+          "type": "synthesis-request"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "synthesis-route"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "synthesis-planning"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "chemical-name-or-smiles",
+          "type": "molecule-structure"
+        },
+        {
+          "format": "text",
+          "type": "structure-modification-request"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles",
+          "type": "modified-molecule-structure"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecule-manipulation"
+    },
+    {
+      "database": [
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "chemical-name-or-smiles",
+          "type": "molecule-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "chemical-property-prediction"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "property-prediction"
+    },
+    {
+      "database": [
+        "ghs",
+        "pubchem"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "chemical-name-or-smiles",
+          "type": "reagent-or-molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "chemical-safety-assessment"
+        }
+      ],
+      "subdomain": "chemical-safety",
+      "task": "reagent-safety-checking"
+    },
+    {
+      "database": [
+        "arxiv",
+        "patents"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "chemical-literature-query"
+        },
+        {
+          "format": "smiles-or-substructure",
+          "type": "chemical-substructure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "chemical-literature-results"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "chemical-literature-search"
+    }
+  ],
+  "description": "ChemCrow is an LLM chemistry agent for drug discovery workflows including synthesis route planning, molecule structure manipulation, property prediction, reagent safety checks, and chemical literature searches. It accepts chemical names, molecular structures such as SMILES, reagents, and text queries, using tools including RDKit, IBM RXN, PubChem, GHS, arXiv, and patent search to produce routes, modified structures, property information, safety information, and literature results.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-drug_discovery-chemcrow_tools",
+  "license": null,
+  "name": "ChemCrow drug discovery",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Drug_Discovery/ChemCrow_Tools",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Drug_Discovery/ChemCrow_Tools/SKILL.md#evidence-6c4259cfb5f292f0",
+  "tags": [
+    "chemcrow",
+    "cheminformatics",
+    "drug-discovery",
+    "pubchem",
+    "rdkit",
+    "synthesis-planning"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

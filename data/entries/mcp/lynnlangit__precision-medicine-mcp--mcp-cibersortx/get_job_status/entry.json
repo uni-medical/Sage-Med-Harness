@@ -1,0 +1,40 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cibersortx-api"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "type": "job-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "job-status"
+        }
+      ],
+      "subdomain": "deconvolution-analysis",
+      "task": "job-status-check"
+    }
+  ],
+  "description": "Checks the status of a CIBERSORTx deconvolution job by polling the CIBERSORTx API. Accepts a job identifier and returns the current job state, progress percentage, and time estimates.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-cibersortx/get_job_status",
+  "license": "Apache-2.0",
+  "name": "Get job status",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-cibersortx",
+  "schema_version": 1,
+  "source_name": "get_job_status",
+  "source_ref": "servers/mcp-cibersortx/src/mcp_cibersortx/server.py",
+  "tags": [
+    "api-polling",
+    "cibersortx",
+    "deconvolution",
+    "job-status"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

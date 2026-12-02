@@ -1,0 +1,57 @@
+schema_version: 1
+type: skill
+name: tooluniverse-mendelian-randomization
+description:
+  en: Mendelian randomization (MR) causal inference — does an exposure, risk
+    factor, or biomarker CAUSALLY affect a disease/outcome, using genetic
+    variants as instrumental variables (IEU OpenGWAS / EpiGraphDB MR-EvE). Use
+    this whenever the user asks if X causes Y, whether an observational
+    association is actually causal or just correlation, if a biomarker/trait is
+    a causal risk factor, wants to triangulate epidemiology against genetic
+    evidence, or mentions Mendelian randomization, instrumental-variable
+    analysis, two-sample MR, or genetic causal evidence — even if they never say
+    "MR" (e.g. "is LDL cholesterol actually causal for heart disease?", "does
+    BMI cause type 2 diabetes or just correlate?", "is CRP a causal driver of
+    stroke?"). Covers trait-label resolution, MR effect direction/magnitude,
+    instrument quality (MOE score), method agreement (IVW vs MR-Egger vs
+    weighted median), bidirectional MR for reverse causation, and distinguishing
+    causation from genetic correlation. Not for plain GWAS association lookups
+    (use the GWAS skills) or fitting your own instruments from raw summary
+    statistics.
+  zh: Mendelian randomization (MR) causal inference — does an exposure, risk
+    factor, or biomarker CAUSALLY affect a disease/outcome, using genetic
+    variants as instrumental variables (IEU OpenGWAS / EpiGraphDB MR-EvE). Use
+    this whenever the user asks if X causes Y, whether an observational
+    association is actually causal or just correlation, if a biomarker/trait is
+    a causal risk factor, wants to triangulate epidemiology against genetic
+    evidence, or mentions Mendelian randomization, instrumental-variable
+    analysis, two-sample MR, or genetic causal evidence — even if they never say
+    "MR" (e.g. "is LDL cholesterol actually causal for heart disease?", "does
+    BMI cause type 2 diabetes or just correlate?", "is CRP a causal driver of
+    stroke?"). Covers trait-label resolution, MR effect direction/magnitude,
+    instrument quality (MOE score), method agreement (IVW vs MR-Egger vs
+    weighted median), bidirectional MR for reverse causation, and distinguishing
+    causation from genetic correlation. Not for plain GWAS association lookups
+    (use the GWAS skills) or fitting your own instruments from raw summary
+    statistics.
+source:
+  repository: https://github.com/mims-harvard/ToolUniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: skill
+  specifier: github:mims-harvard/ToolUniverse?path=skills%2Ftooluniverse-mendelian-randomization#80b9a9331bdb336319c7c69f365e892aec342691
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:mims-harvard/ToolUniverse:skill:skills/tooluniverse-mendelian-randomization.
+    - Landed source
+      github:mims-harvard/ToolUniverse#80b9a9331bdb336319c7c69f365e892aec342691.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

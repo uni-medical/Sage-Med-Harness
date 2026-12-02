@@ -1,0 +1,159 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ncbi"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "nucleotide-or-protein-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sequence-search-results"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-search"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fasta-fastq",
+          "type": "reference-and-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sam-bam",
+          "type": "read-alignments"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "read-alignment"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sequencing-quality-metrics"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequencing-quality-control"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed-bam-fasta",
+          "type": "genomic-regions-alignments-and-reference-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed",
+          "type": "intersected-genomic-regions"
+        },
+        {
+          "type": "coverage-results"
+        },
+        {
+          "format": "fasta",
+          "type": "region-sequences"
+        }
+      ],
+      "subdomain": "genome-analysis",
+      "task": "genome-arithmetic"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "matrix-and-metadata",
+          "type": "gene-counts-and-sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-statistics"
+        }
+      ],
+      "subdomain": "gene-expression",
+      "task": "differential-expression-analysis"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-single-cell-data"
+        },
+        {
+          "type": "single-cell-dimensionality-reduction-and-cluster-results"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "single-cell-expression-analysis"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "molecular-descriptors"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-property-calculation"
+    }
+  ],
+  "description": "Bio Tools is a reference for biology analysis tasks using pre-installed tools and reusable templates, including sequence search and alignment, sequencing quality control, genome arithmetic, differential expression, single-cell analysis, and molecular descriptor calculation. It accepts common biological data such as FASTA, FASTQ, BED, BAM, count matrices, H5AD, and SMILES, and produces alignments, quality metrics, genomic calculations, expression statistics, processed single-cell results, molecular descriptors, and plots.",
+  "id": "skill:runchuan-bu/bioclaw/runchuan-bu-bioclaw-container-skills-bio-tools",
+  "license": "MIT",
+  "name": "Bio Tools",
+  "provider": "skill:runchuan-bu/bioclaw",
+  "schema_version": 1,
+  "source_name": "runchuan-bu/bioclaw:container/skills/bio-tools",
+  "source_ref": "https://github.com/Runchuan-BU/BioClaw/blob/50a7d9b1dfa536cfe7e047d63be1de368b47a814/container/skills/bio-tools/SKILL.md#evidence-2d4b4f431ba94bbb",
+  "tags": [
+    "bioinformatics",
+    "blast",
+    "differential-expression",
+    "quality-control",
+    "read-alignment",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

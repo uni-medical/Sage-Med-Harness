@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9a5997094317ea7b9c3a5646",
+  "entryVersion": "dfb84329707909070a3261ab6c9445245ecc965586a1141d4df0ed3f08af3809",
+  "description": "ToxMCP 守卫式编排扩展（orchestration）：在真实宿主内提供 toxmcpOrchestratorService 服务，实现四阶段生命周期（身份归一化 -> 策略校验 -> 带 SHA-256 输入哈希的执行 -> 审计打包）、异步 job 状态机（queued/running/succeeded/failed/cancelled/expired）、claim-check 结果引用、确定性降采样，以及 Algorithm-1 跨 server 顺序工作流（首错停止）；向模型暴露 toxmcp_orchestrate_invoke 与 toxmcp_orchestrate_workflow 两个普通工具，并注册 fail-closed 守卫提示 section 与 durable context。用法：service.registerKernel 注入真实科学 kernel，invoke/submitJob/pollJob/getResult/runWorkflow 驱动调用；audit bundle 记录 inputsHash/outputHash/bundleHash。限制：不实现 MCP/网络传输，身份解析仅用随附确定性种子表或注入的 identityResolver，不宣称临床、法规或科学有效性。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "badbc4fa8b1c2af22d64dc06118b805317993df1eea3e5b31dcede262a2fb926"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "a1df0e1f72fb203f6906577accdf1238a9bff8276d6fc26611af647d87876093"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3b5b3b3a8d23d7f9e4f7ce8dddc8ca72578685adbf6f814a1c54582da1690190"
+    }
+  ]
+}

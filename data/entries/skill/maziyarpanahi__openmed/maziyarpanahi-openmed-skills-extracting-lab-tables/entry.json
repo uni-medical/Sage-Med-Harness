@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "laboratory-report"
+        },
+        {
+          "format": "csv-or-tsv",
+          "type": "laboratory-table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "laboratory-result-rows"
+        },
+        {
+          "type": "phi-redaction-manifest"
+        }
+      ],
+      "subdomain": "laboratory-data",
+      "task": "lab-table-extraction"
+    }
+  ],
+  "description": "Extract laboratory panels from scanned images, photos, or delimited exports into structured rows containing test names, values, units, reference ranges, and abnormal flags. It uses on-device openmed.multimodal OCR and table parsing, classifies columns, and can redact embedded PHI; PDF or DOCX sources must be rendered to images or text before intake.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-extracting-lab-tables",
+  "license": "Apache-2.0",
+  "name": "Extracting lab tables",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/extracting-lab-tables",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/extracting-lab-tables/SKILL.md#evidence-a24f387ddc28dba9",
+  "tags": [
+    "csv",
+    "lab-table-extraction",
+    "laboratory-data",
+    "ocr",
+    "openmed",
+    "tsv"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

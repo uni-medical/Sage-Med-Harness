@@ -1,0 +1,25 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:the-momentum/apple-health-mcp-server
+name: get_health_summary_ch
+description:
+  en: "Get a summary of Apple Health data from ClickHouse. The function returns total record count, record type breakdown, and (optionally) a date range aggregation. Notes for LLM: - IMPORTANT - Do not guess, autofill, or assume any missing data. - If there are multiple databases available (DuckDB, ClickHouse, Elasticsearch): first, ask the user which one he wants to use. DO NOT call any tools before the user specifies his intent. - If the user decides on an option, only use tools from this database, do not switch over to another until the user specifies that he wants to use a different one. You do not have to keep asking whether the user wants to use the same database that he used before. - If there is only one database available (DuckDB, ClickHouse, Elasticsearch): you can use the tools from this database without the user specifying it."
+  zh: "Get a summary of Apple Health data from ClickHouse. The function returns total record count, record type breakdown, and (optionally) a date range aggregation. Notes for LLM: - IMPORTANT - Do not guess, autofill, or assume any missing data. - If there are multiple databases available (DuckDB, ClickHouse, Elasticsearch): first, ask the user which one he wants to use. DO NOT call any tools before the user specifies his intent. - If the user decides on an option, only use tools from this database, do not switch over to another until the user specifies that he wants to use a different one. You do not have to keep asking whether the user wants to use the same database that he used before. - If there is only one database available (DuckDB, ClickHouse, Elasticsearch): you can use the tools from this database without the user specifying it."
+source:
+  repository: https://github.com/the-momentum/apple-health-mcp-server
+  revision: 638e05a2451a6fb6e5e619e9f49a3052e0e99985
+install:
+  kind: mcp
+  selector: mcp-1f0d8d6d33f8
+  specifier: github:the-momentum/apple-health-mcp-server?bin=apple-health-mcp-server#638e05a2451a6fb6e5e619e9f49a3052e0e99985
+  server_name: get_health_summary_ch-1f0d8d6d
+  args: []
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:the-momentum/apple-health-mcp-server:mcp:pypi:apple-health-mcp-server:get_health_summary_ch.
+    - Landed source github:the-momentum/apple-health-mcp-server#638e05a2451a6fb6e5e619e9f49a3052e0e99985.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

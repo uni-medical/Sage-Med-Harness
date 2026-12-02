@@ -1,0 +1,61 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "docs.nvidia.com",
+        "ngc"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "system-inspection",
+          "type": "host-platform-information"
+        },
+        {
+          "format": "system-inspection",
+          "type": "hardware-and-cuda-driver-information"
+        },
+        {
+          "format": "system-inspection",
+          "type": "available-installation-tools"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "assessment",
+          "type": "platform-compatibility-assessment"
+        },
+        {
+          "format": "recommendation",
+          "type": "holoscan-installation-method-recommendation"
+        },
+        {
+          "format": "options",
+          "type": "available-installation-methods"
+        }
+      ],
+      "subdomain": "software-setup",
+      "task": "sdk-installation-method-selection"
+    }
+  ],
+  "description": "Inspect a Linux host's hardware, operating system, CUDA driver, and available tooling to assess Holoscan SDK platform compatibility and recommend an installation method. The skill consults the NVIDIA Holoscan documentation and covers container, Debian/apt, pip, Conda, and source-build options before delegating to a method-specific installation skill.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-holoscan-setup",
+  "license": "Apache-2.0",
+  "name": "Holoscan SDK Setup",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/holoscan-setup",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/holoscan-setup/SKILL.md#evidence-6d292b518c5e0dd1",
+  "tags": [
+    "compatibility",
+    "holoscan",
+    "installation",
+    "nvidia",
+    "sdk",
+    "setup"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

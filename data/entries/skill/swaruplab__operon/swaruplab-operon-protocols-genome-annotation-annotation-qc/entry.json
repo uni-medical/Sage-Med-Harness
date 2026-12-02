@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "gff",
+          "type": "genome-annotation"
+        },
+        {
+          "format": "fasta",
+          "type": "genome-sequence"
+        },
+        {
+          "format": "fasta",
+          "type": "proteome-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "quality-report"
+        },
+        {
+          "format": "tsv",
+          "type": "qc-metrics"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "annotation-quality-control"
+    }
+  ],
+  "description": "Assesses the quality and completeness of a genome annotation using BUSCO, OMArk, CheckM2, and a gene-set sanity panel, producing a comprehensive QC report with metrics such as gene count, mono-exonic fraction, protein-length distribution, mRNA:gene ratio, and coding density.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-genome-annotation-annotation-qc",
+  "license": "MIT",
+  "name": "Genome annotation QC",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/genome-annotation-annotation-qc",
+  "source_ref": "protocols/genome-annotation-annotation-qc/SKILL.md",
+  "tags": [
+    "busco",
+    "checkm2",
+    "genome-annotation",
+    "genomics",
+    "omark",
+    "quality-control"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

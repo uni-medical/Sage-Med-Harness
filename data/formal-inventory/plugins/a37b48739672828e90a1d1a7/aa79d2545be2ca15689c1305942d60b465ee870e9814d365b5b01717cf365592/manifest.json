@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a37b48739672828e90a1d1a7",
+  "entryVersion": "aa79d2545be2ca15689c1305942d60b465ee870e9814d365b5b01717cf365592",
+  "description": "MAGDA 风格的三阶段顺序诊断编排扩展服务（orechestration 角色，不替换 AgentFactory）：注册带唯一前缀的 magdaPipeline 服务，提供纯逻辑确定性内核，按 Screening→Diagnosis→Refinement 顺序执行。Screening 解析 LLM 输出中的 `CLIP: [positive] / [negative] ->` 调用语法，调用注入的 VLM 打分函数得到正/负相似度，softmax 后按阈值 ψ（默认 0.55，严格大于才判 Positive）回填 Positive/Negative 并继续生成，收集 Fdp；Diagnosis 以 Fdp 与疾病名请求先推理后以 `Therefore, my answer is: [yes/no].` 结尾，解析二值预测与推理；Refinement 仅对阳性预测逐病种复核，全部阴性聚合为 No Finding。LLM 与 VLM 通过调用参数注入，插件本身不调用模型、不联网。局限：这是扩展服务而非完整 AgentFactory 替换，服务本身不发起宿主模型请求，判定需由真实的 Agent 回合或工具调用方使用；不覆盖论文的 CheXpert/ChestXray14 指标与真实 BioVil-T VLM，也不构成临床验证。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3e353cc822c8ac0f28e5b17e575355e1e070207336c5daf4be2f6671da3534c9"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "82a5353181e46f326f2301470d6804969dbde61d674598750eb983a4fb7c3fd1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0150be20fa9c844d7c90ca5a4a26c15ef764a7e91fa2265680084f9b1c9e18f7"
+    }
+  ]
+}

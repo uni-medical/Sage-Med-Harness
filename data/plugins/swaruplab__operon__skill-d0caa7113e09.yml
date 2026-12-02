@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: copy-number-gatk-cnv
+description:
+  en: Call copy number variants with the GATK best-practices workflows — the
+    somatic CNV pipeline (CollectReadCounts, DenoiseReadCounts with tangent
+    normalization, ModelSegments, CallCopyRatioSegments) and the germline
+    GATK-gCNV pipeline (DetermineGermlineContigPloidy, GermlineCNVCaller
+    cohort/case mode, PostprocessGermlineCNVCalls). Covers panel-of-normals
+    construction, AnnotateIntervals/FilterIntervals, allelic-count integration,
+    and QS-based filtering. Use when integrating CNV calling into a GATK variant
+    pipeline, calling rare germline CNVs from an exome cohort, deciding between
+    the somatic and germline GATK workflows, or diagnosing why tangent
+    normalization removed a real event or why gCNV output has low precision.
+  zh: Call copy number variants with the GATK best-practices workflows — the
+    somatic CNV pipeline (CollectReadCounts, DenoiseReadCounts with tangent
+    normalization, ModelSegments, CallCopyRatioSegments) and the germline
+    GATK-gCNV pipeline (DetermineGermlineContigPloidy, GermlineCNVCaller
+    cohort/case mode, PostprocessGermlineCNVCalls). Covers panel-of-normals
+    construction, AnnotateIntervals/FilterIntervals, allelic-count integration,
+    and QS-based filtering. Use when integrating CNV calling into a GATK variant
+    pipeline, calling rare germline CNVs from an exome cohort, deciding between
+    the somatic and germline GATK workflows, or diagnosing why tangent
+    normalization removed a real event or why gCNV output has low precision.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcopy-number-gatk-cnv#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/copy-number-gatk-cnv.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

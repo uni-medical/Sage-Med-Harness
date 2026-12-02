@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "medication-requests"
+        },
+        {
+          "format": "fhir",
+          "type": "medication-statements"
+        },
+        {
+          "format": "fhir",
+          "type": "medication-administrations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir",
+          "type": "unified-medication-list"
+        },
+        {
+          "format": "json",
+          "type": "medication-discrepancies"
+        }
+      ],
+      "subdomain": "medication-management",
+      "task": "medication-reconciliation"
+    }
+  ],
+  "description": "Performs comprehensive medication reconciliation across care transitions by comparing inpatient, outpatient, and patient-reported medication lists from FHIR resources (MedicationRequest, MedicationStatement, MedicationAdministration), normalizing them into a unified list, and identifying discrepancies including duplicates, therapeutic duplications, discontinued medications still listed as active, and dose discrepancies.",
+  "id": "skill:langcare/langcare-mcp-fhir/medication-reconciliation",
+  "license": "MIT",
+  "name": "Medication reconciliation",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "medication-reconciliation",
+  "source_ref": "skills/core/medication-management/medication-reconciliation/SKILL.md",
+  "tags": [
+    "care-transition",
+    "clinical-medicine",
+    "fhir",
+    "medication-discrepancies",
+    "medication-reconciliation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

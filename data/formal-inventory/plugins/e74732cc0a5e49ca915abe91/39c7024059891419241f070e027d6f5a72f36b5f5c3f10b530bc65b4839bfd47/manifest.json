@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e74732cc0a5e49ca915abe91",
+  "entryVersion": "39c7024059891419241f070e027d6f5a72f36b5f5c3f10b530bc65b4839bfd47",
+  "description": "DeepEvidence 证据图记忆扩展：在 DSH 原生 agent 循环内提供 deepevidenceEvidenceGraph 服务与 deepevidence-evidence-graph 提示上下文，按规范化 CURIE/标签合并实体、按四元组去重关系，记录 conflict_group 与来源；支持 addEntity/addEntities/addRelation/addRelations/retrieve/stats/resetCycle/renderSummary，stats 同时返回 nodeCount/relationCount 与模型摘要使用的 entities/relations 别名。实体和关系必须携带 PMID:<digits> 或 KG:<name>@<version> 来源，并受每轮新实体/关系预算约束。扩展不替换 AgentFactory，不实现论文的 orchestrator、BFRS 或 DFRS，也未复现论文全部科学结论。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a1a8b989f02893fe52ddc14117d3755878df602836034ec7b0c7be3d804b223c"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "40c8545c7f3bf12bdc09e2acf6eb0fb357b51c9200e6c04ba31e937d29f69563"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "55c4e08b277d12c830024d970b91ec6d8c30c994bebc1f376f6e0792f07ce3ad"
+    }
+  ]
+}

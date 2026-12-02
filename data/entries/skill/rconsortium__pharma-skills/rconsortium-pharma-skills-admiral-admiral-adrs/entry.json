@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "rs_onco_recist"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "sdtm-tabular",
+          "type": "rs-domain-data"
+        },
+        {
+          "format": "adam-tabular",
+          "type": "adsl-dataset"
+        },
+        {
+          "format": "specification-document",
+          "type": "adrs-specification"
+        },
+        {
+          "format": "study-metadata",
+          "type": "oncology-study-context"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "adam-tabular",
+          "type": "adrs-tumor-response-dataset"
+        },
+        {
+          "format": "r",
+          "type": "derivation-code"
+        }
+      ],
+      "subdomain": "oncology-trial-data",
+      "task": "tumor-response-derivation"
+    }
+  ],
+  "description": "Derive a CDISC ADaM ADRS tumor response dataset from SDTM RS data, ADSL treatment and randomization dates, an ADRS specification, and RECIST study context. Using admiral and admiralonco, generate executable R code for RECIST response parameters including confirmed response, best overall response, and clinical benefit with derivation traceability.",
+  "id": "skill:rconsortium/pharma-skills/rconsortium-pharma-skills-admiral-admiral-adrs",
+  "license": "MIT",
+  "name": "Admiral ADRS",
+  "provider": "skill:rconsortium/pharma-skills",
+  "schema_version": 1,
+  "source_name": "rconsortium/pharma-skills:admiral/admiral-adrs",
+  "source_ref": "https://github.com/RConsortium/pharma-skills/blob/4bd5632509a343a674d0762266f1cea9a6d382ad/admiral/admiral-adrs/SKILL.md#evidence-ce1dfcdbc7b088ee",
+  "tags": [
+    "admiral",
+    "admiralonco",
+    "adrs",
+    "cdisc",
+    "oncology",
+    "recist-1.1"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

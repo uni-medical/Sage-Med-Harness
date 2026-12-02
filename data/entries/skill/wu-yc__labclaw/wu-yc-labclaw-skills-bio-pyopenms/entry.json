@@ -1,0 +1,146 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "mass-spectrometry-data"
+        },
+        {
+          "format": "mzxml",
+          "type": "mass-spectrometry-data"
+        },
+        {
+          "format": "fasta",
+          "type": "sequence-database"
+        },
+        {
+          "format": "idxml",
+          "type": "identification-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mzml",
+          "type": "processed-mass-spectrometry-data"
+        },
+        {
+          "format": "featurexml",
+          "type": "detected-features"
+        },
+        {
+          "format": "idxml",
+          "type": "filtered-identification-results"
+        },
+        {
+          "format": "consensusxml",
+          "type": "linked-feature-map"
+        },
+        {
+          "format": "in-memory",
+          "type": "quantitative-analysis-results"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "proteomics-and-metabolomics-analysis"
+    },
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "spectral-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "in-memory",
+          "type": "processed-spectral-data"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "spectral-signal-processing"
+    },
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "spectral-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "featurexml",
+          "type": "detected-and-linked-features"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "feature-detection"
+    },
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "idxml",
+          "type": "peptide-and-protein-identifications"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "idxml",
+          "type": "fdr-filtered-identifications"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "peptide-and-protein-identification"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "untargeted-mass-spectrometry-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "consensusxml",
+          "type": "aligned-and-linked-features"
+        },
+        {
+          "format": "in-memory",
+          "type": "compound-annotations"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "untargeted-metabolomics-analysis"
+    }
+  ],
+  "description": "Use PyOpenMS Python bindings to load and process mass spectrometry data for proteomics and metabolomics workflows. It supports spectral signal processing, feature detection, peptide and protein identification with FDR filtering, quantitative analysis, and retention-time alignment across documented formats including mzML, mzXML, idXML, featureXML, and consensusXML.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-pyopenms",
+  "license": "3 clause BSD license",
+  "name": "PyOpenMS",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/pyopenms",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/pyopenms/SKILL.md#evidence-4d72bb28466d31a9",
+  "tags": [
+    "feature-detection",
+    "mass-spectrometry",
+    "metabolomics",
+    "peptide-identification",
+    "proteomics",
+    "pyopenms"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

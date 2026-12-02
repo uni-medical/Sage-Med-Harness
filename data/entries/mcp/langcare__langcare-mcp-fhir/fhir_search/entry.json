@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cerner",
+        "epic",
+        "google-cloud-healthcare-api"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "fhir-resource-type"
+        },
+        {
+          "type": "query-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fhir-resources"
+        }
+      ],
+      "subdomain": "fhir-api",
+      "task": "fhir-resource-search"
+    }
+  ],
+  "description": "Search FHIR R4 resources using query parameters against EMR systems such as Epic, Cerner, and Google Cloud Healthcare API. The tool accepts a resource type and query parameters and returns matching FHIR resources.",
+  "id": "mcp:langcare/langcare-mcp-fhir/fhir_search",
+  "license": "MIT",
+  "name": "FHIR search",
+  "provider": "mcp:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "fhir_search",
+  "source_ref": "internal/tools/fhir_search.go",
+  "tags": [
+    "emr",
+    "epic",
+    "fhir",
+    "healthcare-data",
+    "hl7-fhir",
+    "search"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

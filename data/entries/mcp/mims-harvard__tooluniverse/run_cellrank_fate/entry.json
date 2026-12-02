@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "h5ad-file"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "terminal-states"
+        },
+        {
+          "type": "fate-probability-matrix"
+        }
+      ],
+      "subdomain": "cell-fate-analysis",
+      "task": "cell-fate-mapping"
+    }
+  ],
+  "description": "Map single-cell fate with CellRank 2: build a Markov transition matrix over cells with a selectable kernel (connectivity, pseudotime, or RNA-velocity), coarse-grain it with GPCCA to identify terminal states, and compute each cell's probability of reaching each terminal state. Accepts a server-accessible .h5ad file and returns terminal states and the per-cell fate-probability matrix.",
+  "id": "mcp:mims-harvard/tooluniverse/run_cellrank_fate",
+  "license": "Apache-2.0",
+  "name": "Run CellRank fate",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "run_cellrank_fate",
+  "source_ref": "src/tooluniverse/data/remote_tools/cellrank_tools.json",
+  "tags": [
+    "cell-fate",
+    "cellrank",
+    "fate-probability",
+    "lineage-analysis",
+    "rna-velocity",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

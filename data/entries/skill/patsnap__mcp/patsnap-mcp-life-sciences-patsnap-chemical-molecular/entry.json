@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "patsnap-chemical-molecular-mcp-server"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "chemical-name"
+        },
+        {
+          "format": "text",
+          "type": "drug-name"
+        },
+        {
+          "format": "smiles",
+          "type": "chemical-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles-inchi",
+          "type": "normalized-chemical-structure"
+        },
+        {
+          "type": "patsnap-internal-id"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "chemical-entity-normalization"
+    },
+    {
+      "database": [
+        "patsnap-chemical-molecular-mcp-server"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "chemical-structure",
+          "type": "query-structure"
+        },
+        {
+          "format": "text",
+          "type": "patent-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "substructure-search-results"
+        },
+        {
+          "type": "similarity-search-results"
+        },
+        {
+          "type": "chemical-patent-results"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "structure-based-chemical-search"
+    },
+    {
+      "database": [
+        "patsnap-chemical-molecular-mcp-server"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "chemical-structure",
+          "type": "compound-or-analog-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "bioactivity-measurements"
+        },
+        {
+          "type": "bioactivity-comparisons"
+        },
+        {
+          "format": "text",
+          "type": "sar-trends"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "bioactivity-analysis"
+    }
+  ],
+  "description": "Use the Patsnap Chemical Molecular MCP server to normalize chemical names, drug names, or SMILES strings; search chemical structures and related patents; and retrieve bioactivity data for compounds and analogs. Results include standardized structures and identifiers, structure-search findings, patent results, bioactivity measurements, and tabular comparisons.",
+  "id": "skill:patsnap/mcp/patsnap-mcp-life-sciences-patsnap-chemical-molecular",
+  "license": "Apache-2.0",
+  "name": "Patsnap Chemical Molecular",
+  "provider": "skill:patsnap/mcp",
+  "schema_version": 1,
+  "source_name": "patsnap/mcp:life-sciences/patsnap-chemical-molecular",
+  "source_ref": "https://github.com/patsnap/mcp/blob/7a4b42969259b58d06d30a8c13d6c090ce7d2a54/life-sciences/patsnap-chemical-molecular/SKILL.md#evidence-043120bda26a1fae",
+  "tags": [
+    "bioactivity",
+    "chemical-structures",
+    "cheminformatics",
+    "patent-search",
+    "patsnap",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

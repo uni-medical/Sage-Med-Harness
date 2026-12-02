@@ -1,0 +1,86 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-medical-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "chart-summaries"
+        }
+      ],
+      "subdomain": "electronic-health-records",
+      "task": "chart-summarization"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-medical-records"
+        },
+        {
+          "format": "natural-language",
+          "type": "clinical-questions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "clinical-answers"
+        }
+      ],
+      "subdomain": "electronic-health-records",
+      "task": "clinical-question-answering"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-medical-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "draft-clinical-documentation"
+        },
+        {
+          "format": "text",
+          "type": "draft-discharge-summaries"
+        }
+      ],
+      "subdomain": "electronic-health-records",
+      "task": "clinical-documentation"
+    }
+  ],
+  "description": "Interact with patient medical records through natural-language clinical questions, chart summarization, and draft documentation. The assistant works with standard FHIR resources and produces clinical answers, readable chart summaries, draft notes, and discharge summaries.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-chatehr-clinician-assistant",
+  "license": "Apache-2.0",
+  "name": "ChatEHR clinician assistant",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/chatehr-clinician-assistant",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/chatehr-clinician-assistant/SKILL.md#evidence-0981f73f1d45cd52",
+  "tags": [
+    "clinical",
+    "ehr",
+    "fhir",
+    "natural-language-queries",
+    "patient-records",
+    "summarization"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

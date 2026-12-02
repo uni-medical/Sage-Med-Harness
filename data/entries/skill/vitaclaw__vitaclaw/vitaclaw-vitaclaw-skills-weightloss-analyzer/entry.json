@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "data-fitness-tracker.json",
+        "data-health-logs-yyyy-mm-yyyy-mm-dd.json",
+        "data-nutrition-tracker.json"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "personal-body-measurements"
+        },
+        {
+          "format": "json",
+          "type": "weight-and-body-composition-records"
+        },
+        {
+          "format": "json",
+          "type": "calorie-intake-and-exercise-records"
+        },
+        {
+          "format": "json",
+          "type": "demographic-and-activity-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "body-composition-analysis-report"
+        },
+        {
+          "format": "markdown",
+          "type": "metabolic-rate-analysis"
+        },
+        {
+          "format": "markdown",
+          "type": "energy-deficit-and-weight-loss-estimate"
+        },
+        {
+          "format": "markdown",
+          "type": "phase-and-plateau-analysis"
+        },
+        {
+          "format": "markdown",
+          "type": "personalized-calorie-targets"
+        }
+      ],
+      "subdomain": "weight-management",
+      "task": "weight-loss-analysis"
+    }
+  ],
+  "description": "Analyze personal weight, body-composition, dietary-intake, exercise, and activity data from fitness, nutrition, and health-log JSON files. The skill calculates BMI, body-fat and circumference measures, ideal weight, BMR and TDEE using documented equations, tracks energy deficits and estimated weight loss, identifies plateaus and phases, and produces Markdown analysis reports with calorie targets.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-weightloss-analyzer",
+  "license": null,
+  "name": "Weight Loss Analyzer",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/weightloss-analyzer",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/weightloss-analyzer/SKILL.md#evidence-50594420d4c6750b",
+  "tags": [
+    "bmr",
+    "body-composition",
+    "energy-deficit",
+    "plateau-detection",
+    "tdee",
+    "weight-loss"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pinecone"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "query"
+        },
+        {
+          "type": "fhir-document-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "search-results"
+        }
+      ],
+      "subdomain": "document-search",
+      "task": "semantic-search"
+    }
+  ],
+  "description": "Searches a Pinecone vector index for information related to a given FHIR DocumentReference ID, using a user query and returning matching search results.",
+  "id": "mcp:the-momentum/fhir-mcp-server/search_pinecone",
+  "license": "MIT",
+  "name": "Search Pinecone",
+  "provider": "mcp:the-momentum/fhir-mcp-server",
+  "schema_version": 1,
+  "source_name": "search_pinecone",
+  "source_ref": "app/mcp/v1/tools/document_reference.py",
+  "tags": [
+    "document-search",
+    "fhir",
+    "pinecone",
+    "semantic-search",
+    "vector-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

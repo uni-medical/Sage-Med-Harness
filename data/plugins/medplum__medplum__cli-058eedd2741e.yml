@@ -1,0 +1,37 @@
+# LOCKED: false
+schema_version: 1
+type: cli
+provider_ref: cli:medplum/medplum
+name: medplum
+description:
+  en: Medplum CLI from medplum; isolated Windows installation and CLI help
+    verified.
+  zh: Medplum CLI（medplum）；已验证隔离 Windows 安装和命令帮助。
+source:
+  repository: https://github.com/medplum/medplum
+  revision: 2fe66c947fc16ce5b5a11f01cafbf9a0c74c8850
+install:
+  kind: cli
+  selector: cli-058eedd2741e
+  specifier: npm:medplum@5.1.39?bin=medplum
+  integrity: sha512-oDuCE6EnfXAtAkSLvdvvtBc5g9WKWD/PrVZ7zMtC3qaND5cptDXR9K6kd36xN1A6TbCZD8MoQFrITr4ymoC/Dg==
+verification:
+  status: runtime-tested
+  checked_at: 2026-10-09
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - "Inventory source: entry:medplum/medplum:cli:packages/cli-wrapper:medplum;
+      packages/cli-wrapper/package.json at
+      2fe66c947fc16ce5b5a11f01cafbf9a0c74c8850 declares medplum@5.1.39."
+    - Fresh isolated Windows QA cli-medplum-wrapper; Node v24.19.0; actual npm
+      package name, version, repository directory, command and artifact SHA-512
+      matched the pinned Inventory.
+    - Installed npm:medplum@5.1.39?bin=medplum; CLI --help returned exit 0 and
+      the expected Medplum Usage/Commands output.
+    - "QA result SHA-256:
+      76ab8f924ad3d0c07ea3cbabf364b55182a45e4f1b9dd9e14b8262b2961d1d1f; finished
+      at 2026-10-09T13:04:29.711Z."
+    - No authenticated service operation, biomedical task or clinical validity
+      was tested. Transitive npm dependency locking is not claimed.

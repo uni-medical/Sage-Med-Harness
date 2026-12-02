@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "structured-dict",
+          "type": "clinical-event-entities"
+        },
+        {
+          "format": "structured-labels",
+          "type": "clinical-temporality"
+        },
+        {
+          "format": "date",
+          "type": "temporal-anchor"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sorted-event-list",
+          "type": "patient-timeline"
+        }
+      ],
+      "subdomain": "clinical-analytics",
+      "task": "patient-timeline-construction"
+    }
+  ],
+  "description": "Assemble a chronological patient timeline from OpenMed-extracted diagnoses, medications, procedures, and encounters. The skill resolves absolute and relative dates using document or admission anchors, models event temporality, and produces a sorted event list with normalized dates and source information ready for charting or FHIR export.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-building-patient-timelines",
+  "license": "Apache-2.0",
+  "name": "Building patient timelines",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/building-patient-timelines",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/building-patient-timelines/SKILL.md#evidence-f846dd4d731a3de9",
+  "tags": [
+    "clinical-events",
+    "fhir",
+    "longitudinal-history",
+    "openmed",
+    "patient-timeline",
+    "temporal-normalization"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

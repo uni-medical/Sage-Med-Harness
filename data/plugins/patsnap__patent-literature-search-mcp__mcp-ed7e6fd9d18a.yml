@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:patsnap/patent-literature-search-mcp
+name: patsnap_fetch
+description:
+  en: Retrieve Markdown for PatSnap patent or scientific-literature records using result URLs, or fetch patents by publication number. Patent output may include bibliographic data, claims, descriptions, legal data, families, citations, and drawings.
+  zh: Retrieve Markdown for PatSnap patent or scientific-literature records using result URLs, or fetch patents by publication number. Patent output may include bibliographic data, claims, descriptions, legal data, families, citations, and drawings.
+source:
+  repository: https://github.com/patsnap/patent-literature-search-mcp
+  revision: 799f58a28dc33561a9fc5ee55ce3a089515d2cfa
+install:
+  kind: mcp
+  selector: mcp-ed7e6fd9d18a
+  specifier: github:patsnap/patent-literature-search-mcp?bin=patent-literature-search-mcp#799f58a28dc33561a9fc5ee55ce3a089515d2cfa
+  server_name: patent-literature-searc-ed7e6fd9
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA source_ok for entry:patsnap/patent-literature-search-mcp:mcp:npm:@patsnap/patent-literature-search-mcp:patsnap_fetch.
+    - Landed source github:patsnap/patent-literature-search-mcp#799f58a28dc33561a9fc5ee55ce3a089515d2cfa.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

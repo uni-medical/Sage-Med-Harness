@@ -1,0 +1,80 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "nhgri-ebi-gwas-catalog-rest-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "disease-trait-keyword"
+        },
+        {
+          "format": "text",
+          "type": "pubmed-id"
+        },
+        {
+          "format": "text",
+          "type": "efo-trait-term"
+        },
+        {
+          "format": "text",
+          "type": "variant-rs-id"
+        },
+        {
+          "format": "decimal",
+          "type": "p-value"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "hal-json",
+          "type": "gwas-study-records"
+        },
+        {
+          "format": "hal-json",
+          "type": "snp-trait-associations"
+        },
+        {
+          "format": "hal-json",
+          "type": "variant-records"
+        },
+        {
+          "format": "hal-json",
+          "type": "trait-records"
+        },
+        {
+          "format": "hal-json",
+          "type": "gene-records"
+        },
+        {
+          "format": "hal-json",
+          "type": "summary-statistics"
+        }
+      ],
+      "subdomain": "genome-wide-association-studies",
+      "task": "gwas-querying"
+    }
+  ],
+  "description": "Query the NHGRI-EBI GWAS Catalog REST API for published GWAS studies, SNP-trait associations, variants, traits, genes, and summary statistics using trait keywords, PubMed IDs, EFO terms, variant IDs, or p-value filters. Results are returned as HAL+JSON responses with embedded records and pagination links.",
+  "id": "skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-genomics-bioinformatics-databases-gwas-database",
+  "license": "Apache-2.0",
+  "name": "GWAS database",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "jaechang-hits/sciagent-skills:skills/genomics-bioinformatics/databases/gwas-database",
+  "source_ref": "https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/databases/gwas-database/SKILL.md#evidence-b604d683bb6050b2",
+  "tags": [
+    "efo",
+    "gwas",
+    "nhgri-ebi-gwas-catalog",
+    "polygenic-risk-score",
+    "snp-trait-associations",
+    "summary-statistics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

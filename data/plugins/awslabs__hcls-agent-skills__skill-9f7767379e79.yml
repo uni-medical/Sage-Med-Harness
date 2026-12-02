@@ -1,0 +1,37 @@
+schema_version: 1
+type: skill
+name: protein-structure-analysis
+description:
+  en: Pipeline skill for protein structure analysis covering PDB/mmCIF parsing,
+    RMSD superposition, Ramachandran/dihedral analysis, binding pocket
+    detection, contact maps, B-factor flexibility, DSSP secondary structure, and
+    format conversion. Triggers on PDB, protein structure, RMSD, Ramachandran,
+    binding pocket, Biopython, PyMOL, pocket detection, fpocket, DSSP, PDBQT,
+    structural alignment, superposition.
+  zh: Pipeline skill for protein structure analysis covering PDB/mmCIF parsing,
+    RMSD superposition, Ramachandran/dihedral analysis, binding pocket
+    detection, contact maps, B-factor flexibility, DSSP secondary structure, and
+    format conversion. Triggers on PDB, protein structure, RMSD, Ramachandran,
+    binding pocket, Biopython, PyMOL, pocket detection, fpocket, DSSP, PDBQT,
+    structural alignment, superposition.
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fprotein-structure-analysis#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/protein-structure-analysis.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

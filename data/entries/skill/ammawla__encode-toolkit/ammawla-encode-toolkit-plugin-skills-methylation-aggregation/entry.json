@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bedmethyl",
+          "type": "wbgs-methylation-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bedmethyl",
+          "type": "per-cpg-methylation-map"
+        },
+        {
+          "format": "genomic-regions",
+          "type": "hmr-umr-pmd-calls"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "methylation-aggregation"
+    }
+  ],
+  "description": "Aggregate WGBS bedMethyl data from multiple ENCODE experiments, donors, and laboratories to build tissue-level DNA methylation profiles. The workflow produces per-CpG weighted methylation maps and identifies hypomethylated regions, unmethylated regions, and partially methylated domains while applying coverage filtering.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-methylation-aggregation",
+  "license": null,
+  "name": "Methylation aggregation",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/methylation-aggregation",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/methylation-aggregation/SKILL.md#evidence-a4a50cf438cf3a8d",
+  "tags": [
+    "cpg",
+    "dna-methylation",
+    "encode",
+    "epigenomics",
+    "hypomethylated-regions",
+    "wbgs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

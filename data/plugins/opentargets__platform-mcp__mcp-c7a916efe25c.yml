@@ -1,0 +1,28 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:opentargets/platform-mcp
+name: batch_query_open_targets_graphql
+description:
+  en: Official MCP server implementation for accessing Open Targets Data
+  zh: Official MCP server implementation for accessing Open Targets Data
+source:
+  repository: https://github.com/opentargets/platform-mcp
+  revision: 742f7ef452a2d4a2bfdace32e9fe689fc6c717c1
+install:
+  kind: mcp
+  selector: mcp-c7a916efe25c
+  specifier: github:opentargets/platform-mcp?bin=open-targets-platform-mcp#742f7ef452a2d4a2bfdace32e9fe689fc6c717c1
+  server_name: open-targets-platform-m-c7a916ef
+  args:
+    - --transport
+    - stdio
+verification:
+  status: source-reviewed
+  checked_at: 2026-10-09
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:opentargets/platform-mcp:mcp:pypi:open-targets-platform-mcp:batch_query_open_targets_graphql.
+    - Landed source github:opentargets/platform-mcp#742f7ef452a2d4a2bfdace32e9fe689fc6c717c1.
+    - At the pinned revision, README.md lines 139-141 document the default HTTP transport on localhost:8000; line 161 documents --transport stdio. src/open_targets_platform_mcp/cli.py accepts this option and dispatches the selected transport to mcp.run.
+    - The local stdio MCP installation explicitly passes --transport stdio. These are transport arguments, not credentials. This source review does not assert successful MCP initialization or task execution.
+    - Scientific or clinical validity is not claimed by this record.

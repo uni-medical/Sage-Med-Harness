@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "sequencing-reads"
+        },
+        {
+          "format": "fasta-or-bowtie2-index",
+          "type": "reference-genome"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "sorted-alignment-files"
+        },
+        {
+          "format": "bai",
+          "type": "bam-index-files"
+        },
+        {
+          "format": "text",
+          "type": "alignment-statistics-reports"
+        },
+        {
+          "format": "text",
+          "type": "alignment-parameter-logs"
+        }
+      ],
+      "subdomain": "chip-seq-atac-seq",
+      "task": "sequence-alignment"
+    }
+  ],
+  "description": "Align ChIP-seq or ATAC-seq FASTQ reads to a user-supplied reference genome or Bowtie2 index using Bowtie2. The skill detects library layout, organizes samples, and produces sorted and indexed BAM files with alignment statistics and per-sample parameter logs.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-0.reads-mapping",
+  "license": "MIT",
+  "name": "Reads mapping",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:0.reads-mapping",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/0.reads-mapping/SKILL.md#evidence-20c08f2fcf0daa99",
+  "tags": [
+    "atac-seq",
+    "bam",
+    "bowtie2",
+    "chip-seq",
+    "fastq",
+    "sequence-alignment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

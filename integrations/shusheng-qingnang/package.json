@@ -1,0 +1,106 @@
+{
+  "name": "@local/qingnang-dsh-medical-creator",
+  "version": "0.10.0-alpha2.1.shusheng.70.ecosystem.1",
+  "description": "书生·青囊 · DSH-Med 医学创造与组件生态",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "verify:package": "node scripts/verify-package.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "task-ui.html",
+    "task-ui.js",
+    "task-ui.css",
+    "cordis.patch.yml",
+    "lib/",
+    "locale/",
+    "icon.svg",
+    "data/catalog.json",
+    "data/quality.json",
+    "data/eval-tasks.json",
+    "data/meta.json",
+    "data/atlas.json",
+    "market-ui.html",
+    "market-ui.js",
+    "market-ui.css",
+    "data/market-v6-capabilities.json",
+    "data/market-user-cards.json",
+    "data/market-metadata.json",
+    "skills/",
+    "docs/medical-creator.md",
+    "docs/conversation-history-and-save.md",
+    "examples/extraction-contract.json",
+    "examples/generated/bundles/",
+    "docs/release-0.5.0.md",
+    "docs/release-0.5.1.md",
+    "docs/release-0.6.0.md",
+    "docs/release-0.7.0.md",
+    "docs/release-0.8.0.md",
+    "docs/release-0.9.0.md",
+    "docs/release-0.9.1.md",
+    "docs/release-0.9.2.md",
+    "docs/release-0.9.3.md",
+    "docs/release-0.9.4.md",
+    "docs/release-0.9.5.md",
+    "docs/release-0.9.6.md",
+    "docs/release-0.9.7.md",
+    "docs/release-0.9.8.md",
+    "docs/release-0.9.9.md",
+    "docs/runtime-strategy.md",
+    "examples/runtime-strategy.json",
+    "ui-locale.js",
+    "examples/rsi-numeric-contract.json",
+    "data/market-reference.json.gz",
+    "data/market-card-bindings.json",
+    "data/display-metadata.json",
+    "docs/licenses/marketplace-CC0.txt",
+    "docs/install.md",
+    "LICENSE",
+    "NOTICE",
+    "docs/ecosystem-release.md",
+    "examples/generated/receipt.json",
+    "native-picker.js",
+    "docs/market-card-bindings.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-agent-preset",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "dependencies": {
+    "js-yaml": "4.3.2"
+  },
+  "engines": {
+    "dsh": "0.2.2-alpha.2",
+    "node": ">=24.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-sandbox": "0.2.2-alpha.2"
+  },
+  "license": "MIT",
+  "author": "DSH-Med contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uni-medical/Sage-Med-Harness.git",
+    "directory": "integrations/shusheng-qingnang"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pdb"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-receptor-structure"
+        },
+        {
+          "format": "sdf",
+          "type": "reference-ligand-3d-conformations"
+        },
+        {
+          "type": "reference-activity-labels"
+        },
+        {
+          "format": "sdf",
+          "type": "docked-candidate-ligand-3d-conformations"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "relative-binding-free-energy-predictions"
+        },
+        {
+          "type": "activity-label-predictions"
+        }
+      ],
+      "subdomain": "structure-based-drug-design",
+      "task": "relative-binding-prediction"
+    }
+  ],
+  "description": "Predict relative binding free energy or activity labels for newly designed small molecules using PBCNet 2.0 with a protein receptor PDB file, reference ligand conformations and activity labels, and docked candidate ligand conformations. Missing structures or poses may be supplemented through Gnina docking and PDB database retrieval.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-fep-alternative",
+  "license": null,
+  "name": "FEP alternative",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:fep-alternative",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/fep-alternative/SKILL.md#evidence-6ccd6b09b3ab1dfb",
+  "tags": [
+    "activity-label-prediction",
+    "gnina",
+    "molecular-docking",
+    "pbcnet",
+    "pdb",
+    "relative-binding-free-energy"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

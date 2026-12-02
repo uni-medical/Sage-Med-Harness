@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cadd",
+        "clingen",
+        "clinvar",
+        "dbsnp",
+        "dbvar",
+        "dgva",
+        "gnomad",
+        "myvariant.info",
+        "polyphen",
+        "sift"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "variant-analysis-report"
+        },
+        {
+          "type": "annotated-variant-results"
+        },
+        {
+          "type": "variant-statistics"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-analysis-and-annotation"
+    }
+  ],
+  "description": "Process VCF 4.x files containing SNVs, indels, or structural variants by parsing records, extracting VAF and sample fields, classifying mutation types, applying variant filters, and performing variant or CNV annotation. The workflow uses ToolUniverse integrations including MyVariant.info and ClinGen resources to produce annotated results, variant statistics, and Markdown reports with tables and clinical interpretation details.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-variant-analysis",
+  "license": "Apache-2.0",
+  "name": "Variant analysis",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/variant-analysis",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/variant-analysis/SKILL.md#evidence-b96d1de40996ab7d",
+  "tags": [
+    "clinvar",
+    "cnv",
+    "structural-variants",
+    "variant-analysis",
+    "variant-annotation",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

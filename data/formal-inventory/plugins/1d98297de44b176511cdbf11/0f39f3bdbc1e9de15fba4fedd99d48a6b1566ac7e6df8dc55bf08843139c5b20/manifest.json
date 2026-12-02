@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1d98297de44b176511cdbf11",
+  "entryVersion": "0f39f3bdbc1e9de15fba4fedd99d48a6b1566ac7e6df8dc55bf08843139c5b20",
+  "description": "修复 PathWISE 确定性验证器反馈循环（evaluationFeedback 扩展服务，不替换 AgentFactory）：把验证器原始错误文本与错误码回注修复反馈，默认最多 3 次；按五类问题合并整轮去重审计；通过宿主 @deepseek-ai/dsh-session 的 appendPluginRecord 把每次运行一条审计记录写成 ignorable 的 plugin:pathwise-verifier-feedback/run 扩展记录，供原生会话重放与人工复核；apply 仅通过 provide 暴露服务并返回 undefined，符合 Cordis effect 约定。局限：不内置编译器，分类为确定性关键词近似，未实现视觉解析/图遍历/CQL 生成/术语字典/CDS Hooks，审计通过不等同临床有效。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "aa7f17aa49d725e76bb7eedd0487dba1780b7b26cbcbaaecc685b6186fc4218b"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "48c44c2dc24fc0c3b3dfba3ef0e3c5029f53cfac5c1bd6535ba1343d9529c28e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4daf67efef649d5ed65f597d7312f9840936b3191f0e593f3fa2995f095058f2"
+    }
+  ]
+}

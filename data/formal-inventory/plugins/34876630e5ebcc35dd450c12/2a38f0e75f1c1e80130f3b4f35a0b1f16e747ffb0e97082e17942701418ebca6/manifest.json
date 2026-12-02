@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/34876630e5ebcc35dd450c12",
+  "entryVersion": "2a38f0e75f1c1e80130f3b4f35a0b1f16e747ffb0e97082e17942701418ebca6",
+  "description": "共识式多智能体会诊编排（MAC 风格 orchestration 扩展服务，不替换 AgentFactory）：1 个 admin 给出病例与任务，N 个 doctor 在同一个真实 DSH 回合内由插件按轮转顺序逐一唤醒（agent/pre-step 注入结构化发言指令，agent/turn-stopping 用 agent.steer 唤醒下一位发言者），supervisor 在轮数用尽或显式共识后给出汇总并结束回合。插件只决定下一位发言者与是否终止，不调用模型、不做医学判断。限制：默认 maxRounds=11（论文 13 轮，可用 config 覆盖）、默认 3 位 doctor，共识需所有 doctor 或 supervisor 显式声明；仅在最近的 32 个回合内保留状态，不持久化会诊内容；临床正确性未经验证，流程控制不构成医学结论。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e73a1cf09cb247aea2508eb7870291cb692227f4169e0cd7779fda0643796dfc"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "0674605b386b4d422225daeafc1cb37d9620527e749d6dbac6c0b8b03389b428"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9f2ca9ca431f048d54fa9391f346c366aa0db0eb6c2727ab584a014a35b79534"
+    }
+  ]
+}

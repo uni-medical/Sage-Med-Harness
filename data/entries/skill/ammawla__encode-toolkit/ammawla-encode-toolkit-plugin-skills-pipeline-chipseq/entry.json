@@ -1,0 +1,61 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "chip-seq-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "fastq",
+          "type": "control-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "peak-file",
+          "type": "macs2-peaks"
+        },
+        {
+          "format": "bigwig",
+          "type": "signal-tracks"
+        },
+        {
+          "type": "quality-control-reports"
+        },
+        {
+          "format": "metrics-table",
+          "type": "idr-and-frip-metrics"
+        }
+      ],
+      "subdomain": "chip-seq",
+      "task": "chip-seq-processing"
+    }
+  ],
+  "description": "Process ChIP-seq FASTQ reads, with optional control libraries, through quality control, trimming, reference-genome alignment, filtering, duplicate removal, blacklist filtering, MACS2 peak calling, replicate IDR analysis, FRiP calculation, and signal-track generation. The Nextflow DSL2 workflow produces peak files, BigWig signal tracks, and quality-control and reproducibility metrics.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-pipeline-chipseq",
+  "license": null,
+  "name": "ENCODE ChIP-seq pipeline",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/pipeline-chipseq",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/pipeline-chipseq/SKILL.md#evidence-4fc48aae6504ec30",
+  "tags": [
+    "chip-seq",
+    "encode",
+    "fastq",
+    "idr",
+    "macs2",
+    "nextflow"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

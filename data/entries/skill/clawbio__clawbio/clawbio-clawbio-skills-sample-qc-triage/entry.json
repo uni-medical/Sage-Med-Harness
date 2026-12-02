@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "sample-level-qc-metrics"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "qc-triage-report"
+        },
+        {
+          "format": "json",
+          "type": "sample-flags"
+        },
+        {
+          "format": "csv",
+          "type": "sample-flags-table"
+        },
+        {
+          "format": "bundle",
+          "type": "reproducibility-files"
+        }
+      ],
+      "subdomain": "sequencing-qc",
+      "task": "sample-qc-triage"
+    }
+  ],
+  "description": "Triage multi-sample sequencing QC metrics from a CSV table by validating required fields and applying deterministic flags for identity or sex mismatches, low fingerprint concordance, complexity, contamination, batch shifts, and read-depth or mapping drops. Produces a Markdown QC report, machine-readable JSON flags, a tabular sample-flags file, and reproducibility files.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-sample-qc-triage",
+  "license": "MIT",
+  "name": "Sample QC Triage",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/sample-qc-triage",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/sample-qc-triage/SKILL.md#evidence-2c4f3f9e3d07467f",
+  "tags": [
+    "batch-shift",
+    "contamination",
+    "quality-control",
+    "sample-identity",
+    "sample-qc-triage",
+    "sequencing-qc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

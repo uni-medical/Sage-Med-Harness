@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pgs-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "patient-identifier"
+        },
+        {
+          "type": "pgs-id"
+        },
+        {
+          "type": "raw-prs-score"
+        },
+        {
+          "type": "ancestry"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prs-percentile"
+        },
+        {
+          "type": "risk-tier"
+        }
+      ],
+      "subdomain": "polygenic-risk-score",
+      "task": "prs-percentile-interpretation"
+    }
+  ],
+  "description": "Map a raw polygenic risk score to a population percentile and clinical risk tier using PGS Catalog normalization data and Khera et al. 2018 thresholds. Accepts patient identifier, PGS ID, raw score, and ancestry; returns PRS percentile and risk tier.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-cardiometabolic/interpret_cvd_prs_percentile",
+  "license": "Apache-2.0",
+  "name": "Interpret CVD PRS percentile",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-cardiometabolic",
+  "schema_version": 1,
+  "source_name": "interpret_cvd_prs_percentile",
+  "source_ref": "servers/mcp-cardiometabolic/src/mcp_cardiometabolic/server.py",
+  "tags": [
+    "cardiovascular-disease",
+    "percentile",
+    "pgs-catalog",
+    "polygenic-risk-score",
+    "prs",
+    "risk-tier"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

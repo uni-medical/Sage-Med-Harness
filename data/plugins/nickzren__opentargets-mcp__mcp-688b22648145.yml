@@ -1,0 +1,36 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:nickzren/opentargets-mcp
+name: get_api_metadata
+description:
+  en: 'Return Open Targets Platform release metadata. **When to use** - Validate that your MCP server targets the expected API release - Surface release notes or data provenance alongside downstream analyses - Troubleshoot mismatches between local cache versions and the live platform **When not to use** - Retrieving disease, target, or drug content (use the corresponding domain tool instead) - Listing data sources (see `get_association_datasources`) **Parameters** - `client` (`OpenTargetsClient`): Asynchronous GraphQL client configured for the Open Targets Platform. **Returns** - `Dict[str, Any]`: GraphQL payload shaped as `{"meta": {"name": str, "apiVersion": {"x": int, "y": int, "z": int}, "dataVersion": {"year": int, "month": int, "iteration": int}}}`. **Errors** - Propagates `OpenTargetsClient` GraphQL errors if the API call fails. - Underlying network exceptions from `aiohttp` bubble up unchanged. **Example** ```python meta_api = MetaApi() version_info = await meta_api.get_api_metadata(client) print(version_info["meta"]["dataVersion"]["year"]) ```'
+  zh: 'Return Open Targets Platform release metadata. **When to use** - Validate that your MCP server targets the expected API release - Surface release notes or data provenance alongside downstream analyses - Troubleshoot mismatches between local cache versions and the live platform **When not to use** - Retrieving disease, target, or drug content (use the corresponding domain tool instead) - Listing data sources (see `get_association_datasources`) **Parameters** - `client` (`OpenTargetsClient`): Asynchronous GraphQL client configured for the Open Targets Platform. **Returns** - `Dict[str, Any]`: GraphQL payload shaped as `{"meta": {"name": str, "apiVersion": {"x": int, "y": int, "z": int}, "dataVersion": {"year": int, "month": int, "iteration": int}}}`. **Errors** - Propagates `OpenTargetsClient` GraphQL errors if the API call fails. - Underlying network exceptions from `aiohttp` bubble up unchanged. **Example** ```python meta_api = MetaApi() version_info = await meta_api.get_api_metadata(client) print(version_info["meta"]["dataVersion"]["year"]) ```'
+source:
+  repository: https://github.com/nickzren/opentargets-mcp
+  revision: 63f2a8271ac6c561b6a8e5efe5e8eaa50b77adfa
+install:
+  kind: mcp
+  selector: mcp-688b22648145
+  specifier: pypi:opentargets-mcp@0.6.0?entrypoint=opentargets-mcp
+  integrities:
+    linux-x64: sha256:2820c2ab5c3bea78e394ff3932c5b3e25140e75b9155aa14611f9bc6e34d68a0
+  server_name: opentargets-mcp-688b2264
+  args: []
+  env_refs:
+    - FASTMCP_SERVER_HOST
+    - FASTMCP_SERVER_PORT
+    - OPEN_TARGETS_API_URL
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:nickzren/opentargets-mcp:mcp:pypi:opentargets-mcp:get_api_metadata.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/688b226481456213/cordis.patch.yml."
+    - Landed source pypi:opentargets-mcp@0.6.0?entrypoint=opentargets-mcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

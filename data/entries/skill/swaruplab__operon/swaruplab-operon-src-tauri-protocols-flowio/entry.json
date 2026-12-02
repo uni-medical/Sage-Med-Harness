@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-files"
+        },
+        {
+          "format": "numpy-array",
+          "type": "event-data"
+        },
+        {
+          "format": "text",
+          "type": "channel-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numpy-array",
+          "type": "flow-cytometry-events"
+        },
+        {
+          "type": "fcs-file-and-channel-metadata"
+        },
+        {
+          "format": "csv",
+          "type": "flow-cytometry-event-data"
+        },
+        {
+          "format": "dataframe",
+          "type": "flow-cytometry-event-data"
+        },
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-files"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "flow-cytometry-file-handling"
+    }
+  ],
+  "description": "Parse FCS files in versions 2.0, 3.0, and 3.1 to extract event data as NumPy arrays, file and channel metadata, and channel information, or convert event data to CSV/DataFrame and create new FCS files. The FlowIO Python library supports metadata-only reading, raw or preprocessed event extraction, and handling of multiple FCS file segments.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-flowio",
+  "license": "BSD-3-Clause license",
+  "name": "FlowIO",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/flowio",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/flowio/SKILL.md#evidence-2e125197acf5c61c",
+  "tags": [
+    "event-data",
+    "fcs",
+    "flow-cytometry",
+    "flowio",
+    "metadata-extraction",
+    "numpy"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

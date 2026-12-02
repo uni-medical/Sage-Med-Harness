@@ -1,0 +1,95 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "sorted-indexed-alignments"
+        },
+        {
+          "format": "r-object",
+          "type": "scanbamparam"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "galignments"
+        },
+        {
+          "format": "r-object",
+          "type": "galignmentpairs"
+        },
+        {
+          "format": "bam-derived",
+          "type": "filtered-alignments"
+        }
+      ],
+      "subdomain": "genomic-alignment-analysis",
+      "task": "alignment-loading-and-filtering"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "sorted-indexed-alignments"
+        },
+        {
+          "format": "r-object",
+          "type": "genomic-features"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "overlap-read-counts"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "aligned-read-counting"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "sorted-indexed-alignments"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "splice-junctions"
+        },
+        {
+          "type": "alignment-operations"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "splice-junction-and-indel-analysis"
+    }
+  ],
+  "description": "Load, filter, and manipulate sorted, indexed BAM alignments as single-end or paired-end GenomicAlignments objects. The skill also counts aligned reads over GRanges or GRangesList genomic features and analyzes splice junctions, insertions, and deletions using Bioconductor GenomicAlignments functions.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-genomicalignments",
+  "license": null,
+  "name": "Bioconductor GenomicAlignments",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/genomicalignments",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/genomicalignments/SKILL.md#evidence-cb2cbae001ce1b75",
+  "tags": [
+    "bam",
+    "genomic-alignments",
+    "genomics",
+    "read-counting",
+    "rna-seq",
+    "splice-junction-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

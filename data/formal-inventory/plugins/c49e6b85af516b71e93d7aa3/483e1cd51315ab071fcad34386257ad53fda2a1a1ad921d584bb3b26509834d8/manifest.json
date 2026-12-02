@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c49e6b85af516b71e93d7aa3",
+  "entryVersion": "483e1cd51315ab071fcad34386257ad53fda2a1a1ad921d584bb3b26509834d8",
+  "description": "机制：订阅宿主 session/event，将 step/start、step/end、tool/call、tool/result 归并为候选节点；按对齐方向做 median/MAD 稳健标准化，以 sigmoid(β·z)·1/(1+children)·(1+λ·transfer) 归一化为父节点采样概率；按家族最佳分与 UCB 探索项选择家族；失败的工具结果转为 failed 候选并匹配已验证失败签名，给出修复建议。限制：作为 evaluationFeedback 扩展服务运行，不接管搜索循环、不选择工具、不修改模型动作；只为真实观测到的事件记录候选，不虚构验证分数；工具失败路径依赖宿主真实 tool/result 的 isError/非零退出信息。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "24c33b163210e775fe9fbcf0e48d0c43903f8c29c86c79702a00f52b5e290200"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "605626e97e0fafa8c8bc13a25baf866fd2020d7b86a2f7811974765a89d8dbfd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4ccffe4b4c33b13510061baf5268f6b7f0ee2ee7513b9a171e302e88729e501d"
+    }
+  ]
+}

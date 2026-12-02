@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "type": "prediction-scores"
+        },
+        {
+          "type": "binary-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "roc-analysis-results"
+        }
+      ],
+      "subdomain": "diagnostic-accuracy",
+      "task": "roc-auc-analysis"
+    }
+  ],
+  "description": "Performs ROC/AUC diagnostic-accuracy analysis from continuous prediction scores and binary labels supplied inline or as a CSV. Returns AUC with a bootstrap 95% confidence interval, Youden-optimal cutoff and associated sensitivity/specificity, optional metrics at a fixed cutoff, and a downsampled ROC curve using pure NumPy.",
+  "id": "mcp:mims-harvard/tooluniverse/roc_analysis",
+  "license": "Apache-2.0",
+  "name": "ROC analysis",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "ROC_analysis",
+  "source_ref": "src/tooluniverse/data/roc_analysis_tools.json",
+  "tags": [
+    "auc",
+    "binary-classifier",
+    "biomarker-evaluation",
+    "cutoff-optimization",
+    "diagnostic-accuracy",
+    "roc-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

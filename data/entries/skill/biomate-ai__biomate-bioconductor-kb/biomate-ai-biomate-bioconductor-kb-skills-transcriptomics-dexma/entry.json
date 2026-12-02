@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "pre-normalized-expression-matrices"
+        },
+        {
+          "type": "phenodata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gene-expression-meta-analysis-results"
+        },
+        {
+          "format": "heatmap",
+          "type": "significant-gene-visualization"
+        }
+      ],
+      "subdomain": "gene-expression-analysis",
+      "task": "differential-expression-meta-analysis"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "expression-data"
+        },
+        {
+          "type": "phenodata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "batch-corrected-expression-data"
+        },
+        {
+          "type": "study-effect-sizes"
+        },
+        {
+          "type": "study-p-values"
+        }
+      ],
+      "subdomain": "expression-data-preprocessing",
+      "task": "batch-effect-correction"
+    },
+    {
+      "database": [
+        "ncbi-geo"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "geo-accession-ids"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "geo-datasets"
+        }
+      ],
+      "subdomain": "public-dataset-retrieval",
+      "task": "geo-dataset-download"
+    }
+  ],
+  "description": "DExMA performs multi-study gene expression meta-analysis from pre-normalized expression matrices and phenodata, including gene identifier harmonization, log transformation, heterogeneity testing, optional missing-gene imputation, and visualization of significant genes. It also supports batch-effect correction, study-level effect-size and p-value calculation, and downloading public microarray datasets from NCBI GEO; the workflows use the R DExMA package.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-dexma",
+  "license": null,
+  "name": "Bioconductor DExMA",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/dexma",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/dexma/SKILL.md#evidence-827eb39abdd11838",
+  "tags": [
+    "batch-correction",
+    "dexma",
+    "gene-expression",
+    "meta-analysis",
+    "ncbi-geo",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdbqt",
+          "type": "receptor"
+        },
+        {
+          "format": "pdbqt",
+          "type": "ligand"
+        },
+        {
+          "format": "json",
+          "type": "docking-box"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdbqt",
+          "type": "docked-poses"
+        },
+        {
+          "format": "csv",
+          "type": "docking-scores"
+        }
+      ],
+      "subdomain": "structure-based-docking",
+      "task": "molecular-docking"
+    }
+  ],
+  "description": "Perform structure-based molecular docking with AutoDock Vina, Vinardo, and AutoDock4 through the Meeko toolchain. The skill defines a docking box, prepares receptors and ligands as PDBQT, runs single or batch docking, rescoring, and interprets affinities, poses, and ligand efficiency. It supports box definition from a reference ligand or pocket residues, protonation and tautomer decisions, flexible side chains, exhaustiveness and seeds, redocking validation, and virtual screening over compound libraries.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-autodock-vina",
+  "license": "MIT",
+  "name": "AutoDock Vina",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/autodock-vina",
+  "source_ref": "skills/autodock-vina/SKILL.md",
+  "tags": [
+    "autodock-vina",
+    "autodock4",
+    "binding-pose-prediction",
+    "meeko",
+    "molecular-docking",
+    "vinardo"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

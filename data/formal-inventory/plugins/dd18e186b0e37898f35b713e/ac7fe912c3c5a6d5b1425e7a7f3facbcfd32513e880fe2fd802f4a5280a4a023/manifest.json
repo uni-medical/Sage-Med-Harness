@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/dd18e186b0e37898f35b713e",
+  "entryVersion": "ac7fe912c3c5a6d5b1425e7a7f3facbcfd32513e880fe2fd802f4a5280a4a023",
+  "description": "ChemCrow ReAct orchestration loop: the model's free-text Thought/Action/Action Input or Final Answer is parsed by the replacement AgentFactory, each action is published as a native tool-call block in the same assistant message and executed through host tools, observations feed the next model request, unusable output is re-prompted structurally and the run ends on a Final Answer or the step bound; deterministic-adapter mechanism validation only, no clinical or scientific efficacy claim",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9902acb8f96491c665084261aa7a65e14ca58b11e222b71aca0d1c499ff927ce"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "a743c4c3115d3f33938b2590eb2c90f2f58c885b17654281e7673153c3b60637"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8de09c981d0a879228b532231f769f63a02d9b9d0237417e2434dfcb078be2d5"
+    }
+  ]
+}

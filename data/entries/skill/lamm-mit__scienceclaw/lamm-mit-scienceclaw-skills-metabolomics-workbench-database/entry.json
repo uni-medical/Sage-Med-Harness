@@ -1,0 +1,120 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "metabolomics-workbench"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "metabolite-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "metabolite-compound-records"
+        },
+        {
+          "format": "mol",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "png",
+          "type": "molecular-structure-images"
+        }
+      ],
+      "subdomain": "metabolite-structures",
+      "task": "metabolite-information-retrieval"
+    },
+    {
+      "database": [
+        "metabolomics-workbench"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "study-search-criteria"
+        },
+        {
+          "format": "json",
+          "type": "study-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "study-metadata"
+        },
+        {
+          "format": "json",
+          "type": "experimental-data"
+        },
+        {
+          "format": "mwtab",
+          "type": "complete-study-data"
+        }
+      ],
+      "subdomain": "study-data",
+      "task": "metabolomics-study-retrieval"
+    },
+    {
+      "database": [
+        "refmet"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "metabolite-name"
+        },
+        {
+          "format": "text",
+          "type": "chemical-formula"
+        },
+        {
+          "format": "text",
+          "type": "inchi-key"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "standardized-metabolite-names"
+        },
+        {
+          "format": "json",
+          "type": "metabolite-classifications"
+        },
+        {
+          "format": "json",
+          "type": "refmet-records"
+        }
+      ],
+      "subdomain": "metabolite-nomenclature",
+      "task": "metabolite-name-standardization"
+    }
+  ],
+  "description": "Query the NIH Metabolomics Workbench REST API for metabolite structures and identifiers, study metadata and experimental datasets, and RefMet-standardized metabolite names and classifications. Results can include JSON records, MOL structures, PNG structure images, and mwTab study files.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-metabolomics-workbench-database",
+  "license": null,
+  "name": "Metabolomics Workbench Database",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/metabolomics-workbench-database",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/metabolomics-workbench-database/SKILL.md#evidence-65a5c65cbd6bcc8c",
+  "tags": [
+    "metabolite-structures",
+    "metabolomics",
+    "metabolomics-workbench",
+    "refmet",
+    "rest-api",
+    "study-metadata"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

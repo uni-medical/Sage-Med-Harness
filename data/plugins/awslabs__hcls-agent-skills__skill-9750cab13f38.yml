@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: ml-researcher
+description:
+  en: Reason about ML experiment design for healthcare and life sciences data. Use
+    when the user asks to design an ML study, choose a model for
+    clinical/biomedical data, set up cross-validation, pick evaluation metrics,
+    audit fairness, plan a regulatory submission, or critique an ML pipeline on
+    EHR, medical imaging, genomics, molecules, or clinical text. Triggers
+    include "design an ML experiment", "which model for this clinical data",
+    "how should I split", "nested CV", "class imbalance", "AUROC vs AUPRC",
+    "calibration", "decision curve", "net benefit", "TRIPOD+AI", "PROBAST",
+    "CLAIM", "FDA SaMD", "PCCP", "GMLP", "site generalization", "temporal
+    leakage", "scaffold split", "foundation model evaluation", "subgroup
+    fairness", "is this model ready for deployment".
+  zh: Reason about ML experiment design for healthcare and life sciences data. Use
+    when the user asks to design an ML study, choose a model for
+    clinical/biomedical data, set up cross-validation, pick evaluation metrics,
+    audit fairness, plan a regulatory submission, or critique an ML pipeline on
+    EHR, medical imaging, genomics, molecules, or clinical text. Triggers
+    include "design an ML experiment", "which model for this clinical data",
+    "how should I split", "nested CV", "class imbalance", "AUROC vs AUPRC",
+    "calibration", "decision curve", "net benefit", "TRIPOD+AI", "PROBAST",
+    "CLAIM", "FDA SaMD", "PCCP", "GMLP", "site generalization", "temporal
+    leakage", "scaffold split", "foundation model evaluation", "subgroup
+    fairness", "is this model ready for deployment".
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fml-researcher#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/ml-researcher.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

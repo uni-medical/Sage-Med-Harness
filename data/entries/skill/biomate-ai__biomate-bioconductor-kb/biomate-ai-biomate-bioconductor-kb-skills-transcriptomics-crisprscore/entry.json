@@ -1,0 +1,102 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "character-vector",
+          "type": "spacer-sequences"
+        },
+        {
+          "format": "character-vector",
+          "type": "cas12a-pam-spacer-flanking-sequences"
+        },
+        {
+          "format": "dna-stringset",
+          "type": "cas13d-mrna-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-vector",
+          "type": "on-target-efficiency-scores"
+        },
+        {
+          "format": "data-frame",
+          "type": "cas13d-on-target-efficiency-scores"
+        }
+      ],
+      "subdomain": "crispr-design",
+      "task": "on-target-guide-scoring"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "character-vector",
+          "type": "spacer-sequences"
+        },
+        {
+          "format": "character-vector",
+          "type": "off-target-protospacer-sequences"
+        },
+        {
+          "format": "character-vector",
+          "type": "pam-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "mit-off-target-specificity-scores"
+        },
+        {
+          "format": "data-frame",
+          "type": "cfd-off-target-specificity-scores"
+        }
+      ],
+      "subdomain": "crispr-design",
+      "task": "off-target-specificity-scoring"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "character-vector",
+          "type": "flanking-protospacer-pam-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-vector",
+          "type": "frameshifting-indel-proportions"
+        }
+      ],
+      "subdomain": "crispr-editing",
+      "task": "frameshift-indel-prediction"
+    }
+  ],
+  "description": "Use the crisprScore R package to score CRISPR guide RNAs for on-target cutting efficiency across supported Cas9, Cas12a, and Cas13d methods, predict MIT and CFD off-target specificity, and estimate frameshifting indel proportions from flanking, protospacer, and PAM sequences.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-crisprscore",
+  "license": null,
+  "name": "CRISPR guide RNA scoring",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/crisprscore",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/crisprscore/SKILL.md#evidence-c59ec8cd295163b8",
+  "tags": [
+    "crispr",
+    "crisprscore",
+    "frameshift-prediction",
+    "guide-rna",
+    "off-target-specificity",
+    "on-target-scoring"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

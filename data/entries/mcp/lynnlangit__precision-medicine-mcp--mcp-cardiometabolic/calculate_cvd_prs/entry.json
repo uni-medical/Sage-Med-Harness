@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pgs-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "patient-id"
+        },
+        {
+          "type": "genotype-file"
+        },
+        {
+          "type": "pgs-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "polygenic-risk-score"
+        }
+      ],
+      "subdomain": "polygenic-risk-scores",
+      "task": "polygenic-risk-score-calculation"
+    }
+  ],
+  "description": "Computes a polygenic risk score from a patient's germline genotype file by fetching the scoring file from the PGS Catalog, matching SNPs by rsID, and computing a weighted sum.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-cardiometabolic/calculate_cvd_prs",
+  "license": "Apache-2.0",
+  "name": "Calculate CVD PRS",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-cardiometabolic",
+  "schema_version": 1,
+  "source_name": "calculate_cvd_prs",
+  "source_ref": "servers/mcp-cardiometabolic/src/mcp_cardiometabolic/server.py",
+  "tags": [
+    "cardiovascular-disease",
+    "genomics",
+    "germline-genotype",
+    "pgs-catalog",
+    "polygenic-risk-score",
+    "prs"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

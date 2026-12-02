@@ -1,0 +1,163 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "benchling"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "configuration",
+          "type": "tenant-url-and-api-credentials"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-client",
+          "type": "configured-benchling-connection"
+        }
+      ],
+      "subdomain": "laboratory-data-integration",
+      "task": "api-authentication-and-setup"
+    },
+    {
+      "database": [
+        "benchling"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "api",
+          "type": "biological-sequences-and-registry-entities"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api",
+          "type": "registered-biological-entities"
+        }
+      ],
+      "subdomain": "sequence-registry",
+      "task": "registry-entity-management"
+    },
+    {
+      "database": [
+        "benchling"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "api",
+          "type": "samples-containers-locations-and-transfers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api",
+          "type": "managed-inventory-records-and-transfers"
+        }
+      ],
+      "subdomain": "laboratory-inventory",
+      "task": "inventory-management"
+    },
+    {
+      "database": [
+        "benchling"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "api",
+          "type": "eln-entries-notes-and-structured-tables"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api",
+          "type": "eln-documentation"
+        }
+      ],
+      "subdomain": "electronic-lab-notebooks",
+      "task": "notebook-documentation"
+    },
+    {
+      "database": [
+        "benchling"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "api",
+          "type": "workflow-tasks-flowcharts-and-assay-runs"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api",
+          "type": "workflow-automations"
+        }
+      ],
+      "subdomain": "laboratory-workflows",
+      "task": "workflow-automation"
+    },
+    {
+      "database": [
+        "aws-eventbridge"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "configuration",
+          "type": "event-integration-settings"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "event-subscription",
+          "type": "benchling-eventbridge-subscriptions"
+        }
+      ],
+      "subdomain": "event-driven-integration",
+      "task": "event-subscription-setup"
+    },
+    {
+      "database": [
+        "benchling-data-warehouse"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "sql",
+          "type": "warehouse-query"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "warehouse-analytics-results"
+        }
+      ],
+      "subdomain": "laboratory-data-analytics",
+      "task": "data-warehouse-querying"
+    }
+  ],
+  "description": "Integrate with Benchling through the benchling-sdk Python package or v2 REST API to authenticate and manage biological registry entities, inventory, electronic lab notebook content, workflows, event subscriptions, and Data Warehouse queries. The documented integration requires a Benchling tenant URL and API key or OAuth credentials, with examples targeting benchling-sdk 1.25.0.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-benchling-integration",
+  "license": "MIT",
+  "name": "Benchling Integration",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/benchling-integration",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/benchling-integration/SKILL.md#evidence-0b77b32f805693ca",
+  "tags": [
+    "benchling",
+    "data-warehouse",
+    "inventory",
+    "python-sdk",
+    "registry",
+    "rest-api"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

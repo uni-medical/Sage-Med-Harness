@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b4bc77b8520e984c458405dd",
+  "entryVersion": "541750d9f41e4331dd603f86b74190c0ec96d4256c25a9c8f65c7cdb74a945c4",
+  "description": "MCTS drug-repurposing orchestrator replacing the native agent loop with the paper's 12-rollout budget (rollouts=12, model-call budget 192): deterministic retrieval root, four-way A2/A3/A4 expansion, UCT branch selection, End-score backpropagation and majority voting over End answers only; runs as a real AgentFactory session with native request/header logging, turn/step-scoped assistant messages and durable session-log write ownership (limitations: no RDKit/PLIP/PubMed tools, model answers are the only evidence, no clinical validation).",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a3f6c5659f8eed1e5e659e2bda2c848e4f257f4d44936d63c73208f15816a803"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "763689c39a53bcb754a8f660f58a86737abc1e3e6449ee07f7f6b66ccfe5ce03"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dd6ba3c77ff3d6df9665b781b4532b080049e67135f1699c3f8a301d9e2da8ee"
+    }
+  ]
+}

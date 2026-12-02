@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "medical-imaging",
+      "inputs": [
+        {
+          "format": "fundus-photograph",
+          "type": "ophthalmic-image"
+        },
+        {
+          "format": "oct",
+          "type": "ophthalmic-image"
+        },
+        {
+          "format": "ffa",
+          "type": "ophthalmic-image"
+        },
+        {
+          "format": "external-eye-image",
+          "type": "ophthalmic-image"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "ophthalmic-image-interpretation-report"
+        },
+        {
+          "format": "coordinate-annotations",
+          "type": "validated-localization-boxes"
+        }
+      ],
+      "subdomain": "ophthalmic-imaging",
+      "task": "image-interpretation"
+    }
+  ],
+  "description": "Describe fundus photographs, OCT, FFA, and external-eye images by reporting the modality and quality limitations, then documenting visible structures while separating observations from disease inferences. Localization boxes are produced only when returned by an upstream multimodal model and passing coordinate-structure validation; coordinates, heatmaps, and segmentations are not fabricated.",
+  "id": "skill:qizishi/ophagent/qizishi-ophagent-skills-ophthalmic_imaging",
+  "license": null,
+  "name": "Ophthalmic imaging",
+  "provider": "skill:qizishi/ophagent",
+  "schema_version": 1,
+  "source_name": "qizishi/ophagent:skills/ophthalmic_imaging",
+  "source_ref": "https://github.com/QiZishi/OphAgent/blob/59501ad42625cb296279e74954769bd21afc3658/skills/ophthalmic_imaging/SKILL.md#evidence-f1cede0611454943",
+  "tags": [
+    "external-eye-imaging",
+    "ffa",
+    "fundus-photography",
+    "image-interpretation",
+    "oct",
+    "ophthalmic-imaging"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

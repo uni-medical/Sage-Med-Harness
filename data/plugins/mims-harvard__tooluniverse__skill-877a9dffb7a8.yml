@@ -1,0 +1,61 @@
+schema_version: 1
+type: skill
+name: tooluniverse-clinical-risk-scoring
+description:
+  en: Compute and interpret validated bedside clinical risk scores and pretest
+    probabilities for an INDIVIDUAL patient — pick the right score for the
+    scenario, gather inputs, run the deterministic calculator tool, and read the
+    result against an interpretation table. Covers CHA2DS2-VASc (AF stroke
+    risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity /
+    admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis
+    severity / transplant priority), Wells DVT and Wells PE (VTE pretest
+    probability), ASCVD (10-year cardiovascular risk / statin decision), and
+    eGFR CKD-EPI (kidney function / drug dosing). Use when asked things like
+    "stroke risk for this AF patient", "should this patient be anticoagulated",
+    "pneumonia severity — admit or not?", "sepsis screen this patient", "DVT/PE
+    pretest probability", "10-year cardiovascular risk", "cirrhosis severity /
+    MELD score", or "eGFR / kidney function". Pairs CHA2DS2-VASc with HAS-BLED
+    to weigh anticoagulation. NOT for polygenic/genetic risk (use
+    tooluniverse-polygenic-risk-score), NOT for population-level
+    epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT
+    for diagnostic test sensitivity/specificity/likelihood-ratio math (use
+    tooluniverse-diagnostic-test-evaluation).
+  zh: Compute and interpret validated bedside clinical risk scores and pretest
+    probabilities for an INDIVIDUAL patient — pick the right score for the
+    scenario, gather inputs, run the deterministic calculator tool, and read the
+    result against an interpretation table. Covers CHA2DS2-VASc (AF stroke
+    risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity /
+    admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis
+    severity / transplant priority), Wells DVT and Wells PE (VTE pretest
+    probability), ASCVD (10-year cardiovascular risk / statin decision), and
+    eGFR CKD-EPI (kidney function / drug dosing). Use when asked things like
+    "stroke risk for this AF patient", "should this patient be anticoagulated",
+    "pneumonia severity — admit or not?", "sepsis screen this patient", "DVT/PE
+    pretest probability", "10-year cardiovascular risk", "cirrhosis severity /
+    MELD score", or "eGFR / kidney function". Pairs CHA2DS2-VASc with HAS-BLED
+    to weigh anticoagulation. NOT for polygenic/genetic risk (use
+    tooluniverse-polygenic-risk-score), NOT for population-level
+    epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT
+    for diagnostic test sensitivity/specificity/likelihood-ratio math (use
+    tooluniverse-diagnostic-test-evaluation).
+source:
+  repository: https://github.com/mims-harvard/ToolUniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: skill
+  specifier: github:mims-harvard/ToolUniverse?path=skills%2Ftooluniverse-clinical-risk-scoring#80b9a9331bdb336319c7c69f365e892aec342691
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:mims-harvard/ToolUniverse:skill:skills/tooluniverse-clinical-risk-scoring.
+    - Landed source
+      github:mims-harvard/ToolUniverse#80b9a9331bdb336319c7c69f365e892aec342691.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

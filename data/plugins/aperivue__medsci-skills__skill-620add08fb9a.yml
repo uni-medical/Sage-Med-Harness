@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: uncertainty-imaging
+description:
+  en: Design or audit the uncertainty-quantification, out-of-distribution (OOD)
+    detection, and selective-prediction layer of a medical-imaging model framed
+    for deployment — so a clinical-use claim carries calibrated per-case
+    uncertainty (MC-dropout / deep ensemble / conformal / Bayesian), an OOD
+    guard validated on a held-out OOD set, an abstention rule at a pre-specified
+    operating point, and uncertainty checked under distribution shift. Emits an
+    uncertainty manifest and a deterministic gate that flags a deployment claim
+    built on point predictions, conformal intervals with unmeasured coverage,
+    and an OOD claim with no held-out OOD data. Integrates MAPIE / captum /
+    pretrained OOD scorers; it does not reimplement them and never runs a model
+    on real patient data.
+  zh: Design or audit the uncertainty-quantification, out-of-distribution (OOD)
+    detection, and selective-prediction layer of a medical-imaging model framed
+    for deployment — so a clinical-use claim carries calibrated per-case
+    uncertainty (MC-dropout / deep ensemble / conformal / Bayesian), an OOD
+    guard validated on a held-out OOD set, an abstention rule at a pre-specified
+    operating point, and uncertainty checked under distribution shift. Emits an
+    uncertainty manifest and a deterministic gate that flags a deployment claim
+    built on point predictions, conformal intervals with unmeasured coverage,
+    and an OOD claim with no held-out OOD data. Integrates MAPIE / captum /
+    pretrained OOD scorers; it does not reimplement them and never runs a model
+    on real patient data.
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Funcertainty-imaging#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/uncertainty-imaging.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

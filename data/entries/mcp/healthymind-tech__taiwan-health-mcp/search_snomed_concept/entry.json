@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "snomed-ct-international-edition"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "clinical-term-query"
+        },
+        {
+          "type": "hierarchy-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "snomed-concept-records"
+        }
+      ],
+      "subdomain": "clinical-terminology",
+      "task": "concept-search"
+    }
+  ],
+  "description": "Searches the SNOMED CT International Edition for concepts matching an English term using hybrid BM25 and semantic retrieval. Returns up to the requested number of matching concepts with concept ID, fully specified name, preferred term, active status, and hierarchy tag; full detail is available through query_snomed_concept.",
+  "id": "mcp:healthymind-tech/taiwan-health-mcp/search_snomed_concept",
+  "license": null,
+  "name": "Search SNOMED Concept",
+  "provider": "mcp:healthymind-tech/taiwan-health-mcp",
+  "schema_version": 1,
+  "source_name": "search_snomed_concept",
+  "source_ref": "https://github.com/healthymind-tech/taiwan-health-mcp/blob/18935bebcce96dca729efa771b79fa224a347b48/node-server/src/mcp.ts#tool-search_snomed_concept",
+  "tags": [
+    "bm25",
+    "clinical-terminology",
+    "concept-search",
+    "semantic-search",
+    "snomed-ct"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

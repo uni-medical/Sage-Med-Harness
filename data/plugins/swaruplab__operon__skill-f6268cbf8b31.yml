@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: genome-assembly-metagenome-assembly
+description:
+  en: Assembles microbial-community sequencing into metagenome-assembled genomes
+    (MAGs) with metaFlye (ONT), metaSPAdes/MEGAHIT (Illumina), and
+    hifiasm-meta/metaMDBG (PacBio HiFi), then recovers genomes via multi-binner
+    consolidation (MetaBAT2, MaxBin2, CONCOCT, SemiBin2, VAMB -> DAS_Tool) and
+    QCs them against MIMAG with CheckM2, GUNC, and GTDB-Tk. Covers why a
+    metagenome is not a genome (uneven coverage, micro-diversity, strain
+    collapse to consensus), differential-coverage binning, co-assembly vs
+    per-sample, the rRNA-operon collapse that fails short-read MAGs, and strain
+    resolution with inStrain. Use when reconstructing genomes from a microbiome,
+    soil, ocean, or gut community, recovering MAGs, or resolving strain-level
+    variation.
+  zh: Assembles microbial-community sequencing into metagenome-assembled genomes
+    (MAGs) with metaFlye (ONT), metaSPAdes/MEGAHIT (Illumina), and
+    hifiasm-meta/metaMDBG (PacBio HiFi), then recovers genomes via multi-binner
+    consolidation (MetaBAT2, MaxBin2, CONCOCT, SemiBin2, VAMB -> DAS_Tool) and
+    QCs them against MIMAG with CheckM2, GUNC, and GTDB-Tk. Covers why a
+    metagenome is not a genome (uneven coverage, micro-diversity, strain
+    collapse to consensus), differential-coverage binning, co-assembly vs
+    per-sample, the rRNA-operon collapse that fails short-read MAGs, and strain
+    resolution with inStrain. Use when reconstructing genomes from a microbiome,
+    soil, ocean, or gut community, recovering MAGs, or resolving strain-level
+    variation.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-assembly-metagenome-assembly#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-assembly-metagenome-assembly.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

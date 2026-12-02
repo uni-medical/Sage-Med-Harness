@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/91039bac71937d1c34ce69d3",
+  "entryVersion": "2ad4a8cf26d886b9f501991de7a943adcbbcd4307a30bdcf9218e32b15fe68b2",
+  "description": "PathAgent 式自反思迭代编排扩展（orchestration，不替换 AgentFactory）：纯逻辑控制状态机实现论文 Algorithm 1 的「预测答案→自反思充分性→三选一动作（探索新区域/放大细看/得出结论）」循环，含最大迭代数 T、首轮 k1=ceil(0.1N)、后续 kt=ceil(0.05N) 配额、已检查区域去重、zoom 合并证据后以本轮预测终止、JSON 解析失败/非法动作确定性降级；通过 ctx.provide('pathagentOrchestrator', service) 暴露 createSession/getSession/computePatchQuota，并注册唯一前缀的动态 prompt section；插件不调用模型、不注册第二个 AgentFactory。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bb01ccdef3deb2d25b4ad5058d4c6853acb66b404c817a8f5f716a9452467950"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "ed03ef3d4af275ee4849aafae0bd0213d5c6a73b1794bd75fda0b18a2dc8a3e1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fa0d403b0d0703726ab60e2001d1ae9c1a722f6cfff37b48e42ae5aba0a1de57"
+    }
+  ]
+}

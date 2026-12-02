@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "epic",
+        "hapi",
+        "healthlake",
+        "medplum",
+        "oracle-health-cerner"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json-or-xml",
+          "type": "fhir-r4-resources"
+        },
+        {
+          "format": "base64",
+          "type": "clinical-document-attachments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "paged-fhir-resources"
+        },
+        {
+          "format": "text",
+          "type": "decoded-clinical-narrative"
+        }
+      ],
+      "subdomain": "clinical-data-ingestion",
+      "task": "fhir-resource-fetching"
+    }
+  ],
+  "description": "Fetch and page Patient, DocumentReference, DiagnosticReport, Observation, and Condition resources from a FHIR R4 REST server, following Bundle next links and decoding base64 clinical attachments. The skill extracts clinical narrative text for downstream OpenMed processing and preserves patient or encounter references for rejoining results.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-fetching-fhir-resources",
+  "license": "Apache-2.0",
+  "name": "Fetching FHIR Resources",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/fetching-fhir-resources",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/fetching-fhir-resources/SKILL.md#evidence-889f37c03af53a7a",
+  "tags": [
+    "clinical-notes",
+    "diagnosticreport",
+    "documentreference",
+    "ehr",
+    "fhir",
+    "fhir-r4"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: crispr-screens-perturb-seq-analysis
+description:
+  en: Analyzes single-cell pooled CRISPR screens (Perturb-seq, CROP-seq,
+    Perturb-CITE-seq, ECCITE-seq, multiome) where each cell carries an sgRNA and
+    a scRNA-seq / surface-protein / chromatin readout. Covers experimental
+    design (direct-capture Perturb-seq Dixit 2016 vs CROP-seq 3'UTR-barcoded
+    Datlinger 2017 vs ECCITE-seq vs Multiome), MOI for sgRNA assignment,
+    escaper-cell filtering (Mixscape, Papalexi 2021), SCEPTRE NB GLM +
+    permutation for low-MOI (Barry 2024 Genome Biol 25:124), the Pertpy
+    framework, factor decomposition, genome-scale Perturb-seq (Replogle 2022
+    Cell, 2.5M cells), and per-perturbation single-cell DE. Use when running a
+    single-cell CRISPR screen, choosing direct-capture vs CROP-seq architecture,
+    filtering escaper cells, performing single-cell DE, integrating Perturb-seq
+    with pathway analysis, scaling to GW CRISPRi via Replogle protocol, or
+    analyzing multi-omics screens.
+  zh: Analyzes single-cell pooled CRISPR screens (Perturb-seq, CROP-seq,
+    Perturb-CITE-seq, ECCITE-seq, multiome) where each cell carries an sgRNA and
+    a scRNA-seq / surface-protein / chromatin readout. Covers experimental
+    design (direct-capture Perturb-seq Dixit 2016 vs CROP-seq 3'UTR-barcoded
+    Datlinger 2017 vs ECCITE-seq vs Multiome), MOI for sgRNA assignment,
+    escaper-cell filtering (Mixscape, Papalexi 2021), SCEPTRE NB GLM +
+    permutation for low-MOI (Barry 2024 Genome Biol 25:124), the Pertpy
+    framework, factor decomposition, genome-scale Perturb-seq (Replogle 2022
+    Cell, 2.5M cells), and per-perturbation single-cell DE. Use when running a
+    single-cell CRISPR screen, choosing direct-capture vs CROP-seq architecture,
+    filtering escaper cells, performing single-cell DE, integrating Perturb-seq
+    with pathway analysis, scaling to GW CRISPRi via Replogle protocol, or
+    analyzing multi-omics screens.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcrispr-screens-perturb-seq-analysis#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/crispr-screens-perturb-seq-analysis.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

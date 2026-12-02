@@ -1,0 +1,130 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "python",
+          "type": "workflow-definition"
+        },
+        {
+          "format": "nextflow",
+          "type": "pipeline"
+        },
+        {
+          "format": "snakemake",
+          "type": "pipeline"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch",
+          "type": "deployed-serverless-workflow"
+        },
+        {
+          "format": "ui",
+          "type": "workflow-interface"
+        }
+      ],
+      "subdomain": "workflow-development",
+      "task": "workflow-deployment"
+    },
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "latchfile-or-latchdir",
+          "type": "cloud-file-or-directory"
+        },
+        {
+          "type": "project-table-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-registry",
+          "type": "organized-data-records"
+        },
+        {
+          "format": "latch-storage",
+          "type": "transferred-cloud-files"
+        }
+      ],
+      "subdomain": "data-management",
+      "task": "bioinformatics-data-organization"
+    },
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "python",
+          "type": "workflow-task"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "latch-configuration",
+          "type": "configured-compute-resources"
+        }
+      ],
+      "subdomain": "workflow-computing",
+      "task": "resource-configuration"
+    },
+    {
+      "database": [
+        "latch"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "bioinformatics-data",
+          "type": "analysis-inputs"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "format": "structure-data",
+          "type": "protein-structure-predictions"
+        },
+        {
+          "format": "single-cell-results",
+          "type": "single-cell-analysis-results"
+        }
+      ],
+      "subdomain": "verified-workflows",
+      "task": "bioinformatics-pipeline-execution"
+    }
+  ],
+  "description": "Build and deploy bioinformatics workflows on the Latch platform using the Latch SDK, Python decorators, Nextflow, or Snakemake. The Skill also manages LatchFile and LatchDir cloud data, configures compute resources, and supports verified workflows producing results such as differential-expression analyses, protein-structure predictions, and single-cell analyses.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-latchbio-integration",
+  "license": null,
+  "name": "LatchBio Integration",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/latchbio-integration",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/latchbio-integration/SKILL.md#evidence-498d87c300b52933",
+  "tags": [
+    "bioinformatics",
+    "cloud-data",
+    "latch",
+    "nextflow",
+    "snakemake",
+    "workflow-deployment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

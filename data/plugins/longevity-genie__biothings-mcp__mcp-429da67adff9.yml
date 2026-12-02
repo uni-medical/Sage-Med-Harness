@@ -1,0 +1,34 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:longevity-genie/biothings-mcp
+name: biothings_download_entrez_data
+description:
+  en: "Download data from NCBI Entrez databases using Bio.Entrez. Downloads data records from specified NCBI Entrez databases. This tool is designed to be called by automated agents (like LLMs) or other services. **Critical Configuration:** The server hosting this API *must* have the `ENTREZ_EMAIL` environment variable set to a valid email address. NCBI requires this for Entrez queries to monitor usage and prevent abuse. Without it, NCBI may block requests. **Parameters:** - `ids` (List[str], required): A list of unique identifiers for the records to fetch from the specified Entrez database. Example: `[\"NM_000546.6\", \"AY123456.1\"]` - `db` (DB_LITERAL, required): The target NCBI Entrez database. Common choices for sequences: 'nucleotide', 'protein'. Other examples: 'gene', 'pubmed', 'taxonomy'. Ensure the `ids` provided are appropriate for the selected `db`. - `reftype` (Literal[\"fasta\", \"gb\"], required): The desired format for the downloaded data. - \"fasta\": Returns data in FASTA format. - \"gb\": Returns data in GenBank format. Ensure the chosen `reftype` is compatible with the selected `db`. **Returns:** On success: Returns the downloaded data as a single raw string with the data fetched from Entrez in the specified `reftype`. **Example Usage:** To fetch the FASTA sequence for human TP53 mRNA (NM_000546.6): ``` download_entrez_data( ids=[\"NM_000546.6\"], db=\"nucleotide\", reftype=\"fasta\" ) ```"
+  zh: "Download data from NCBI Entrez databases using Bio.Entrez. Downloads data records from specified NCBI Entrez databases. This tool is designed to be called by automated agents (like LLMs) or other services. **Critical Configuration:** The server hosting this API *must* have the `ENTREZ_EMAIL` environment variable set to a valid email address. NCBI requires this for Entrez queries to monitor usage and prevent abuse. Without it, NCBI may block requests. **Parameters:** - `ids` (List[str], required): A list of unique identifiers for the records to fetch from the specified Entrez database. Example: `[\"NM_000546.6\", \"AY123456.1\"]` - `db` (DB_LITERAL, required): The target NCBI Entrez database. Common choices for sequences: 'nucleotide', 'protein'. Other examples: 'gene', 'pubmed', 'taxonomy'. Ensure the `ids` provided are appropriate for the selected `db`. - `reftype` (Literal[\"fasta\", \"gb\"], required): The desired format for the downloaded data. - \"fasta\": Returns data in FASTA format. - \"gb\": Returns data in GenBank format. Ensure the chosen `reftype` is compatible with the selected `db`. **Returns:** On success: Returns the downloaded data as a single raw string with the data fetched from Entrez in the specified `reftype`. **Example Usage:** To fetch the FASTA sequence for human TP53 mRNA (NM_000546.6): ``` download_entrez_data( ids=[\"NM_000546.6\"], db=\"nucleotide\", reftype=\"fasta\" ) ```"
+source:
+  repository: https://github.com/longevity-genie/biothings-mcp
+  revision: bbfb870f55ee18482200db8492915e59d70f5fe6
+install:
+  kind: mcp
+  selector: mcp-429da67adff9
+  specifier: pypi:biothings-mcp@0.1.6?entrypoint=biothings-mcp
+  integrities:
+    linux-x64: sha256:3714ce79d19f70dfefcf0ef4cd71ffd04fc60ca54d99aac45af78564b6b8e807
+  server_name: biothings-mcp-429da67a
+  args: []
+  env_refs:
+    - ENTREZ_EMAIL
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:longevity-genie/biothings-mcp:mcp:pypi:biothings-mcp:biothings_download_entrez_data.
+    - QA observed at 2026-09-30T05:12:22.045Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-tool-exposure/biothings-reinstall/qa-home/groups/429da67adff98938/cordis.patch.yml."
+    - Landed source pypi:biothings-mcp@0.1.6?entrypoint=biothings-mcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

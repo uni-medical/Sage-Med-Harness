@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "vcf-file-path"
+        },
+        {
+          "type": "cns-file-path"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "hrd-score"
+        }
+      ],
+      "subdomain": "genomic-instability",
+      "task": "hrd-score-calculation"
+    }
+  ],
+  "description": "Calculate a simplified Homologous Recombination Deficiency (HRD) score from a somatic variants VCF file and a CNVkit .cns segment file by combining LOH, TAI and LST genomic scar signatures with BRCA mutation status. The tool returns an HRD score and warns that it is a simplified proof-of-concept and not clinical-grade.",
+  "id": "mcp:lynnlangit/precision-medicine-mcp--mcp-genomic-results/calculate_hr_deficiency_score",
+  "license": "Apache-2.0",
+  "name": "Calculate HR deficiency score",
+  "provider": "mcp:lynnlangit/precision-medicine-mcp--mcp-genomic-results",
+  "schema_version": 1,
+  "source_name": "calculate_hr_deficiency_score",
+  "source_ref": "servers/mcp-genomic-results/src/mcp_genomic_results/server.py",
+  "tags": [
+    "brca",
+    "cnv",
+    "genomic-scars",
+    "homologous-recombination-deficiency",
+    "hrd-score",
+    "parp-inhibitor"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

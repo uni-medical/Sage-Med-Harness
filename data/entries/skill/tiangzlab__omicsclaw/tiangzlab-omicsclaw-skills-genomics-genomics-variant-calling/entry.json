@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        },
+        {
+          "format": "bam",
+          "type": "alignment-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "variant-table"
+        },
+        {
+          "format": "csv",
+          "type": "per-chromosome-variant-counts"
+        },
+        {
+          "format": "markdown",
+          "type": "variant-summary-report"
+        },
+        {
+          "format": "json",
+          "type": "result-envelope"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-summary-statistics"
+    }
+  ],
+  "description": "Summarize small variants from an existing VCF, or support a BAM intended for variant calling, by counting variants, separating SNPs and indels, computing the Ti/Tv ratio for biallelic SNPs, and aggregating counts per chromosome. The skill writes CSV tables, a Markdown report, and a JSON result envelope; it does not invoke an external variant caller.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-genomics-genomics-variant-calling",
+  "license": "MIT",
+  "name": "Genomics variant calling",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/genomics/genomics-variant-calling",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/genomics/genomics-variant-calling/SKILL.md#evidence-c3bb19cc01df5ca9",
+  "tags": [
+    "genomics",
+    "indel",
+    "snv",
+    "ti-tv",
+    "variant-calling",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

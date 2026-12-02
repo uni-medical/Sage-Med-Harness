@@ -1,0 +1,29 @@
+# LOCKED: false
+schema_version: 1
+type: cli
+provider_ref: cli:0xmariowu/autosearch
+name: autosearch-mcp
+description:
+  en: autosearch-mcp
+  zh: autosearch-mcp
+source:
+  repository: https://github.com/0xmariowu/Autosearch
+  revision: 00ad54c022a3effb9e848bb70b158b79584f6014
+install:
+  kind: cli
+  selector: cli-195ebdce7842
+  specifier: github:0xmariowu/Autosearch?bin=autosearch-mcp#00ad54c022a3effb9e848bb70b158b79584f6014
+verification:
+  status: runtime-tested
+  checked_at: 2026-10-10
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - Fresh isolated source installation on 2026-10-10 used Python 3.12 and mcp==1.30.0.
+    - The actual autosearch-mcp console started over stdio; MCP initialize and tools/list returned 23 tools. No tools/call was executed for this CLI check.
+    - Corrected the catalog bin selector from autosearch to autosearch-mcp after checking the pinned console declaration and actual QA launch.
+    - 05 QA source_ok for entry:0xmariowu/Autosearch:cli:.:autosearch-mcp.
+    - Landed source github:0xmariowu/Autosearch#00ad54c022a3effb9e848bb70b158b79584f6014.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

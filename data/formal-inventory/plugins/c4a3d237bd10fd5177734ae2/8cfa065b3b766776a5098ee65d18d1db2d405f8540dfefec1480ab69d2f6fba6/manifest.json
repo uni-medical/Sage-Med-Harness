@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c4a3d237bd10fd5177734ae2",
+  "entryVersion": "8cfa065b3b766776a5098ee65d18d1db2d405f8540dfefec1480ab69d2f6fba6",
+  "description": "LARC EVALUATOR 反馈扩展服务（不替换 Agent 循环）：注入 systemPrompt，通过 ctx.provide 注册 larcEvalFeedback，将 1-5 评估分归一化到 [0,1]，按 V'(m,R)=V(m,R)+λ·ΣS(r) 计算约束感知价值，未评估单元用乐观默认分 5→1.0，工具原始输出经确定性单调阈值校准为 1-5 分，按证据需求选择 intrinsic/tool 模式，评估预算 300 用尽后回落到默认分；通过真实会话中 SDK 可重放的 plugin:larc-eval-feedback/evaluation 记录（appendPluginRecord，ignorable）驱动评估记账，并把单行反馈状态注册进 systemPrompt 运行期上下文。局限：阈值分段校准只是对论文 EVALUATOR 读数的工程适配，不等价于原论文的 LLM 校准；未实现 MCTS/A* 搜索算法本身；仅消费插件记录，不自身写入会话；不构成医学有效性或临床证据。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6440afe9dbcc6a9675a1a38f087535446d6542419c48997873df8a9236d73655"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "4daa909e446c77e1623f955399ad53456e5f208c014c3823b4b9669b6307dec5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c2e62840883c6f369eec2d99dfa02c7cae3d31b1ee43e96e02a09996e123551e"
+    }
+  ]
+}

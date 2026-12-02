@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "who-icd-transition-tables"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "terminology-identifier"
+        },
+        {
+          "type": "from-version"
+        },
+        {
+          "type": "to-version"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diff-report"
+        }
+      ],
+      "subdomain": "terminology-versioning",
+      "task": "terminology-version-diff-report"
+    }
+  ],
+  "description": "Reports what diff data is available between two versions of a medical terminology. For most terminologies it returns guidance and publisher changelog references, while for ICD-10 vs ICD-11 it surfaces a bundled WHO transition-table summary.",
+  "id": "mcp:sidneybissoli/medical-terminologies-mcp/terminology_diff",
+  "license": "MIT",
+  "name": "Terminology Version Diff",
+  "provider": "mcp:sidneybissoli/medical-terminologies-mcp",
+  "schema_version": 1,
+  "source_name": "terminology_diff",
+  "source_ref": "src/tools/versioning.ts",
+  "tags": [
+    "icd-10",
+    "icd-11",
+    "medical-terminologies",
+    "terminology-diff",
+    "version-diff",
+    "who"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

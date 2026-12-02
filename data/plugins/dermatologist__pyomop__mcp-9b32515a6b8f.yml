@@ -1,0 +1,40 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:dermatologist/pyomop
+name: check_sql
+description:
+  en: Validate and check SQL query syntax before execution. Returns a corrected version of the query if issues are found.
+  zh: Validate and check SQL query syntax before execution. Returns a corrected version of the query if issues are found.
+source:
+  repository: https://github.com/dermatologist/pyomop
+  revision: dfaa6d4062dbc600f52f5377019a347c4caa2cc7
+install:
+  kind: mcp
+  selector: mcp-9b32515a6b8f
+  specifier: github:dermatologist/pyomop?bin=pyomop-mcp-server#dfaa6d4062dbc600f52f5377019a347c4caa2cc7
+  server_name: pyomop-mcp-server-9b32515a
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - check_sql
+    - create_cdm
+    - create_eunomia
+    - example_query
+    - get_engine
+    - get_single_table_info
+    - get_table_columns
+    - get_usable_table_names
+    - run_sql
+  evidence:
+    - 05 QA source_ok for entry:dermatologist/pyomop:mcp:pypi:pyomop:check_sql.
+    - QA observed at 2026-09-30T08:06:28.427Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-configure-176/retry-loop/install/qa-home/groups/9b32515a6b8f9696/cordis.patch.yml."
+    - Landed source github:dermatologist/pyomop#dfaa6d4062dbc600f52f5377019a347c4caa2cc7.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

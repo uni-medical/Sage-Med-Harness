@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clingen-allele-registry",
+        "clinvar",
+        "cosmic",
+        "dbsnp",
+        "gnomad",
+        "myvariantinfo"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "dbsnp-rsid"
+        },
+        {
+          "type": "clinvar-variation-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clingen-allele-record"
+        }
+      ],
+      "subdomain": "allele-registry",
+      "task": "external-id-to-allele-lookup"
+    }
+  ],
+  "description": "Reverse-lookup the ClinGen Allele Registry by an external identifier (dbSNP rsID or ClinVar VariationID) to resolve the canonical ClinGen allele (CA ID) and return cross-references and HGVS titles.",
+  "id": "mcp:mims-harvard/tooluniverse/clingenar_lookup_by_external_id",
+  "license": "Apache-2.0",
+  "name": "ClinGen AR lookup by external ID",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "ClinGenAR_lookup_by_external_id",
+  "source_ref": "src/tooluniverse/data/clingen_ar_tools.json",
+  "tags": [
+    "allele-registry",
+    "clinvar",
+    "cross-references",
+    "dbsnp",
+    "hgvs",
+    "variant-mapping"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

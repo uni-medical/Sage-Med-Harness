@@ -1,0 +1,68 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "v1_human_heart"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "visium-spatial-gene-expression"
+        },
+        {
+          "format": "h5",
+          "type": "visium-spatial-gene-expression"
+        },
+        {
+          "format": "space-ranger-directory",
+          "type": "visium-spatial-gene-expression"
+        },
+        {
+          "format": "embedded-image",
+          "type": "he-tissue-image"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-spatial-transcriptomics-object"
+        },
+        {
+          "format": "csv",
+          "type": "spatial-analysis-tables"
+        },
+        {
+          "format": "text",
+          "type": "analysis-summary-report"
+        },
+        {
+          "format": "png-svg",
+          "type": "spatial-analysis-plots"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "spatial-domain-analysis"
+    }
+  ],
+  "description": "Analyze 10x Visium spatial gene expression data from quality control through clustering, spatially variable gene identification, neighborhood enrichment, and co-occurrence analysis. Using Squidpy and Scanpy, the Skill produces a processed AnnData object, CSV result tables, a text summary, and publication-oriented tissue, UMAP, and enrichment plots.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-knowledge_base-spatial-transcriptomics",
+  "license": "Apache-2.0",
+  "name": "Spatial Transcriptomics Visium Analysis",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:knowledge_base/spatial-transcriptomics",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/knowledge_base/spatial-transcriptomics/SKILL.md#evidence-2d053a95730fc105",
+  "tags": [
+    "10x-visium",
+    "scanpy",
+    "spatial-transcriptomics",
+    "spatially-variable-genes",
+    "squidpy",
+    "tissue-domains"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

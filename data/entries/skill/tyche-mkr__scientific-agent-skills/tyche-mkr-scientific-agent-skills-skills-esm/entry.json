@@ -1,0 +1,96 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-sequence-prompt"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "generated-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-modeling",
+      "task": "protein-sequence-generation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "protein-structure-prediction"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "designed-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "inverse-folding"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tensor",
+          "type": "protein-embeddings"
+        }
+      ],
+      "subdomain": "protein-representation-learning",
+      "task": "protein-embedding-generation"
+    }
+  ],
+  "description": "Use Evolutionary Scale Modeling workflows to generate and design protein sequences, predict protein structures from sequences, perform inverse folding from PDB structures, and compute protein embeddings. The skill covers ESM3 and ESMC models through the esm Python SDK, including hosted Forge/Biohub inference.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-esm",
+  "license": "MIT license",
+  "name": "ESM",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/esm",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/esm/SKILL.md#evidence-7883eda0b3c482f0",
+  "tags": [
+    "embeddings",
+    "esm3",
+    "esmc",
+    "protein",
+    "protein-generation",
+    "structure-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

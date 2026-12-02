@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode-portal-rest-api",
+        "encode-registry-of-cis-regulatory-elements",
+        "screen-graphql-api"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "genomic-coordinates"
+        },
+        {
+          "format": "text",
+          "type": "ccre-accessions"
+        },
+        {
+          "format": "text",
+          "type": "epigenetic-signals"
+        },
+        {
+          "format": "text",
+          "type": "genome-assembly"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ccre-annotations"
+        },
+        {
+          "format": "json",
+          "type": "nearby-gene-associations"
+        },
+        {
+          "format": "json",
+          "type": "biosample-metadata"
+        },
+        {
+          "format": "json",
+          "type": "experiment-and-file-records"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "regulatory-element-query"
+    }
+  ],
+  "description": "Query ENCODE candidate cis-regulatory element annotations through the SCREEN GraphQL API, or query ENCODE experiments and files such as ChIP-seq peaks through the ENCODE Portal REST API. Given genomic coordinates, cCRE accessions, epigenetic signals, or assembly information, it produces JSON results for cCREs, nearby genes, biosamples, and experimental records.",
+  "id": "skill:google-deepmind/science-skills/google-deepmind-science-skills-skills-encode_ccres_database",
+  "license": "Apache-2.0",
+  "name": "ENCODE cCREs database",
+  "provider": "skill:google-deepmind/science-skills",
+  "schema_version": 1,
+  "source_name": "google-deepmind/science-skills:skills/encode_ccres_database",
+  "source_ref": "https://github.com/google-deepmind/science-skills/blob/68832757cbbf941c620b71df5756cf6e5cc287b0/skills/encode_ccres_database/SKILL.md#evidence-c1e41b6d8f04fbb5",
+  "tags": [
+    "ccre",
+    "encode",
+    "epigenomics",
+    "graphql",
+    "regulatory-elements",
+    "screen"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

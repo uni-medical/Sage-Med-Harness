@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/30ed2720c0b89a37365c0981",
+  "entryVersion": "5497b1f443bcb39d7ff25a018b84da32ae33216497211677df048eefcfd81746",
+  "description": "DrugAgent 的 contextMemory 扩展：注册带唯一前缀 drugagent-ctx- 的 systemPrompt section/context，向模型注入三类领域文档（data-acquisition/featurization/domain-model，按类别分组）与跨轮想法集状态；并通过 ctx.provide 暴露确定性的 drugagent-ctx-library / drugagent-ctx-ideas 状态服务（文档增删查/按类别与关键词检索；想法新增、按成功-失败报告更新分数与备注、淘汰失败项、查询最高分项）。text 回调每次 assemble 读取当前状态，状态变更立即反映到下一次真实模型请求。局限：不实现论文 Planner/Instructor 多 Agent 循环、代码执行、评估器或终止判定，不替换原生 Agent 循环（纯扩展机制），不做医学或科学有效性验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5562573a8a8cbb0a57d3ca0341e0726486f04b0671c25e2c81bc8d23e2286730"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "5c27c3346d15ab0535cd9a928e06e9f6987822f5ec284841fcd19a2aad961d42"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f3655996c9bb823442c81c4d475b71c74e9d334c3d73469fdede32363190dfd5"
+    }
+  ]
+}

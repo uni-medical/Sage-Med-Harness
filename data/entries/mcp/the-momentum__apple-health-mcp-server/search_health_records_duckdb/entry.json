@@ -1,0 +1,41 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "duckdb"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "record-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "health-records"
+        }
+      ],
+      "subdomain": "health-records",
+      "task": "health-record-search"
+    }
+  ],
+  "description": "Search health records in DuckDB with flexible query building. Accepts a required record type and search/filter parameters and returns matching health record documents ordered by date from most to least recent.",
+  "id": "mcp:the-momentum/apple-health-mcp-server/search_health_records_duckdb",
+  "license": "MIT",
+  "name": "Search health records DuckDB",
+  "provider": "mcp:the-momentum/apple-health-mcp-server",
+  "schema_version": 1,
+  "source_name": "search_health_records_duckdb",
+  "source_ref": "app/mcp/v1/tools/duckdb_reader.py",
+  "tags": [
+    "apple-health",
+    "duckdb",
+    "health-data",
+    "health-records",
+    "search"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

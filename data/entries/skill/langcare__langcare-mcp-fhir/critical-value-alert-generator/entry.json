@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-observation",
+          "type": "laboratory-observations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-alert",
+          "type": "critical-value-alerts"
+        }
+      ],
+      "subdomain": "lab-diagnostics",
+      "task": "critical-value-alerting"
+    }
+  ],
+  "description": "Scans recent laboratory Observation resources against CAP/CLIA critical value thresholds and generates structured alerts containing the critical value, threshold exceeded, clinical significance, and recommended immediate action.",
+  "id": "skill:langcare/langcare-mcp-fhir/critical-value-alert-generator",
+  "license": "MIT",
+  "name": "Critical Value Alert Generator",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "critical-value-alert-generator",
+  "source_ref": "skills/core/lab-diagnostics/critical-value-alert-generator/SKILL.md",
+  "tags": [
+    "cap",
+    "clia",
+    "clinical-medicine",
+    "critical-value",
+    "fhir",
+    "lab-diagnostics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

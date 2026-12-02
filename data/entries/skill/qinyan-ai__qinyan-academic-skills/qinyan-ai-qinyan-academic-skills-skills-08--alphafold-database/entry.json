@@ -1,0 +1,97 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-database",
+        "uniprot"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-accession-or-protein-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "prediction-metadata"
+        },
+        {
+          "format": "structure-object",
+          "type": "predicted-protein-structure"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "structure-prediction-retrieval"
+    },
+    {
+      "database": [
+        "alphafold-database"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "alphafold-id-or-uniprot-accession"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mmcif",
+          "type": "protein-structure-coordinates"
+        },
+        {
+          "format": "json",
+          "type": "plddt-confidence-scores"
+        },
+        {
+          "format": "json",
+          "type": "predicted-aligned-error-matrix"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "structure-file-download"
+    },
+    {
+      "database": [
+        "alphafold-database"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "structure-confidence-metrics"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "prediction-confidence-assessment"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "confidence-metric-analysis"
+    }
+  ],
+  "description": "Access AlphaFold Database AI-predicted protein structures by UniProt accession or protein name, retrieve prediction metadata, and download coordinate and confidence files. The skill supports mmCIF/PDBx structure data, per-residue pLDDT scores, and predicted aligned error matrices for structural biology workflows.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-08--alphafold-database",
+  "license": null,
+  "name": "AlphaFold Database",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/08-蛋白质工程与结构生物学/alphafold-database",
+  "source_ref": "source:sha256:c47f6738f1ae5d21e441eb42dbc67867e8c36f947fa0b143643565cc3db6b143",
+  "tags": [
+    "alphafold",
+    "mmcif",
+    "pae",
+    "plddt",
+    "protein-structures",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

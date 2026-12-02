@@ -1,0 +1,108 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "rowan"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "pka-values"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "pka-prediction"
+    },
+    {
+      "database": [
+        "rowan"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "conformer-ensemble"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "conformer-search"
+    },
+    {
+      "database": [
+        "rowan"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "optimized-molecular-structure"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "geometry-optimization"
+    },
+    {
+      "database": [
+        "rowan"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb-id",
+          "type": "protein-target"
+        },
+        {
+          "format": "molecular-structure",
+          "type": "small-molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-ligand-docking-results"
+        }
+      ],
+      "subdomain": "computational-chemistry",
+      "task": "protein-ligand-docking"
+    }
+  ],
+  "description": "Use Rowan's cloud-based Python API to run computational chemistry workflows from molecular structures and protein targets, including pKa prediction, conformer searching, geometry optimization, and protein-ligand docking. Results are returned as workflow data through Rowan, using methods such as AutoDock Vina for docking.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-pharma-rowan",
+  "license": "Proprietary (API key required)",
+  "name": "Rowan",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/pharma/rowan",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/pharma/rowan/SKILL.md#evidence-518c0b1462f1ca62",
+  "tags": [
+    "computational-chemistry",
+    "conformer-search",
+    "geometry-optimization",
+    "pka-prediction",
+    "protein-ligand-docking",
+    "rowan"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

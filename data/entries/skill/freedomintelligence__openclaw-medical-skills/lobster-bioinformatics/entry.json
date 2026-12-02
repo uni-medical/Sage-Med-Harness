@@ -1,0 +1,161 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-rna-seq-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "unspecified",
+          "type": "qc-metrics"
+        },
+        {
+          "format": "unspecified",
+          "type": "clustering-results"
+        },
+        {
+          "format": "unspecified",
+          "type": "cell-annotations"
+        },
+        {
+          "format": "unspecified",
+          "type": "marker-genes"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "single-cell-rna-seq-analysis"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "bulk-rna-seq-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "unspecified",
+          "type": "differential-expression-results"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "bulk-rna-seq-analysis"
+    },
+    {
+      "database": [
+        "pmc",
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "literature-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "unspecified",
+          "type": "literature-search-results"
+        }
+      ],
+      "subdomain": "literature-mining",
+      "task": "literature-search"
+    },
+    {
+      "database": [
+        "ena",
+        "geo",
+        "massive",
+        "pride",
+        "sra"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "dataset-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "unspecified",
+          "type": "dataset-discovery-results"
+        }
+      ],
+      "subdomain": "dataset-discovery",
+      "task": "dataset-discovery"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "unspecified",
+          "type": "biological-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "unspecified",
+          "type": "quality-control-report"
+        }
+      ],
+      "subdomain": "quality-control",
+      "task": "quality-control"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "unspecified",
+          "type": "analysis-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "unspecified",
+          "type": "umap-plot"
+        },
+        {
+          "format": "unspecified",
+          "type": "volcano-plot"
+        },
+        {
+          "format": "unspecified",
+          "type": "heatmap"
+        }
+      ],
+      "subdomain": "visualization",
+      "task": "bioinformatics-visualization"
+    }
+  ],
+  "description": "Use the Lobster AI platform to run bioinformatics analyses such as single-cell RNA-seq, bulk RNA-seq, literature mining, dataset discovery, quality control, and visualization; accepts H5AD/CSV files, GEO/SRA accessions, or biological data and produces analysis results and plots (UMAP, volcano plots, heatmaps) through the lobster-ai package.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/lobster-bioinformatics",
+  "license": "AGPL-3.0-or-later",
+  "name": "Lobster bioinformatics",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "lobster-bioinformatics",
+  "source_ref": "skills/lobster-bioinformatics/SKILL.md",
+  "tags": [
+    "bioinformatics",
+    "bulk-rna-seq",
+    "dataset-discovery",
+    "literature-mining",
+    "lobster-ai",
+    "single-cell-rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cdcd7f9826fe4f5b657cecf6",
+  "entryVersion": "84d7aa5f7fa34642c75093de052cd6c61ab46bb6c46f23b99680d697d017ea28",
+  "description": "共享 ReAct 循环装配：用 replaces 关闭宿主声明式 agent-loop 行后由本插件经 loader 重新挂载同一原生 AgentLoop，在其上组合三项已执行机制——规划状态与 update_plan 工具、步边界上下文管理（真实 session 表面替换生成压缩摘要）、搜索模式工具暴露（tool_search 发现后经 scoped restrict 放开，未发现调用由 tools/pre-execute 门禁拒绝），并以 mhSharedReactLoop 控制服务对单个真实 Agent 逐组件做开/关消融；预算与截止时间在已准入的步内结束回合。局限：模型质量与临床效果不在本 Entry 证据范围，测试证据为确定性适配器下的原生 Profile 行为。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "64e32048007f7f0e929420ac79c798b186c5277acfa451cf3cf7820f8aefabbc"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8eb5027b8b8e15f608e2c3b9aa311e0a6dd961624952f323e1c62c4e2c99de5f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9038837ae0d45d0dffcaba1e0373190e19f833d51f9b36cd8e53f1b15cf62b74"
+    }
+  ]
+}

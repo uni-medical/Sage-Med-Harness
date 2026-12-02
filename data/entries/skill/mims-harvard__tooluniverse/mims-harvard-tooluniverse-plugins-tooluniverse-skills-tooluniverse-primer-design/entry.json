@@ -1,0 +1,103 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "dna-template"
+        },
+        {
+          "format": "parameters",
+          "type": "target-region-and-product-constraints"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "forward-reverse-primer-pair"
+        },
+        {
+          "type": "amplicon-size"
+        }
+      ],
+      "subdomain": "pcr",
+      "task": "primer-design"
+    },
+    {
+      "database": [
+        "neb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "primer-oligo"
+        },
+        {
+          "format": "parameters",
+          "type": "polymerase-and-reaction-conditions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "melting-temperature"
+        },
+        {
+          "type": "annealing-temperature"
+        }
+      ],
+      "subdomain": "pcr",
+      "task": "oligo-thermodynamics"
+    },
+    {
+      "database": [
+        "idt"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "sequence",
+          "type": "primer-oligo-or-primer-pair"
+        },
+        {
+          "format": "parameters",
+          "type": "salt-magnesium-dntp-and-oligo-concentrations"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gc-content"
+        },
+        {
+          "type": "hairpin-and-dimer-screening"
+        },
+        {
+          "type": "primer-quality-control-results"
+        }
+      ],
+      "subdomain": "pcr",
+      "task": "primer-quality-control"
+    }
+  ],
+  "description": "Design PCR or qPCR primers for a target DNA region, calculate primer melting and annealing temperatures, and screen oligos or primer pairs for GC content, hairpins, dimers, and Tm matching. Primer design uses SantaLucia nearest-neighbor thermodynamics, while NEB and IDT tools support condition-dependent temperature calculation and oligo analysis.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-primer-design",
+  "license": "Apache-2.0",
+  "name": "PCR primer and oligo design",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-primer-design",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-primer-design/SKILL.md#evidence-9fdaa93a25b72fdb",
+  "tags": [
+    "melting-temperature",
+    "oligo-qc",
+    "pcr",
+    "primer-design",
+    "qpcr",
+    "santalucia"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "nanopore-aligned-reads-with-modification-tags"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-sequence"
+        },
+        {
+          "format": "bed",
+          "type": "optional-target-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bedmethyl",
+          "type": "per-site-methylation-calls-and-frequencies"
+        },
+        {
+          "format": "text",
+          "type": "modification-summary-statistics"
+        }
+      ],
+      "subdomain": "epigenomics",
+      "task": "methylation-calling"
+    }
+  ],
+  "description": "Call 5mC or 6mA modifications from Oxford Nanopore basecalled and aligned BAM reads containing MM/ML tags, using the reference sequence and optionally restricted genomic regions. The workflow uses modkit to produce per-site methylation calls and frequencies in bedMethyl format, along with modification summary statistics.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-long-read-sequencing-nanopore-methylation",
+  "license": null,
+  "name": "Nanopore methylation calling",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-long-read-sequencing-nanopore-methylation",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-long-read-sequencing-nanopore-methylation/SKILL.md#evidence-2095a338de47e349",
+  "tags": [
+    "5mc",
+    "6ma",
+    "bedmethyl",
+    "methylation",
+    "modkit",
+    "nanopore"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        },
+        {
+          "format": "smiles",
+          "type": "small-molecule"
+        },
+        {
+          "format": "sdf",
+          "type": "small-molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdbqt",
+          "type": "docking-poses"
+        },
+        {
+          "format": "text",
+          "type": "binding-affinities"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-docking"
+    }
+  ],
+  "description": "Run protein–ligand molecular docking with the AutoDock Vina Python API, preparing receptors from PDB files and ligands from SMILES/SDF via Meeko and RDKit, defining a search grid box, and predicting binding poses and binding affinities in kcal/mol, including batch virtual screening of compound libraries for hit identification.",
+  "id": "skill:jaechang-hits/sciagent-skills/autodock-vina-docking",
+  "license": "CC-BY-4.0",
+  "name": "AutoDock Vina molecular docking",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "autodock-vina-docking",
+  "source_ref": "skills/structural-biology-drug-discovery/autodock-vina-docking/SKILL.md",
+  "tags": [
+    "autodock-vina",
+    "binding-affinity",
+    "drug-discovery",
+    "molecular-docking",
+    "rdkit",
+    "virtual-screening"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

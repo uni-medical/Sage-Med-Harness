@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bigwig",
+          "type": "signal-track"
+        },
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bigwig",
+          "type": "signal-track"
+        },
+        {
+          "format": "bedgraph",
+          "type": "signal-track"
+        },
+        {
+          "format": "matrix",
+          "type": "signal-summary"
+        }
+      ],
+      "subdomain": "genomic-signal-analysis",
+      "task": "signal-extraction-and-comparison"
+    }
+  ],
+  "description": "Reads, queries, and writes bigWig indexed binary signal tracks (coverage, fold-change, conservation, methylation-rate) using pyBigWig and UCSC Kent tools. Extracts signal at genomic intervals, computes mean signal per gene/peak, builds browser tracks from bedGraph, compares tracks, and builds TSS/gene-body metaprofiles, with careful handling of zoom-level summaries and NaN gaps.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-genome-intervals-bigwig-tracks",
+  "license": "MIT",
+  "name": "Genome intervals bigwig tracks",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/genome-intervals-bigwig-tracks",
+  "source_ref": "protocols/genome-intervals-bigwig-tracks/SKILL.md",
+  "tags": [
+    "bedgraph",
+    "bigwig",
+    "genomic-signal",
+    "metaprofiles",
+    "pybigwig",
+    "signal-extraction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

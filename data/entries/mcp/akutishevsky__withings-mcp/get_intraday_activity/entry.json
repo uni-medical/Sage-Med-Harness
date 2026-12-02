@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "taxonomy_version": 1,
+  "id": "mcp:akutishevsky/withings-mcp/get_intraday_activity",
+  "type": "mcp",
+  "provider": "mcp:akutishevsky/withings-mcp",
+  "name": "Intraday Activity",
+  "source_name": "get_intraday_activity",
+  "source_ref": "src/tools/measure.ts",
+  "license": "MIT",
+  "support": {
+    "configuration": "data/sources/configuration/candidate-m0002.json",
+    "installationObservation": "data/sources/installations/candidate-m0002-2026-10-12.json",
+    "configurationSha256": "3255595cd4dec3f17d955cf9431e57eda73270ad3c7fef5a8e0d985153bb2ca7",
+    "installationObservationSha256": "8ad5a2faa6fe87f6134378fd7601f69e3a3436f383b229b7ae338cfed16762f6"
+  },
+  "description": "Retrieves high-frequency intraday activity data from Withings devices, returning time-series data with timestamps. Accepts optional start and end dates (with a 24-hour maximum range) and a comma-separated list of data fields including steps, elevation, calories, distance, heart rate, SpO2, and HRV metrics. If no dates are provided, returns the most recent activity data.",
+  "aliases": [],
+  "tags": [
+    "activity-data",
+    "health-monitoring",
+    "time-series",
+    "wearable-data",
+    "withings"
+  ],
+  "callable": true,
+  "capabilities": [
+    {
+      "domain": "health-data",
+      "subdomain": "activity-monitoring",
+      "task": "intraday-activity-retrieval",
+      "inputs": [
+        {
+          "type": "date-range"
+        },
+        {
+          "type": "data-fields"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "time-series-activity-data"
+        }
+      ],
+      "database": []
+    }
+  ]
+}

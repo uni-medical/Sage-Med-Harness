@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5656a26680dd3cbc828bb2d0",
+  "entryVersion": "fe743aa716ffda106c71bb7577179663eeeb22754c3c2b02c2a46f8f7d60c61e",
+  "description": "修复版三通道有界记忆写回机制（CACM 风格 contextMemory 插件）：static/dynamic/corrective 三通道分别按 Kd/Wd/Kc 选择并受 Bs/Bd/Bc 字符预算截断，拼接为统一的 planner-facing 状态，通过 ctx.systemPrompt.context 在每次 assemble 时按当前状态实时渲染；真实 Profile 内 runtimeCheck 用 ctx.reflect.get 读取宿主已装载的同一服务实例，不再二次 apply。限制：只做确定性的选择与格式化为上下文，不调用模型、不执行工具、不保证科学或临床正确性；预算截断可能丢弃低优先级条目。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "14cf84ff23adeebbe7010a8f6e613650bf08f790b07d09c62d0abe41930570b1"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "cde780d61a4a5f6e9090be8c3d2615800ee401f2e4bb75bf27df5643f8ee170b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ed3d7519bc5313de9345d7067a8790a5a8edfc60286911f9bdc5df1cddd05a48"
+    }
+  ]
+}

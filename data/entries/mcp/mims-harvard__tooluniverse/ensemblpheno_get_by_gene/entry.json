@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cancer-gene-census",
+        "clinvar",
+        "ensembl-rest-api",
+        "nhgri-ebi-gwas-catalog",
+        "omim",
+        "orphanet"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gene-symbol"
+        },
+        {
+          "type": "species"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "phenotype-associations"
+        }
+      ],
+      "subdomain": "gene-phenotype",
+      "task": "gene-phenotype-association-lookup"
+    }
+  ],
+  "description": "Retrieves phenotype associations for a specified gene from the Ensembl REST API, returning diseases, traits, and clinical conditions linked to the gene. Results aggregate from Cancer Gene Census, OMIM, ClinVar, NHGRI-EBI GWAS catalog, and Orphanet and include phenotype descriptions, data sources, genomic locations, and ontology accessions.",
+  "id": "mcp:mims-harvard/tooluniverse/ensemblpheno_get_by_gene",
+  "license": "Apache-2.0",
+  "name": "Ensembl Phenotype Associations by Gene",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "EnsemblPheno_get_by_gene",
+  "source_ref": "src/tooluniverse/data/ensembl_phenotype_tools.json",
+  "tags": [
+    "clinical-genomics",
+    "disease-associations",
+    "ensembl-rest-api",
+    "gene-disease",
+    "gene-phenotype",
+    "phenotype-associations"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

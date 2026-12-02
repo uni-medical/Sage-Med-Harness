@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: hi-c-analysis-matrix-operations
+description:
+  en: Balances Hi-C contact matrices (ICE via cooler.balance_cooler, KR/SCALE/VC
+    context), computes distance-decay expected with cooltools (expected_cis
+    per-diagonal P(s), expected_trans scalar), builds observed/expected (O/E)
+    matrices, and diagnoses polymer state from the P(s) log-derivative. Covers
+    the within-matrix-vs-cross-sample distinction (balancing is NOT a
+    normalizer), the equal-visibility assumption that CNV/aneuploidy violates
+    (use raw counts for copy-number), cis-only balancing, mad_max/blacklist
+    masking before balancing, multiplicative cooler weights vs divisive juicer
+    weights, and the resolution-vs-depth budget. Use when balancing a
+    .cool/.mcool, computing expected or P(s), making O/E matrices for
+    compartments/loops, deciding ICE vs KR vs SCALE, choosing a resolution for a
+    given depth, or troubleshooting NaN/all-NaN balanced matrices; route
+    cross-sample comparison to hic-differential.
+  zh: Balances Hi-C contact matrices (ICE via cooler.balance_cooler, KR/SCALE/VC
+    context), computes distance-decay expected with cooltools (expected_cis
+    per-diagonal P(s), expected_trans scalar), builds observed/expected (O/E)
+    matrices, and diagnoses polymer state from the P(s) log-derivative. Covers
+    the within-matrix-vs-cross-sample distinction (balancing is NOT a
+    normalizer), the equal-visibility assumption that CNV/aneuploidy violates
+    (use raw counts for copy-number), cis-only balancing, mad_max/blacklist
+    masking before balancing, multiplicative cooler weights vs divisive juicer
+    weights, and the resolution-vs-depth budget. Use when balancing a
+    .cool/.mcool, computing expected or P(s), making O/E matrices for
+    compartments/loops, deciding ICE vs KR vs SCALE, choosing a resolution for a
+    given depth, or troubleshooting NaN/all-NaN balanced matrices; route
+    cross-sample comparison to hic-differential.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fhi-c-analysis-matrix-operations#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/hi-c-analysis-matrix-operations.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

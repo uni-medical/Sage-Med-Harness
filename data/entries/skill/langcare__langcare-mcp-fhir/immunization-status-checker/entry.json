@@ -1,0 +1,41 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "public-health",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-immunization-history"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir",
+          "type": "immunization-recommendation"
+        }
+      ],
+      "subdomain": "immunization",
+      "task": "immunization-status-checking"
+    }
+  ],
+  "description": "Checks a patient's immunization status against CDC recommended schedules for adults and pediatrics, identifies overdue and upcoming vaccines, flags contraindications based on patient conditions, and generates ImmunizationRecommendation FHIR resources.",
+  "id": "skill:langcare/langcare-mcp-fhir/immunization-status-checker",
+  "license": "MIT",
+  "name": "Immunization Status Checker",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "immunization-status-checker",
+  "source_ref": "skills/core/population-health/immunization-status-checker/SKILL.md",
+  "tags": [
+    "cdc",
+    "fhir",
+    "immunization",
+    "public-health",
+    "vaccine-recommendations"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

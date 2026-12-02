@@ -1,0 +1,120 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-intervals"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "overlapping-genomic-regions"
+        }
+      ],
+      "subdomain": "genomic-interval-analysis",
+      "task": "overlap-detection"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "sequencing-fragments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bigwig",
+          "type": "coverage-track"
+        }
+      ],
+      "subdomain": "coverage-analysis",
+      "task": "coverage-track-generation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "token-sequence",
+          "type": "genomic-tokens"
+        }
+      ],
+      "subdomain": "genomic-machine-learning",
+      "task": "genomic-tokenization"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "reference-genome-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sequence",
+          "type": "reference-subsequences"
+        },
+        {
+          "format": "digest",
+          "type": "sequence-digests"
+        }
+      ],
+      "subdomain": "reference-sequence-management",
+      "task": "reference-sequence-retrieval"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fragment-file",
+          "type": "single-cell-genomics-fragments"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fragment-file",
+          "type": "split-fragment-data"
+        },
+        {
+          "type": "fragment-analysis-results"
+        }
+      ],
+      "subdomain": "single-cell-genomics",
+      "task": "fragment-processing"
+    }
+  ],
+  "description": "Gtars is a Rust toolkit with Python bindings for genomic interval analysis, including overlap detection, coverage track generation, genomic tokenization, reference sequence retrieval, and fragment processing. It accepts BED, FASTA, and fragment data and produces overlap results, BigWig coverage tracks, machine-learning tokens, reference subsequences and digests, or processed fragment data.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-gtars",
+  "license": null,
+  "name": "Gtars",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/gtars",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/gtars/SKILL.md#evidence-b35d769114e4b1c7",
+  "tags": [
+    "bed",
+    "bigwig",
+    "fragment-analysis",
+    "genomic-intervals",
+    "genomic-tokenization",
+    "genomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

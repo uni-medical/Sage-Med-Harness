@@ -1,0 +1,69 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-database",
+        "protvar",
+        "rcsb-pdb",
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "amino-acid-sequence"
+        },
+        {
+          "format": "accession",
+          "type": "uniprot-id"
+        },
+        {
+          "format": "variant-notation",
+          "type": "protein-variant"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        },
+        {
+          "type": "structure-confidence-scores"
+        },
+        {
+          "format": "structure-comparison",
+          "type": "experimental-structure-comparison"
+        },
+        {
+          "format": "variant-assessment",
+          "type": "structural-variant-impact"
+        },
+        {
+          "type": "protein-sequence-properties"
+        }
+      ],
+      "subdomain": "protein-structure-analysis",
+      "task": "protein-structure-prediction"
+    }
+  ],
+  "description": "Predict and analyze protein 3D structures from an amino acid sequence or UniProt accession, with optional structural variant assessment. The workflow combines ESMFold de novo prediction, AlphaFold model retrieval, RCSB experimental structure comparison, ProtVar variant analysis, ProtParam sequence properties, and pLDDT confidence reporting.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-protein-structure-prediction",
+  "license": "Apache-2.0",
+  "name": "Protein structure prediction",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-protein-structure-prediction",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-protein-structure-prediction/SKILL.md#evidence-ec08ffd0af02c1f8",
+  "tags": [
+    "alphafold",
+    "esmfold",
+    "protein-structure-prediction",
+    "protparam",
+    "protvar",
+    "rcsb-pdb"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,107 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "rcsb-pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "search-terms"
+        },
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-or-nucleic-acid-sequence"
+        },
+        {
+          "format": "structure-id",
+          "type": "structure-entry"
+        },
+        {
+          "format": "query-criteria",
+          "type": "structure-attributes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "record-list",
+          "type": "matching-structure-entries"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-search"
+    },
+    {
+      "database": [
+        "rcsb-pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "structure-id",
+          "type": "structure-entry"
+        },
+        {
+          "format": "query",
+          "type": "structural-metadata-request"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structure-metadata"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-metadata-retrieval"
+    },
+    {
+      "database": [
+        "rcsb-pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "structure-id",
+          "type": "structure-entry"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "coordinate-file"
+        },
+        {
+          "format": "mmcif",
+          "type": "coordinate-file"
+        },
+        {
+          "format": "binarycif",
+          "type": "coordinate-file"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-file-download"
+    }
+  ],
+  "description": "Search the RCSB PDB for protein or nucleic acid structures using text, attributes, sequences, or structural similarity, then retrieve structure metadata or download coordinate files in PDB, mmCIF, or BinaryCIF formats. The skill documents use of the rcsbapi package and RCSB PDB data services.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-08--pdb-database",
+  "license": null,
+  "name": "PDB Database",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/08-蛋白质工程与结构生物学/pdb-database",
+  "source_ref": "source:sha256:346599ed9dcb6780fc6fc3df8472fb14e7129c3657b8aa607461dc78188df9a0",
+  "tags": [
+    "mmcif",
+    "pdb",
+    "protein-structures",
+    "rcsb-pdb",
+    "sequence-similarity",
+    "structural-biology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

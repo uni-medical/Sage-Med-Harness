@@ -1,0 +1,128 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-symbols-or-stable-ids"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-transcript-annotations"
+        },
+        {
+          "format": "json",
+          "type": "identifier-cross-references"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "gene-annotation-lookup"
+    },
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-transcript-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "genomic-cdna-cds-or-protein-sequences"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-retrieval"
+    },
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "variant-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-consequence-annotations"
+        }
+      ],
+      "subdomain": "variant-annotation",
+      "task": "variant-consequence-lookup"
+    },
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "genomic-coordinates"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "regulatory-feature-annotations"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "regulatory-feature-query"
+    },
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ortholog-paralog-or-gene-tree-results"
+        }
+      ],
+      "subdomain": "comparative-genomics",
+      "task": "cross-species-gene-comparison"
+    }
+  ],
+  "description": "Query the Ensembl REST API across 300+ species using gene symbols, stable identifiers, variant identifiers, or genomic coordinates. It returns gene and transcript annotations, identifier cross-references, genomic or protein sequences, variant consequences, regulatory features, and comparative genomics results as JSON or text responses; Python access uses the requests package.",
+  "id": "skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-genomics-bioinformatics-databases-ensembl-database",
+  "license": "Apache-2.0",
+  "name": "Ensembl Database",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "jaechang-hits/sciagent-skills:skills/genomics-bioinformatics/databases/ensembl-database",
+  "source_ref": "https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/databases/ensembl-database/SKILL.md#evidence-f08ceb7dc32867a2",
+  "tags": [
+    "comparative-genomics",
+    "ensembl",
+    "gene-annotation",
+    "rest-api",
+    "sequence-retrieval",
+    "variant-annotation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "10x",
+          "type": "single-cell-gene-expression-matrix"
+        },
+        {
+          "format": "h5ad",
+          "type": "anndata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-annotated-data"
+        },
+        {
+          "format": "tabular",
+          "type": "differential-expression-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "scrna-seq-analysis"
+    }
+  ],
+  "description": "Scanpy-based single-cell RNA-seq analysis pipeline that loads 10X or h5ad data, performs quality control, normalization, highly variable gene selection, PCA/UMAP, Leiden clustering, differential expression, and batch correction using Harmony or scVI, producing processed AnnData results and differential expression tables.",
+  "id": "skill:awslabs/hcls-agent-skills/awslabs-hcls-agent-skills-skills-scrna-seq-pipeline",
+  "license": "MIT-0",
+  "name": "Single-cell RNA-seq pipeline",
+  "provider": "skill:awslabs/hcls-agent-skills",
+  "schema_version": 1,
+  "source_name": "awslabs/hcls-agent-skills:skills/scrna-seq-pipeline",
+  "source_ref": "skills/scrna-seq-pipeline/SKILL.md",
+  "tags": [
+    "anndata",
+    "batch-correction",
+    "clustering",
+    "differential-expression",
+    "scanpy",
+    "scrna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

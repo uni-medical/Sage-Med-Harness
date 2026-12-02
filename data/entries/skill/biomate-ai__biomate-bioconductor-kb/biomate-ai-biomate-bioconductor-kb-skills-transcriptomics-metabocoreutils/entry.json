@@ -1,0 +1,132 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "numeric-vector",
+          "type": "mass-values"
+        },
+        {
+          "format": "numeric-vector",
+          "type": "mz-values"
+        },
+        {
+          "format": "character-vector",
+          "type": "ion-adducts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-vector",
+          "type": "converted-mass-or-mz-values"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "mass-mz-conversion"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "character-vector",
+          "type": "chemical-formulas"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "character-vector",
+          "type": "standardized-chemical-formulas"
+        },
+        {
+          "format": "numeric-vector",
+          "type": "exact-masses"
+        },
+        {
+          "format": "character-or-numeric-vector",
+          "type": "element-compositions"
+        }
+      ],
+      "subdomain": "chemical-formula-analysis",
+      "task": "chemical-formula-manipulation"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "type": "feature-abundances"
+        },
+        {
+          "format": "data-frame",
+          "type": "injection-order-covariates"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drift-adjusted-feature-abundances"
+        }
+      ],
+      "subdomain": "lc-ms-quality-control",
+      "task": "signal-drift-adjustment"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "data-frame",
+          "type": "retention-times-and-index-values"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-vector",
+          "type": "corrected-retention-indices"
+        }
+      ],
+      "subdomain": "retention-indexing",
+      "task": "retention-index-correction"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "numeric-vector",
+          "type": "mass-values"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-vector",
+          "type": "kendrick-mass-defects"
+        }
+      ],
+      "subdomain": "mass-spectral-pattern-analysis",
+      "task": "kendrick-mass-defect-calculation"
+    }
+  ],
+  "description": "MetaboCoreUtils provides low-level R utilities for metabolomics, including mass and m/z conversion, chemical formula manipulation, retention-index correction, signal-drift adjustment, and Kendrick mass-defect calculation. It accepts chemical formulas, mass or m/z vectors, feature-abundance matrices, and retention or injection covariate data, producing converted values, standardized formulas, corrected abundances or indices, and mass-defect results.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-metabocoreutils",
+  "license": null,
+  "name": "MetaboCoreUtils",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/metabocoreutils",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/metabocoreutils/SKILL.md#evidence-347551c37364c8d3",
+  "tags": [
+    "chemical-formulas",
+    "kendrick-mass-defect",
+    "mass-spectrometry",
+    "metabolomics",
+    "retention-indexing",
+    "signal-drift-adjustment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

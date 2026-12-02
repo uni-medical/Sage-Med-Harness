@@ -1,0 +1,88 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "sam-bam-cram",
+          "type": "aligned-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sam-bam-cram",
+          "type": "filtered-or-modified-alignments"
+        },
+        {
+          "type": "coverage-statistics"
+        }
+      ],
+      "subdomain": "sequence-alignment",
+      "task": "alignment-file-processing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "genetic-variants"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "filtered-or-annotated-variants"
+        },
+        {
+          "type": "genotype-data"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-file-processing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fasta-fastq",
+          "type": "reference-sequences-or-raw-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "extracted-reference-sequences"
+        },
+        {
+          "format": "fastq",
+          "type": "sequencing-read-records"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-file-processing"
+    }
+  ],
+  "description": "Use the Python pysam module to read, query, filter, manipulate, and write SAM/BAM/CRAM alignments, VCF/BCF variants, and FASTA/FASTQ sequencing data. It produces processed genomic records, extracted reference sequences, genotype or variant data, and coverage statistics through a Pythonic interface to htslib.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-computing-bioinformatics-pysam",
+  "license": "MIT",
+  "name": "Pysam",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-computing/bioinformatics/pysam",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-computing/bioinformatics/pysam/SKILL.md#evidence-77e6a3e168bd42cf",
+  "tags": [
+    "coverage",
+    "fasta-fastq",
+    "htslib",
+    "pysam",
+    "sam-bam-cram",
+    "vcf-bcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

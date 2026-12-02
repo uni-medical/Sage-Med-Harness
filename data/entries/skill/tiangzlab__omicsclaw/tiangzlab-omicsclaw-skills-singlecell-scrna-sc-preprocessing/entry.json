@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "qc-annotated-anndata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-anndata-with-normalization-hvg-and-pca"
+        },
+        {
+          "format": "csv",
+          "type": "normalized-expression-qc-hvg-and-pca-tables"
+        },
+        {
+          "format": "png",
+          "type": "preprocessing-figures"
+        },
+        {
+          "format": "markdown",
+          "type": "preprocessing-report"
+        },
+        {
+          "format": "json",
+          "type": "preprocessing-result"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "scrna-preprocessing"
+    }
+  ],
+  "description": "Preprocess filtered, QC-annotated scRNA-seq AnnData by applying shared filtering, normalization, highly variable gene selection, and PCA. The skill supports scanpy, Seurat, SCTransform, and Pearson residuals backends and produces a processed H5AD file with PCA and highly variable gene annotations, tables, figures, and reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-singlecell-scrna-sc-preprocessing",
+  "license": "MIT",
+  "name": "ScRNA Preprocessing",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/singlecell/scrna/sc-preprocessing",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/singlecell/scrna/sc-preprocessing/SKILL.md#evidence-79a42e2aad1155f4",
+  "tags": [
+    "hvg",
+    "normalization",
+    "pca",
+    "scanpy",
+    "scrna",
+    "singlecell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

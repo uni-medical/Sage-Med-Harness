@@ -1,0 +1,85 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "1000-genomes-phase-3",
+        "pgs-catalog"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "plink-binary",
+          "type": "target-genotypes"
+        },
+        {
+          "format": "pgs-catalog-id",
+          "type": "polygenic-risk-score-weights"
+        },
+        {
+          "format": "genome-build",
+          "type": "reference-genome-build"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "individual-prs-scores"
+        },
+        {
+          "format": "png-or-svg",
+          "type": "prs-distribution-plot"
+        },
+        {
+          "format": "png-or-svg",
+          "type": "population-prs-plot"
+        },
+        {
+          "format": "csv",
+          "type": "combined-multi-trait-prs-scores"
+        },
+        {
+          "format": "csv",
+          "type": "prs-correlation-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "population-prs-summary"
+        },
+        {
+          "format": "csv",
+          "type": "variant-matching-report"
+        },
+        {
+          "format": "png-or-svg",
+          "type": "prs-dashboard-plots"
+        },
+        {
+          "format": "rds",
+          "type": "prs-analysis-object"
+        }
+      ],
+      "subdomain": "polygenic-risk-scoring",
+      "task": "polygenic-risk-score-calculation"
+    }
+  ],
+  "description": "Calculate single- or multi-trait polygenic risk scores from PLINK genotypes using pre-computed weights and score IDs from the PGS Catalog, with optional 1000 Genomes Phase 3 population comparisons. The skill produces per-trait and combined PRS tables, population summaries, correlation and dashboard plots, variant matching reports, and an RDS analysis object without requiring GWAS summary statistics or LD computation.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-knowledge_base-polygenic-risk-score-prs-catalog",
+  "license": "Apache-2.0",
+  "name": "Polygenic Risk Score (PGS Catalog)",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:knowledge_base/polygenic-risk-score-prs-catalog",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/knowledge_base/polygenic-risk-score-prs-catalog/SKILL.md#evidence-291f623bfee01b51",
+  "tags": [
+    "1000-genomes",
+    "pgs-catalog",
+    "plink",
+    "polygenic-risk-score",
+    "population-comparison",
+    "prs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

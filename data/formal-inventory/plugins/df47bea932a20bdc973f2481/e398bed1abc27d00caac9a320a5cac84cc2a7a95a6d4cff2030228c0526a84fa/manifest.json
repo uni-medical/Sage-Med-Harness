@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/df47bea932a20bdc973f2481",
+  "entryVersion": "e398bed1abc27d00caac9a320a5cac84cc2a7a95a6d4cff2030228c0526a84fa",
+  "description": "一个确定性的多智能体编排扩展服务（不替换 AgentFactory）：Manager/Planner 将科学目标分解为结构化模块（候选分子、试剂、流程、材料清单、仪器设置、质控检查点），Developer 步骤按序执行并产出结果，Critic 依据可配置的质控检查点与阈值评估中间结果并给出 refine/accept 判定，Tool-Creation 在出现能力缺口时登记候选工具到共享 Tool Ocean 并做去重与准入校验，整体形成有界迭代循环（最大轮次、重复失败检测、停止条件）。所有逻辑为纯函数式确定性计算，通过 ctx.provide 暴露编排服务，并注册带唯一前缀的 prompt section 供宿主 Agent 读取当前编排状态。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "63639102188fd66073ab8b54594b21f7504d8acfbe4593d0046d07e67c5dee40"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "c66559c225d7ae022b67e440851ab35ecf188ccbc776a28d10d5b187d713b670"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b1c0dd0e7b964408c5f66b8a5961d06a5b4a2af7983e56cbc364662addbbadb0"
+    }
+  ]
+}

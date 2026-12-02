@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: claims-billing-rules
+description:
+  en: Reasoning skill for healthcare claims billing rules and fraud detection
+    logic. Use when the user asks about CMS billing rules, place of service
+    codes, global surgery periods, modifier usage (25 59 76 77), NCCI edit
+    logic, column 1 column 2 code pairs, mutually exclusive procedures, modifier
+    indicators, fraud waste and abuse patterns, E&M upcoding, unbundling,
+    phantom billing, impossible day detection, coding error versus fraud
+    distinction, FWA investigation methodology, or claims audit logic. Triggers
+    include "CMS billing rules", "NCCI edits", "modifier 25", "modifier 59",
+    "global surgery period", "upcoding", "unbundling", "phantom billing",
+    "impossible day", "FWA", "fraud waste abuse", "coding error vs fraud",
+    "claims audit", "billing compliance", "E&M level selection".
+  zh: Reasoning skill for healthcare claims billing rules and fraud detection
+    logic. Use when the user asks about CMS billing rules, place of service
+    codes, global surgery periods, modifier usage (25 59 76 77), NCCI edit
+    logic, column 1 column 2 code pairs, mutually exclusive procedures, modifier
+    indicators, fraud waste and abuse patterns, E&M upcoding, unbundling,
+    phantom billing, impossible day detection, coding error versus fraud
+    distinction, FWA investigation methodology, or claims audit logic. Triggers
+    include "CMS billing rules", "NCCI edits", "modifier 25", "modifier 59",
+    "global surgery period", "upcoding", "unbundling", "phantom billing",
+    "impossible day", "FWA", "fraud waste abuse", "coding error vs fraud",
+    "claims audit", "billing compliance", "E&M level selection".
+source:
+  repository: https://github.com/awslabs/hcls-agent-skills
+  revision: ba800725b96f9590877f4144a20da40f53eb83cc
+install:
+  kind: skill
+  specifier: github:awslabs/hcls-agent-skills?path=skills%2Fclaims-billing-rules#ba800725b96f9590877f4144a20da40f53eb83cc
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:awslabs/hcls-agent-skills:skill:skills/claims-billing-rules.
+    - Landed source
+      github:awslabs/hcls-agent-skills#ba800725b96f9590877f4144a20da40f53eb83cc.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

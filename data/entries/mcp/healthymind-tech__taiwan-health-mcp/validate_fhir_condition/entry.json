@@ -1,0 +1,40 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "fhir-condition-resource"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "condition-validation-result"
+        }
+      ],
+      "subdomain": "clinical-data",
+      "task": "fhir-condition-validation"
+    }
+  ],
+  "description": "Validates a FHIR R4 Condition resource supplied as a JSON string for basic structural requirements, including resourceType, code, subject, and status presence. Returns whether the resource is valid and any parsing or validation errors.",
+  "id": "mcp:healthymind-tech/taiwan-health-mcp/validate_fhir_condition",
+  "license": null,
+  "name": "Validate FHIR Condition",
+  "provider": "mcp:healthymind-tech/taiwan-health-mcp",
+  "schema_version": 1,
+  "source_name": "validate_fhir_condition",
+  "source_ref": "https://github.com/healthymind-tech/taiwan-health-mcp/blob/18935bebcce96dca729efa771b79fa224a347b48/node-server/src/mcp.ts#tool-validate_fhir_condition",
+  "tags": [
+    "clinical-data",
+    "condition-resource",
+    "fhir",
+    "health-data",
+    "validation"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

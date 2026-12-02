@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:wp-a/nature-academic-search
+name: get_citation
+description:
+  en: get_citation
+  zh: get_citation
+source:
+  repository: https://github.com/wp-a/nature-academic-search
+  revision: 725c2ec894a2f40b7d3f811528b9cc7e4ebff6c8
+install:
+  kind: mcp
+  selector: mcp-5d35a5cd3cf1
+  specifier: pypi:nature-academic-search@0.3.1?entrypoint=nature-academic-search-mcp
+  integrities:
+    linux-x64: sha256:40a8c860fcaf67dfa932fd916c2de32c0095d818c4c549124d6eeedcfba466bf
+  server_name: nature-academic-search-5d35a5cd
+  args: []
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:wp-a/nature-academic-search:mcp:pypi:nature-academic-search:get_citation.
+    - The pinned manifest declares nature-academic-search-mcp = nature_academic_search.server:main; the CLI entry remains separate.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

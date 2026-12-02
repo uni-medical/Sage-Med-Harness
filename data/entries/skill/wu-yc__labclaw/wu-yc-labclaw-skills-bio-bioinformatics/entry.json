@@ -1,0 +1,122 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "geo",
+        "gtex",
+        "tcga"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "raw-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        },
+        {
+          "type": "gene-expression-quantification"
+        },
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "expression-analysis-visualizations"
+        },
+        {
+          "type": "pathway-analysis-results"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "rna-seq-analysis"
+    },
+    {
+      "database": [
+        "geo"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-data"
+        },
+        {
+          "format": "rds",
+          "type": "single-cell-expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-clusters"
+        },
+        {
+          "type": "marker-gene-results"
+        },
+        {
+          "type": "cell-type-annotations"
+        },
+        {
+          "type": "dimensionality-reduction-visualizations"
+        },
+        {
+          "type": "trajectory-analysis-results"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "single-cell-rna-seq-analysis"
+    },
+    {
+      "database": [
+        "clinvar",
+        "ensembl"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-calls"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "genome-wide-association-results"
+        },
+        {
+          "type": "manhattan-and-qq-plots"
+        },
+        {
+          "type": "fine-mapping-results"
+        },
+        {
+          "type": "colocalization-results"
+        }
+      ],
+      "subdomain": "genetic-association",
+      "task": "gwas-analysis"
+    }
+  ],
+  "description": "Provides computational biology and genomics workflows for RNA-seq, single-cell RNA-seq, and GWAS analysis. Depending on the workflow, it processes FASTQ, h5ad, RDS, or VCF data and produces aligned or quantified expression data, differential-expression and pathway results, single-cell clusters and annotations, or genetic-association results with visualizations.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-bioinformatics",
+  "license": null,
+  "name": "Bioinformatics Analysis",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/bioinformatics",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/bioinformatics/SKILL.md#evidence-6c69b268ebddce11",
+  "tags": [
+    "bioinformatics",
+    "genomics",
+    "gwas",
+    "rna-seq",
+    "scanpy",
+    "scrna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

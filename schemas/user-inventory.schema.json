@@ -1,0 +1,408 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DSH Med user inventory storage v1",
+  "description": "User-side storage. New Formal admission v2 requires pinned installation, independent native behavior and a complete native integration task. Historical admission retains its original evidence. Schema validation alone is not execution proof.",
+  "type": "object",
+  "required": [
+    "_locked",
+    "schemaVersion",
+    "kind",
+    "entries",
+    "digest"
+  ],
+  "properties": {
+    "_locked": {
+      "type": "boolean"
+    },
+    "_commit": {
+      "type": "string",
+      "description": "Unique storage transaction marker. Not part of the Entry content digest."
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "dsh-med-user-inventory"
+    },
+    "digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^(mcp|cli|skill|dsh-plugin):user/added/[a-f0-9]{24}$"
+    },
+    "material": {
+      "type": "object",
+      "required": [
+        "source",
+        "content"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1
+        },
+        "encoding": {
+          "const": "base64",
+          "description": "Only binary Skill assets. Text materials omit this field."
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": [
+        "type",
+        "to",
+        "condition",
+        "target",
+        "evidence"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "uses",
+            "requires"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "source",
+            "componentId"
+          ],
+          "properties": {
+            "source": {
+              "type": "object",
+              "required": [
+                "repository",
+                "revision"
+              ]
+            },
+            "componentId": {
+              "type": "string"
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "source",
+            "content",
+            "quote"
+          ],
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "quote": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "requires"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "condition": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "stableId",
+        "version",
+        "entry",
+        "capabilities",
+        "relations",
+        "materials",
+        "raw",
+        "origin"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "stableId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "#/$defs/digest"
+        },
+        "entry": {
+          "type": "object",
+          "required": [
+            "id",
+            "type",
+            "name",
+            "description",
+            "source",
+            "trust",
+            "componentId"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "trust": {
+              "enum": [
+                "candidate",
+                "formal"
+              ]
+            },
+            "type": {
+              "enum": [
+                "mcp",
+                "cli",
+                "skill",
+                "dsh-plugin"
+              ]
+            },
+            "harness": {
+              "$ref": "#/$defs/harness"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "harness"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "type": {
+                    "const": "dsh-plugin"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "raw": {
+          "type": "object"
+        },
+        "origin": {
+          "enum": [
+            "file",
+            "production-api",
+            "paper"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "required": [
+              "domain",
+              "subdomain",
+              "task",
+              "inputs",
+              "outputs",
+              "database"
+            ]
+          }
+        },
+        "relations": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/relation"
+          }
+        },
+        "materials": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/material"
+          }
+        },
+        "installationCheck": {
+          "$ref": "#/$defs/installationCheck"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "entry": {
+                "properties": {
+                  "trust": {
+                    "const": "formal"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "installationCheck"
+            ],
+            "properties": {
+              "installationCheck": {
+                "properties": {
+                  "status": {
+                    "const": "passed"
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "installationId": {
+                    "type": "string",
+                    "pattern": "^(skill|mcp|cli|dsh-plugin)-[a-f0-9]{24}$"
+                  },
+                  "installedPath": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "installationCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "entryVersion",
+        "status",
+        "checkedAt",
+        "source",
+        "reason",
+        "report",
+        "reportSha256",
+        "installationId",
+        "installedPath"
+      ],
+      "properties": {
+        "admissionVersion": {
+          "const": 2
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "entryVersion": {
+          "$ref": "#/$defs/digest"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "configure",
+            "failed"
+          ]
+        },
+        "checkedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "report": {
+          "type": "string",
+          "pattern": "^checks/[a-f0-9]{24}/[a-f0-9-]+/result\\.json$"
+        },
+        "reportSha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "installationId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "installedPath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "environment",
+            "orchestration",
+            "contextMemory",
+            "permissions",
+            "evaluationFeedback"
+          ]
+        },
+        "replaces": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "pattern": "^@deepseek-ai/dsh-[a-z0-9-]+$"
+          }
+        }
+      }
+    }
+  }
+}

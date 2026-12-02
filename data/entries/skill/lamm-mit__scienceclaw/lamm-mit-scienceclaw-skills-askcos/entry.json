@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "bkms-metabolic",
+        "pistachio",
+        "pistachio-ringbreaker",
+        "reaxys",
+        "reaxys-biocatalysis"
+      ],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "target-molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-or-summary",
+          "type": "ranked-precursor-suggestions"
+        }
+      ],
+      "subdomain": "synthetic-chemistry",
+      "task": "retrosynthesis-prediction"
+    }
+  ],
+  "description": "Predict retrosynthetic disconnections for a target molecule provided as SMILES and return ranked precursor SMILES with template match scores. The skill uses a locally deployed ASKCOS TorchServe service and supports five selectable reaction-template libraries.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-askcos",
+  "license": "MIT License",
+  "name": "ASKCOS retrosynthesis",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/askcos",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/askcos/SKILL.md#evidence-7fbc8f671397b530",
+  "tags": [
+    "askcos",
+    "precursor-suggestions",
+    "reaction-templates",
+    "reaxys",
+    "retrosynthesis",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

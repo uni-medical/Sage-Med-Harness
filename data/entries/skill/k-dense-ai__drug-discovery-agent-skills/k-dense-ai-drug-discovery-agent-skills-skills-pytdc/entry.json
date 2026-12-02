@@ -1,0 +1,132 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "therapeutics-data-commons"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "therapeutic-task"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "therapeutic-dataset-registry"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "dataset-discovery"
+    },
+    {
+      "database": [
+        "therapeutics-data-commons"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "tdc-dataset",
+          "type": "approved-therapeutic-dataset"
+        },
+        {
+          "format": "configuration",
+          "type": "task-aware-split-specification"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tdc-dataset",
+          "type": "task-aware-split-dataset"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "dataset-splitting"
+    },
+    {
+      "database": [
+        "therapeutics-data-commons"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "predictions-and-labels",
+          "type": "therapeutic-model-predictions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "official-task-evaluation-results"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "prediction-evaluation"
+    },
+    {
+      "database": [
+        "therapeutics-data-commons"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "benchmark-group",
+          "type": "curated-therapeutic-benchmark"
+        },
+        {
+          "format": "predictions",
+          "type": "benchmark-model-predictions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "benchmark-results",
+          "type": "reproducible-benchmark-results"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "benchmarking"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structures",
+          "type": "candidate-molecules"
+        },
+        {
+          "format": "oracle-specification",
+          "type": "molecular-oracle"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "scores",
+          "type": "molecular-oracle-scores"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-oracle-scoring"
+    }
+  ],
+  "description": "Use the official PyTDC 1.1.15 Python package to discover Therapeutics Data Commons datasets for therapeutic machine-learning tasks, load approved datasets with task-aware splits, evaluate predictions with official task metrics, and run curated benchmark groups or bounded molecular-oracle workflows. It produces dataset metadata, split datasets, evaluation metrics, benchmark results, and molecular-oracle scores.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-pytdc",
+  "license": "MIT",
+  "name": "PyTDC",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/pytdc",
+  "source_ref": "https://github.com/K-Dense-AI/drug-discovery-agent-skills/blob/f67572246d9bccc1514d3ece453da18987d77c91/skills/pytdc/SKILL.md#evidence-8d7aa67da7a18f6e",
+  "tags": [
+    "benchmarking",
+    "dataset-discovery",
+    "drug-discovery",
+    "pytdc",
+    "task-aware-splits",
+    "therapeutics-data-commons"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

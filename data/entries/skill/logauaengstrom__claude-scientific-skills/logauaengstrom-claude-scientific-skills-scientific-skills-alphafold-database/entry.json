@@ -1,0 +1,100 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold-db"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "uniprot-id"
+        },
+        {
+          "format": "text",
+          "type": "protein-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "prediction-metadata"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "protein-structure-retrieval"
+    },
+    {
+      "database": [
+        "alphafold-db"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "alphafold-id"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mmcif",
+          "type": "protein-structure-coordinates"
+        },
+        {
+          "format": "json",
+          "type": "confidence-metrics"
+        },
+        {
+          "format": "json",
+          "type": "predicted-aligned-error"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "protein-structure-download"
+    },
+    {
+      "database": [
+        "alphafold-db"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "confidence-metrics"
+        },
+        {
+          "format": "json",
+          "type": "predicted-aligned-error"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "structure-confidence-assessment"
+        }
+      ],
+      "subdomain": "structural-bioinformatics",
+      "task": "structure-confidence-analysis"
+    }
+  ],
+  "description": "Retrieve AI-predicted protein structures from AlphaFold DB using UniProt identifiers or protein names, download mmCIF coordinate files, and obtain JSON confidence data including pLDDT and predicted aligned error metrics. The skill documents access through Biopython and AlphaFold DB REST endpoints, with UniProt lookup support.",
+  "id": "skill:logauaengstrom/claude-scientific-skills/logauaengstrom-claude-scientific-skills-scientific-skills-alphafold-database",
+  "license": null,
+  "name": "AlphaFold Database",
+  "provider": "skill:logauaengstrom/claude-scientific-skills",
+  "schema_version": 1,
+  "source_name": "logauaengstrom/claude-scientific-skills:scientific-skills/alphafold-database",
+  "source_ref": "https://github.com/LogauaEngstrom/claude-scientific-skills/blob/b706fc30594ed0874109b309240fcb83fbc61e5b/scientific-skills/alphafold-database/SKILL.md#evidence-09917b63485ac4c7",
+  "tags": [
+    "alphafold",
+    "mmcif",
+    "pae",
+    "plddt",
+    "protein-structures",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

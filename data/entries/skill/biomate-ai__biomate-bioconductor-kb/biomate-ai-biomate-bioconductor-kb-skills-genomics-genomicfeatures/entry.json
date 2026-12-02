@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "txdb.hsapiens.ucsc.hg19.knowngene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "txdb",
+          "type": "gene-model-database"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "granges",
+          "type": "genomic-features"
+        },
+        {
+          "format": "grangeslist",
+          "type": "grouped-genomic-features"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "genomic-feature-extraction"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "txdb-and-bsgenome",
+          "type": "genomic-annotation-and-reference-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sequence",
+          "type": "transcript-sequences"
+        }
+      ],
+      "subdomain": "transcript-analysis",
+      "task": "transcript-sequence-extraction"
+    }
+  ],
+  "description": "Extract genomic coordinates for genes, transcripts, exons, introns, and coding sequences from a TxDb object as GRanges or grouped GRangesList objects. When paired with an appropriate BSgenome package, extract transcript sequences using the GenomicFeatures Bioconductor package.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-genomicfeatures",
+  "license": null,
+  "name": "Bioconductor GenomicFeatures",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/genomicfeatures",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/genomicfeatures/SKILL.md#evidence-972e6d0e39be29a3",
+  "tags": [
+    "genomic-annotation",
+    "genomic-coordinates",
+    "genomics",
+    "granges",
+    "transcript-sequences",
+    "txdb"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

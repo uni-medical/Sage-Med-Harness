@@ -1,0 +1,78 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "structure-list",
+          "type": "atomistic-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "result-dict",
+          "type": "energy-force-stress-predictions"
+        }
+      ],
+      "subdomain": "atomistic-simulation",
+      "task": "static-mlip-prediction"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "structure-list",
+          "type": "atomistic-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "result-dict",
+          "type": "relaxed-structures"
+        }
+      ],
+      "subdomain": "atomistic-simulation",
+      "task": "geometry-relaxation"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "structure-list",
+          "type": "atomistic-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "result-dict",
+          "type": "molecular-dynamics-trajectories"
+        }
+      ],
+      "subdomain": "atomistic-simulation",
+      "task": "molecular-dynamics"
+    }
+  ],
+  "description": "Run GPU-accelerated batched static energy, force, and stress predictions, geometry relaxations, or molecular dynamics for multiple atomistic structures using MACE, MatGL, or FairChem machine-learning interatomic potentials. The workflows use NVIDIA NValchemi for fixed-batch or inflight parallel execution when available, with sequential ASE relaxation as a fallback.",
+  "id": "skill:learningmatter-mit/atomisticskills/learningmatter-mit-atomisticskills-.agents-skills-ml-mlip-nvalchemi",
+  "license": "MIT",
+  "name": "MLIP NValchemi",
+  "provider": "skill:learningmatter-mit/atomisticskills",
+  "schema_version": 1,
+  "source_name": "learningmatter-mit/atomisticskills:.agents/skills/ml-mlip-nvalchemi",
+  "source_ref": "https://github.com/learningmatter-mit/AtomisticSkills/blob/a5eb457f47026f2bef2cde347cb62b404ff83453/.agents/skills/ml-mlip-nvalchemi/SKILL.md#evidence-defb58def0fdfd29",
+  "tags": [
+    "atomistic-simulation",
+    "fairchem",
+    "mace",
+    "machine-learning-interatomic-potentials",
+    "matgl",
+    "nvalchemi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

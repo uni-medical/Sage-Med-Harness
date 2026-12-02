@@ -1,0 +1,122 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chembl"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "disease-indication"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "approved-and-investigational-drugs"
+        }
+      ],
+      "subdomain": "drug-repurposing",
+      "task": "drug-discovery"
+    },
+    {
+      "database": [
+        "opentargets"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "disease-query"
+        },
+        {
+          "type": "disease-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ranked-disease-target-associations"
+        }
+      ],
+      "subdomain": "target-discovery",
+      "task": "disease-target-identification"
+    },
+    {
+      "database": [
+        "pubmed"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "disease-and-keywords"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "biomedical-articles"
+        }
+      ],
+      "subdomain": "biomedical-literature",
+      "task": "literature-search"
+    },
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "condition-and-recruitment-status"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-trials"
+        }
+      ],
+      "subdomain": "clinical-trials",
+      "task": "trial-search"
+    },
+    {
+      "database": [
+        "openfda"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-name"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adverse-event-reports"
+        }
+      ],
+      "subdomain": "drug-safety",
+      "task": "adverse-event-search"
+    }
+  ],
+  "description": "Query ChEMBL, OpenTargets, PubMed, ClinicalTrials.gov, and OpenFDA through a unified MCP endpoint using disease, drug, target, literature, or trial criteria. The toolkit returns drug records, disease-target associations, biomedical articles, clinical trial records, and FDA adverse event reports.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-medical-research-toolkit",
+  "license": null,
+  "name": "Medical Research Toolkit",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/medical-research-toolkit",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/medical-research-toolkit/SKILL.md#evidence-b58612054419a8f3",
+  "tags": [
+    "biomedical-research",
+    "clinical-trials",
+    "drug-repurposing",
+    "openfda",
+    "pubmed",
+    "target-discovery"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

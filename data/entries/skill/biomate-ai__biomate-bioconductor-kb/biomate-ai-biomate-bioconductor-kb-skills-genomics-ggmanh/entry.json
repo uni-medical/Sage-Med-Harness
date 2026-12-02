@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "data-frame",
+          "type": "gwas-summary-statistics"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "plot-object",
+          "type": "manhattan-plot"
+        },
+        {
+          "format": "plot-object",
+          "type": "qq-plot"
+        },
+        {
+          "format": "plot-object",
+          "type": "binned-manhattan-plot"
+        }
+      ],
+      "subdomain": "genome-wide-association",
+      "task": "gwas-visualization"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "data-frame",
+          "type": "gwas-summary-statistics"
+        },
+        {
+          "format": "seqarray-gds",
+          "type": "variant-annotations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "plot-object",
+          "type": "annotated-manhattan-plot"
+        }
+      ],
+      "subdomain": "genome-wide-association",
+      "task": "variant-annotation-plotting"
+    }
+  ],
+  "description": "Generate customizable Manhattan, QQ, and binned grid-based plots from GWAS summary-statistics data using the ggmanh Bioconductor package, with options for rescaling, chromosome zooming, and labels. Variant annotations can also be obtained from a SeqArray-formatted GDS file with gds_annotate and displayed in an annotated Manhattan plot.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-ggmanh",
+  "license": null,
+  "name": "Bioconductor ggmanh",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/ggmanh",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/ggmanh/SKILL.md#evidence-0a70934ee0d32662",
+  "tags": [
+    "ggmanh",
+    "gwas",
+    "manhattan-plot",
+    "qq-plot",
+    "seqarray-gds",
+    "variant-annotation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

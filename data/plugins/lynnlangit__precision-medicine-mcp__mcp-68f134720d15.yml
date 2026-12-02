@@ -1,0 +1,37 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: analyze_tls_quantum_signature
+description:
+  en: 'Analyze quantum signatures of tertiary lymphoid structures (TLS). Identifies TLS candidates and computes their quantum fidelity patterns. Args: adata_path: Path to AnnData file embedding_id: ID of trained embeddings tls_marker_types: Cell types indicating TLS (e.g., ["B_cell", "T_cell"]) min_cluster_size: Minimum cells to constitute TLS max_distance: Maximum distance for TLS clustering cell_type_key: Key for cell type labels coordinate_keys: Keys for spatial coordinates Returns: Dictionary with TLS candidates and their quantum signatures'
+  zh: 'Analyze quantum signatures of tertiary lymphoid structures (TLS). Identifies TLS candidates and computes their quantum fidelity patterns. Args: adata_path: Path to AnnData file embedding_id: ID of trained embeddings tls_marker_types: Cell types indicating TLS (e.g., ["B_cell", "T_cell"]) min_cluster_size: Minimum cells to constitute TLS max_distance: Maximum distance for TLS clustering cell_type_key: Key for cell type labels coordinate_keys: Keys for spatial coordinates Returns: Dictionary with TLS candidates and their quantum signatures'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-68f134720d15
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-quantum-celltype-fidelity&bin=mcp-quantum-celltype-fidelity#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: mcp-quantum-celltype-fi-68f13472
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - analyze_tls_quantum_signature
+    - compute_cell_type_fidelity
+    - export_for_downstream
+    - identify_immune_evasion_states
+    - learn_spatial_cell_embeddings
+    - predict_perturbation_effect
+  evidence:
+    - 05 QA source_ok for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-quantum-celltype-fidelity:analyze_tls_quantum_signature.
+    - QA observed at 2026-09-30T08:01:30.894Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-configure-176/compat-loop/install/qa-home/groups/68f134720d159884/cordis.patch.yml."
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-quantum-celltype-fidelity#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

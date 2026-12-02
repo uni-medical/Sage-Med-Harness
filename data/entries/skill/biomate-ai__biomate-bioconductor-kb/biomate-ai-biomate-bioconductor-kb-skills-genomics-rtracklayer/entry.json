@@ -1,0 +1,93 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed-gff-wig",
+          "type": "genomic-annotation-tracks"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r",
+          "type": "granges-objects"
+        },
+        {
+          "format": "bed-gff-wig",
+          "type": "genomic-annotation-tracks"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "track-import-export"
+    },
+    {
+      "database": [
+        "ucsc-genome-browser"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "r",
+          "type": "granges-objects"
+        },
+        {
+          "format": "text",
+          "type": "genome-build-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "browser-session",
+          "type": "viewed-or-uploaded-annotation-tracks"
+        }
+      ],
+      "subdomain": "genome-browser",
+      "task": "track-browser-interaction"
+    },
+    {
+      "database": [
+        "ucsc-genome-browser"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "ucsc-track-and-table-identifiers"
+        },
+        {
+          "format": "r",
+          "type": "genomic-ranges"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ucsc-track-records"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "ucsc-table-query"
+    }
+  ],
+  "description": "Use rtracklayer in R to import and export genomic annotation tracks such as BED, GFF, and WIG as GRanges objects or files, and to interact with the UCSC Genome Browser. It also supports uploading custom tracks and querying built-in UCSC tables with specified genome builds and genomic ranges.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-rtracklayer",
+  "license": null,
+  "name": "Bioconductor rtracklayer",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/rtracklayer",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/rtracklayer/SKILL.md#evidence-899353847c0f093a",
+  "tags": [
+    "bed",
+    "genomic-annotation",
+    "gff",
+    "granges",
+    "rtracklayer",
+    "ucsc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

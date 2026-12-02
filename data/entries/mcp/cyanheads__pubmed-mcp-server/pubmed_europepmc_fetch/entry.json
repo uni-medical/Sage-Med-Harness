@@ -1,0 +1,45 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "europepmc"
+      ],
+      "domain": "literature",
+      "inputs": [
+        {
+          "type": "epmc-id"
+        },
+        {
+          "type": "record-source"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "europepmc-record"
+        }
+      ],
+      "subdomain": "literature-records",
+      "task": "europepmc-record-fetch"
+    }
+  ],
+  "description": "Fetches complete Europe PMC records, including full untruncated abstracts, using the record source and Europe PMC ID. This retrieval path supports preprint, patent, and Agricola records, which frequently lack a PMID.",
+  "id": "mcp:cyanheads/pubmed-mcp-server/pubmed_europepmc_fetch",
+  "license": "Apache-2.0",
+  "name": "PubMed Europe PMC Fetch",
+  "provider": "mcp:cyanheads/pubmed-mcp-server",
+  "schema_version": 1,
+  "source_name": "pubmed_europepmc_fetch",
+  "source_ref": "src/mcp-server/tools/definitions/pubmed-europepmc-fetch.tool.ts",
+  "tags": [
+    "agricola",
+    "europepmc",
+    "full-abstract",
+    "patent",
+    "preprint",
+    "record-fetch"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

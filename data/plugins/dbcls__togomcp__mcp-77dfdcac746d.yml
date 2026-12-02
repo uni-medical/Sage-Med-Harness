@@ -1,0 +1,80 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:dbcls/togomcp
+name: convertId
+description:
+  en: "Convert identifiers from one database to another. Maps IDs between biological databases — e.g., NCBI Gene IDs to UniProt accessions, or UniProt accessions to PDB structure IDs. RETURNS a JSON string of a bare array of [source_id, target_id] pairs, e.g. '[[\"672\", \"P38398\"], [\"675\", \"O15129\"]]'. An empty array means none of the input IDs converted along the route. IMPORTANT WORKFLOW: 1. First call getRelation() to verify the conversion route exists (when no direct pair exists, its error lists multi-hop routes) 2. Optionally call countId() to check how many IDs will convert 3. Then call convertId() with your IDs Route keys are validated against TogoID's dataset list BEFORE the request, so a key that does not exist comes back naming itself with suggestions. Guessed names are the most common failure: NCBI/GenBank/ENA/DDBJ **protein** accessions (e.g. AEK21611) are `insdc_cds`, not `ncbi_protein`; NCBI Gene IDs are `ncbigene`; UniProt is `uniprot`. Use identifyId() when you have a bare accession and do not know its dataset. Args: ids: Source IDs. Accepts either a list of strings (e.g., [\"672\", \"675\", \"7157\"]) or a comma-separated string (\"672,675,7157\"). Examples: \"672,675,7157\" (NCBI Gene IDs), \"P38398,P04637\" (UniProt) route: Comma-separated pair of dataset keys: 'source,target'. NOTE: this is a single joined string, NOT separate `source`/`target` args (as in countId/getRelation) — because a route may be multi-hop (3+ datasets). Examples: - 'ncbigene,uniprot' (Gene → Protein) - 'uniprot,pdb' (Protein → 3D Structure) - 'ncbigene,ensembl_gene' (NCBI Gene → Ensembl Gene) - 'chembl_target,uniprot' (Drug Target → Protein) - 'uniprot,chembl_target' (Protein → Drug Target) - 'ncbigene,hgnc' (Gene → HGNC symbol) Multi-hop routes are also supported: - 'ncbigene,uniprot,pdb' (Gene → Protein → Structure) limit: Maximum number of results (default 10000) offset: Pagination offset for large result sets Returns: JSON string: a bare array of [source_id, target_id] pairs. Example: '[[\"672\", \"P38398\"], [\"675\", \"O15129\"]]' Common use cases: - Bridging databases on different SPARQL endpoints - Mapping gene IDs to protein accessions for UniProt SPARQL queries - Finding PDB structures for a set of proteins - Identifying ChEMBL drug targets for a list of genes"
+  zh: "Convert identifiers from one database to another. Maps IDs between biological databases — e.g., NCBI Gene IDs to UniProt accessions, or UniProt accessions to PDB structure IDs. RETURNS a JSON string of a bare array of [source_id, target_id] pairs, e.g. '[[\"672\", \"P38398\"], [\"675\", \"O15129\"]]'. An empty array means none of the input IDs converted along the route. IMPORTANT WORKFLOW: 1. First call getRelation() to verify the conversion route exists (when no direct pair exists, its error lists multi-hop routes) 2. Optionally call countId() to check how many IDs will convert 3. Then call convertId() with your IDs Route keys are validated against TogoID's dataset list BEFORE the request, so a key that does not exist comes back naming itself with suggestions. Guessed names are the most common failure: NCBI/GenBank/ENA/DDBJ **protein** accessions (e.g. AEK21611) are `insdc_cds`, not `ncbi_protein`; NCBI Gene IDs are `ncbigene`; UniProt is `uniprot`. Use identifyId() when you have a bare accession and do not know its dataset. Args: ids: Source IDs. Accepts either a list of strings (e.g., [\"672\", \"675\", \"7157\"]) or a comma-separated string (\"672,675,7157\"). Examples: \"672,675,7157\" (NCBI Gene IDs), \"P38398,P04637\" (UniProt) route: Comma-separated pair of dataset keys: 'source,target'. NOTE: this is a single joined string, NOT separate `source`/`target` args (as in countId/getRelation) — because a route may be multi-hop (3+ datasets). Examples: - 'ncbigene,uniprot' (Gene → Protein) - 'uniprot,pdb' (Protein → 3D Structure) - 'ncbigene,ensembl_gene' (NCBI Gene → Ensembl Gene) - 'chembl_target,uniprot' (Drug Target → Protein) - 'uniprot,chembl_target' (Protein → Drug Target) - 'ncbigene,hgnc' (Gene → HGNC symbol) Multi-hop routes are also supported: - 'ncbigene,uniprot,pdb' (Gene → Protein → Structure) limit: Maximum number of results (default 10000) offset: Pagination offset for large result sets Returns: JSON string: a bare array of [source_id, target_id] pairs. Example: '[[\"672\", \"P38398\"], [\"675\", \"O15129\"]]' Common use cases: - Bridging databases on different SPARQL endpoints - Mapping gene IDs to protein accessions for UniProt SPARQL queries - Finding PDB structures for a set of proteins - Identifying ChEMBL drug targets for a list of genes"
+source:
+  repository: https://github.com/dbcls/togomcp
+  revision: 29ec6f8c0101259dd58047cd473f1d3674f81142
+install:
+  kind: mcp
+  selector: mcp-77dfdcac746d
+  specifier: github:dbcls/togomcp?bin=togo-mcp-local#29ec6f8c0101259dd58047cd473f1d3674f81142
+  server_name: togo-mcp-local-77dfdcac
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - TogoMCP_Usage_Guide
+    - convertId
+    - countId
+    - efetch
+    - esearch
+    - esummary
+    - getAllDataset
+    - getAllRelation
+    - getDataset
+    - getDescription
+    - getRelation
+    - get_MIE_file
+    - get_case_reports
+    - get_compound_attributes_from_pubchem
+    - get_graph_list
+    - get_pubchem_compound_id
+    - get_sparql_endpoints
+    - get_workflow
+    - identifyId
+    - list_databases
+    - rank_by_phenotypes
+    - run_sparql
+    - search_disease
+    - search_gene
+    - search_mesh_descriptor
+    - search_pdb_entity
+    - search_reactome_entity
+    - search_rhea_entity
+    - search_uniprot_entity
+    - search_variant
+  runtime_tool_aliases:
+    convertId: togoid_convertId
+    countId: togoid_countId
+    efetch: ncbi_efetch
+    esearch: ncbi_esearch
+    esummary: ncbi_esummary
+    get_case_reports: pubcasefinder_get_case_reports
+    getAllDataset: togoid_getAllDataset
+    getAllRelation: togoid_getAllRelation
+    getDataset: togoid_getDataset
+    getDescription: togoid_getDescription
+    getRelation: togoid_getRelation
+    identifyId: togoid_identifyId
+    list_databases: ncbi_list_databases
+    rank_by_phenotypes: pubcasefinder_rank_by_phenotypes
+    search_disease: togovar_search_disease
+    search_gene: togovar_search_gene
+    search_variant: togovar_search_variant
+  evidence:
+    - 05 QA source_ok for entry:dbcls/togomcp:mcp:pypi:togo-mcp:convertId.
+    - QA observed at 2026-09-30T06:31:00.783Z.
+    - "QA installation receipt: /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-loop-integration-and-inventory-intake/dsh-med-loop/dsh-med-loop/runs/2026-09-30-mcp-parser/final-loop/install/qa-home/groups/77dfdcac746daa69/cordis.patch.yml."
+    - Landed source github:dbcls/togomcp#29ec6f8c0101259dd58047cd473f1d3674f81142.
+    - main.py sha256:bf4585df2377d7d0e73a8e2586443e66a6f7b1e055d66a262bbb06d697244519
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

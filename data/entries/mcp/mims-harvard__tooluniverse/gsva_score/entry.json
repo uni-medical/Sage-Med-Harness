@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "enrichr",
+        "msigdb"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "expression-matrix"
+        },
+        {
+          "type": "gene-sets"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathway-activity-matrix"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "gene-set-variation-analysis"
+    }
+  ],
+  "description": "Performs Gene Set Variation Analysis (GSVA) on a genes-by-samples expression matrix using kernel cumulative distribution functions and a symmetric Kolmogorov-Smirnov walk, producing a gene-set-by-sample pathway-activity score matrix. Accepts log-scale expression data and gene sets such as those from MSigDB or Enrichr, running as pure computation without R.",
+  "id": "mcp:mims-harvard/tooluniverse/gsva_score",
+  "license": "Apache-2.0",
+  "name": "GSVA Score",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "GSVA_score",
+  "source_ref": "src/tooluniverse/data/gsva_tools.json",
+  "tags": [
+    "expression-matrix",
+    "gene-sets",
+    "gsva",
+    "msigdb",
+    "pathway-analysis",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

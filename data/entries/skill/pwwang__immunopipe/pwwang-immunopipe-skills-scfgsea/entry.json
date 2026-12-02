@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "biocarta_2016",
+        "go_biological_process_2025",
+        "kegg_2021_human",
+        "msigdb_hallmark_2020",
+        "reactome_pathways_2024",
+        "wikipathways_2024_human"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "seurat-object",
+          "type": "single-cell-expression-data"
+        },
+        {
+          "format": "gmt",
+          "type": "gene-sets"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathway-enrichment-results"
+        },
+        {
+          "type": "enrichment-visualizations"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "gene-set-enrichment-analysis"
+    }
+  ],
+  "description": "Perform fast Gene Set Enrichment Analysis on single-cell expression data from Seurat-based clustering or expression-combining workflows by ranking genes between cell groups or metadata-defined subsets. Using the fgsea R package and a selected or custom GMT gene-set database, it produces pathway enrichment scores, significance metrics, and publication-ready visualizations.",
+  "id": "skill:pwwang/immunopipe/pwwang-immunopipe-skills-scfgsea",
+  "license": null,
+  "name": "ScFGSEA",
+  "provider": "skill:pwwang/immunopipe",
+  "schema_version": 1,
+  "source_name": "pwwang/immunopipe:skills/scfgsea",
+  "source_ref": "https://github.com/pwwang/immunopipe/blob/41bef14338c0dd1683c87ed5d58778369787d0b3/skills/scfgsea/SKILL.md#evidence-a9b758d1e07ad488",
+  "tags": [
+    "fgsea",
+    "gsea",
+    "pathway-enrichment",
+    "seurat",
+    "single-cell",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

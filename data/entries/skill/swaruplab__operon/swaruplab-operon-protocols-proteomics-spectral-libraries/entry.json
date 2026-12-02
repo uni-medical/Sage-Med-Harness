@@ -1,0 +1,64 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "dda",
+          "type": "mass-spectrometry-data"
+        },
+        {
+          "format": "predicted-spectra",
+          "type": "predicted-spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "spectral-library",
+          "type": "spectral-library"
+        }
+      ],
+      "subdomain": "spectral-library-management",
+      "task": "spectral-library-building"
+    },
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "spectral-library",
+          "type": "spectral-library"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "search-results",
+          "type": "search-results"
+        }
+      ],
+      "subdomain": "spectral-library-management",
+      "task": "spectral-library-searching"
+    }
+  ],
+  "description": "Build, manage, and search spectral libraries for proteomics DIA analysis. Supports DDA-based library generation and predicted libraries using Prosit and DeepLC, with outputs in standard spectral library formats.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-proteomics-spectral-libraries",
+  "license": "MIT",
+  "name": "Proteomics Spectral Libraries",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/proteomics-spectral-libraries",
+  "source_ref": "protocols/proteomics-spectral-libraries/SKILL.md",
+  "tags": [
+    "dda",
+    "deeplc",
+    "dia-analysis",
+    "prosit",
+    "proteomics",
+    "spectral-library"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

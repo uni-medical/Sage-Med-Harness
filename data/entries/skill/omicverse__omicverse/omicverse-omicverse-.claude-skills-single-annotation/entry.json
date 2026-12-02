@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pbmc3k",
+        "pyscsa_2024_v1_plus.db",
+        "time_adata_scvi.h5ad"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-anndata"
+        },
+        {
+          "format": "10x-mtx",
+          "type": "single-cell-count-matrix"
+        },
+        {
+          "format": "adata-obs",
+          "type": "precomputed-cell-annotation-labels"
+        },
+        {
+          "format": "gene-list",
+          "type": "cluster-marker-genes"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "adata-obs",
+          "type": "cell-type-labels"
+        },
+        {
+          "format": "adata-obs",
+          "type": "tumour-microenvironment-state-labels"
+        },
+        {
+          "type": "annotation-visualizations"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "cell-type-annotation"
+    }
+  ],
+  "description": "Annotate single-cell transcriptomics data with cell-type or tumour-microenvironment labels using OmicVerse methods including SCSA, MetaTiME, CellVote, CellMatch, GPTAnno, and weighted KNN label transfer. The workflows accept 10x count matrices or AnnData files and append annotation results to cell metadata, with supporting marker and embedding visualizations.",
+  "id": "skill:omicverse/omicverse/omicverse-omicverse-.claude-skills-single-annotation",
+  "license": null,
+  "name": "Single-cell annotation skills with omicverse",
+  "provider": "skill:omicverse/omicverse",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse:.claude/skills/single-annotation",
+  "source_ref": "https://github.com/omicverse/omicverse/blob/f23beefa76f633bbc41f77bb493b810ffb960208/.claude/skills/single-annotation/SKILL.md#evidence-188e1750610491ab",
+  "tags": [
+    "cell-type-annotation",
+    "cellvote",
+    "metatime",
+    "omicverse",
+    "scsa",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

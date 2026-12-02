@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dentategyrus"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-rna-seq-ann-data"
+        },
+        {
+          "format": "count-matrix",
+          "type": "bulk-rna-seq-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "synthetic-single-cell-data"
+        },
+        {
+          "format": "h5ad",
+          "type": "interpolated-trajectory-data"
+        },
+        {
+          "format": "assignments",
+          "type": "overlapping-community-assignments"
+        },
+        {
+          "format": "pseudotime",
+          "type": "trajectory-pseudotime"
+        }
+      ],
+      "subdomain": "single-cell-trajectory-analysis",
+      "task": "trajectory-interpolation"
+    }
+  ],
+  "description": "Bridge gaps in single-cell developmental trajectories using matched bulk RNA-seq by generating synthetic cells with a beta-VAE, identifying overlapping communities with a GNN, and interpolating missing lineage states. The workflow produces synthetic and interpolated AnnData datasets together with community assignments and trajectory pseudotime results.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bulk-trajblend-interpolation",
+  "license": null,
+  "name": "BulkTrajBlend trajectory interpolation",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bulk-trajblend-interpolation",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bulk-trajblend-interpolation/SKILL.md#evidence-1212f6b5c66745c6",
+  "tags": [
+    "beta-vae",
+    "bulk-rna-seq",
+    "bulktrajblend",
+    "gnn",
+    "scrna-seq",
+    "trajectory-interpolation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,80 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cellchatdb",
+        "cellphonedb",
+        "ensembl",
+        "hpa",
+        "mygene",
+        "omnipath",
+        "panther",
+        "string",
+        "uniprot"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-dataset"
+        },
+        {
+          "format": "10x",
+          "type": "single-cell-count-matrix"
+        },
+        {
+          "format": "csv-tsv",
+          "type": "single-cell-count-matrix"
+        },
+        {
+          "format": "varied",
+          "type": "pre-annotated-single-cell-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "quality-controlled-normalized-expression-matrix"
+        },
+        {
+          "format": "coordinates",
+          "type": "pca-umap-expression-embeddings"
+        },
+        {
+          "format": "labels",
+          "type": "cell-clusters-and-cell-type-annotations"
+        },
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "gene-expression-correlations-and-statistical-comparisons"
+        },
+        {
+          "type": "trajectory-and-cell-communication-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-sequencing",
+      "task": "single-cell-expression-analysis"
+    }
+  ],
+  "description": "Analyze single-cell RNA-seq and expression-matrix datasets from h5ad, 10X, CSV/TSV, or pre-annotated inputs. The workflow supports QC, normalization, dimensionality reduction, clustering, cell-type annotation, differential expression, correlation and statistical analyses, trajectory inference, and ligand-receptor cell-cell communication analysis using scanpy, anndata, scipy, and named external annotation or interaction resources.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-single-cell",
+  "license": "Apache-2.0",
+  "name": "Single-cell",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/single-cell",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/single-cell/SKILL.md#evidence-d16721f949095d15",
+  "tags": [
+    "cell-cell-communication",
+    "cell-type-annotation",
+    "h5ad",
+    "scanpy",
+    "scrna-seq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

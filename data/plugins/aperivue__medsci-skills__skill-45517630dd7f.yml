@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: preprocess-imaging
+description:
+  en: "Design or audit the data-preparation stage of a medical-imaging model —
+    DICOM/NIfTI intake, resampling and intensity normalisation, and the
+    augmentation plan — so the pipeline is leakage-safe before model-scaffold
+    builds the training repo. Emits a declarative preprocessing manifest and a
+    deterministic data-stage leakage gate that catches the leaks a split table
+    cannot see: a dataset-level normaliser fit on non-train data, any
+    data-fitted transform run before the split, and the same patient's slices
+    crossing splits. Integrates MONAI / TorchIO transforms; it does not
+    reimplement them, and it never runs preprocessing on real patient data."
+  zh: "Design or audit the data-preparation stage of a medical-imaging model —
+    DICOM/NIfTI intake, resampling and intensity normalisation, and the
+    augmentation plan — so the pipeline is leakage-safe before model-scaffold
+    builds the training repo. Emits a declarative preprocessing manifest and a
+    deterministic data-stage leakage gate that catches the leaks a split table
+    cannot see: a dataset-level normaliser fit on non-train data, any
+    data-fitted transform run before the split, and the same patient's slices
+    crossing splits. Integrates MONAI / TorchIO transforms; it does not
+    reimplement them, and it never runs preprocessing on real patient data."
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Fpreprocess-imaging#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/preprocess-imaging.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

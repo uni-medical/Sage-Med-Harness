@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5ec1c04794660c2c92202284",
+  "entryVersion": "473bb90427994822407172f87ae5c97302dfbd836c0eec48cccbf6e8682b4976",
+  "description": "离线评价管线（evaluationFeedback 机制扩展，不替换原生 AgentFactory）：注册带唯一前缀的 evaluationFeedback 服务，从真实 session/event 事件流中采集评价样本，并提供确定性、可独立断言的离线评价计算：(1) 指标选择——多分类计算 macro-F1 与 micro-F1，二分类计算 AUROC 与 AUPR（含并列分数与单类退化处理）；(2) bootstrap 置信区间——对样本索引做可复现的伪随机重采样（线性同余生成器，种子显式传入），返回点估计与百分位置信区间；(3) 亚组分层评估——按给定分组键（如 sex、race）分别计算指标，并对两组配对指标序列做配对 t 检验（返回 t 统计量、自由度与双侧 p 值近似）；(4) 消融比较——接收同一批样本在两个条件下的预测，输出逐指标差值与方向，用于比较多模态与纯文本版本；(5) 案例级一致性标注——对 specialist 输出与 aggregator 摘要做确定性词项级比对，输出共有要点、仅 specialist 有、仅 aggregator 有的条目，用于检验聚合器是否选择性采纳而非被覆盖。所有计算为纯函数，不调用模型、不读文件、不联网；服务同时把每次评价结果记录为可读取的评估记录，供宿主核对。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "52dc245df0af39b91b48e4c668fba6b1f4b560d3bd62b3c0eddd93d93d5a90bb"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "58d7a528ca03020b99675643bdbe2230403f3bf950be78d281529834ec32104b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ecf03d036ec276a3dc1de04c49a1acee1f58be4a473a7483939e4e36ed97f55a"
+    }
+  ]
+}

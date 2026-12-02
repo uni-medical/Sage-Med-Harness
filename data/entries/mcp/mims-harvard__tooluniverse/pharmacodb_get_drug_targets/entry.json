@@ -1,0 +1,51 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pharmacodb"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "gene-symbol"
+        },
+        {
+          "type": "gene-id"
+        },
+        {
+          "type": "compound-name"
+        },
+        {
+          "type": "compound-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-target-records"
+        }
+      ],
+      "subdomain": "drug-target-interactions",
+      "task": "drug-target-query"
+    }
+  ],
+  "description": "Query PharmacoDB drug-target relationships in multiple directions: retrieve molecular targets for a given gene (by HGNC symbol or ID), list targets for a compound (by name or ID), or page through the full compound-to-target table when neither gene nor compound is specified.",
+  "id": "mcp:mims-harvard/tooluniverse/pharmacodb_get_drug_targets",
+  "license": "Apache-2.0",
+  "name": "PharmacoDB drug-target query",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "PharmacoDB_get_drug_targets",
+  "source_ref": "src/tooluniverse/data/pharmacodb_tools.json",
+  "tags": [
+    "compound-target",
+    "database-query",
+    "drug-target",
+    "gene-target",
+    "pharmacodb",
+    "pharmacology"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

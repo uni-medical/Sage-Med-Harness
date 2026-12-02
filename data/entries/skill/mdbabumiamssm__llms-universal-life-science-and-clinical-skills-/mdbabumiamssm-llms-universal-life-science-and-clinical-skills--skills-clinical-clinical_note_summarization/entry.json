@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "dictation-ocr-or-ehr-export",
+          "type": "clinical-note-text"
+        },
+        {
+          "type": "patient-context"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "soap-summary"
+        },
+        {
+          "format": "markdown",
+          "type": "clinical-alerts-and-missing-information-checklist"
+        },
+        {
+          "format": "json",
+          "type": "structured-soap-payload"
+        }
+      ],
+      "subdomain": "clinical-documentation",
+      "task": "clinical-note-summarization"
+    }
+  ],
+  "description": "Structure raw clinical notes from dictation, OCR, or EHR exports into SOAP-format summaries with Subjective, Objective, Assessment, and Plan sections, explicit contradictions and missing information, and ICD-linked assessments. Produce a markdown summary with alerts and a missing-information checklist, with an optional schema-based JSON payload.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-clinical-clinical_note_summarization",
+  "license": null,
+  "name": "Clinical note summarization",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Clinical/Clinical_Note_Summarization",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Clinical/Clinical_Note_Summarization/SKILL.md#evidence-df3647aff544ddaa",
+  "tags": [
+    "clinical-notes",
+    "icd10",
+    "json",
+    "markdown",
+    "missing-information",
+    "soap"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

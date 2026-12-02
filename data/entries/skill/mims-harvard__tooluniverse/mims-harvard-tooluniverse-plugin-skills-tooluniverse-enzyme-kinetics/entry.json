@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "numeric-arrays",
+          "type": "substrate-concentration-and-initial-velocity-data"
+        },
+        {
+          "format": "numeric-value",
+          "type": "total-enzyme-concentration"
+        },
+        {
+          "format": "numeric-arrays",
+          "type": "velocities-with-and-without-inhibitor"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "michaelis-menten-kinetic-parameters"
+        },
+        {
+          "type": "inhibition-mechanism-and-ki"
+        },
+        {
+          "type": "fit-diagnostics-predicted-velocities-and-residuals"
+        }
+      ],
+      "subdomain": "enzyme-kinetics",
+      "task": "enzyme-kinetics-analysis"
+    }
+  ],
+  "description": "Analyze measured substrate concentrations and initial reaction velocities to estimate Michaelis-Menten Km and Vmax, with kcat and kcat/Km when total enzyme concentration is supplied. The skill uses nonlinear regression and can analyze velocities with and without inhibitor to classify inhibition mechanisms and estimate Ki, while reporting fit diagnostics and predicted velocities.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-enzyme-kinetics",
+  "license": "Apache-2.0",
+  "name": "Enzyme kinetics",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugin/skills/tooluniverse-enzyme-kinetics",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugin/skills/tooluniverse-enzyme-kinetics/SKILL.md#evidence-051d542e25c0ca5a",
+  "tags": [
+    "enzyme-kinetics",
+    "inhibition-analysis",
+    "kcat",
+    "michaelis-menten",
+    "nonlinear-regression",
+    "substrate-velocity-data"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

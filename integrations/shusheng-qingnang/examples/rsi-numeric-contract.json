@@ -1,0 +1,24 @@
+{
+  "name": "合成数值与结论提取：评分器回归示例",
+  "tasks": [{
+    "id": "extract-scientific-notation",
+    "input": "这是虚构记录，不是医学研究：p=0.0000018529784655552106；结论为不一致。将数值和结论提取到 result.json，JSON 字段为 p:number 与 consistent:boolean。保持原始量级，不做额外推断。",
+    "files": {},
+    "outputFile": "result.json",
+    "checks": [
+      {"type":"json-number","path":"/p","value":0.00000185,"relativeTolerance":0.005,"required":true},
+      {"type":"json-field-equals","path":"/consistent","value":false,"required":true}
+    ],
+    "calibration": [
+      {"output":"{\"p\":0.0000018529784655552106,\"consistent\":false}","valid":true,"quality":1},
+      {"output":"{\"p\":1.85e-6,\"consistent\":false}","valid":true,"quality":1},
+      {"output":"{\"p\":1.85,\"consistent\":true}","valid":false,"quality":0},
+      {"output":"{\"p\":1.85e-6,\"consistent\":true}","valid":false,"quality":0.5}
+    ]
+  }],
+  "evaluation": {"protocol":"rsi-v2","mode":"checks","repetitions":2,"qualityFloor":0.8,"minGain":0.01},
+  "maxRounds":3,
+  "patience":1,
+  "timeoutMs":180000,
+  "paidServices":[]
+}

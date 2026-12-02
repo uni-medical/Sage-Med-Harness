@@ -1,0 +1,156 @@
+/** Serialized into generated bundles. This local control tool has its own real
+ * schema. An offline receipt contains tool names, not upstream input schemas:
+ * only an explicit connect discovers and admits the native MCP definitions.
+ * Native Cordis fibers and dsh-mcp-client own transport/protocol/cleanup. */
+export function createLazyMcpRuntime(ctx, clients, options) {
+  const name='medical_mcp_connect'
+  const states=new Map()
+  let disposed=false,disposal
+  const timeoutMs=options.startupTimeoutMs??30000
+  const cleanupTimeoutMs=options.cleanupTimeoutMs??7000
+  if(!Array.isArray(clients)||!clients.length||!Number.isFinite(timeoutMs)||timeoutMs<1||!Number.isFinite(cleanupTimeoutMs)||cleanupTimeoutMs<1)throw new Error('Invalid lazy MCP lifecycle configuration')
+  for(const client of clients) {
+    if(!client.entryId||states.has(client.entryId)||!Array.isArray(client.allowed)||!client.allowed.length)throw new Error('Invalid or duplicate MCP component identity')
+    states.set(client.entryId,{client,status:'not-connected',fiber:null,bridge:null,pending:null,cleanup:null,quarantined:false})
+  }
+  const failure=(code,message)=>Object.assign(new Error(message),{code})
+  const summary=state=>({entryId:state.client.entryId,operationId:state.client.operationId,
+    status:disposed?'disposed':state.quarantined?'cleanup-incomplete':state.pending?'connecting':state.status==='ready'&&!state.bridge?.isReady()?'disconnected':state.status,
+    connectionTool:name,selectedTools:[...state.client.allowed],availableTools:state.bridge?.available()??[],
+    ...(state.lastError?{error:state.lastError}:{}),businessVerified:false})
+  const errorResult=(state,error)=>{
+    const code=typeof error?.code==='string'&&/^MCP_[A-Z_]+$/.test(error.code)?error.code:'MCP_CONNECTION_FAILED'
+    const status=code==='MCP_CONFIGURATION_REQUIRED'?'requires-configuration':code==='MCP_APPROVAL_REQUIRED'?'requires-approval':code==='MCP_CONNECTION_CANCELLED'?'cancelled':'failed'
+    // A denied/cancelled reconnect must not discard an existing healthy
+    // generation before the connection policy has authorized replacement.
+    state.status=state.bridge?.isReady()?'ready':status
+    // Upstream errors may contain transport config or an unconfigured secret;
+    // public receipts expose stable stages/codes, never arbitrary error text.
+    state.lastError={code,message:status==='requires-configuration'?'Configure this component in the plugin and connect again.':status==='requires-approval'?'This connection requires the task owner\'s approval.':status==='cancelled'?'The connection was cancelled.':'The component could not connect or discover its selected tools. Other components remain available.',
+      ...(Array.isArray(error?.missingFields)?{missingFields:error.missingFields.filter(v=>typeof v==='string'&&/^[A-Z][A-Z0-9_]{1,79}$/.test(v))}:{})}
+    return {...summary(state),status:state.quarantined?'cleanup-incomplete':status}
+  }
+  const publicComponent=state=>({entryId:state.client.entryId,operationId:state.client.operationId,publicTools:[...state.client.allowed],connectionRequiresApproval:state.client.connectionRequiresApproval===true})
+  function wait(promise,signal) {
+    if(!signal)return promise
+    if(signal.aborted)return Promise.reject(failure('MCP_CONNECTION_CANCELLED','MCP connection was cancelled'))
+    return new Promise((resolve,reject)=>{
+      const abort=()=>{finish();reject(failure('MCP_CONNECTION_CANCELLED','MCP connection was cancelled'))}
+      const finish=()=>signal.removeEventListener('abort',abort)
+      signal.addEventListener('abort',abort,{once:true})
+      Promise.resolve(promise).then(value=>{finish();resolve(value)},error=>{finish();reject(error)})
+    })
+  }
+  async function close(state) {
+    if(state.cleanup)return state.cleanup
+    const fiber=state.fiber
+    if(!fiber)return
+    state.bridge=null
+    state.cleanup=(async()=>{
+      let timer
+      try {
+        await Promise.race([Promise.resolve().then(()=>fiber.dispose()),new Promise((_,reject)=>{timer=setTimeout(()=>reject(failure('MCP_CLEANUP_UNCONFIRMED','MCP cleanup deadline exceeded')),cleanupTimeoutMs)})])
+      } catch {
+        state.quarantined=true
+        state.lastError={code:'MCP_CLEANUP_UNCONFIRMED',message:'Transport cleanup could not be confirmed. Restart this agent before reconnecting this component.'}
+      } finally {clearTimeout(timer);if(!state.quarantined)state.fiber=null}
+    })()
+    try {await state.cleanup}finally {state.cleanup=null}
+  }
+  function observe(child,state) {
+    const original=child.logger
+    if(!original)return child
+    const logger=new Proxy(original,{get(target,key){
+      const value=Reflect.get(target,key,target)
+      if(typeof value!=='function')return value
+      return (...args)=>{
+        // alpha.2 exposes an unconfirmed close only as this native diagnostic.
+        // Quarantine rather than launch an overlapping process after it.
+        if((key==='warn'||key==='error')&&args.some(v=>typeof v==='string'&&(/could not confirm transport closure|transport closure could not be confirmed|server shutdown may be incomplete/.test(v))))state.quarantined=true
+        return value.apply(target,args)
+      }
+    }})
+    return new Proxy(child,{get(target,key){if(key==='logger')return logger;if(key==='get')return name=>name==='logger'?logger:target.get(name);const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value}})
+  }
+  async function attempt(state,exec,pending) {
+    const signal=pending.controller.signal
+    let timer,replacing=false
+    try {
+      if(disposed||signal.aborted)throw failure('MCP_CONNECTION_CANCELLED','MCP connection was cancelled')
+      if(state.quarantined)throw failure('MCP_CLEANUP_UNCONFIRMED','MCP cleanup is incomplete')
+      const component=publicComponent(state)
+      if(typeof options.beforeConnect==='function') {
+        const decision=await wait(Promise.resolve().then(()=>options.beforeConnect(exec,component)),signal)
+        if(decision===false||decision?.allowed===false)throw failure('MCP_APPROVAL_REQUIRED','MCP connection was not authorized')
+      } else if(component.connectionRequiresApproval)throw failure('MCP_APPROVAL_REQUIRED','MCP connection needs trusted authorization')
+      signal.throwIfAborted()
+      if(disposed)throw failure('MCP_CONNECTION_CANCELLED','MCP runtime was disposed')
+      replacing=true
+      await close(state)
+      if(state.quarantined)throw failure('MCP_CLEANUP_UNCONFIRMED','MCP cleanup is incomplete')
+      signal.throwIfAborted()
+      state.lastError=null
+      timer=setTimeout(()=>pending.controller.abort(failure('MCP_CONNECTION_TIMEOUT','MCP connection deadline exceeded')),timeoutMs+1000)
+      const client={...state.client,config:{...state.client.config,failOnStartupError:true,startupTimeoutMs:timeoutMs,reconnect:{enabled:false}}}
+      state.fiber=ctx.plugin({name:'medical-mcp-'+client.config.serverName,inject:['tools'],async apply(child) {
+        state.bridge=await options.connect(observe(child,state),client,{signal})
+      }})
+      await wait(Promise.resolve(state.fiber),signal)
+      if(disposed||signal.aborted)throw signal.reason??failure('MCP_CONNECTION_CANCELLED','MCP connection was cancelled')
+      if(!state.bridge?.isReady())throw failure('MCP_SELECTION_MISSING','Selected MCP tools were not discovered')
+      state.status='ready'
+      return {...summary(state),status:'ready'}
+    } catch(error) {
+      if(replacing)await close(state)
+      const result=errorResult(state,signal.aborted?(signal.reason?.code==='MCP_CONNECTION_TIMEOUT'?signal.reason:failure('MCP_CONNECTION_CANCELLED','MCP connection was cancelled')):error)
+      if(result.status==='requires-configuration'&&typeof options.onConfigurationRequired==='function') {
+        try {await wait(Promise.resolve().then(()=>options.onConfigurationRequired(exec,publicComponent(state),result)),signal)}
+        catch {result.configurationNotification={status:'unavailable',code:'MCP_CONFIGURATION_NOTIFICATION_FAILED'}}
+      }
+      return result
+    } finally {clearTimeout(timer)}
+  }
+  async function connect(entryId,exec={},reconnect=false) {
+    const state=states.get(entryId)
+    if(!state)return {status:'unknown-component',entryId,connectionTool:name}
+    if(disposed)return summary(state)
+    if(exec.signal?.aborted)return {...summary(state),status:'cancelled'}
+    if(state.quarantined)return summary(state)
+    let pending=state.pending
+    if(!reconnect&&!pending&&state.status==='ready'&&state.bridge?.isReady())return summary(state)
+    if(reconnect&&pending&&!pending.reconnect)return {...summary(state),status:'connecting',reconnectApplied:false,error:{code:'MCP_CONNECTION_IN_PROGRESS',message:'Wait for the existing connection attempt to finish, then explicitly reconnect if configuration changed.'}}
+    if(!pending) {
+      pending={controller:new AbortController(),waiters:new Set(),promise:null,reconnect}
+      state.pending=pending
+      pending.promise=Promise.resolve().then(()=>attempt(state,exec,pending)).finally(()=>{if(state.pending===pending)state.pending=null})
+    }
+    const waiter={};pending.waiters.add(waiter)
+    try {return await wait(pending.promise,exec.signal)}
+    catch(error) {return {...summary(state),status:'cancelled',error:{code:'MCP_CONNECTION_CANCELLED',message:'The connection request was cancelled.'}}}
+    finally {
+      pending.waiters.delete(waiter)
+      if(!pending.waiters.size&&state.pending===pending)pending.controller.abort(failure('MCP_CONNECTION_CANCELLED','All connection callers cancelled'))
+    }
+  }
+  function dispose() {
+    if(disposal)return disposal
+    disposed=true
+    for(const state of states.values())state.pending?.controller.abort(failure('MCP_CONNECTION_CANCELLED','MCP runtime was disposed'))
+    return disposal=(async()=>{
+      await Promise.all([...states.values()].map(async state=>{await close(state);if(state.pending)await state.pending.promise}))
+      unregister()
+    })()
+  }
+  const unregister=ctx.tools.register({name,
+    description:'Connect an explicitly selected prepared MCP component only when this task needs it, then discover its real selected tool schemas. Preparation is not an active or medically verified capability. status is local and never connects or reads credentials. connect may start the component; missing configuration is returned for a secure plugin form. After changing saved API configuration, explicitly reconnect to close the old generation and reread native credentials, without replaying business calls. Do not submit credentials here. After ready, use the exact availableTools names in the next model step. A failed component does not block other tools.',
+    parameters:{type:'object',additionalProperties:false,required:['action'],properties:{action:{type:'string',enum:['status','connect','reconnect']},entryId:{type:'string',enum:[...states.keys()]}}},
+    output:{schema:{type:'object'},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},
+    timeoutMs:timeoutMs+cleanupTimeoutMs+2000,isConcurrencySafe:()=>false,
+    async execute(args,exec) {
+      if(args.action==='status')return {status:disposed?'disposed':'ok',components:[...states.values()].filter(state=>args.entryId===undefined||state.client.entryId===args.entryId).map(summary)}
+      if(!['connect','reconnect'].includes(args.action)||typeof args.entryId!=='string')return {status:'invalid-request',connectionTool:name}
+      return connect(args.entryId,exec,args.action==='reconnect')
+    },
+  })
+  return {connect,reconnect:(entryId,exec)=>connect(entryId,exec,true),status:()=>[...states.values()].map(summary),dispose}
+}

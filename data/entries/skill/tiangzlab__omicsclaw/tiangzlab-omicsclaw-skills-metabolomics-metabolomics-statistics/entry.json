@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "feature-by-sample-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "feature-statistics-table"
+        },
+        {
+          "format": "csv",
+          "type": "significant-features-table"
+        },
+        {
+          "format": "markdown",
+          "type": "statistical-report"
+        },
+        {
+          "format": "json",
+          "type": "statistical-results"
+        }
+      ],
+      "subdomain": "metabolomics-statistics",
+      "task": "univariate-group-testing"
+    }
+  ],
+  "description": "Perform univariate two-group testing on a metabolomics feature-by-sample CSV using Welch t-test, Mann-Whitney U, one-way ANOVA, or Kruskal-Wallis methods. The skill selects groups by column prefixes or midpoint fallback, applies Benjamini-Hochberg FDR adjustment, and produces statistics and significant-feature tables, a Markdown report, and JSON results.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-metabolomics-metabolomics-statistics",
+  "license": "MIT",
+  "name": "Metabolomics statistics",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/metabolomics/metabolomics-statistics",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/metabolomics/metabolomics-statistics/SKILL.md#evidence-e9509c3d3df93557",
+  "tags": [
+    "anova",
+    "bh-fdr",
+    "metabolomics",
+    "statistics",
+    "ttest",
+    "wilcoxon"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

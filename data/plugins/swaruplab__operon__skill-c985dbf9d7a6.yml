@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: hi-c-analysis-tad-detection
+description:
+  en: Detects TAD boundaries from balanced Hi-C contact matrices via the
+    diamond-window insulation score (cooltools insulation) and HiCExplorer
+    hicFindTADs, returning a continuous log2 insulation track, valley-prominence
+    boundary_strength, and Li/Otsu-thresholded is_boundary flags across a list
+    of window sizes. Covers the multi-scale window sweep (sub-TAD to
+    compartment-domain), why the boundary is reproducible but the domain
+    partition is not, cross-condition comparison via differential SCORE not
+    differential partition, and the insulation-vs-compartment orthogonality. Use
+    when calling TADs or domain boundaries, computing insulation scores,
+    choosing a window size, ranking boundary strength, comparing boundaries
+    across conditions, or annotating CTCF-backed boundaries; route domain
+    rendering to hic-visualization and boundary-feature overlap to
+    genome-intervals.
+  zh: Detects TAD boundaries from balanced Hi-C contact matrices via the
+    diamond-window insulation score (cooltools insulation) and HiCExplorer
+    hicFindTADs, returning a continuous log2 insulation track, valley-prominence
+    boundary_strength, and Li/Otsu-thresholded is_boundary flags across a list
+    of window sizes. Covers the multi-scale window sweep (sub-TAD to
+    compartment-domain), why the boundary is reproducible but the domain
+    partition is not, cross-condition comparison via differential SCORE not
+    differential partition, and the insulation-vs-compartment orthogonality. Use
+    when calling TADs or domain boundaries, computing insulation scores,
+    choosing a window size, ranking boundary strength, comparing boundaries
+    across conditions, or annotating CTCF-backed boundaries; route domain
+    rendering to hic-visualization and boundary-feature overlap to
+    genome-intervals.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fhi-c-analysis-tad-detection#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/hi-c-analysis-tad-detection.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

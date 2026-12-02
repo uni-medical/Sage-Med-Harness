@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "carequality",
+        "cerner",
+        "commonwell",
+        "epic"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "ehr",
+          "type": "clinical-history"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir",
+          "type": "de-identified-fhir-records"
+        }
+      ],
+      "subdomain": "health-information-exchange",
+      "task": "personal-health-record-export"
+    }
+  ],
+  "description": "Connect to US health systems through HealthEx to pull a complete clinical history, optionally analyze it with Claude, and export a personal de-identified FHIR store curated with HealthClaw Guardrails.",
+  "id": "skill:aks129/healthclawguardrails/aks129-healthclawguardrails-skills-personal-health-records",
+  "license": "MIT",
+  "name": "Personal health records",
+  "provider": "skill:aks129/healthclawguardrails",
+  "schema_version": 1,
+  "source_name": "aks129/healthclawguardrails:skills/personal-health-records",
+  "source_ref": "skills/personal-health-records/SKILL.md",
+  "tags": [
+    "ehr",
+    "fhir",
+    "health-information-exchange",
+    "healthclaw",
+    "healthex",
+    "personal-health-records"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

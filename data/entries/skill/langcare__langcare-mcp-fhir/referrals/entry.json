@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-record"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir",
+          "type": "servicerequest"
+        },
+        {
+          "format": "document",
+          "type": "referral-package"
+        }
+      ],
+      "subdomain": "care-coordination",
+      "task": "referral-generation"
+    }
+  ],
+  "description": "Generates specialist referral requests by compiling relevant clinical data from FHIR resources into a structured referral package and creating ServiceRequest resources for the referral order.",
+  "id": "skill:langcare/langcare-mcp-fhir/referrals",
+  "license": "MIT",
+  "name": "Referral generator",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "referrals",
+  "source_ref": "cma/skills/care-coordination/referrals/SKILL.md",
+  "tags": [
+    "care-coordination",
+    "clinical-data",
+    "fhir",
+    "referral",
+    "servicerequest"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

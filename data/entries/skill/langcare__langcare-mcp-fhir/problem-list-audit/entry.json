@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "report",
+          "type": "problem-list-audit"
+        }
+      ],
+      "subdomain": "patient-data",
+      "task": "problem-list-audit"
+    }
+  ],
+  "description": "Audits a patient's problem list for accuracy by cross-referencing active Conditions against medications, labs, and encounter diagnoses. Identifies missing diagnoses, resolved conditions still marked active, and coding discrepancies.",
+  "id": "skill:langcare/langcare-mcp-fhir/problem-list-audit",
+  "license": "MIT",
+  "name": "Problem List Audit",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "problem-list-audit",
+  "source_ref": "cma/skills/patient-data/problem-list-audit/SKILL.md",
+  "tags": [
+    "clinical-audit",
+    "condition",
+    "diagnosis",
+    "fhir",
+    "medication",
+    "problem-list"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

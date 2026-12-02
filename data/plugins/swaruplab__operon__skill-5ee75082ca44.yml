@@ -1,0 +1,55 @@
+schema_version: 1
+type: skill
+name: epidemiological-genomics-pathogen-typing
+description:
+  en: Assigns isolate identity at the right resolution for the question -- ANI /
+    Mash species triage, 7-locus MLST historical comparability, cgMLST / wgMLST
+    outbreak resolution (chewBBACA, BIGSdb, Ridom SeqSphere, EnteroBase HierCC),
+    in-silico serotyping (SISTR, SeqSero2 for Salmonella; SerotypeFinder for E.
+    coli; Kaptive K/O for Klebsiella; SeroBA for pneumococcus; spa + SCCmec for
+    S. aureus), and lineage callers (TB-Profiler / Mykrobe Coll-Napier barcode
+    for MTBC, Pangolin + Nextclade for SARS-CoV-2, PopPUNK GPSC for S.
+    pneumoniae). Use when typing bacterial isolates for surveillance or outbreak
+    investigation, choosing between cgMLST allele distance and core-SNP distance
+    for cluster definition, harmonising calls across schemas / database versions
+    (chewBBACA vs Ridom vs EnteroBase), assigning MTBC lineage with the Napier
+    2020 90-SNP barcode, calling Salmonella serovar via SISTR with monophasic
+    Typhimurium awareness, running Pangolin UShER mode with explicit
+    pangolin-data version pinning, or selecting a typing resolution to match the
+    surveillance question.
+  zh: Assigns isolate identity at the right resolution for the question -- ANI /
+    Mash species triage, 7-locus MLST historical comparability, cgMLST / wgMLST
+    outbreak resolution (chewBBACA, BIGSdb, Ridom SeqSphere, EnteroBase HierCC),
+    in-silico serotyping (SISTR, SeqSero2 for Salmonella; SerotypeFinder for E.
+    coli; Kaptive K/O for Klebsiella; SeroBA for pneumococcus; spa + SCCmec for
+    S. aureus), and lineage callers (TB-Profiler / Mykrobe Coll-Napier barcode
+    for MTBC, Pangolin + Nextclade for SARS-CoV-2, PopPUNK GPSC for S.
+    pneumoniae). Use when typing bacterial isolates for surveillance or outbreak
+    investigation, choosing between cgMLST allele distance and core-SNP distance
+    for cluster definition, harmonising calls across schemas / database versions
+    (chewBBACA vs Ridom vs EnteroBase), assigning MTBC lineage with the Napier
+    2020 90-SNP barcode, calling Salmonella serovar via SISTR with monophasic
+    Typhimurium awareness, running Pangolin UShER mode with explicit
+    pangolin-data version pinning, or selecting a typing resolution to match the
+    surveillance question.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fepidemiological-genomics-pathogen-typing#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/epidemiological-genomics-pathogen-typing.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

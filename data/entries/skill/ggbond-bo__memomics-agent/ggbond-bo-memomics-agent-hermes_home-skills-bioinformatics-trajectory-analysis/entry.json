@@ -1,0 +1,83 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "seurat-object",
+          "type": "annotated-scrna-seq-data"
+        },
+        {
+          "format": "anndata",
+          "type": "annotated-scrna-seq-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "trajectory-graph",
+          "type": "cellular-trajectory"
+        },
+        {
+          "type": "pseudotime-ordering"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "trajectory-inference"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "scrna-seq-spliced-unspliced-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rna-velocity"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "rna-velocity-analysis"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "scrna-seq-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-fate-mapping"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "cell-fate-mapping"
+    }
+  ],
+  "description": "Analyze clustered single-cell RNA-seq data from Seurat or AnnData objects to reconstruct cellular trajectories, calculate pseudotime, infer RNA velocity, or map cell fates. The documented workflows use Monocle3, Slingshot with tradeSeq, scVelo, and CellRank in R or Python, with Seurat embeddings such as Harmony-UMAP linked into trajectory analysis.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-trajectory-analysis",
+  "license": "MIT",
+  "name": "Trajectory analysis",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/trajectory-analysis",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/trajectory-analysis/SKILL.md#evidence-5db842d6f097c17b",
+  "tags": [
+    "cellrank",
+    "monocle3",
+    "pseudotime",
+    "rna-velocity",
+    "scrna-seq",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

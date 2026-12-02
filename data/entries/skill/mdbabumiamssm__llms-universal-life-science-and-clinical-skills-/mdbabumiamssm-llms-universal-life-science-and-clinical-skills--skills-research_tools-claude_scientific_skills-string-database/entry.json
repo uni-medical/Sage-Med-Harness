@@ -1,0 +1,83 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "string-database"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "string-identifiers"
+        }
+      ],
+      "subdomain": "protein-interaction-analysis",
+      "task": "identifier-mapping"
+    },
+    {
+      "database": [
+        "string-database"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "protein-interaction-network"
+        }
+      ],
+      "subdomain": "protein-interaction-analysis",
+      "task": "interaction-network-retrieval"
+    },
+    {
+      "database": [
+        "string-database"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "protein-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "api-response",
+          "type": "go-kegg-pfam-enrichment-results"
+        }
+      ],
+      "subdomain": "functional-enrichment",
+      "task": "functional-enrichment-analysis"
+    }
+  ],
+  "description": "Query the STRING Database REST API with gene or protein identifiers to map identifiers, retrieve protein-protein interaction networks, and perform GO, KEGG, or Pfam functional enrichment. The skill provides Python helper functions for these STRING operations and returns mapped identifiers, tabular interaction data, or enrichment results.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-research_tools-claude_scientific_skills-string-database",
+  "license": null,
+  "name": "Bio STRING Database",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Claude_Scientific_Skills/string-database",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/string-database/SKILL.md#evidence-2743e0abd3733209",
+  "tags": [
+    "functional-enrichment",
+    "interaction-networks",
+    "protein-protein-interactions",
+    "string",
+    "string-api",
+    "systems-biology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,135 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg",
+        "reactome",
+        "wikipathways"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "gene-list",
+          "type": "gene-set"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "enrichment-table",
+          "type": "enriched-pathways"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-enrichment"
+    },
+    {
+      "database": [
+        "gene-ontology"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "gene-list",
+          "type": "gene-set"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "enrichment-table",
+          "type": "go-terms"
+        }
+      ],
+      "subdomain": "functional-annotation",
+      "task": "go-enrichment"
+    },
+    {
+      "database": [
+        "biogrid",
+        "string"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "protein-list",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "network-graph",
+          "type": "ppi-network"
+        }
+      ],
+      "subdomain": "network-analysis",
+      "task": "ppi-network-construction"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "matrix",
+          "type": "transcriptomics-data"
+        },
+        {
+          "format": "matrix",
+          "type": "proteomics-data"
+        },
+        {
+          "format": "matrix",
+          "type": "metabolomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "matrix",
+          "type": "integrated-omics-data"
+        }
+      ],
+      "subdomain": "multi-omics",
+      "task": "multi-omics-integration"
+    },
+    {
+      "database": [
+        "ensembl",
+        "ncbi",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "sequence-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "sequence-records"
+        }
+      ],
+      "subdomain": "sequence-query",
+      "task": "sequence-database-querying"
+    }
+  ],
+  "description": "Performs bioinformatics analyses including pathway enrichment, gene ontology analysis, protein-protein interaction networks, multi-omics integration, and biological sequence database querying. Accepts gene or protein identifiers and omics datasets, and produces enrichment results, interaction networks, integrated omics data, or sequence annotations using public resources such as KEGG, Reactome, WikiPathways, STRING, BioGRID, UniProt, NCBI, and Ensembl.",
+  "id": "skill:beita6969/scienceclaw/bioinformatics",
+  "license": "MIT",
+  "name": "Bioinformatics",
+  "provider": "skill:beita6969/scienceclaw",
+  "schema_version": 1,
+  "source_name": "bioinformatics",
+  "source_ref": "skills/bioinformatics/SKILL.md",
+  "tags": [
+    "bioinformatics",
+    "go-enrichment",
+    "multi-omics-integration",
+    "pathway-enrichment",
+    "ppi-network",
+    "sequence-database-querying"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

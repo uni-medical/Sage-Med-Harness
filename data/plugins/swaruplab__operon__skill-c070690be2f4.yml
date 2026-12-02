@@ -1,0 +1,36 @@
+schema_version: 1
+type: skill
+name: stellar-atlas
+description:
+  en: Build deployable interactive web atlases from single-cell RNA-seq data using
+    STELLAR. Turns a .h5ad (or Seurat .rds) into a UMAP + gene-expression + DE +
+    hdWGCNA + CellChat + Milo + enrichment + AI-chat browser SPA. Covers the
+    four-step CLI (init → ingest → build-frontend → serve/deploy), all six
+    built-in modules, stellar.yaml configuration, and the parquet schemas each
+    module ingests.
+  zh: Build deployable interactive web atlases from single-cell RNA-seq data using
+    STELLAR. Turns a .h5ad (or Seurat .rds) into a UMAP + gene-expression + DE +
+    hdWGCNA + CellChat + Milo + enrichment + AI-chat browser SPA. Covers the
+    four-step CLI (init → ingest → build-frontend → serve/deploy), all six
+    built-in modules, stellar.yaml configuration, and the parquet schemas each
+    module ingests.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fstellar-atlas#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for entry:swaruplab/operon:skill:protocols/stellar-atlas.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

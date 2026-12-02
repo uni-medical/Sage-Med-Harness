@@ -1,0 +1,154 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "physiological-signal",
+          "type": "ecg-signal"
+        },
+        {
+          "format": "physiological-signal",
+          "type": "ppg-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "processed-signal-data",
+          "type": "cardiovascular-signal-analysis"
+        },
+        {
+          "format": "event-data",
+          "type": "cardiac-peaks"
+        },
+        {
+          "format": "quality-metrics",
+          "type": "signal-quality-assessment"
+        }
+      ],
+      "subdomain": "cardiovascular-signal-processing",
+      "task": "ecg-ppg-analysis"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "event-data",
+          "type": "cardiac-peaks"
+        },
+        {
+          "format": "physiological-signal",
+          "type": "respiratory-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "analysis-metrics",
+          "type": "heart-rate-variability-indices"
+        },
+        {
+          "format": "analysis-metrics",
+          "type": "time-frequency-nonlinear-hrv-measures"
+        },
+        {
+          "format": "analysis-metrics",
+          "type": "respiratory-sinus-arrhythmia"
+        }
+      ],
+      "subdomain": "cardiovascular-signal-processing",
+      "task": "heart-rate-variability-analysis"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "physiological-signal",
+          "type": "eeg-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "analysis-metrics",
+          "type": "eeg-frequency-band-power"
+        },
+        {
+          "type": "eeg-microstate-patterns"
+        },
+        {
+          "format": "analysis-metrics",
+          "type": "eeg-complexity-measures"
+        },
+        {
+          "type": "eeg-source-localization"
+        }
+      ],
+      "subdomain": "neural-signal-processing",
+      "task": "eeg-analysis"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "physiological-signal",
+          "type": "eda-signal"
+        },
+        {
+          "format": "physiological-signal",
+          "type": "respiratory-signal"
+        },
+        {
+          "format": "physiological-signal",
+          "type": "emg-signal"
+        },
+        {
+          "format": "physiological-signal",
+          "type": "eog-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "analysis-metrics",
+          "type": "electrodermal-response-measures"
+        },
+        {
+          "format": "analysis-metrics",
+          "type": "respiratory-pattern-measures"
+        },
+        {
+          "format": "analysis-metrics",
+          "type": "muscle-activity-measures"
+        },
+        {
+          "format": "event-data",
+          "type": "blink-events"
+        }
+      ],
+      "subdomain": "physiological-signal-processing",
+      "task": "multimodal-biosignal-analysis"
+    }
+  ],
+  "description": "Analyze ECG, PPG, EEG, EDA, respiratory, EMG, and EOG biosignals with the NeuroKit2 Python toolkit. The skill produces processed signals, cardiac and respiratory measures, HRV indices, EEG frequency and microstate analyses, complexity measures, source-localization results, muscle activity measures, and blink events.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-med-neurokit2",
+  "license": "MIT license",
+  "name": "NeuroKit2",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/med/neurokit2",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/med/neurokit2/SKILL.md#evidence-5ea98411a03ad4d8",
+  "tags": [
+    "biosignal-processing",
+    "ecg",
+    "eeg",
+    "heart-rate-variability",
+    "neurokit2",
+    "physiological-signals"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

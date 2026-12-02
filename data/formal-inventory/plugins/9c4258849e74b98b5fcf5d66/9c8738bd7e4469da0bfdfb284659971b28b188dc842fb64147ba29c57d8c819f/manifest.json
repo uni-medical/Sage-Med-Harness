@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9c4258849e74b98b5fcf5d66",
+  "entryVersion": "9c8738bd7e4469da0bfdfb284659971b28b188dc842fb64147ba29c57d8c819f",
+  "description": "用於多步推理任務的確定性驗證反饋環：從真實會話事件中取得原始證據與生成器 claims，逐輪核對數值/術語是否可追溯並檢查標籤一致性，失敗時定位到具體 claim 並給出修正建議，通過 agent.steer 在本回合內驅動最多 N 次（默認 3）真實重試，並記錄每輪通過/失敗、重試次數與消融統計供宿主讀取。局限：只判定證據可追溯性與格式一致性，不評估推理正確性或臨床有效性；證據僅取人類輸入正文，需模型按 JSON 輸出 claims 才能核對。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2ade70b8450f52bbd2170545a3ea574c146673e9d612cd63018ebd2faf826034"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "6f7fe1ad5cf39593773da27a168976873137404d6e2f646eef1f350c5e0865bc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "25fec443fc2de66681e42d867b59ccc57087e99330586f08b4059a76de269660"
+    }
+  ]
+}

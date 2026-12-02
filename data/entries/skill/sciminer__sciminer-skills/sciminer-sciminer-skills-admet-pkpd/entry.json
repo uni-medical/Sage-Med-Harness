@@ -1,0 +1,148 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "sciminer"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles-or-file",
+          "type": "small-molecule-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "admet-properties"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "admet-property-prediction"
+    },
+    {
+      "database": [
+        "sciminer"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles-or-file",
+          "type": "small-molecule-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "aox-metabolic-substrates-and-sites"
+        }
+      ],
+      "subdomain": "drug-metabolism",
+      "task": "oxidative-metabolism-prediction"
+    },
+    {
+      "database": [
+        "sciminer"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles-or-file",
+          "type": "small-molecule-structures"
+        },
+        {
+          "format": "mg",
+          "type": "dose"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "oral-bioavailability"
+        }
+      ],
+      "subdomain": "pharmacokinetics",
+      "task": "oral-bioavailability-prediction"
+    },
+    {
+      "database": [
+        "sciminer"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles-or-file",
+          "type": "small-molecule-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "ionizable-group-pka-values"
+        }
+      ],
+      "subdomain": "physicochemical-properties",
+      "task": "pka-calculation"
+    },
+    {
+      "database": [
+        "sciminer"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles-or-file",
+          "type": "small-molecule-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "prediction-results",
+          "type": "aqueous-solvation-free-energy"
+        }
+      ],
+      "subdomain": "solvation-properties",
+      "task": "solvation-free-energy-prediction"
+    },
+    {
+      "database": [
+        "sciminer"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles-or-file",
+          "type": "small-molecule-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "descriptor-table",
+          "type": "physicochemical-molecular-descriptors"
+        }
+      ],
+      "subdomain": "physicochemical-properties",
+      "task": "molecular-descriptor-calculation"
+    }
+  ],
+  "description": "Predict ADMET, drug-metabolism, oral-bioavailability, pKa, solvation, and physicochemical properties for small-molecule SMILES or uploaded molecular libraries through SciMiner. The workflows use ADMET Predictor, AOMP, OBA, Graph-pKa, DeepEsol, and Molecular Descriptors, with oral bioavailability requiring a dose in milligrams.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-admet-pkpd",
+  "license": null,
+  "name": "ADMET and PKPD",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:admet-pkpd",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/admet-pkpd/SKILL.md#evidence-97e8906bae360c35",
+  "tags": [
+    "admet",
+    "drug-metabolism",
+    "pharmacodynamics",
+    "pharmacokinetics",
+    "sciminer",
+    "small-molecule"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

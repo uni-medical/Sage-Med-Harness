@@ -1,0 +1,390 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { extname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
+import { COMPATIBILITY_TARGET, SOURCE_BASELINE } from './compatibility.js';
+import { resolveSkillImports } from './skill-imports.js';
+import { resolveMcpImports, verifyMcpArtifacts, publicMcpName } from './mcp-imports.js';
+import {connectConfiguredMcp} from './mcp-credentials-runtime.js';
+import {connectSelectedMcp} from './mcp-selection-runtime.js';
+import {createLazyMcpRuntime} from './mcp-lazy-runtime.js';
+import { CONTEXT_MODULE } from './context-template.js';
+import {normalizeComposition, normalizeRuntime, mapRows, flattenRows, createUsageBoundary} from './strategy.js';
+import {applyRuntimePolicy} from './strategy-plugin.js';
+import {normalizeExternalServices} from './external-services.js';
+
+// Source baseline: installed alpha.2 dsh-web-app/presets/cordis.patch.yml.
+// These are scoped contributions, not replacements for Host services.
+export const ALLOWED_NATIVE_PLUGINS = Object.freeze([
+  '@deepseek-ai/dsh-agent-instructions', '@deepseek-ai/dsh-time-context',
+  '@deepseek-ai/dsh-tool-fs', '@deepseek-ai/dsh-tool-fs-search',
+  '@deepseek-ai/dsh-tool-bash', '@deepseek-ai/dsh-tool-pwsh',
+  '@deepseek-ai/dsh-tool-web', '@deepseek-ai/dsh-tool-todo',
+  '@deepseek-ai/dsh-tool-ask-user', '@deepseek-ai/dsh-tool-present',
+  '@deepseek-ai/dsh-skill-filesystem', '@deepseek-ai/dsh-tool-skill',
+]);
+const extensions = new Set(['.js', '.mjs', '.json', '.md', '.yml', '.yaml', '.css', '.svg', '.html', '.txt', '.py', '.sh', '.toml', '.csv', '.ts']);
+const reservedFiles = new Set(['package.json', 'cordis.patch.yml', 'creator-evidence.json', 'creator-runtime.mjs', 'creator-skills.mjs', 'creator-mcps.mjs', 'creator-mcp-credentials.mjs', 'creator-mcp-selection.mjs', 'creator-mcp-lazy.mjs', 'creator-context.mjs']);
+const forbiddenKeys = new Set(['__proto__', 'prototype', 'constructor']);
+const MAX_BYTES = 16 * 1024 * 1024;
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const json = value => JSON.stringify(value, null, 2) + '\n';
+
+function plain(value, label, keys) {
+  assert(value && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`);
+  assert([Object.prototype, null].includes(Object.getPrototypeOf(value)), `${label} must be a plain object`);
+  if (keys) assert(Object.keys(value).every(key => keys.includes(key)), `${label} contains an unsupported field`);
+  return value;
+}
+
+function safeJson(value, label = 'JSON', depth = 0) {
+  assert(depth <= 24, `${label} nesting exceeds 24`);
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return;
+  if (typeof value === 'number') { assert(Number.isFinite(value), `${label} contains a non-finite number`); return; }
+  assert(value && typeof value === 'object', `${label} must contain JSON values only`);
+  assert(Object.keys(value).length <= 1000, `${label} has too many properties`);
+  if (!Array.isArray(value)) plain(value, label);
+  for (const [key, item] of Object.entries(value)) {
+    assert(!forbiddenKeys.has(key), `${label} contains a forbidden prototype key`);
+    safeJson(item, label, depth + 1);
+  }
+}
+
+function identifier(value, label) {
+  assert(typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(value), `${label} must be a single identifier`);
+  return value;
+}
+
+function text(value, label, max) {
+  assert(typeof value === 'string' && value.trim() && value.length <= max && !value.includes('\0'), `invalid ${label}`);
+  return value;
+}
+
+function filePath(value) {
+  assert(typeof value === 'string' && value.length <= 240 && !value.includes('\\') && !isAbsolute(value), 'file path must be relative with forward slashes');
+  const parts = value.split('/');
+  for (const part of parts) {
+    assert(part && part !== '.' && part !== '..' && !/[<>:"|?*\x00-\x1f]/.test(part) && !/[. ]$/.test(part), 'unsafe file path');
+    assert(!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part), 'reserved Windows file path');
+    assert(!['node_modules', '.git'].includes(part.toLowerCase()), 'reserved file directory');
+  }
+  assert(extensions.has(extname(value).toLowerCase()), 'unsupported file extension');
+  return value;
+}
+
+function packageName(value) {
+  assert(typeof value === 'string' && /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/.test(value), 'invalid package name');
+  assert(value.length <= 214 && !value.includes('..'), 'invalid package name');
+  return value;
+}
+
+function customName(name, selfName) {
+  packageName(name);
+  assert(name !== selfName && !name.startsWith('@deepseek-ai/'), 'custom plugins cannot replace core or Creator plugins');
+  // Names do not establish capabilities or authority. Cordis/Host policy owns
+  // plugin activation; a strategy plugin may legitimately implement a driver.
+}
+
+/** Recognizable direct native declarations retain the generic composition
+ * contract. They are not covered by the managed receipt's lazy lifecycle and
+ * need a separate human-visible installation boundary. No config values leave
+ * this projection; the digest binds approval to the exact declaration. */
+export function unmanagedMcpDeclarations(spec) {
+  const result=[]
+  const append=(plugin,config,path,row={})=>{
+    if(plugin!=='@deepseek-ai/dsh-mcp-client'&&!plugin.startsWith('@deepseek-ai/dsh-mcp-client/'))return
+    result.push({path,plugin,configIdentity:sha256(JSON.stringify({plugin,config:config??null,enabled:row.enabled!==false})),activation:'native-eager',managed:false,
+      ...(typeof row.id==='string'?{rowId:row.id}:{}),enabled:row.enabled!==false})
+  }
+  for(const [index,plugin] of (spec.tools??[]).entries())append(plugin,spec.toolConfigs?.[plugin],`spec.tools[${index}]`)
+  const visit=(rows,path)=>{for(const [index,row] of (rows??[]).entries()){const location=`${path}[${index}]`;if(row.group===true)visit(row.config,location+'.config');else append(row.name,row.config,location,row)}}
+  visit(spec.composition?.agent,'spec.composition.agent')
+  visit(spec.composition?.host,'spec.composition.host')
+  return result
+}
+
+export function normalizeSpec(input, selfName = '@local/qingnang-dsh-medical-creator') {
+  plain(input, 'spec', ['name', 'instructions', 'tools', 'toolConfigs', 'entries', 'bindings', 'skills', 'mcps', 'files', 'dependencies', 'customPlugins', 'artifactChecks', 'composition', 'runtime', 'externalServices']);
+  safeJson(input, 'spec');
+  assert(Buffer.byteLength(JSON.stringify(input)) <= MAX_BYTES, 'spec exceeds 16 MiB');
+  const name = text(input.name, 'name', 160), instructions = text(input.instructions, 'instructions', 64000);
+  const tools = input.tools ?? ['@deepseek-ai/dsh-tool-fs', '@deepseek-ai/dsh-tool-fs-search'];
+  assert(Array.isArray(tools) && tools.length <= 150, 'invalid tools');
+  assert(new Set(tools).size === tools.length && tools.every(tool => typeof tool === 'string' && /^@deepseek-ai\/dsh-[a-z0-9-]+(?:\/[a-z0-9_-]+)*$/.test(tool)), 'tools must name unique native DSH plugin modules; use composition for isolate groups and Host services');
+  const toolConfigs = input.toolConfigs ?? {};
+  plain(toolConfigs, 'toolConfigs');
+  for (const [name, config] of Object.entries(toolConfigs)) {
+    assert(tools.includes(name), 'toolConfigs must refer to a selected native plugin');
+    plain(config, 'native tool config'); safeJson(config, 'native tool config');
+  }
+  for (const [name, field] of [['@deepseek-ai/dsh-tool-fs-search', 'sampleOverCapGlobResults'], ['@deepseek-ai/dsh-tool-todo', 'allowParallelInProgress']]) {
+    if (toolConfigs[name]?.[field] !== undefined) assert(typeof toolConfigs[name][field] === 'boolean', `${name}.${field} must be boolean`);
+  }
+  const entries = input.entries ?? [];
+  assert(Array.isArray(entries) && entries.length <= 100, 'invalid entries');
+  entries.forEach(entry => plain(entry, 'catalog entry evidence'));
+  const skills = input.skills ?? [];
+  assert(Array.isArray(skills) && skills.length <= 10, 'Select at most 10 Skills');
+  const skillEntries = new Set();
+  for (const skill of skills) {
+    plain(skill, 'Skill selection', ['entryId', 'operationId']);
+    assert(typeof skill.entryId === 'string' && /^skill:[^\s]+$/.test(skill.entryId) && /^[a-f0-9]{64}$/.test(skill.operationId), 'Use skillBinding from med_cli install');
+    assert(entries.some(e => (e.id ?? e.entryId) === skill.entryId), 'Skill selection requires a recorded Entry');
+    assert(!skillEntries.has(skill.entryId), 'Duplicate Skill selection'); skillEntries.add(skill.entryId);
+  }
+  const mcps=input.mcps??[];
+  assert(Array.isArray(mcps)&&mcps.length<=10,'Select at most 10 MCP tools');
+  const mcpEntries=new Set();
+  for(const mcp of mcps) {
+    plain(mcp,'MCP selection',['entryId','operationId']);
+    assert(typeof mcp.entryId==='string'&&/^mcp:[^\s]+$/.test(mcp.entryId)&&/^[a-f0-9]{64}$/.test(mcp.operationId),'Use mcpBinding from med_cli install');
+    assert(entries.some(e=>(e.id??e.entryId)===mcp.entryId),'MCP selection requires a recorded Entry');
+    assert(!mcpEntries.has(mcp.entryId),'Duplicate MCP selection');mcpEntries.add(mcp.entryId);
+  }
+  const files = input.files ?? {}, dependencies = input.dependencies ?? {}, plugins = input.customPlugins ?? [];
+  plain(files, 'files'); plain(dependencies, 'dependencies');
+  assert(Object.keys(files).length <= 100, 'too many source files');
+  const seen = new Set();
+  for (const [path, content] of Object.entries(files)) {
+    filePath(path);
+    const canonical = path.toLowerCase();
+    assert(!reservedFiles.has(canonical), 'source cannot override generated bundle files');
+    assert(!canonical.startsWith('creator-skills/'), 'source cannot override installed Skill bytes');
+    assert(!seen.has(canonical), 'duplicate case-insensitive file path'); seen.add(canonical);
+    assert(typeof content === 'string' && !content.includes('\0') && Buffer.byteLength(content) <= 2 * 1024 * 1024, 'invalid source contents');
+    if (['.js', '.mjs'].includes(extname(path))) assert(!/^(?:[A-Za-z]:[\\/]|\\\\|\/(?!\/)|file:\/\/)[^\r\n]*\.(?:mjs|js)$/.test(content.trim()), 'files values must contain source code; use sourceFiles to import an existing file');
+  }
+  for (const path of seen) for (const other of seen) assert(path === other || !other.startsWith(path + '/'), 'file/directory collision');
+  assert(Object.keys(dependencies).length <= 50, 'too many dependencies');
+  for (const [name, version] of Object.entries(dependencies)) {
+    customName(name, selfName);
+    assert(typeof version === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(version), 'dependencies require exact semantic versions');
+  }
+  assert(Array.isArray(plugins) && plugins.length <= 30, 'invalid customPlugins');
+  const pluginKeys = new Set();
+  for (const plugin of plugins) {
+    plain(plugin, 'custom plugin', ['name', 'config', 'phase']);
+    assert(['agent', 'host'].includes(plugin.phase), 'custom plugin phase must be agent or host');
+    if (plugin.name === '$bundle') assert(files['index.js'] !== undefined || files['index.mjs'] !== undefined, '$bundle requires index.js or index.mjs');
+    else { customName(plugin.name, selfName); assert(Object.hasOwn(dependencies, plugin.name), 'custom plugin must be pinned in dependencies'); }
+    if (plugin.config !== undefined) { plain(plugin.config, 'custom config'); safeJson(plugin.config, 'custom config'); }
+    const key = plugin.phase + ':' + plugin.name;
+    assert(!pluginKeys.has(key), 'duplicate custom plugin'); pluginKeys.add(key);
+  }
+  const composition = input.composition === undefined ? undefined : normalizeComposition(input.composition, safeJson, dependencies, files, selfName);
+  const runtime = input.runtime === undefined ? undefined : normalizeRuntime(input.runtime);
+  const externalServices = input.externalServices === undefined ? undefined : normalizeExternalServices(input.externalServices);
+  if (files['client.js'] !== undefined) {
+    assert(files['index.js'] !== undefined || files['index.mjs'] !== undefined, 'client.js requires a Host index module');
+    assert(plugins.some(p => p.name === '$bundle' && p.phase === 'host') || flattenRows(composition?.host).some(p => p.name === '$bundle'), 'client.js requires an explicit $bundle Host plugin');
+  }
+  const bindings = input.bindings ?? [];
+  assert(Array.isArray(bindings) && bindings.length <= 100, 'invalid bindings');
+  const boundEntries = new Set();
+  for (const binding of bindings) {
+    plain(binding, 'binding', ['entryId', 'plugin', 'tools', 'purpose']);
+    text(binding.entryId, 'binding Entry id', 1200);
+    assert(entries.some(e => (e.id ?? e.entryId) === binding.entryId), 'binding must refer to a recorded Entry');
+    assert(!boundEntries.has(binding.entryId), 'duplicate Entry binding'); boundEntries.add(binding.entryId);
+    assert(tools.includes(binding.plugin) || plugins.some(p => p.name === binding.plugin && p.phase === 'agent') || flattenRows(composition?.agent).some(p => p.name === binding.plugin), 'binding plugin must be in the Agent composition');
+    assert(Array.isArray(binding.tools) && binding.tools.length > 0 && binding.tools.length <= 50 && new Set(binding.tools).size === binding.tools.length, 'binding requires unique visible tool names');
+    binding.tools.forEach(name => text(name, 'binding tool name', 200));
+    text(binding.purpose, 'binding purpose', 2000);
+  }
+  if (input.artifactChecks !== undefined) {
+    assert(Array.isArray(input.artifactChecks) && input.artifactChecks.length <= 20, 'At most 20 artifact checkers');
+    const names = new Set();
+    for (const check of input.artifactChecks) {
+      plain(check, 'artifact checker', ['tool', 'inputField', 'passField', 'requiredCriteria']);
+      if (check.requiredCriteria !== undefined) {
+        assert(Array.isArray(check.requiredCriteria) && check.requiredCriteria.length > 0 && check.requiredCriteria.length <= 50 && new Set(check.requiredCriteria).size === check.requiredCriteria.length, 'requiredCriteria must contain unique criterion ids');
+        check.requiredCriteria.forEach(id => assert(typeof id === 'string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,99}$/.test(id), 'Invalid criterion id'));
+      }
+      for (const key of ['tool', 'inputField', 'passField']) assert(typeof check[key] === 'string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,199}$/.test(check[key]) && !forbiddenKeys.has(check[key]), 'Invalid artifact checker field');
+      assert(!names.has(check.tool), 'Duplicate artifact checker'); names.add(check.tool);
+    }
+  }
+  // Preserve legacy specs/digests when the new optional field is absent.
+  return structuredClone({name, instructions, tools, ...(input.toolConfigs ? {toolConfigs} : {}), entries, ...(input.bindings ? {bindings} : {}), ...(input.skills ? {skills} : {}), ...(input.mcps ? {mcps} : {}), ...(input.artifactChecks ? {artifactChecks: input.artifactChecks} : {}), files, dependencies, customPlugins: plugins, ...(composition ? {composition} : {}), ...(runtime ? {runtime} : {}), ...(externalServices!==undefined ? {externalServices} : {})});
+}
+
+function contained(root, path) {
+  const rel = relative(root, path);
+  assert(rel && rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel), 'bundle path escapes root');
+}
+
+// Check every ancestor, including root: an apparently local path can itself be
+// reached through a junction. This is a filesystem check, not an execution sandbox.
+async function safeDirectory(path, create = false) {
+  const absolute = resolve(path), anchor = parse(absolute).root;
+  let current = anchor;
+  for (const part of absolute.slice(anchor.length).split(sep).filter(Boolean)) {
+    current = join(current, part);
+    let info = await lstat(current).catch(error => { if (error.code !== 'ENOENT') throw error; });
+    if (!info && create) {
+      await mkdir(current).catch(error => { if (error.code !== 'EEXIST') throw error; });
+      info = await lstat(current);
+    }
+    assert(info && info.isDirectory() && !info.isSymbolicLink(), 'bundle directories must exist and cannot be symlinks or junctions');
+  }
+}
+
+async function inventory(directory) {
+  await safeDirectory(directory);
+  const files = []; let bytes = 0;
+  async function visit(folder, prefix = '') {
+    for (const entry of (await readdir(folder, {withFileTypes: true})).sort((a, b) => a.name.localeCompare(b.name))) {
+      const name = prefix + entry.name, path = join(folder, entry.name), info = await lstat(path);
+      assert(!info.isSymbolicLink(), 'bundle cannot contain symlinks or junctions');
+      if (info.isDirectory()) { assert(name.split('/').length <= 12, 'bundle directory nesting exceeds 12'); await visit(path, name + '/'); continue; }
+      assert(info.isFile() && info.nlink === 1, 'bundle contains a non-regular or hard-linked file');
+      filePath(name); assert(files.length < 103 && info.size <= MAX_BYTES, 'bundle contains too many or oversized files');
+      const data = await readFile(path); bytes += data.length;
+      assert(bytes <= MAX_BYTES, 'bundle exceeds 16 MiB');
+      files.push({path: name, size: data.length, sha256: sha256(data)});
+    }
+  }
+  await visit(directory);
+  return files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+
+/** Write an uninstalled alpha.2 bundle. Custom source is never imported or executed.
+ * Config checks cannot prove arbitrary source code respects Host permissions.
+ * Installation and execution require the caller's normal approval/runtime path.
+ */
+export async function createBundle(root, {experimentId, versionId, spec: input, selfName = '@local/qingnang-dsh-medical-creator', parseYaml} = {}) {
+  identifier(experimentId, 'experimentId'); identifier(versionId, 'versionId');
+  text(root, 'root', 4000);
+  if (selfName !== undefined) packageName(selfName);
+  const spec = normalizeSpec(input, selfName);
+  const identity = sha256(JSON.stringify([experimentId, versionId]));
+  const name = '@local/qn-med-' + identity.slice(0, 32);
+  const presetId = `qn-med:${experimentId}:${versionId}`;
+  const sources = Object.fromEntries(Object.entries(spec.files).map(([path, content]) => [path,
+    ['.js', '.mjs', '.json'].includes(extname(path)) ? content.replace(/(['"])\$bundle\1/g, JSON.stringify(name)) : content]));
+  if(spec.customPlugins.some(p=>p.name==='$bundle'&&p.phase==='agent') || flattenRows(spec.composition?.agent).some(p=>p.name.startsWith('$bundle')))sources['creator-context.mjs']=CONTEXT_MODULE;
+  if (spec.runtime) sources['creator-runtime.mjs'] = `export const name='dsh-med-runtime-policy';\nexport const inject=['agents','agentPresets'];\n${createUsageBoundary.toString()}\nexport const apply=${applyRuntimePolicy.toString()};\n`;
+  const skillImports = await resolveSkillImports(root, spec.skills);
+  for (const skill of skillImports) for (const [path, content] of Object.entries(skill.contents)) {
+    const target = filePath('creator-skills/' + skill.installationId + '/' + path);
+    sources[target] = content; // Preserve upstream bytes, including literal "$bundle" in examples.
+  }
+  if (skillImports.length) sources['creator-skills.mjs'] = `import { apply as applyFilesystem } from '@deepseek-ai/dsh-skill-filesystem';\nimport { fileURLToPath } from 'node:url';\nexport const name = 'qn-med-bundled-skills';\nexport const inject = ['skills'];\nexport function apply(ctx) { return applyFilesystem(ctx, { providerName: '${identity}', includeDefaultRoots: false, customSkillDirs: [fileURLToPath(new URL('./creator-skills/', import.meta.url))], watch: false }); }\n`;
+  const mcpImports=(await resolveMcpImports(root,spec.mcps,parseYaml)).map((receipt,i)=>{
+    const serverName='qn-'+identity.slice(0,12)+'-'+i;
+    return {...receipt,config:{...receipt.config,serverName,failOnStartupError:true},publicTools:receipt.tools.map(t=>publicMcpName(serverName,t)),activation:'lazy-native-discovery',connectionTool:'medical_mcp_connect',schemaStatus:'requires-runtime-discovery'};
+  });
+  const unmanagedMcps=unmanagedMcpDeclarations(spec);
+  const activationEvidence=mcpImports.length||unmanagedMcps.length?{
+    unmanagedMcpDeclarations:unmanagedMcps,
+    activationBoundary:{managedMcp:'lazy-native-discovery',unmanagedMcp:'native-eager',hostWideLazy:false,
+      coverage:'Managed spec.mcps and recognizable direct native MCP client declarations only. Arbitrary custom plugins, external managers and existing Host configuration retain their own lifecycle.'},
+  }:{};
+  if(mcpImports.some(r=>r.credentials)) sources['creator-mcp-credentials.mjs']='export '+connectConfiguredMcp.toString()+'\n';
+  if(mcpImports.length) sources['creator-mcp-selection.mjs']='export '+connectSelectedMcp.toString()+'\n';
+  if(mcpImports.length) sources['creator-mcp-lazy.mjs']='export '+createLazyMcpRuntime.toString()+'\n';
+  if(mcpImports.length) sources['creator-mcps.mjs']=`import { apply as connect } from '@deepseek-ai/dsh-mcp-client';
+import {connectSelectedMcp} from './creator-mcp-selection.mjs';
+import {createLazyMcpRuntime} from './creator-mcp-lazy.mjs';
+${mcpImports.some(r=>r.credentials)?"import {connectConfiguredMcp} from './creator-mcp-credentials.mjs';":''}
+export const name='qn-med-prepared-mcps';
+export const inject=['tools'];
+const clients=${json(mcpImports.map(r=>({entryId:r.entryId,operationId:r.operationId,config:r.config,allowed:r.publicTools,...(r.credentials?{credentials:r.credentials}:{})})))};
+export async function apply(ctx) {
+ const runtime=createLazyMcpRuntime(ctx,clients,{
+  beforeConnect:(exec,component)=>{
+   const policy=ctx.get('medicalMcpPolicy');
+   if(typeof policy?.beforeConnect!=='function')return false;
+   return policy.beforeConnect(exec,component);
+  },
+  onConfigurationRequired:(exec,component,result)=>{
+   const policy=ctx.get('medicalMcpPolicy');
+   if(typeof policy?.configurationRequired!=='function')throw new Error('Native component configuration is unavailable');
+   return policy.configurationRequired(exec,component,result);
+  },
+  connect:(child,{config,allowed,credentials},lifecycle)=>connectSelectedMcp(child,config,allowed,${mcpImports.some(r=>r.credentials)?'(scoped, resolved) => connectConfiguredMcp(scoped,resolved,credentials,connect,lifecycle)':'connect'}),
+ });
+ return ()=>runtime.dispose();
+}
+`;
+
+  assert(Object.keys(sources).length <= 100, 'Combined sources and Skills exceed bundle file limit');
+  if (sources['client.js'] !== undefined) {
+    const client = sources['client.js'];
+    assert(/(?:window\.)?__ModuleLoader__\.load\s*\(/.test(client) && /factory\s*(?:\(|:)/.test(client), 'client.js must use the native lazy ModuleLoader factory contract');
+    assert(new RegExp('\\bid\\s*:\\s*[\"\x27]' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\"\x27]').test(client), 'client module id must equal the bundle package name (use "$bundle")');
+  }
+  const mcpGuidance=mcpImports.length?'\n\n按需连接的 MCP 组件（加载不会连接或读取 API 配置；准备完成不代表已激活或医学验证）：\n'+mcpImports.map(r=>r.entryId+' → '+r.publicTools.join(', ')).join('\n')+'\n任务确需组件时先调用 medical_mcp_connect({action:"connect",entryId})，ready 后在下一步使用 availableTools 的真实工具；requires-configuration 时提示用户在插件安全表单补齐，不能让用户把密钥粘贴进对话。已连接后修改 API 配置，显式调用 action:"reconnect" 关闭旧连接并重新读取，不能自动重放先前业务调用。组件失败保留原因，其他能力继续可用；不要自行造等价工具冒充已挂载。':'';
+  const plugins = [{id: 'persona', name: '@deepseek-ai/dsh-persona', config: {prefix: spec.instructions + mcpGuidance + (spec.entries.length ? '\n\n目录引用仅为来源证据，不代表组件已经安装或工具已可用；请以当前实际工具列表和执行结果为准。' : '')}},
+    ...spec.tools.map((name, index) => {
+      const defaults = name === '@deepseek-ai/dsh-tool-fs-search' ? {sampleOverCapGlobResults: false}
+        : name === '@deepseek-ai/dsh-tool-todo' ? {allowParallelInProgress: false} : {};
+      const config = {...defaults, ...spec.toolConfigs?.[name]};
+      return {id: `tool-${index + 1}`, name, ...(Object.keys(config).length ? {config} : {})};
+    })];
+  if (skillImports.length) {
+    plugins.push({id: 'qn-med-skill-files', name: name + '/creator-skills'});
+    if (!spec.tools.includes('@deepseek-ai/dsh-tool-skill')) plugins.push({id: 'qn-med-skill-tool', name: '@deepseek-ai/dsh-tool-skill'});
+  }
+  if(mcpImports.length)plugins.push({id:'qn-med-prepared-mcps',name:name+'/creator-mcps'});
+  if (spec.runtime) plugins.push({id:'runtime-policy',name:name+'/creator-runtime',config:{presetId,runtime:spec.runtime}});
+  plugins.push(...mapRows(spec.composition?.agent, name));
+  const host = mapRows(spec.composition?.host, name);
+  for (const [index, plugin] of spec.customPlugins.entries()) {
+    const row = {id: `qn-med-${identity.slice(0, 16)}-${plugin.phase}-${index + 1}`, name: plugin.name === '$bundle' ? name : plugin.name,
+      ...(plugin.config === undefined ? {} : {config: plugin.config})};
+    (plugin.phase === 'host' ? host : plugins).push(row);
+  }
+  const preset = {id: 'preset-qn-med-' + identity.slice(0, 32), name: '@deepseek-ai/dsh-agent-preset', config: {id: presetId, name: spec.name, plugins}};
+  const patch = [{insert: [...host, preset]}];
+  const exports = {};
+  if (sources['index.js'] !== undefined || sources['index.mjs'] !== undefined) exports['.'] = sources['index.js'] !== undefined ? './index.js' : './index.mjs';
+  if (sources['client.js'] !== undefined) exports['./client'] = './client.js';
+  if (skillImports.length) exports['./creator-skills'] = './creator-skills.mjs';
+  if(mcpImports.length)exports['./creator-mcps']='./creator-mcps.mjs';
+  if (spec.runtime) exports['./creator-runtime']='./creator-runtime.mjs';
+  for (const row of [...flattenRows(spec.composition?.agent), ...flattenRows(spec.composition?.host)]) {
+    if (!row.name.startsWith('$bundle/')) continue;
+    const subpath = row.name.slice(8);
+    exports['./' + subpath] = './' + subpath + (sources[subpath + '.mjs'] !== undefined ? '.mjs' : '.js');
+  }
+  const manifest = {name, version: '1.0.0', private: true, type: 'module', engines: {dsh: COMPATIBILITY_TARGET},
+    ...(Object.keys(exports).length ? {exports} : {}),
+    files: [...Object.keys(sources), 'cordis.patch.yml', 'creator-evidence.json'].sort(),
+    ...(Object.keys(spec.dependencies).length ? {dependencies: spec.dependencies} : {}),
+    ...(skillImports.length||mcpImports.length ? {peerDependencies: {...(skillImports.length?{'@deepseek-ai/dsh-skill-filesystem':COMPATIBILITY_TARGET}:{}),...(mcpImports.length?{'@deepseek-ai/dsh-mcp-client':COMPATIBILITY_TARGET}:{})}} : {}),
+    dsh: {bundle: {patch: './cordis.patch.yml'}, ...(sources['client.js'] !== undefined ? {client: {platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation']}} : {})}};
+  const contents = {...sources, 'package.json': json(manifest), 'cordis.patch.yml': json(patch), 'creator-evidence.json': json({schemaVersion: 1, sourceBaseline: SOURCE_BASELINE, compatibilityTarget: COMPATIBILITY_TARGET, actualHostRuntimeVersion: null, experimentId, versionId, presetId, specDigest: sha256(JSON.stringify(spec)), entries: spec.entries, entriesRole: 'source-evidence-only', ...(skillImports.length ? {skills: skillImports.map(({contents, ...receipt}) => ({...receipt, status: 'packaged-native-skill', dependenciesVerified: false, runtimeVerified: false}))} : {}), ...(mcpImports.length?{mcps:mcpImports}:{}),...activationEvidence, executable: false, runtimeVerified: false})};
+  assert(Object.values(contents).reduce((sum, content) => sum + Buffer.byteLength(content), 0) <= MAX_BYTES, 'generated bundle exceeds 16 MiB');
+  const absoluteRoot = resolve(root), directory = join(absoluteRoot, 'bundles', experimentId, versionId);
+  contained(absoluteRoot, directory);
+  await safeDirectory(join(absoluteRoot, 'bundles', experimentId), true);
+  await mkdir(directory); // Exclusive candidate directory: never overwrite a prior version.
+  for (const [path, content] of Object.entries(contents)) {
+    const absolute = resolve(directory, ...path.split('/')); contained(directory, absolute);
+    await safeDirectory(parse(absolute).dir, true);
+    await writeFile(absolute, content, {flag: 'wx', mode: 0o600});
+  }
+  const files = await inventory(directory);
+  return {directory, packageName: name, presetId, files, digest: sha256(JSON.stringify(files)), spec};
+}
+
+/** Recompute the complete file inventory; additions, removals and edits all fail. */
+export async function verifyBundle(bundle) {
+  plain(bundle, 'bundle');
+  assert(typeof bundle.directory === 'string' && isAbsolute(bundle.directory), 'bundle directory must be absolute');
+  assert(Array.isArray(bundle.files) && /^[a-f0-9]{64}$/.test(bundle.digest), 'invalid bundle receipt');
+  safeJson(bundle.files, 'file inventory');
+  assert(sha256(JSON.stringify(bundle.files)) === bundle.digest, 'bundle receipt digest mismatch');
+  const actual = await inventory(bundle.directory);
+  assert(JSON.stringify(actual) === JSON.stringify(bundle.files), 'bundle file content or inventory changed');
+  const manifest = JSON.parse(await readFile(join(bundle.directory, 'package.json'), 'utf8'));
+  const patch = JSON.parse(await readFile(join(bundle.directory, 'cordis.patch.yml'), 'utf8'));
+  const evidence = JSON.parse(await readFile(join(bundle.directory, 'creator-evidence.json'), 'utf8'));
+  assert(evidence.specDigest === sha256(JSON.stringify(bundle.spec)), 'bundle spec changed');
+  await verifyMcpArtifacts(evidence.mcps);
+  assert(manifest.name === bundle.packageName && manifest.dsh?.bundle?.patch === './cordis.patch.yml', 'bundle identity mismatch');
+  const presets = patch.flatMap(row => row.insert ?? []).filter(row => row.name === '@deepseek-ai/dsh-agent-preset');
+  assert(presets.length === 1 && presets[0].config?.id === bundle.presetId, 'preset identity mismatch');
+  return true;
+}

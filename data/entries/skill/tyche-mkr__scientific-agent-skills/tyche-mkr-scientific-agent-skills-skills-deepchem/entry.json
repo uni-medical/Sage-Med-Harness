@@ -1,0 +1,143 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "bbbp",
+        "delaney",
+        "moleculenet",
+        "tox21"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "csv",
+          "type": "labeled-molecular-datasets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-predictions",
+          "type": "molecular-property-predictions"
+        },
+        {
+          "format": "feature-matrix",
+          "type": "molecular-features"
+        },
+        {
+          "format": "trained-model",
+          "type": "molecular-machine-learning-model"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-property-prediction"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sequence",
+          "type": "protein-or-dna-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "feature-matrix",
+          "type": "molecular-fingerprints"
+        },
+        {
+          "format": "graph",
+          "type": "molecular-graph-representations"
+        },
+        {
+          "format": "numeric-matrix",
+          "type": "molecular-descriptors"
+        }
+      ],
+      "subdomain": "molecular-representation",
+      "task": "molecular-featurization"
+    },
+    {
+      "database": [
+        "tox21"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "molecular-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "trained-model",
+          "type": "graph-neural-network"
+        },
+        {
+          "format": "numeric-predictions",
+          "type": "molecular-property-predictions"
+        }
+      ],
+      "subdomain": "deep-learning",
+      "task": "graph-neural-network-training"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "molecular-property-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "trained-model",
+          "type": "fine-tuned-pretrained-model"
+        },
+        {
+          "format": "numeric-predictions",
+          "type": "molecular-property-predictions"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-model-transfer-learning"
+    }
+  ],
+  "description": "Use DeepChem to load and featurize molecular data, train traditional machine-learning or graph neural network models, and predict properties such as solubility, toxicity, binding affinity, and ADMET-related endpoints. Inputs include SMILES, SDF, and labeled CSV datasets, with support for MoleculeNet benchmarks including Tox21, BBBP, and Delaney; outputs include molecular features, trained models, and property predictions.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-deepchem",
+  "license": "MIT license",
+  "name": "DeepChem",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/deepchem",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/deepchem/SKILL.md#evidence-2174d5e1131089cc",
+  "tags": [
+    "admet",
+    "deepchem",
+    "graph-neural-networks",
+    "molecular-featurization",
+    "molecular-property-prediction",
+    "moleculenet"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

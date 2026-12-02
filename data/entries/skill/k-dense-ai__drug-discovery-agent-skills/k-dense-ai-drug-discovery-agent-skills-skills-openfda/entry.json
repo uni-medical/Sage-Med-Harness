@@ -1,0 +1,73 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drug-shortages",
+        "drugs-fda",
+        "faers",
+        "national-drug-code-directory",
+        "recall-enforcement-reports",
+        "structured-product-labels"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "query",
+          "type": "drug-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "adverse-event-reports"
+        },
+        {
+          "format": "json",
+          "type": "approval-history"
+        },
+        {
+          "format": "json",
+          "type": "product-labels"
+        },
+        {
+          "format": "json",
+          "type": "ndc-directory"
+        },
+        {
+          "format": "json",
+          "type": "recall-reports"
+        },
+        {
+          "format": "json",
+          "type": "drug-shortages"
+        },
+        {
+          "format": "json",
+          "type": "safety-signal-scores"
+        }
+      ],
+      "subdomain": "pharmacovigilance",
+      "task": "post-market-drug-data-query"
+    }
+  ],
+  "description": "Query the FDA's public openFDA APIs for post-market drug data, including FAERS adverse-event reports, Drugs@FDA approval and submission history, Structured Product Labels with boxed warnings, the National Drug Code directory, recall enforcement reports, and drug shortages. The skill can also score drug-event pairs for disproportionate reporting using PRR, ROR, and chi-squared statistics.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-openfda",
+  "license": "MIT",
+  "name": "openFDA",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/openfda",
+  "source_ref": "skills/openfda/SKILL.md",
+  "tags": [
+    "adverse-event-report",
+    "api.fda.gov",
+    "boxed-warning",
+    "drug-recall",
+    "drugs-fda",
+    "faers"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

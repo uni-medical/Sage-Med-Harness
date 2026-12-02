@@ -1,0 +1,102 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bigwig",
+          "type": "normalized-coverage-track"
+        },
+        {
+          "format": "bedgraph",
+          "type": "normalized-coverage-track"
+        }
+      ],
+      "subdomain": "ngs-analysis",
+      "task": "coverage-track-generation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "plots-and-metrics",
+          "type": "sequencing-quality-control-results"
+        }
+      ],
+      "subdomain": "ngs-quality-control",
+      "task": "sequencing-quality-assessment"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sample-correlation-and-pca-results"
+        }
+      ],
+      "subdomain": "ngs-analysis",
+      "task": "sample-comparison"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bigwig",
+          "type": "genomic-signal-track"
+        },
+        {
+          "format": "bed",
+          "type": "genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "heatmaps-profile-plots-and-enrichment-visualizations"
+        }
+      ],
+      "subdomain": "genomic-visualization",
+      "task": "signal-visualization"
+    }
+  ],
+  "description": "Use the deepTools NGS analysis toolkit to process BAM, bigWig, and BED files for coverage-track generation, sequencing quality control, sample comparison, and genomic signal visualization. It produces normalized bigWig or bedGraph tracks, QC and comparison plots, heatmaps, profile plots, and enrichment visualizations for ChIP-seq, RNA-seq, ATAC-seq, and related experiments.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-deeptools",
+  "license": "BSD license",
+  "name": "deepTools",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/deeptools",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/deeptools/SKILL.md#evidence-09279f18f27f6cb7",
+  "tags": [
+    "bam",
+    "bigwig",
+    "chip-seq",
+    "deeptools",
+    "heatmap",
+    "quality-control"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

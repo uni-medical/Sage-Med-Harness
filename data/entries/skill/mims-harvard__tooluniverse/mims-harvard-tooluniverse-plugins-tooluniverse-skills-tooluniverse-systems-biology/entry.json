@@ -1,0 +1,114 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "enrichr",
+        "kegg",
+        "reactome",
+        "string",
+        "wikipathways"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "newline-separated-symbols-or-array",
+          "type": "gene-list"
+        },
+        {
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tabular-results",
+          "type": "pathway-enrichment-results"
+        },
+        {
+          "format": "tabular-results",
+          "type": "cross-database-pathway-concordance"
+        }
+      ],
+      "subdomain": "pathway-analysis",
+      "task": "pathway-enrichment"
+    },
+    {
+      "database": [
+        "intact",
+        "kegg",
+        "reactome",
+        "string"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "uniprot-accession-or-protein-identifier",
+          "type": "protein-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tabular-results",
+          "type": "protein-pathway-relationships"
+        },
+        {
+          "format": "tabular-results",
+          "type": "protein-interactions"
+        }
+      ],
+      "subdomain": "protein-function",
+      "task": "protein-pathway-mapping"
+    },
+    {
+      "database": [
+        "biomodels",
+        "kegg",
+        "pathway-commons",
+        "reactome",
+        "wikipathways"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "biological-keyword-or-process"
+        },
+        {
+          "format": "text",
+          "type": "disease-or-phenotype"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-search-results",
+          "type": "related-pathways"
+        },
+        {
+          "format": "sbml",
+          "type": "computational-systems-biology-models"
+        }
+      ],
+      "subdomain": "systems-biology",
+      "task": "pathway-and-model-discovery"
+    }
+  ],
+  "description": "Analyze gene lists and protein identifiers for pathway enrichment, protein-pathway relationships, and interaction evidence, while finding pathways or computational systems biology models related to keywords, diseases, processes, or phenotypes. The skill integrates curated resources including Reactome, KEGG, WikiPathways, Pathway Commons, BioModels, Enrichr, STRING, and IntAct.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-systems-biology",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse Systems Biology",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-systems-biology",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-systems-biology/SKILL.md#evidence-f39ce2286f60fdc5",
+  "tags": [
+    "kegg",
+    "pathway-analysis",
+    "pathway-enrichment",
+    "reactome",
+    "sbml",
+    "systems-biology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,146 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "bbbp"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf",
+          "type": "molecular-structures"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "predictions",
+          "type": "molecular-properties"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-property-prediction"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "compound-structures"
+        },
+        {
+          "format": "sequence-or-structure",
+          "type": "protein-targets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "predictions",
+          "type": "drug-target-binding-affinity"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "drug-target-interaction-prediction"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-structure",
+          "type": "target-molecule"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "routes",
+          "type": "synthetic-routes"
+        }
+      ],
+      "subdomain": "synthetic-chemistry",
+      "task": "retrosynthesis-prediction"
+    },
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "property-constraints",
+          "type": "desired-molecular-properties"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "molecular-graphs",
+          "type": "novel-molecules"
+        }
+      ],
+      "subdomain": "drug-design",
+      "task": "molecular-generation"
+    },
+    {
+      "database": [
+        "chembl",
+        "zinc"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-dataset",
+          "type": "large-molecular-datasets"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "representations",
+          "type": "pretrained-gnn-representations"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "molecular-representation-pretraining"
+    },
+    {
+      "database": [
+        "moleculenet"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "molecular-dataset",
+          "type": "benchmark-molecular-tasks"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gnn-benchmark-results"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "gnn-benchmarking"
+    }
+  ],
+  "description": "TorchDrug is a PyTorch-based framework for learning from molecular graphs and protein inputs. It supports GNN-based molecular property and drug-target interaction prediction, retrosynthesis route prediction, molecular generation, pretrained representation learning, and benchmarking using datasets such as BBBP, ChEMBL, ZINC, and MoleculeNet.",
+  "id": "skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-structural-biology-drug-discovery-torchdrug",
+  "license": "Apache-2.0",
+  "name": "TorchDrug",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "jaechang-hits/sciagent-skills:skills/structural-biology-drug-discovery/torchdrug",
+  "source_ref": "https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/structural-biology-drug-discovery/torchdrug/SKILL.md#evidence-2f772bef1bde551d",
+  "tags": [
+    "drug-discovery",
+    "drug-target-interaction",
+    "molecular-generation",
+    "molecular-property-prediction",
+    "retrosynthesis",
+    "torchdrug"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

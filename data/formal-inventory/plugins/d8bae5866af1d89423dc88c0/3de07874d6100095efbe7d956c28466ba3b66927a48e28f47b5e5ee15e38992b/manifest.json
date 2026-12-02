@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d8bae5866af1d89423dc88c0",
+  "entryVersion": "3de07874d6100095efbe7d956c28466ba3b66927a48e28f47b5e5ee15e38992b",
+  "description": "提供 guardagent-orchestrator 服务：按论文四步动作规划（关键词摘要、护栏内容过滤、输出日志定位、代码生成指令）编排护栏检查，代码生成仅可使用声明可调用函数，执行后仅成功结果产生 label 0 或 label 1 与 reasons，失败时在默认 3 次预算内携带错误反馈调试，超限即报错；通过唯一 guardagent-orchestrator:contract 提示段约束模型。局限：不替换 AgentFactory/agent-loop，不联网、不读环境变量、不执行任意代码，规划/生成/执行/调试能力全部由调用方注入。（修订版：明确 label 1 语义与提示段契约）",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bea1756b2c4d240c85dfe2b10d3c0cd54f0a263ab3465e8651278489fcfe54b3"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "64048be6d86b2c8012fa0912e04f06b0b927bef4554ef4e4a64695e187c91874"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b61a6e606d0d68c75711c09923066d214eb2bb15252dea11036e788169dbef0c"
+    }
+  ]
+}

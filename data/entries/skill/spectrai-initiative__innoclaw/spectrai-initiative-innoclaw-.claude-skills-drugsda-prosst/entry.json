@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugsda-tool"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        },
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sequence-list",
+          "type": "mutated-protein-sequences"
+        }
+      ],
+      "subdomain": "protein-engineering",
+      "task": "mutation-effect-prediction"
+    }
+  ],
+  "description": "Predict protein mutation effects and return the top-k mutated protein sequences from an input protein sequence and structure. The workflow uses ESMFold to predict a PDB structure when needed, followed by the ProSST model to score mutations and generate ranked sequences.",
+  "id": "skill:spectrai-initiative/innoclaw/spectrai-initiative-innoclaw-.claude-skills-drugsda-prosst",
+  "license": "MIT license",
+  "name": "DrugsDA ProSST",
+  "provider": "skill:spectrai-initiative/innoclaw",
+  "schema_version": 1,
+  "source_name": "spectrai-initiative/innoclaw:.claude/skills/drugsda-prosst",
+  "source_ref": "https://github.com/SpectrAI-Initiative/InnoClaw/blob/67231f373deac3db29f685985a5632b6c0eb0f08/.claude/skills/drugsda-prosst/SKILL.md#evidence-53efdccc4024c3c9",
+  "tags": [
+    "esmfold",
+    "mutated-sequences",
+    "mutation-effect-prediction",
+    "prosst",
+    "protein-sequence",
+    "protein-structure"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

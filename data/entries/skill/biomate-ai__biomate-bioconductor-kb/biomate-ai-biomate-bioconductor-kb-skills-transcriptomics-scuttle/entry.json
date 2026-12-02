@@ -1,0 +1,112 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "single-cell-experiment"
+        },
+        {
+          "format": "count-matrix",
+          "type": "raw-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "quality-control-statistics"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "quality-control-metrics"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "single-cell-experiment"
+        },
+        {
+          "format": "identifier-list",
+          "type": "stable-gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "identifier-list",
+          "type": "unique-gene-symbols"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "gene-identifier-conversion"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "single-cell-experiment"
+        },
+        {
+          "format": "count-matrix",
+          "type": "expression-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "expression-profiles-and-metadata"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "expression-data-extraction"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "single-cell-experiment"
+        },
+        {
+          "format": "count-matrix",
+          "type": "raw-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "normalization-factors"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "count-normalization"
+    }
+  ],
+  "description": "Use Bioconductor scuttle to perform basic single-cell analysis on SingleCellExperiment objects containing raw count matrices, including quality-control metric calculation, gene identifier conversion, expression and metadata extraction, and median-based, pooled, or spike-in normalization. Results include quality-control statistics, unique gene symbols, data frames for visualization or modeling, and normalization factors.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-scuttle",
+  "license": null,
+  "name": "Bioconductor scuttle",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/scuttle",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/scuttle/SKILL.md#evidence-e918f82251de566a",
+  "tags": [
+    "gene-identifier-conversion",
+    "normalization",
+    "quality-control",
+    "scuttle",
+    "single-cell",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

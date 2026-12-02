@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold",
+        "rcsb-pdb",
+        "uniprot"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "type": "pdb-id"
+        },
+        {
+          "type": "uniprot-id"
+        },
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "prepared-protein-structure"
+        },
+        {
+          "format": "trajectory",
+          "type": "molecular-dynamics-trajectory"
+        },
+        {
+          "type": "trajectory-analysis-results"
+        },
+        {
+          "type": "binding-free-energy-results"
+        }
+      ],
+      "subdomain": "molecular-dynamics",
+      "task": "molecular-dynamics-simulation"
+    }
+  ],
+  "description": "Run complete molecular dynamics workflows for protein and protein-ligand systems from a PDB ID, UniProt ID, or protein structure file. The pipeline prepares structures, performs minimization, equilibration, and production simulation, and analyzes trajectories for RMSD, RMSF, hydrogen bonds, and binding free energy using OpenMM with optional AmberTools support.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-molecular-dynamics",
+  "license": "MIT",
+  "name": "Molecular Dynamics",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/molecular-dynamics",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/molecular-dynamics/SKILL.md#evidence-6db04e9c20c75169",
+  "tags": [
+    "binding-free-energy",
+    "mdtraj",
+    "molecular-dynamics",
+    "openmm",
+    "pdb",
+    "protein-stability"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

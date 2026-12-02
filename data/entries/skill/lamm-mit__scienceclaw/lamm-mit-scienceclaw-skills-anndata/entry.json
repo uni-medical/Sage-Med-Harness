@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "measurements"
+        },
+        {
+          "type": "observation-and-variable-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "python-object",
+          "type": "annotated-matrix"
+        }
+      ],
+      "subdomain": "single-cell-genomics",
+      "task": "annotated-matrix-management"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-matrix"
+        },
+        {
+          "format": "zarr",
+          "type": "annotated-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "matrix-data"
+        },
+        {
+          "format": "loom",
+          "type": "annotated-matrix"
+        },
+        {
+          "format": "10x-h5",
+          "type": "single-cell-matrix"
+        },
+        {
+          "format": "mtx",
+          "type": "matrix-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-matrix-file"
+        },
+        {
+          "format": "zarr",
+          "type": "annotated-matrix-store"
+        },
+        {
+          "format": "csv",
+          "type": "exported-matrix-data"
+        }
+      ],
+      "subdomain": "single-cell-genomics",
+      "task": "annotated-data-format-conversion"
+    }
+  ],
+  "description": "Create, read, manipulate, and write AnnData annotated matrices containing measurements with observation, variable, and multidimensional metadata. The Python anndata package supports h5ad, zarr, CSV, Loom, 10X H5, and MTX formats, including backed access and compressed output.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-anndata",
+  "license": "BSD-3-Clause license",
+  "name": "AnnData",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/anndata",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/anndata/SKILL.md#evidence-ba5a2ef10d340940",
+  "tags": [
+    "anndata",
+    "annotated-matrices",
+    "genomics",
+    "h5ad",
+    "scverse",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

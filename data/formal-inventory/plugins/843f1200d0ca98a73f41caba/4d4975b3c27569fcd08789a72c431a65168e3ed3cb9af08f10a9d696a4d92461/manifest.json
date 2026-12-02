@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/843f1200d0ca98a73f41caba",
+  "entryVersion": "4d4975b3c27569fcd08789a72c431a65168e3ed3cb9af08f10a9d696a4d92461",
+  "description": "修复后的 RareAgents Algorithm 1 多学科会诊（MDT）共识编排循环：按专科描述打分选择团队，逐轮收集 (ΔO, MR, TR) 意见并由 MEETING 合并，达成共识或到达 maxRounds 后产出报告 DR 与最终决策 A，并按 (R, A) 有界更新记忆；作为 orchestration 角色替换 @deepseek-ai/dsh-agent-loop，逐请求记录原生 request/header 与 request/context 信封，并在发布前取得会话持久化写句柄、在销毁时关闭，使会话日志可按宿主生命周期格式回放。局限：记忆是本进程 (R, A) 存储而非 Emb(R) top-k，TR 为空且不执行工具调用，未复现 RareBench/MIMIC-IV-Ext-Rare 指标。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "89355ad52709ec5be8d751dd7bca37d8cd32ff1d172f492bc21905670adbdaed"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "7a89ea76608637aed136eb5186dedb622fd79a055beedffe241834a87865c1c5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f499ac0fec5c7dd41fb1588ba54bf8476856bc487610699dd5b436272d01fa6f"
+    }
+  ]
+}

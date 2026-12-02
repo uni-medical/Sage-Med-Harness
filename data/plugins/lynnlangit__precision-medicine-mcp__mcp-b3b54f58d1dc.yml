@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: assess_biomarker_panel
+description:
+  en: "Interpret a cardiovascular biomarker panel against clinical reference ranges. Classifies each biomarker value into clinical categories (e.g., optimal, borderline, high) and flags both high AND low out-of-range values. Computes Non-HDL cholesterol if total cholesterol and HDL are provided. Uses ACC/AHA and ATP III reference ranges. Args: ldl_mg_dl: LDL cholesterol in mg/dL. hdl_mg_dl: HDL cholesterol in mg/dL. total_cholesterol_mg_dl: Total cholesterol in mg/dL. triglycerides_mg_dl: Triglycerides in mg/dL. fasting_glucose_mg_dl: Fasting glucose in mg/dL. hba1c_percent: Hemoglobin A1c as percentage. hscrp_mg_l: High-sensitivity C-reactive protein in mg/L. bp_systolic_mmhg: Systolic blood pressure in mmHg. apob_mg_dl: Apolipoprotein B in mg/dL (risk-tier-dependent targets). non_hdl_cholesterol_mg_dl: Non-HDL cholesterol in mg/dL (auto-computed from TC - HDL if not provided). patient_sex: Patient sex (male/female). patient_age: Patient age in years. Returns: Dictionary with biomarker interpretations, clinical categories, and flags."
+  zh: "Interpret a cardiovascular biomarker panel against clinical reference ranges. Classifies each biomarker value into clinical categories (e.g., optimal, borderline, high) and flags both high AND low out-of-range values. Computes Non-HDL cholesterol if total cholesterol and HDL are provided. Uses ACC/AHA and ATP III reference ranges. Args: ldl_mg_dl: LDL cholesterol in mg/dL. hdl_mg_dl: HDL cholesterol in mg/dL. total_cholesterol_mg_dl: Total cholesterol in mg/dL. triglycerides_mg_dl: Triglycerides in mg/dL. fasting_glucose_mg_dl: Fasting glucose in mg/dL. hba1c_percent: Hemoglobin A1c as percentage. hscrp_mg_l: High-sensitivity C-reactive protein in mg/L. bp_systolic_mmhg: Systolic blood pressure in mmHg. apob_mg_dl: Apolipoprotein B in mg/dL (risk-tier-dependent targets). non_hdl_cholesterol_mg_dl: Non-HDL cholesterol in mg/dL (auto-computed from TC - HDL if not provided). patient_sex: Patient sex (male/female). patient_age: Patient age in years. Returns: Dictionary with biomarker interpretations, clinical categories, and flags."
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-b3b54f58d1dc
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-cardiometabolic&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-b3b54f58
+  args: []
+  env_refs:
+    - CARDIOMETABOLIC_DRY_RUN
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-cardiometabolic:assess_biomarker_panel.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-cardiometabolic#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

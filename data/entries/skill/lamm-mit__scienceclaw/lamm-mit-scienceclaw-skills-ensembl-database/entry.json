@@ -1,0 +1,132 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-annotations"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "gene-information-retrieval"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers-or-genomic-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "sequence-data"
+        },
+        {
+          "format": "fasta",
+          "type": "nucleotide-or-protein-sequences"
+        },
+        {
+          "format": "text",
+          "type": "sequence-data"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-retrieval"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "variant-identifiers-or-variant-notations"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "variant-annotations-and-consequence-predictions"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-effect-prediction"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "comparative-genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ortholog-paralog-and-gene-tree-data"
+        }
+      ],
+      "subdomain": "evolutionary-genomics",
+      "task": "cross-species-gene-comparison"
+    },
+    {
+      "database": [
+        "ensembl-genome-database"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "genomic-region"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "regional-genomic-feature-annotations"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "genomic-region-analysis"
+    }
+  ],
+  "description": "Query the Ensembl genome database through its REST API for gene annotations, genomic and protein sequences, variant consequences, comparative genomics relationships, and regional genomic features across more than 250 species. Inputs include gene or variant identifiers, genomic coordinates, and gene regions; results are returned as structured annotations or sequence data in JSON, FASTA, or plain-text formats.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-ensembl-database",
+  "license": null,
+  "name": "Ensembl database",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/ensembl-database",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/ensembl-database/SKILL.md#evidence-4ac4e6f6e6ac9da5",
+  "tags": [
+    "comparative-genomics",
+    "ensembl",
+    "gene-annotation",
+    "genomics",
+    "sequence-retrieval",
+    "variant-effect-predictor"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

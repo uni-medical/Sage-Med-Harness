@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "json-or-npz",
+          "type": "predicted-aligned-error"
+        },
+        {
+          "format": "pdb-or-cif",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "chain-pair-scores"
+        },
+        {
+          "format": "csv",
+          "type": "residue-level-scores"
+        }
+      ],
+      "subdomain": "protein-protein-interactions",
+      "task": "binder-ranking"
+    }
+  ],
+  "description": "Rank designed protein binders and predicted protein-protein interactions using ipSAE from a paired predicted-aligned-error file and protein structure file. The skill generates chain-pair and residue-level CSV scores, including ipSAE, pDockQ, LIS, interface contacts, and related metrics.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-ipsae",
+  "license": "MIT",
+  "name": "ipSAE Binder Ranking",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/ipsae",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/ipsae/SKILL.md#evidence-ab9353189fd0cc62",
+  "tags": [
+    "alphafold",
+    "binding",
+    "ipsae",
+    "protein-interactions",
+    "ranking",
+    "scoring"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

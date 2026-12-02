@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pbmcsmall"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "sparse-matrix",
+          "type": "raw-umi-counts"
+        },
+        {
+          "format": "singlecellexperiment",
+          "type": "raw-umi-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sparse-matrix",
+          "type": "normalized-expression-matrix"
+        },
+        {
+          "format": "singlecellexperiment",
+          "type": "normalized-expression-object"
+        },
+        {
+          "format": "seurat-object",
+          "type": "processed-clustered-object"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "sequencing-depth-normalization"
+    }
+  ],
+  "description": "Normalize sparse single-cell RNA-sequencing UMI count data with Dino to correct technical variation associated with sequencing depth. The skill produces corrected expression matrices, normalized SingleCellExperiment objects, or Seurat objects for downstream analysis and requires R 4.0.0 or later with Bioconductor 3.16 or later.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-dino",
+  "license": null,
+  "name": "Bioconductor Dino",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/dino",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/dino/SKILL.md#evidence-0e4e02e06a379eb0",
+  "tags": [
+    "dino",
+    "normalization",
+    "seurat",
+    "single-cell-rna-seq",
+    "singlecellexperiment",
+    "umi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

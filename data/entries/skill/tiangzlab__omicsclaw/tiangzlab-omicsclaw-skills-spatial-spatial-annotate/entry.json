@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-spatial-ann-data"
+        },
+        {
+          "format": "h5ad",
+          "type": "labelled-scrna-reference"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-spatial-ann-data"
+        },
+        {
+          "format": "csv",
+          "type": "cell-type-annotation-tables"
+        },
+        {
+          "format": "png",
+          "type": "cell-type-annotation-figures"
+        },
+        {
+          "format": "markdown",
+          "type": "annotation-report"
+        },
+        {
+          "format": "json",
+          "type": "annotation-results"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "cell-type-annotation"
+    }
+  ],
+  "description": "Assign discrete per-spot cell-type labels to a preprocessed spatial AnnData `.h5ad` file using marker-gene scoring or, when provided, a labelled scRNA reference mapped with Tangram or scANVI; CellAssign is also supported with a marker matrix. The Skill produces an annotated `processed.h5ad` containing cell-type labels and method-specific results, along with CSV tables, PNG figures, a Markdown report, and a JSON result file.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-spatial-spatial-annotate",
+  "license": "MIT",
+  "name": "Spatial annotate",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/spatial/spatial-annotate",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/spatial/spatial-annotate/SKILL.md#evidence-b6fded15ab90b093",
+  "tags": [
+    "annotation",
+    "cell-type",
+    "marker-based",
+    "scanvi",
+    "spatial",
+    "tangram"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "spatial-transcriptomics-data-with-spatial-coordinates"
+        },
+        {
+          "format": "geneformer-tokenized",
+          "type": "transcriptome-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "hf-dataset",
+          "type": "preprocessed-cell-encoder-dataset"
+        },
+        {
+          "format": "h5ad",
+          "type": "spatial-transcriptomics-dataset"
+        },
+        {
+          "format": "npy",
+          "type": "stofm-cell-embeddings"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "spatial-transcriptomics-embedding"
+    }
+  ],
+  "description": "Preprocess spatial transcriptomics AnnData with spatial coordinates for SToFM and generate cell embeddings using its official cell encoder and SE(2) Transformer pipeline. The workflow produces `hf.dataset`, `data.h5ad`, and final SToFM embeddings such as `stofm_emb.npy`, which can be used for downstream region segmentation or cell type annotation.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-spatial-transcriptomics-foundation-model-stofm",
+  "license": "MIT",
+  "name": "Single-cell foundation model SToFM",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/spatial-transcriptomics-foundation-model-stofm",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/spatial-transcriptomics-foundation-model-stofm/SKILL.md#evidence-4250b743c939abb5",
+  "tags": [
+    "cell-embeddings",
+    "geneformer",
+    "h5ad",
+    "se2-transformer",
+    "spatial-transcriptomics",
+    "stofm"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

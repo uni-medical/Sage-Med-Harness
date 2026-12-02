@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "chip-seq-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "size-factors",
+          "type": "normalization-factors"
+        }
+      ],
+      "subdomain": "chip-seq",
+      "task": "spike-in-normalization"
+    }
+  ],
+  "description": "Normalizes ChIP-seq data using exogenous spike-in controls (ChIP-Rx with Drosophila chromatin or E. coli carryover for CUT&RUN/CUT&Tag), distinguishing RRPM from Rx-Input scaling and integrating with DiffBind, DESeq2, edgeR, or csaw via sizeFactors and library-size vectors. Applies the Patel et al 2024 Nat Biotechnol review's failure-mode framework to validate that normalization is correctly applied at the read level.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-chip-seq-spike-in-normalization",
+  "license": "MIT",
+  "name": "ChIP-seq Spike-In Normalization",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/chip-seq-spike-in-normalization",
+  "source_ref": "protocols/chip-seq-spike-in-normalization/SKILL.md",
+  "tags": [
+    "chip-seq",
+    "deseq2",
+    "diffbind",
+    "edger",
+    "normalization",
+    "spike-in"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

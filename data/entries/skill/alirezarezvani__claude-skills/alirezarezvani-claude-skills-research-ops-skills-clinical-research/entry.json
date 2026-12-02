@@ -1,0 +1,111 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "candidate-endpoints"
+        },
+        {
+          "format": "profile",
+          "type": "study-profile"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "endpoint-classifications"
+        },
+        {
+          "type": "surrogate-endpoint-flags"
+        }
+      ],
+      "subdomain": "endpoint-selection",
+      "task": "endpoint-classification"
+    },
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "parameters",
+          "type": "two-arm-study-design"
+        },
+        {
+          "format": "parameters",
+          "type": "effect-size-or-difference"
+        },
+        {
+          "format": "parameters",
+          "type": "dropout-rate"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "estimate-report",
+          "type": "sample-size-estimate"
+        },
+        {
+          "format": "estimate-report",
+          "type": "power-estimate"
+        }
+      ],
+      "subdomain": "biostatistics",
+      "task": "sample-size-estimation"
+    },
+    {
+      "database": [],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "study-plan"
+        },
+        {
+          "format": "profile",
+          "type": "study-profile"
+        },
+        {
+          "format": "phase",
+          "type": "clinical-study-phase"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "score-report",
+          "type": "feasibility-score"
+        },
+        {
+          "format": "recommendation-report",
+          "type": "phase-gate-decision"
+        },
+        {
+          "type": "study-plan-blockers-and-owners"
+        }
+      ],
+      "subdomain": "study-feasibility",
+      "task": "phase-gate-scoring"
+    }
+  ],
+  "description": "Support prospective clinical study design by classifying endpoints, estimating two-arm sample size and power for means, proportions, or survival, and scoring feasibility for a phase-gate decision. Outputs are estimates or recommendations with stated assumptions and named human owners, not finished protocols or clinical facts.",
+  "id": "skill:alirezarezvani/claude-skills/alirezarezvani-claude-skills-research-ops-skills-clinical-research",
+  "license": "MIT",
+  "name": "Clinical research study design",
+  "provider": "skill:alirezarezvani/claude-skills",
+  "schema_version": 1,
+  "source_name": "alirezarezvani/claude-skills:research-ops/skills/clinical-research",
+  "source_ref": "https://github.com/alirezarezvani/claude-skills/blob/19392f7a08264ed00486a251f5b2098321771f94/research-ops/skills/clinical-research/SKILL.md#evidence-8930d9d75bc7b0ca",
+  "tags": [
+    "clinical-research",
+    "endpoint",
+    "phase-gate",
+    "power",
+    "sample-size",
+    "study-design"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,83 @@
+// LOCKED: false
+import assert from 'node:assert/strict'
+import {createHash, randomUUID} from 'node:crypto'
+import {join, resolve} from 'node:path'
+import {mkdir, writeFile} from 'node:fs/promises'
+import {readIntakeFile} from '../entry/entry-intake-state.js'
+import {atomicWrite} from '../metaharness/store.js'
+import {loadSettings} from '../metaharness/settings.js'
+import {runtimePaths} from '../metaharness/runtime.js'
+import {probeGeneratedMechanism} from './generated-plugin-probe.js'
+import type {UserEntry} from '../inventory/user-inventory.js'
+
+interface CheckPolicy {schemaVersion: 1; entryVersion: string; file: string; sha256: string}
+export interface IndependentObservation {
+  policy: CheckPolicy; passed: boolean; result: Awaited<ReturnType<typeof probeGeneratedMechanism>>
+  observation: {nativeProfile: true; hotReload?: boolean; runtimeAssertions: number; hostCalls: string[]; phase?: string; tasks?: Array<{sessionId: string; modelRequests: number; eventTypes: string[]}>; modelMode?: string; sessionReplay?: {validated: true; sessions: number; events: number}} | null
+  integration?: {passed: boolean; result: Awaited<ReturnType<typeof probeGeneratedMechanism>>; observation: IndependentObservation['observation']}
+}
+export function missingIndependentCheckReason(id: string): string {
+  return 'Formal requires independent behavior and integration checks; run check --scope entry --id ' + id + ' --checks FILE (exports runtimeCheck and integrationCheck)'
+}
+const sha = (value: Buffer | string) => createHash('sha256').update(value).digest('hex')
+
+/** 数据：宿主提供的检查代码或已冻结策略；算法：在 Entry 检查锁内保存版本绑定的模块，后续复查不能省略已有独立检查。 */
+export async function independentCheckPolicy(parent: string, row: UserEntry, content?: Buffer): Promise<CheckPolicy | undefined> {
+  const existing = await readIntakeFile(join(parent, 'independent-policy.json'), true)
+  if (!content && !existing) return
+  assert(row.entry.type === 'skill' || row.entry.type === 'mcp' && row.materials.some(m=>m.source==='mcp.json') || row.entry.type === 'dsh-plugin' && row.materials.some(m => m.source === 'index.mjs'), 'independent runtime checks require a Skill or generated Plugin/MCP Entry')
+  if (content) {
+    assert(content.length > 0 && content.length <= 2 * 1024 * 1024, 'independent check must be a nonempty module up to 2 MiB')
+    for (const [name, secret] of Object.entries(process.env)) if (/(?:KEY|TOKEN|SECRET|PASSWORD)$/.test(name) && secret && secret.length >= 8) assert(!content.includes(secret), 'independent check must not embed credentials')
+    const policy: CheckPolicy = {schemaVersion: 1, entryVersion: row.version, file: 'independent/' + randomUUID() + '.mjs', sha256: sha(content)}
+    await mkdir(join(parent, 'independent'), {recursive: true})
+    await writeFile(join(parent, policy.file), content, {flag: 'wx'})
+    await atomicWrite(join(parent, 'independent-policy.json'), JSON.stringify(policy, null, 2) + '\n')
+    return policy
+  }
+  const policy = JSON.parse(existing!.toString()) as CheckPolicy
+  assert(policy.schemaVersion === 1 && policy.entryVersion === row.version && /^independent\/[a-f0-9-]+\.mjs$/.test(policy.file) && /^[a-f0-9]{64}$/.test(policy.sha256), 'invalid or stale independent check policy')
+  assert(sha((await readIntakeFile(join(parent, policy.file), false, 2 * 1024 * 1024))!) === policy.sha256, 'independent check source changed')
+  return policy
+}
+
+/** 数据：固定检查模块和真实安装；算法：在独立 DSH Profile 中执行宿主断言，无模型密钥、不使用生成测试替代独立检查。 */
+export async function runIndependentCheck(parent: string, row: UserEntry, installed: string, policy: CheckPolicy): Promise<IndependentObservation> {
+  const runtime = await runtimePaths(await loadSettings()), path = resolve(parent, policy.file)
+  assert(sha((await readIntakeFile(path, false, 2 * 1024 * 1024))!) === policy.sha256, 'independent check source changed')
+  const parameters = {path, entryId: row.id, role: row.entry.harness?.role ?? 'environment', type: row.entry.type as 'skill' | 'dsh-plugin' | 'mcp'}
+  const result = await probeGeneratedMechanism(installed, runtime.modules, {...parameters, phase: 'runtime'}, row.entry.harness)
+  const observation = probeObservation(result)
+  let passed = observedBehavior(result, observation)
+  let integration: IndependentObservation['integration']
+  if (passed) {
+    const result = await probeGeneratedMechanism(installed, runtime.modules, {...parameters, phase: 'integration'}, row.entry.harness)
+    const observation = probeObservation(result)
+    integration = {result, observation, passed: observedBehavior(result, observation) && completedIntegration(observation)}
+    passed = integration.passed
+  }
+  assert(sha((await readIntakeFile(path, false, 2 * 1024 * 1024))!) === policy.sha256, 'independent check changed during execution')
+  return {policy, passed, result, observation, ...(integration ? {integration} : {})}
+}
+
+/** 数据：独立进程输出；算法：只接受唯一宿主回执，避免混入额外伪造标记。 */
+function probeObservation(result: IndependentObservation['result']): IndependentObservation['observation'] {
+  const markers = result.stdout.split('\n').filter(line => line.startsWith('DSH_MED_PROBE:'))
+  return markers.length === 1 ? JSON.parse(markers[0]!.slice('DSH_MED_PROBE:'.length)) as IndependentObservation['observation'] : null
+}
+/** 数据：实际宿主观察；算法：要求成功退出、非空断言和真实服务调用。 */
+function observedBehavior(result: IndependentObservation['result'], observation: IndependentObservation['observation']): boolean {
+  return result.exitCode === 0 && observation?.nativeProfile === true && observation.runtimeAssertions > 0 && Array.isArray(observation.hostCalls) && observation.hostCalls.length > 0
+}
+/** 数据：集成观察；算法：要求独立 Profile 中有模型请求和完整真实 Agent 回合，注明确定性适配器。 */
+function completedIntegration(observation: IndependentObservation['observation']): boolean {
+  return observation?.phase === 'integration' && observation.modelMode === 'deterministic-adapter' && Array.isArray(observation.tasks) && observation.tasks.length > 0 && observation.tasks.every(t => typeof t.sessionId === 'string' && t.sessionId && t.modelRequests > 0 && t.eventTypes.includes('turn/start') && t.eventTypes.includes('turn/end'))
+}
+
+/** 数据：已存安装报告的附加观察；算法：读取时再次校验检查源码、版本和实际断言，拒绝缺失或漂移的通过证据。 */
+export async function verifyIndependentObservation(parent: string, version: string, value: IndependentObservation, passed: boolean, requireIntegration = false) {
+  assert(value?.policy?.schemaVersion === 1 && value.policy.entryVersion === version && /^independent\/[a-f0-9-]+\.mjs$/.test(value.policy.file) && /^[a-f0-9]{64}$/.test(value.policy.sha256), 'invalid independent check evidence')
+  assert(sha((await readIntakeFile(join(parent, value.policy.file), false, 2 * 1024 * 1024))!) === value.policy.sha256, 'independent check evidence changed')
+  if (passed) assert(value.passed && value.result.exitCode === 0 && value.observation?.nativeProfile && value.observation.runtimeAssertions > 0 && value.observation.hostCalls.length > 0, 'independent check did not prove host behavior')
+  if (passed && requireIntegration) assert(value.integration?.passed && observedBehavior(value.integration.result, value.integration.observation) && completedIntegration(value.integration.observation), 'independent check did not prove a complete integration task')
+}

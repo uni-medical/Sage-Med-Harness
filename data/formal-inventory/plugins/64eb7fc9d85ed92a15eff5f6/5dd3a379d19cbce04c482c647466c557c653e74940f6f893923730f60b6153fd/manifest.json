@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/64eb7fc9d85ed92a15eff5f6",
+  "entryVersion": "5dd3a379d19cbce04c482c647466c557c653e74940f6f893923730f60b6153fd",
+  "description": "HetMedAgent 共享记忆模块（contextMemory 扩展）：按真实会话维护 V(C) 患者临床信息、H(C) 最近 m=20 条 (timestamp, agent, message) 交互、L(C) 模态注册表与 D(C) 临床任务，并通过 ctx.systemPrompt.context 在每次 prompt 组装时读取当前 Agent 会话（assembleContext.agent.session）注入 Context(C)，无 Agent 时返回空文本不泄漏。局限：仅记忆上下文构造与注入，不含论文的专科激活、证据融合、不确定性路由或校准，也不证明临床有效性。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5c0f1cf257a5a835b3302e5db54f13c7890c61f233ee6c67db73172aa7eff3e0"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "0ff6e7264448bf6a21d0017e3c57dd53efc383d97df9d0f12ba582a129fa8943"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "59f43ae157a701a40ac0c4940a367a3f8b482e25d84aab67047b018eaa419916"
+    }
+  ]
+}

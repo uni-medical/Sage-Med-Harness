@@ -1,0 +1,57 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Entry 本地展示与搜索策略",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_locked", "schemaVersion", "entries", "history"],
+  "properties": {
+    "_locked": {"const": false},
+    "schemaVersion": {"const": 1},
+    "entries": {"type": "array", "items": {"$ref": "#/$defs/entry"}},
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "id", "operation", "reason", "before", "after"],
+        "properties": {
+          "at": {"type": "string", "format": "date-time"},
+          "id": {"type": "string", "minLength": 1},
+          "operation": {"enum": ["exclude", "restore", "update"]},
+          "reason": {"type": "string", "minLength": 1},
+          "before": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/entry"}]},
+          "after": {"$ref": "#/$defs/entry"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 500},
+        "description": {"type": "string", "minLength": 1, "maxLength": 16000},
+        "tags": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 200}}
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "componentId", "excluded", "patch", "reason", "updatedAt"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "source": {
+          "type": "object", "additionalProperties": false, "required": ["repository", "revision"],
+          "properties": {"repository": {"type": "string", "pattern": "^https://github\\.com/[\\w.-]+/[\\w.-]+/?$"}, "revision": {"type": "string", "pattern": "^[a-f0-9]{40}$"}}
+        },
+        "componentId": {"type": "string", "minLength": 1},
+        "excluded": {"type": "boolean"},
+        "patch": {"$ref": "#/$defs/patch"},
+        "reason": {"type": "string", "minLength": 1},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      }
+    }
+  }
+}

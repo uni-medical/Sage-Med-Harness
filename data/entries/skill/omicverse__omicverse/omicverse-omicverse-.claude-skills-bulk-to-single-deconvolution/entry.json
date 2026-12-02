@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "dentate-gyrus-scrna-seq"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "bulk-rna-seq-counts"
+        },
+        {
+          "format": "anndata",
+          "type": "reference-single-cell-expression-atlas"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "estimated-cell-fraction-table"
+        },
+        {
+          "format": "h5ad",
+          "type": "synthetic-single-cell-expression-dataset"
+        },
+        {
+          "format": "h5ad",
+          "type": "filtered-synthetic-single-cell-dataset"
+        },
+        {
+          "type": "cell-composition-correlation-and-embedding-comparisons"
+        }
+      ],
+      "subdomain": "bulk-to-single-cell-deconvolution",
+      "task": "synthetic-single-cell-generation"
+    }
+  ],
+  "description": "Reconstruct synthetic single-cell expression profiles from bulk RNA-seq counts using a matched reference scRNA-seq AnnData atlas. The Bulk2Single workflow estimates cell fractions, trains or loads a beta-VAE generator, produces and filters synthetic cells, and benchmarks them against the reference with composition, correlation, and embedding plots.",
+  "id": "skill:omicverse/omicverse/omicverse-omicverse-.claude-skills-bulk-to-single-deconvolution",
+  "license": null,
+  "name": "Bulk RNA-seq deconvolution with Bulk2Single",
+  "provider": "skill:omicverse/omicverse",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse:.claude/skills/bulk-to-single-deconvolution",
+  "source_ref": "https://github.com/omicverse/omicverse/blob/f23beefa76f633bbc41f77bb493b810ffb960208/.claude/skills/bulk-to-single-deconvolution/SKILL.md#evidence-71f96167457f646c",
+  "tags": [
+    "anndata",
+    "beta-vae",
+    "bulk-rna-seq",
+    "bulk2single",
+    "deconvolution",
+    "single-cell"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

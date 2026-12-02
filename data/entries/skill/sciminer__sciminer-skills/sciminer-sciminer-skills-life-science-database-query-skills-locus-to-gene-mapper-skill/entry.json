@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinvar",
+        "dbsnp",
+        "efo",
+        "genebass",
+        "gnomad",
+        "gwas",
+        "human-protein-atlas",
+        "ncbi-refsnp",
+        "open-targets"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "trait-query"
+        },
+        {
+          "type": "efo-id"
+        },
+        {
+          "type": "seed-rsids"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "ranked-locus-to-gene-mapping"
+        },
+        {
+          "format": "markdown",
+          "type": "locus-to-gene-summary"
+        },
+        {
+          "format": "figures",
+          "type": "optional-locus-to-gene-visualizations"
+        }
+      ],
+      "subdomain": "genome-wide-association",
+      "task": "locus-to-gene-prioritization"
+    }
+  ],
+  "description": "Map a trait or set of lead rsIDs to ranked candidate genes using a deterministic evidence chain spanning trait and GWAS anchors, variant coordinates, Open Targets L2G and colocalization, eQTL, burden, coding, and tissue context. The skill produces evidence-attributed mapping JSON, a summary Markdown report, and optional figures.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-life-science-database-query-skills-locus-to-gene-mapper-skill",
+  "license": null,
+  "name": "Locus to gene mapper",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:life-science-database-query/skills/locus-to-gene-mapper-skill",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/life-science-database-query/skills/locus-to-gene-mapper-skill/SKILL.md#evidence-c104ada5344f05b8",
+  "tags": [
+    "candidate-gene-prioritization",
+    "eqtl",
+    "gwas",
+    "locus-to-gene",
+    "open-targets",
+    "rsid"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

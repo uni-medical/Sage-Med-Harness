@@ -1,0 +1,27 @@
+description:
+  en: |-
+    Retrieves and analyzes FHIR Coverage and Organization resources to produce a structured insurance summary with
+    coordination of benefits analysis. Use when user asks to "check insurance", "coverage details", "verify coverage",
+    "insurance summary", "what plan is the patient on", "primary vs secondary insurance", or "coverage status".
+    Do NOT use for clinical data, demographics beyond insurance, or billing claim submission.
+  zh: |-
+    Retrieves and analyzes FHIR Coverage and Organization resources to produce a structured insurance summary with
+    coordination of benefits analysis. Use when user asks to "check insurance", "coverage details", "verify coverage",
+    "insurance summary", "what plan is the patient on", "primary vs secondary insurance", or "coverage status".
+    Do NOT use for clinical data, demographics beyond insurance, or billing claim submission.
+install:
+  kind: skill
+  specifier: github:langcare/langcare-mcp-fhir?path=skills%2Fcore%2Fpatient-data-summary%2Finsurance-coverage-summary#430598bb5a76619ef55fa34fb1fd90c65f3d4783
+name: insurance-coverage-summary
+schema_version: 1
+source:
+  repository: https://github.com/langcare/langcare-mcp-fhir
+  revision: 430598bb5a76619ef55fa34fb1fd90c65f3d4783
+type: skill
+verification:
+  checked_at: 2026-09-08
+  evidence:
+    - Complete selected Skill directory passed the lightweight static audit (2 files, 24909 bytes).
+    - "Reviewed content digest: sha256:87665206e05465f34039f36fd2651fc80c125df907af52eb184349d67b04257c"
+  runtime_tested: false
+  status: source-reviewed

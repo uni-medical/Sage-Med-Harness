@@ -1,0 +1,86 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "target-molecules"
+        },
+        {
+          "format": "file",
+          "type": "molecule-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-result",
+          "type": "synthesizable-analogs"
+        }
+      ],
+      "subdomain": "molecular-design",
+      "task": "analog-generation"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "target-molecules"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-result",
+          "type": "retrosynthetic-routes"
+        }
+      ],
+      "subdomain": "chemical-synthesis",
+      "task": "retrosynthetic-route-planning"
+    },
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecules"
+        },
+        {
+          "format": "file",
+          "type": "molecule-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-result",
+          "type": "synthetic-accessibility-scores"
+        }
+      ],
+      "subdomain": "chemical-synthesis",
+      "task": "synthetic-accessibility-scoring"
+    }
+  ],
+  "description": "Evaluate molecule synthesis options by generating synthesizable analogs, recommending retrosynthetic routes from target SMILES, and estimating synthetic accessibility from SMILES or uploaded molecule files. The workflows use SynFormer-ED, Retrosynthesis Planner, and SAScore through the SciMiner service.",
+  "id": "skill:sciminer/sciminer-skills/sciminer-sciminer-skills-synthesis-evaluation",
+  "license": null,
+  "name": "Synthesis evaluation",
+  "provider": "skill:sciminer/sciminer-skills",
+  "schema_version": 1,
+  "source_name": "sciminer/sciminer-skills:synthesis-evaluation",
+  "source_ref": "https://github.com/SciMiner/sciminer-skills/blob/8eae6e3f39e75e13b7b5a96c9c374e5977f3808c/synthesis-evaluation/SKILL.md#evidence-3feb99ac764cb2df",
+  "tags": [
+    "molecular-design",
+    "retrosynthesis",
+    "sciminer",
+    "smiles",
+    "synformer",
+    "synthetic-accessibility"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

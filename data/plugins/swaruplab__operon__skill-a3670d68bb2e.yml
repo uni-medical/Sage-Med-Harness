@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: genome-annotation-prokaryotic-annotation
+description:
+  en: Annotates bacterial and archaeal genomes (isolates, MAGs, plasmids) with
+    Bakta (active versioned databases, NCBI-compliant output) or Prokka
+    (legacy), producing GFF3/GenBank/EMBL/FASTA with INSDC locus tags. Covers
+    Bakta-vs-Prokka-vs-PGAP-vs-DFAST choice, light-vs-full database tiers,
+    translation-table selection (11/4/25), archaeal and leaderless-gene caveats,
+    the small-ORF blind spot, pseudogene-vs-phase-variation, the pangenome
+    re-annotation trap, and submission compliance. Use when annotating a newly
+    assembled prokaryotic genome, choosing an annotation tool, re-annotating a
+    collection for pangenomics, or preparing annotations for NCBI/DDBJ
+    submission.
+  zh: Annotates bacterial and archaeal genomes (isolates, MAGs, plasmids) with
+    Bakta (active versioned databases, NCBI-compliant output) or Prokka
+    (legacy), producing GFF3/GenBank/EMBL/FASTA with INSDC locus tags. Covers
+    Bakta-vs-Prokka-vs-PGAP-vs-DFAST choice, light-vs-full database tiers,
+    translation-table selection (11/4/25), archaeal and leaderless-gene caveats,
+    the small-ORF blind spot, pseudogene-vs-phase-variation, the pangenome
+    re-annotation trap, and submission compliance. Use when annotating a newly
+    assembled prokaryotic genome, choosing an annotation tool, re-annotating a
+    collection for pangenomics, or preparing annotations for NCBI/DDBJ
+    submission.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-annotation-prokaryotic-annotation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-annotation-prokaryotic-annotation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

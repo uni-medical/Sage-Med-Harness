@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "vep-annotated-somatic-variants"
+        },
+        {
+          "format": "text",
+          "type": "patient-hla-alleles"
+        },
+        {
+          "format": "tsv",
+          "type": "pvacseq-results"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "peptide-sequences",
+          "type": "mutant-neoantigen-peptides"
+        },
+        {
+          "type": "mhc-binding-predictions"
+        },
+        {
+          "type": "filtered-neoantigen-candidates"
+        },
+        {
+          "type": "differential-agretopicity-index"
+        }
+      ],
+      "subdomain": "immunoinformatics",
+      "task": "neoantigen-prediction"
+    }
+  ],
+  "description": "Identify candidate tumor neoantigens from VEP-annotated somatic variants and patient HLA alleles using pVACtools, generating mutant peptide sequences and MHC binding predictions. pVACseq results can also be parsed to filter binding candidates and calculate differential agretopicity from mutant and wild-type binding scores.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-bio-immunoinformatics-neoantigen-prediction",
+  "license": null,
+  "name": "Bio-immunoinformatics neoantigen prediction",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/bio-immunoinformatics-neoantigen-prediction",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/bio-immunoinformatics-neoantigen-prediction/SKILL.md#evidence-561bbd2e8946a59c",
+  "tags": [
+    "hla",
+    "mhc-binding",
+    "neoantigen",
+    "pvactools",
+    "somatic-mutations",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

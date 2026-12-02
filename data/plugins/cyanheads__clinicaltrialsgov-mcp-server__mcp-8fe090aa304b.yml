@@ -1,0 +1,31 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:cyanheads/clinicaltrialsgov-mcp-server
+name: clinicaltrials_find_eligible
+description:
+  en: Match patient demographics and conditions to eligible recruiting clinical trials. Provide age, sex, conditions, and location to find studies with matching eligibility criteria, contact information, and recruiting locations. Results are re-ranked so studies whose own condition matches a requested condition surface above tangential matches from ClinicalTrials.gov's fuzzy condition search. Each candidate returns only the sites matching the requested location (capped by locationLimit), not the study's full registered site list — a large trial can register hundreds of sites worldwide. When none of a candidate's matched sites is recruiting, its nearest recruiting site is added, so an enrollable site is never hidden behind a closer closed one. Fetch a study's complete record with clinicaltrials_get_study_record.
+  zh: Match patient demographics and conditions to eligible recruiting clinical trials. Provide age, sex, conditions, and location to find studies with matching eligibility criteria, contact information, and recruiting locations. Results are re-ranked so studies whose own condition matches a requested condition surface above tangential matches from ClinicalTrials.gov's fuzzy condition search. Each candidate returns only the sites matching the requested location (capped by locationLimit), not the study's full registered site list — a large trial can register hundreds of sites worldwide. When none of a candidate's matched sites is recruiting, its nearest recruiting site is added, so an enrollable site is never hidden behind a closer closed one. Fetch a study's complete record with clinicaltrials_get_study_record.
+source:
+  repository: https://github.com/cyanheads/clinicaltrialsgov-mcp-server
+  revision: 80531852b9fb5c458fd8a99a7c57c3ae748c45fe
+install:
+  kind: mcp
+  selector: mcp-8fe090aa304b
+  specifier: npm:clinicaltrialsgov-mcp-server@2.9.8?bin=clinicaltrialsgov-mcp-server
+  integrity: sha512-1vCUqCvQkQGY/c6sY4fMmokKEr13U+N/NtWN11uJldTp/fhgMTM2Z3k9Nbc6PjZEr7/Tb6sGP4cOGaN4CdsHRA==
+  server_name: clinicaltrialsgov-mcp-s-8fe090aa
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:cyanheads/clinicaltrialsgov-mcp-server:mcp:npm:clinicaltrialsgov-mcp-server:clinicaltrials_find_eligible.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-latest/install/qa-home/groups/8fe090aa304b8458/cordis.patch.yml."
+    - Landed source npm:clinicaltrialsgov-mcp-server@2.9.8?bin=clinicaltrialsgov-mcp-server.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

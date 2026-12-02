@@ -1,0 +1,47 @@
+schema_version: 1
+type: skill
+name: chipseq-peak-annotation
+description:
+  en: Annotates ChIP-seq peaks to genomic features, nearest genes, ENCODE
+    candidate cis-regulatory elements (cCREs), and regulatory domains. Uses
+    ChIPseeker (R), HOMER annotatePeaks.pl (CLI), pyranges (Python),
+    GREAT/rGREAT (regulatory domain gene-set enrichment), ChIP-Enrich
+    (locus-length-adjusted), ENCODE SCREEN cCRE classification
+    (PLS/pELS/dELS/CTCF-only/DNase-H3K4me3), and ENCODE-rE2G for
+    cell-type-specific enhancer-gene linking. Handles nearest-TSS vs host-gene
+    ambiguity, promoter window definition, and feature priority. Use when
+    assigning genomic context to peaks, linking enhancer peaks to target genes,
+    classifying peaks against ENCODE cCRE registry, or running gene-set
+    enrichment on peak-associated genes.
+  zh: Annotates ChIP-seq peaks to genomic features, nearest genes, ENCODE
+    candidate cis-regulatory elements (cCREs), and regulatory domains. Uses
+    ChIPseeker (R), HOMER annotatePeaks.pl (CLI), pyranges (Python),
+    GREAT/rGREAT (regulatory domain gene-set enrichment), ChIP-Enrich
+    (locus-length-adjusted), ENCODE SCREEN cCRE classification
+    (PLS/pELS/dELS/CTCF-only/DNase-H3K4me3), and ENCODE-rE2G for
+    cell-type-specific enhancer-gene linking. Handles nearest-TSS vs host-gene
+    ambiguity, promoter window definition, and feature priority. Use when
+    assigning genomic context to peaks, linking enhancer peaks to target genes,
+    classifying peaks against ENCODE cCRE registry, or running gene-set
+    enrichment on peak-associated genes.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fchip-seq-peak-annotation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/chip-seq-peak-annotation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

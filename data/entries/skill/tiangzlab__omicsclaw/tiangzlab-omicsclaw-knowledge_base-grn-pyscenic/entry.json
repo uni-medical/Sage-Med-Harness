@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "expression-matrix",
+          "type": "single-cell-rna-seq-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "transcription-factor-regulons"
+        },
+        {
+          "type": "cell-level-tf-activity-scores"
+        },
+        {
+          "format": "csv",
+          "type": "gene-regulatory-network-adjacencies"
+        },
+        {
+          "format": "h5ad",
+          "type": "integrated-single-cell-annotations"
+        },
+        {
+          "type": "regulon-activity-visualizations"
+        }
+      ],
+      "subdomain": "gene-regulatory-networks",
+      "task": "grn-inference"
+    }
+  ],
+  "description": "Infer transcription factor gene regulatory networks de novo from single-cell RNA-seq expression data using pySCENIC. The workflow uses GRNBoost2 for co-expression inference, cisTarget for motif-based regulon pruning, and AUCell for cell-level TF activity scoring, producing regulons, network adjacencies, activity matrices, visualizations, and integrated H5AD output.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-knowledge_base-grn-pyscenic",
+  "license": "Apache-2.0",
+  "name": "Gene Regulatory Network Inference (pySCENIC)",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:knowledge_base/grn-pyscenic",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/knowledge_base/grn-pyscenic/SKILL.md#evidence-7cbdc59c8e835ae8",
+  "tags": [
+    "gene-regulatory-networks",
+    "pyscenic",
+    "regulons",
+    "single-cell-rna-seq",
+    "tf-activity",
+    "transcription-factors"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

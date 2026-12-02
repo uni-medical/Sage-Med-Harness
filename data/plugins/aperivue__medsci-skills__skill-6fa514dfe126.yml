@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: architecture-zoo
+description:
+  en: Choose a model architecture for a medical-imaging research question before
+    scaffolding. Maps the task (classification, segmentation, detection,
+    transfer), modality and dimensionality, labelled-data scale, and class
+    imbalance to a shortlist of architectures, each grounded in its source paper
+    with a when-to-use, a medical-imaging use, a reference implementation, the
+    typical validation setup, and the matching model-scaffold template. Covers
+    the foundational curriculum (ResNet, DenseNet, EfficientNet, ViT, Swin;
+    U-Net, 3-D U-Net, Attention/Residual U-Net, nnU-Net (+
+    ResEnc/MedNeXt/STU-Net), Mask R-CNN; SAM/MedSAM, nnInteractive/VISTA3D
+    interactive-3D, TotalSegmentator, BiomedCLIP, DINO/MAE/SimCLR; and graph
+    neural nets — GCN/GraphSAGE/GAT/GIN/BrainGNN — for brain connectomes). It
+    teaches archetypes and the task-to-architecture logic (including the "scale
+    the CNN, new≠better" rigour caveat), not a live SOTA leaderboard.
+  zh: Choose a model architecture for a medical-imaging research question before
+    scaffolding. Maps the task (classification, segmentation, detection,
+    transfer), modality and dimensionality, labelled-data scale, and class
+    imbalance to a shortlist of architectures, each grounded in its source paper
+    with a when-to-use, a medical-imaging use, a reference implementation, the
+    typical validation setup, and the matching model-scaffold template. Covers
+    the foundational curriculum (ResNet, DenseNet, EfficientNet, ViT, Swin;
+    U-Net, 3-D U-Net, Attention/Residual U-Net, nnU-Net (+
+    ResEnc/MedNeXt/STU-Net), Mask R-CNN; SAM/MedSAM, nnInteractive/VISTA3D
+    interactive-3D, TotalSegmentator, BiomedCLIP, DINO/MAE/SimCLR; and graph
+    neural nets — GCN/GraphSAGE/GAT/GIN/BrainGNN — for brain connectomes). It
+    teaches archetypes and the task-to-architecture logic (including the "scale
+    the CNN, new≠better" rigour caveat), not a live SOTA leaderboard.
+source:
+  repository: https://github.com/Aperivue/medsci-skills
+  revision: d7df5142971efe58ef40b1986711fabc50ebc6ec
+install:
+  kind: skill
+  specifier: github:Aperivue/medsci-skills?path=skills%2Farchitecture-zoo#d7df5142971efe58ef40b1986711fabc50ebc6ec
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:Aperivue/medsci-skills:skill:skills/architecture-zoo.
+    - Landed source
+      github:Aperivue/medsci-skills#d7df5142971efe58ef40b1986711fabc50ebc6ec.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

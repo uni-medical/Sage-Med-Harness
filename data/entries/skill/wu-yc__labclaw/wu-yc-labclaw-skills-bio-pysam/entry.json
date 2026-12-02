@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "sam-bam-cram",
+          "type": "alignment-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sam-bam-cram",
+          "type": "filtered-or-modified-alignment-files"
+        },
+        {
+          "type": "coverage-statistics"
+        },
+        {
+          "format": "pileup",
+          "type": "base-level-coverage-analysis"
+        }
+      ],
+      "subdomain": "sequence-alignment",
+      "task": "alignment-file-processing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "variant-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "filtered-annotated-or-subset-variant-files"
+        },
+        {
+          "type": "variant-and-genotype-data"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-file-processing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fasta",
+          "type": "reference-sequences"
+        },
+        {
+          "format": "fastq",
+          "type": "raw-sequencing-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta",
+          "type": "extracted-reference-sequences"
+        },
+        {
+          "type": "sequencing-read-and-quality-data"
+        },
+        {
+          "type": "sequence-statistics"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-file-processing"
+    }
+  ],
+  "description": "Use the Python pysam module to read, query, filter, analyze, and write SAM/BAM/CRAM alignments, VCF/BCF variants, and FASTA/FASTQ sequencing data. It supports genomic region extraction, coverage and pileup analysis, variant and genotype operations, and reference-sequence retrieval through htslib.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-pysam",
+  "license": "MIT license",
+  "name": "Pysam",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/pysam",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/pysam/SKILL.md#evidence-69e356f24faa938a",
+  "tags": [
+    "bam",
+    "coverage",
+    "fasta",
+    "pysam",
+    "variant-analysis",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: calculate_stouffer_meta
+description:
+  en: "Combine p-values across omics modalities using Stouffer's Z-score method. **CRITICAL WORKFLOW** (per bioinformatician feedback): This tool implements the CORRECT FDR timing for multi-omics meta-analysis: Step 1: HAllA returns NOMINAL p-values (p_value_nominal) Step 2: THIS TOOL combines nominal p-values → meta_p_values Step 3: THIS TOOL applies FDR correction → q_values **USE q_values (not meta_p_values) for significance calls!** Stouffer's method: 1. Convert NOMINAL p-values to Z-scores (with directionality from effect sizes) 2. Combine Z-scores using weighted average 3. Convert back to meta p-values (still nominal) 4. Apply Benjamini-Hochberg FDR correction → q-values Args: p_values_dict: Dict of modality -> list of NOMINAL p-values (e.g., from run_halla_analysis with p_value_nominal) effect_sizes_dict: Dict of modality -> list of effect sizes (log2FC, correlation) for directionality weights: Dict of modality -> weight (default: equal weights) use_directionality: Incorporate effect size sign into Z-scores (default: True) Returns: Dictionary with: - meta_p_values: Combined p-values (NOMINAL, before FDR) - meta_z_scores: Combined Z-scores with directionality - q_values: FDR-corrected p-values (USE THESE for significance) - significant_features: Features passing FDR threshold with details - statistics: Summary including workflow_confirmation - p_value_types: Clarifies which values are nominal vs FDR-corrected - recommendation: \"Use q_values for significance\" Example: ``` # After running HAllA analysis (which returns NOMINAL p-values) result = calculate_stouffer_meta( p_values_dict={ \"rna\": [0.001, 0.05, 0.3], # NOMINAL p-values from HAllA \"protein\": [0.002, 0.04, 0.25], # NOMINAL p-values from HAllA \"phospho\": [0.01, 0.06, 0.28] # NOMINAL p-values from HAllA }, effect_sizes_dict={ \"rna\": [2.5, 1.2, -0.3], \"protein\": [1.8, 1.5, -0.2], \"phospho\": [1.2, 0.8, -0.4] }, use_directionality=True ) # Returns: meta_p_values (nominal) and q_values (FDR-corrected) # Use: result['q_values'] for identifying significant features ```"
+  zh: "Combine p-values across omics modalities using Stouffer's Z-score method. **CRITICAL WORKFLOW** (per bioinformatician feedback): This tool implements the CORRECT FDR timing for multi-omics meta-analysis: Step 1: HAllA returns NOMINAL p-values (p_value_nominal) Step 2: THIS TOOL combines nominal p-values → meta_p_values Step 3: THIS TOOL applies FDR correction → q_values **USE q_values (not meta_p_values) for significance calls!** Stouffer's method: 1. Convert NOMINAL p-values to Z-scores (with directionality from effect sizes) 2. Combine Z-scores using weighted average 3. Convert back to meta p-values (still nominal) 4. Apply Benjamini-Hochberg FDR correction → q-values Args: p_values_dict: Dict of modality -> list of NOMINAL p-values (e.g., from run_halla_analysis with p_value_nominal) effect_sizes_dict: Dict of modality -> list of effect sizes (log2FC, correlation) for directionality weights: Dict of modality -> weight (default: equal weights) use_directionality: Incorporate effect size sign into Z-scores (default: True) Returns: Dictionary with: - meta_p_values: Combined p-values (NOMINAL, before FDR) - meta_z_scores: Combined Z-scores with directionality - q_values: FDR-corrected p-values (USE THESE for significance) - significant_features: Features passing FDR threshold with details - statistics: Summary including workflow_confirmation - p_value_types: Clarifies which values are nominal vs FDR-corrected - recommendation: \"Use q_values for significance\" Example: ``` # After running HAllA analysis (which returns NOMINAL p-values) result = calculate_stouffer_meta( p_values_dict={ \"rna\": [0.001, 0.05, 0.3], # NOMINAL p-values from HAllA \"protein\": [0.002, 0.04, 0.25], # NOMINAL p-values from HAllA \"phospho\": [0.01, 0.06, 0.28] # NOMINAL p-values from HAllA }, effect_sizes_dict={ \"rna\": [2.5, 1.2, -0.3], \"protein\": [1.8, 1.5, -0.2], \"phospho\": [1.2, 0.8, -0.4] }, use_directionality=True ) # Returns: meta_p_values (nominal) and q_values (FDR-corrected) # Use: result['q_values'] for identifying significant features ```"
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-406bb4992fa6
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-multiomics&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-406bb499
+  args: []
+  env_refs:
+    - JOSERFC
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-multiomics:calculate_stouffer_meta.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-multiomics#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

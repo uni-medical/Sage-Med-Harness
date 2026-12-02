@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "general",
+      "inputs": [
+        {
+          "format": "filesystem",
+          "type": "holohub-checkout"
+        },
+        {
+          "format": "shell-command",
+          "type": "failing-holohub-command"
+        },
+        {
+          "format": "text",
+          "type": "expected-observed-results"
+        },
+        {
+          "format": "runtime-environment",
+          "type": "reproduction-runtime"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "shell-command",
+          "type": "minimally-fixed-reproducible-command"
+        },
+        {
+          "format": "text",
+          "type": "diagnostic-evidence"
+        },
+        {
+          "format": "test-results",
+          "type": "regression-proof"
+        }
+      ],
+      "subdomain": "software-debugging",
+      "task": "holohub-command-debugging"
+    }
+  ],
+  "description": "Diagnose a concrete failing, hanging, regressed, or semantically incorrect ./holohub command using its checkout, observed and expected results, and reproduction runtime. The workflow produces a minimally fixed reproducible passing command with focused diagnostic evidence and regression proof, using the holoscan-cli runtime and documented HoloHub diagnostic workflow.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-holohub-debug-build-run",
+  "license": "Apache-2.0",
+  "name": "HoloHub command debugging",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/holohub-debug-build-run",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/holohub-debug-build-run/SKILL.md#evidence-ba13a666d12e0e1f",
+  "tags": [
+    "command-diagnostics",
+    "debugging",
+    "holohub",
+    "holoscan",
+    "regression-testing",
+    "reproducibility"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

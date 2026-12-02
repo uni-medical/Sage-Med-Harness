@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "taiwan-fda-food-composition-database"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "food-name"
+        },
+        {
+          "type": "nutrient-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "nutrition-records"
+        },
+        {
+          "type": "nutrient-panel"
+        }
+      ],
+      "subdomain": "food-nutrition",
+      "task": "food-nutrition-search"
+    }
+  ],
+  "description": "Searches the Taiwan FDA food composition database for nutritional content per 100 g using hybrid BM25 and semantic search. Accepts a food name with an optional nutrient filter and can return either a flat lookup or a detailed nutrient panel grouped by category.",
+  "id": "mcp:healthymind-tech/taiwan-health-mcp/query_food_nutrition",
+  "license": null,
+  "name": "Query food nutrition",
+  "provider": "mcp:healthymind-tech/taiwan-health-mcp",
+  "schema_version": 1,
+  "source_name": "query_food_nutrition",
+  "source_ref": "https://github.com/healthymind-tech/taiwan-health-mcp/blob/18935bebcce96dca729efa771b79fa224a347b48/node-server/src/mcp.ts#tool-query_food_nutrition",
+  "tags": [
+    "food-composition",
+    "food-nutrition",
+    "nutrient-search",
+    "nutrition-database",
+    "semantic-search",
+    "taiwan-fda"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

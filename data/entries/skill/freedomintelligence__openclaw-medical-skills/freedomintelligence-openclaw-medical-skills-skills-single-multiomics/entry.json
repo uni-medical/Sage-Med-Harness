@@ -1,0 +1,145 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "atac-p-n-raw",
+        "rna-p-n-raw"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "paired-single-cell-rna-and-atac-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "hdf5",
+          "type": "mofa-factor-model"
+        },
+        {
+          "format": "h5ad",
+          "type": "factor-annotated-single-cell-data"
+        }
+      ],
+      "subdomain": "single-cell-multi-omics",
+      "task": "paired-multi-omics-integration"
+    },
+    {
+      "database": [
+        "atac-emb",
+        "rna-emb"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "glue-derived-rna-and-atac-embeddings"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "hdf5",
+          "type": "joint-mofa-factors-and-weights"
+        },
+        {
+          "format": "h5ad",
+          "type": "aligned-multi-omic-data"
+        }
+      ],
+      "subdomain": "single-cell-multi-omics",
+      "task": "unpaired-multi-omics-alignment"
+    },
+    {
+      "database": [
+        "simba-adata-raw"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "multi-batch-single-cell-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "batch-corrected-single-cell-data-with-simba-embeddings"
+        },
+        {
+          "format": "checkpoint",
+          "type": "simba-trained-graph-model"
+        }
+      ],
+      "subdomain": "single-cell-integration",
+      "task": "batch-integration"
+    },
+    {
+      "database": [
+        "demo-test",
+        "demo-train"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "reference-and-test-single-cell-data"
+        },
+        {
+          "format": "gmt",
+          "type": "gene-set-pathways"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "model-weights",
+          "type": "trained-tosica-model"
+        },
+        {
+          "format": "annotations",
+          "type": "reference-transferred-cell-labels"
+        }
+      ],
+      "subdomain": "single-cell-annotation",
+      "task": "reference-transfer"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "single-cell-multi-omic-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "cartography",
+          "type": "single-cell-trajectory-cartography"
+        }
+      ],
+      "subdomain": "single-cell-trajectory-analysis",
+      "task": "trajectory-cartography"
+    }
+  ],
+  "description": "Summarize OmicVerse workflows for integrating paired and unpaired single-cell multi-omic data, correcting batches, transferring reference annotations, and generating trajectory cartography. The tutorials use AnnData H5AD inputs and produce MOFA factor models, aligned or harmonized embeddings, trained model artifacts, transferred annotations, and visualization or cartography results.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-single-multiomics",
+  "license": null,
+  "name": "Single-cell multi-omics integration",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/single-multiomics",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/single-multiomics/SKILL.md#evidence-57185a2450879e7f",
+  "tags": [
+    "glue",
+    "mofa",
+    "multi-omics",
+    "simba",
+    "single-cell",
+    "tosica"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

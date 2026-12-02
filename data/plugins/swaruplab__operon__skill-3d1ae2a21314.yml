@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: comparative-genomics-hgt-detection
+description:
+  en: Detect horizontal gene transfer (HGT / LGT) using compositional methods
+    (GC%, codon usage, tetranucleotide z-scores via SIGI-HMM, AlienHunter,
+    IslandViewer 4, IslandPath-DIMOB), phylogenetic-incongruence methods (AvP,
+    HGTphyloDetect, ALE / GeneRax / AleRax reconciliation, RANGER-DTL), and
+    BLAST-distribution methods (HGTector v2, DarkHorse, Alien Index). Use when
+    screening prokaryote genomes for genomic islands and HGT events,
+    distinguishing HGT from incomplete lineage sorting / differential gene loss
+    / hybridization, mapping donor lineages via phylogenetic placement,
+    separating eukaryotic HGT from contamination, ruling out gBGC as a false
+    signal, or quantifying DTL rates with ALE/GeneRax on bacterial trees.
+  zh: Detect horizontal gene transfer (HGT / LGT) using compositional methods
+    (GC%, codon usage, tetranucleotide z-scores via SIGI-HMM, AlienHunter,
+    IslandViewer 4, IslandPath-DIMOB), phylogenetic-incongruence methods (AvP,
+    HGTphyloDetect, ALE / GeneRax / AleRax reconciliation, RANGER-DTL), and
+    BLAST-distribution methods (HGTector v2, DarkHorse, Alien Index). Use when
+    screening prokaryote genomes for genomic islands and HGT events,
+    distinguishing HGT from incomplete lineage sorting / differential gene loss
+    / hybridization, mapping donor lineages via phylogenetic placement,
+    separating eukaryotic HGT from contamination, ruling out gBGC as a false
+    signal, or quantifying DTL rates with ALE/GeneRax on bacterial trees.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcomparative-genomics-hgt-detection#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/comparative-genomics-hgt-detection.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

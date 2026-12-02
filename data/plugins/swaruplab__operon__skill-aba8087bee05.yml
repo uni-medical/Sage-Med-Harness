@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: singlecellexperiment
+description:
+  en: SingleCellExperiment (SCE) — the canonical Bioconductor S4 container for
+    single-cell genomics. Covers SCE construction,
+    assay/colData/rowData/reducedDims/altExps accessors, sizeFactors and labels,
+    iteration via applySCE, and the standard scater + scran preprocessing
+    pipeline (QC → normalization → HVG → PCA → clustering → markers). Sister
+    container to Seurat — pick SCE when integrating with the Bioconductor
+    ecosystem (scran, scater, scDblFinder, miloR, MAST, batchelor).
+  zh: SingleCellExperiment (SCE) — the canonical Bioconductor S4 container for
+    single-cell genomics. Covers SCE construction,
+    assay/colData/rowData/reducedDims/altExps accessors, sizeFactors and labels,
+    iteration via applySCE, and the standard scater + scran preprocessing
+    pipeline (QC → normalization → HVG → PCA → clustering → markers). Sister
+    container to Seurat — pick SCE when integrating with the Bioconductor
+    ecosystem (scran, scater, scDblFinder, miloR, MAST, batchelor).
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fsinglecellexperiment#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/singlecellexperiment.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

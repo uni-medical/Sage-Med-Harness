@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "interproscan"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "go-term-list",
+          "type": "molecular-function-go-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "protein-sequence",
+          "type": "generated-protein-sequence"
+        },
+        {
+          "format": "json",
+          "type": "functional-annotation-results"
+        },
+        {
+          "format": "structure-file",
+          "type": "predicted-protein-structure-with-plddt-scores"
+        }
+      ],
+      "subdomain": "protein-design",
+      "task": "go-guided-protein-sequence-generation"
+    }
+  ],
+  "description": "Generate de novo protein sequences from 1–3 supported Molecular Function Gene Ontology terms using the CodeFP model. Evaluate the generated sequence with InterProScan for target functional annotations, then predict its 3D structure with ESMFold and write pLDDT confidence scores into the structure output.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-functional-protein-design",
+  "license": "MIT",
+  "name": "Functional Protein Design",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/functional-protein-design",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/functional-protein-design/SKILL.md#evidence-9da00a4b79a96700",
+  "tags": [
+    "esmfold",
+    "go-guided",
+    "interproscan",
+    "protein-design",
+    "sequence-generation",
+    "structure-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

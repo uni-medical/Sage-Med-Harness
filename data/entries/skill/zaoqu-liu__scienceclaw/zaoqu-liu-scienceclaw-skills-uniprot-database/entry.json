@@ -1,0 +1,105 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-search-query"
+        },
+        {
+          "format": "text",
+          "type": "protein-accession"
+        },
+        {
+          "format": "text",
+          "type": "gene-name"
+        },
+        {
+          "format": "text",
+          "type": "organism"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "protein-entries"
+        },
+        {
+          "format": "tsv",
+          "type": "protein-entries"
+        },
+        {
+          "format": "excel",
+          "type": "protein-entries"
+        },
+        {
+          "format": "xml",
+          "type": "protein-entries"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-sequences"
+        },
+        {
+          "format": "rdf",
+          "type": "protein-entries"
+        },
+        {
+          "format": "text",
+          "type": "protein-entries"
+        }
+      ],
+      "subdomain": "protein-database",
+      "task": "protein-search-and-retrieval"
+    },
+    {
+      "database": [
+        "alphafolddb",
+        "ensembl",
+        "kegg",
+        "pdb",
+        "refseq",
+        "uniprot"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rest-api-response",
+          "type": "identifier-mappings"
+        }
+      ],
+      "subdomain": "protein-database",
+      "task": "identifier-mapping"
+    }
+  ],
+  "description": "Query the UniProt REST API to search for proteins, retrieve protein sequences and annotations such as Gene Ontology terms, domains, and functional descriptions, and download records in formats including JSON, TSV, Excel, XML, FASTA, RDF, and TXT. The Skill also maps protein identifiers between UniProt and external databases including Ensembl, RefSeq, PDB, AlphaFoldDB, and KEGG.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-uniprot-database",
+  "license": null,
+  "name": "UniProt database",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/uniprot-database",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/uniprot-database/SKILL.md#evidence-df1b1acb03a812e6",
+  "tags": [
+    "fasta",
+    "identifier-mapping",
+    "protein-annotations",
+    "protein-search",
+    "protein-sequences",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

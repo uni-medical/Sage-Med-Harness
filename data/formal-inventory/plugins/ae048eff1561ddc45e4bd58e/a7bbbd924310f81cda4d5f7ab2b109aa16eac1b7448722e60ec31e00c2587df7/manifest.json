@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ae048eff1561ddc45e4bd58e",
+  "entryVersion": "a7bbbd924310f81cda4d5f7ab2b109aa16eac1b7448722e60ec31e00c2587df7",
+  "description": "为公共卫生数据采集工作流提供共享任务状态：LangGraph 式 source/document/evidence 片段登记表、记录评估状态、task/config/policies 三重指纹的 checkpoint 与安全 restore，并以单一命名空间动态 systemPrompt 上下文把摘要（revision、各类计数、状态计数）实时注入模型可见提示。插件在已加载的 Profile 中可重复应用：复用同一共享状态与同一动态上下文，不重复注册。证据片段按完整 fragmentId 精确检索，也接受唯一前缀；前缀歧义时返回未命中。仅实现共享状态与检查点恢复这一层，不实现工作流调度、PDF 解析、检索或外部数据获取；不校验医学结论，不提供诊断或临床决策能力；上下文文本仅由本插件状态渲染，不做跨插件聚合。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5426f9c1079a53e1417c7a4d53f3f04db5d0d25e94a953ff0e30aa6159bccad0"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "91d243186c517029530de0fe781731ef50b5e101b0286e72916611808d29d8ce"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b9a5c2387ad877f9e191454526c119a12a377e1ba473ae66808cefbecaced692"
+    }
+  ]
+}

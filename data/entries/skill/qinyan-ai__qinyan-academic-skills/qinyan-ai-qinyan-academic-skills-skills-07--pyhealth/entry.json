@@ -1,0 +1,84 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "eicu",
+        "mimic-iii",
+        "mimic-iv",
+        "omop"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "ehr",
+          "type": "clinical-records"
+        },
+        {
+          "format": "physiological-signal",
+          "type": "clinical-signals"
+        },
+        {
+          "format": "medical-image",
+          "type": "medical-images"
+        },
+        {
+          "format": "clinical-text",
+          "type": "clinical-text"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "model-artifact",
+          "type": "trained-clinical-prediction-model"
+        },
+        {
+          "format": "predictions",
+          "type": "clinical-prediction-results"
+        },
+        {
+          "type": "clinical-model-evaluation-results"
+        }
+      ],
+      "subdomain": "clinical-machine-learning",
+      "task": "clinical-prediction"
+    },
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "medical-code",
+          "type": "coded-clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "medical-code",
+          "type": "translated-medical-codes"
+        }
+      ],
+      "subdomain": "medical-coding",
+      "task": "medical-code-translation"
+    }
+  ],
+  "description": "PyHealth is a Python healthcare AI toolkit for loading clinical datasets, defining prediction tasks, training models, and evaluating clinical predictions from EHR, physiological signals, medical images, and clinical text. It also supports translation among ICD-9/10, NDC, RxNorm, and ATC medical coding systems.",
+  "id": "skill:qinyan-ai/qinyan-academic-skills/qinyan-ai-qinyan-academic-skills-skills-07--pyhealth",
+  "license": "MIT license",
+  "name": "PyHealth",
+  "provider": "skill:qinyan-ai/qinyan-academic-skills",
+  "schema_version": 1,
+  "source_name": "qinyan-ai/qinyan-academic-skills:skills/07-临床医学与精准医疗/pyhealth",
+  "source_ref": "source:sha256:d5c7d31a88261d1b244b226e995f3a428b671017aa45dcac669981d7cd6860f4",
+  "tags": [
+    "clinical-prediction",
+    "ehr",
+    "healthcare-ai",
+    "medical-coding",
+    "mimic",
+    "pyhealth"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

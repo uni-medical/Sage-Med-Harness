@@ -1,0 +1,61 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "gwas-catalog",
+        "open-targets"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "type": "gwas-summary-statistics"
+        },
+        {
+          "format": "ld-matrix",
+          "type": "linkage-disequilibrium-data"
+        },
+        {
+          "format": "variant-list",
+          "type": "gwas-locus"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "credible-set",
+          "type": "fine-mapped-variant-set"
+        },
+        {
+          "type": "causal-variant-prioritization"
+        },
+        {
+          "type": "locus-to-gene-predictions"
+        },
+        {
+          "type": "functional-variant-annotations"
+        }
+      ],
+      "subdomain": "gwas-analysis",
+      "task": "statistical-fine-mapping"
+    }
+  ],
+  "description": "Prioritize likely causal variants at GWAS loci from GWAS summary statistics, LD structure, and variant loci using credible-set methods such as SuSiE and FINEMAP. The skill produces posterior-based fine-mapping results, functional annotations, and Open Targets L2G predictions linking variants to target genes.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-gwas-finemapping",
+  "license": "Apache-2.0",
+  "name": "GWAS fine-mapping",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-gwas-finemapping",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-gwas-finemapping/SKILL.md#evidence-8b3277272305748c",
+  "tags": [
+    "credible-sets",
+    "fine-mapping",
+    "finemap",
+    "gwas",
+    "locus-to-gene",
+    "susie"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5375c277f8a77d86b57d6076",
+  "entryVersion": "96ead3848499201b2e1fb854be72d4f5ebd2571be5f143fee3d54db74e00b79c",
+  "description": "工具级安全门控（permissions 机制扩展，保留原生 sandbox-policy 与 Agent loop）：为工具声明 requiresSecurityCheck 元数据，默认覆盖 shell 执行器（bash/pwsh 及其变体），并可在运行时用 setToolPolicy 增删；未标记工具直接放行。插件通过真实的 tools/pre-execute 瀑布在执行前同步门控：命中毒性返回 deny，工具体不执行，同一工具链内后续调用暂停；仅高相似度则 warn 放行并把安全提示写入审计；安全输入 allow 直通。外部安全数据库适配器可在运行时通过 configure 注入（返回相似度、毒性化合物名称、相似 SMILES 与警告文本），内置确定性规则（SMILES 规范化、危险子结构/元素模式、bigram Jaccard 阈值比较）作为可核验兜底；每次门控决策写入带唯一 id 的审计快照。改编自 SciToolAgent 的工具级 requires security check 字段与执行前安全检查流程，安全检查服务接口、阈值与数据库均为本实现自定义，非论文复现。限制：本地危险模式与 bigram Jaccard 不具真实化学指纹或毒理学预测能力，不能替代 RDKit/PubChem；本插件不提供文件系统或网络沙箱，也不实现 CAS/InChIKey 转换与论文中的具体化学工具链；暂停语义限于同一 Agent 的同一工具链（toolSet 标识），不跨会话；warn 决策目前只审计与返回值，不向模型追加额外提示文本。",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "84da72bc43b00139804ead37f42c7201bac738270a0b003bfacdb53c659c2a92"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "80320ecf634dd040078a31ed155ca2c016498042dcf3cbde17137a06de49bb09"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "90025e858a32da5f409ab74cdc3a7c92ec4baf3e147340f709704de73c792312"
+    }
+  ]
+}

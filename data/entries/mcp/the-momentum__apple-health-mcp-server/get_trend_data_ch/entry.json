@@ -1,0 +1,42 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clickhouse"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "health-record-type"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "health-trend-data"
+        }
+      ],
+      "subdomain": "personal-health-data",
+      "task": "health-trend-aggregation"
+    }
+  ],
+  "description": "Get trend data for a specific health record type over time using ClickHouse date histogram aggregation, with optional interval and date range filters.",
+  "id": "mcp:the-momentum/apple-health-mcp-server/get_trend_data_ch",
+  "license": "MIT",
+  "name": "Get Trend Data (ClickHouse)",
+  "provider": "mcp:the-momentum/apple-health-mcp-server",
+  "schema_version": 1,
+  "source_name": "get_trend_data_ch",
+  "source_ref": "app/mcp/v1/tools/ch_reader.py",
+  "tags": [
+    "aggregation",
+    "apple-health",
+    "clickhouse",
+    "health-data",
+    "time-series",
+    "trend-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,118 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "mzxml",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "mgf",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "msp",
+          "type": "spectral-library"
+        },
+        {
+          "format": "json",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "usi",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "pickle",
+          "type": "mass-spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mgf",
+          "type": "processed-mass-spectra"
+        },
+        {
+          "format": "msp",
+          "type": "processed-mass-spectra"
+        },
+        {
+          "format": "json",
+          "type": "processed-mass-spectra"
+        }
+      ],
+      "subdomain": "mass-spectrometry-data-processing",
+      "task": "spectra-import-export"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mass-spectrum",
+          "type": "mass-spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "mass-spectrum",
+          "type": "filtered-and-standardized-spectra"
+        }
+      ],
+      "subdomain": "mass-spectrometry-data-processing",
+      "task": "spectrum-filtering"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mass-spectrum",
+          "type": "query-spectra"
+        },
+        {
+          "format": "mass-spectrum",
+          "type": "reference-spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "similarity-scores",
+          "type": "spectral-similarity-results"
+        },
+        {
+          "format": "ranked-matches",
+          "type": "compound-identification-results"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "spectral-similarity-and-compound-identification"
+    }
+  ],
+  "description": "Use the matchms Python library to import, standardize, filter, and export mass spectra, and to compare query spectra with reference spectra using cosine, modified cosine, neutral-loss, fingerprint, or metadata-based methods. The workflow produces processed spectra, similarity scores, ranked spectral matches, and compound-identification results.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-matchms",
+  "license": "Apache-2.0 license",
+  "name": "Matchms",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/matchms",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/matchms/SKILL.md#evidence-f44b7e045ce1e249",
+  "tags": [
+    "compound-identification",
+    "mass-spectrometry",
+    "matchms",
+    "metabolomics",
+    "mzml",
+    "spectral-similarity"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

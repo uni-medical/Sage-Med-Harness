@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "dnase-seq-reads"
+        },
+        {
+          "format": "bwa-index",
+          "type": "reference-genome-index"
+        },
+        {
+          "format": "chrom-sizes",
+          "type": "chromosome-sizes"
+        },
+        {
+          "format": "starch",
+          "type": "hotspot2-center-sites"
+        },
+        {
+          "format": "bed",
+          "type": "hotspot2-mappable-regions"
+        },
+        {
+          "format": "rgt-data",
+          "type": "footprinting-reference-data"
+        },
+        {
+          "format": "bed",
+          "type": "blacklist-regions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "dnase-hypersensitive-site-peaks"
+        },
+        {
+          "type": "transcription-factor-footprints"
+        },
+        {
+          "type": "genomic-signal-track"
+        },
+        {
+          "type": "quality-control-results"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "dnase-seq-processing"
+    }
+  ],
+  "description": "Process DNase-seq FASTQ reads through trimming, BWA-MEM alignment, filtering, deduplication, Hotspot2 DHS calling, and optional HINT footprinting to produce DNase hypersensitive-site peaks, genomic signal tracks, transcription-factor footprints, and quality-control results. The skill provides a Nextflow DSL2 implementation with Docker or cloud deployment support.",
+  "id": "skill:ammawla/encode-toolkit/ammawla-encode-toolkit-plugin-skills-pipeline-dnaseseq",
+  "license": null,
+  "name": "DNase-seq pipeline",
+  "provider": "skill:ammawla/encode-toolkit",
+  "schema_version": 1,
+  "source_name": "ammawla/encode-toolkit:plugin/skills/pipeline-dnaseseq",
+  "source_ref": "https://github.com/ammawla/encode-toolkit/blob/36836c8725fd4d20d9c851ce314f5151aea5f57c/plugin/skills/pipeline-dnaseseq/SKILL.md#evidence-a72a375f2cf640d3",
+  "tags": [
+    "chromatin-accessibility",
+    "dnase-hypersensitive-sites",
+    "dnase-seq",
+    "footprinting",
+    "hotspot2",
+    "nextflow"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: generate_segmentation_overlay
+description:
+  en: 'Generate segmentation overlay visualization. Overlays segmentation boundaries on the original microscopy image. Useful for validating segmentation quality and visualizing cell boundaries. Args: original_image_path: Path to original microscopy image segmentation_mask_path: Path to segmentation mask (label image) output_filename: Custom output filename (default: segmentation_overlay_TIMESTAMP.png) overlay_color: Color for cell boundaries (default: "yellow") overlay_alpha: Transparency of overlay (0=transparent, 1=opaque, default: 0.4) Returns: Dictionary with: - output_file: Path to saved overlay image - cells_visualized: Number of cells shown - description: Text description Example: >>> result = await generate_segmentation_overlay( ... original_image_path="/data/IF_CD8.tiff", ... segmentation_mask_path="/data/IF_CD8.tiff.seg.tif", ... overlay_color="green" ... )'
+  zh: 'Generate segmentation overlay visualization. Overlays segmentation boundaries on the original microscopy image. Useful for validating segmentation quality and visualizing cell boundaries. Args: original_image_path: Path to original microscopy image segmentation_mask_path: Path to segmentation mask (label image) output_filename: Custom output filename (default: segmentation_overlay_TIMESTAMP.png) overlay_color: Color for cell boundaries (default: "yellow") overlay_alpha: Transparency of overlay (0=transparent, 1=opaque, default: 0.4) Returns: Dictionary with: - output_file: Path to saved overlay image - cells_visualized: Number of cells shown - description: Text description Example: >>> result = await generate_segmentation_overlay( ... original_image_path="/data/IF_CD8.tiff", ... segmentation_mask_path="/data/IF_CD8.tiff.seg.tif", ... overlay_color="green" ... )'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-da954ae9acbe
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-deepcell&bin=mcp-deepcell#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: generate_segmentation_o-da954ae9
+  args: []
+  env_refs:
+    - DEEPCELL_DRY_RUN
+    - DEEPCELL_MODEL_CACHE_DIR
+    - DEEPCELL_OUTPUT_DIR
+    - DEEPCELL_USE_GPU
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-deepcell:generate_segmentation_overlay.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-deepcell#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

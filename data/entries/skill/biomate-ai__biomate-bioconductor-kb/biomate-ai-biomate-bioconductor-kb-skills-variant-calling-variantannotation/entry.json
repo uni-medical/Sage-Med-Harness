@@ -1,0 +1,112 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "parsed-or-subset-variant-records"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "vcf-parsing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        },
+        {
+          "format": "txdb",
+          "type": "transcript-database"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "annotation-table",
+          "type": "genomic-context-annotations"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-context-annotation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "variant-records"
+        },
+        {
+          "format": "txdb",
+          "type": "transcript-database"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "annotation-table",
+          "type": "coding-consequences"
+        },
+        {
+          "format": "amino-acid-change",
+          "type": "predicted-coding-changes"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "coding-consequence-prediction"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "genotype-calls-or-posterior-probabilities"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "snpmatrix",
+          "type": "genotype-matrix"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "genotype-matrix-conversion"
+    }
+  ],
+  "description": "Use Bioconductor's VariantAnnotation package to read and subset VCF files, annotate variants against a matching transcript database, predict coding and amino acid changes with a matching reference genome, and convert genotype calls or posterior probabilities into SnpMatrix objects.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-variant-calling-variantannotation",
+  "license": null,
+  "name": "VariantAnnotation",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/variant-calling/variantannotation",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/variant-calling/variantannotation/SKILL.md#evidence-834a350a5433bff0",
+  "tags": [
+    "bioconductor",
+    "coding-consequence",
+    "genomic-context",
+    "genotype-matrix",
+    "variant-annotation",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

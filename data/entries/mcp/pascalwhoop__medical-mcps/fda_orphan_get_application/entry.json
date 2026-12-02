@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fda-drugsfda"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "drug-name"
+        },
+        {
+          "type": "active-ingredient"
+        },
+        {
+          "type": "application-number"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-application-records"
+        }
+      ],
+      "subdomain": "regulatory-science",
+      "task": "drug-application-lookup"
+    }
+  ],
+  "description": "Retrieves FDA drug application details from the FDA drugsfda database using drug name, active ingredient, or application number. Returns the sponsoring NDA/BLA number, sponsor name, and product list.",
+  "id": "mcp:pascalwhoop/medical-mcps/fda_orphan_get_application",
+  "license": "MIT",
+  "name": "FDA Orphan Get Application",
+  "provider": "mcp:pascalwhoop/medical-mcps",
+  "schema_version": 1,
+  "source_name": "fda_orphan_get_application",
+  "source_ref": "medical_mcps/servers/fda_orphan_server.py",
+  "tags": [
+    "drug-application",
+    "fda",
+    "nda-bla",
+    "orphan-drug",
+    "product-list",
+    "sponsor"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

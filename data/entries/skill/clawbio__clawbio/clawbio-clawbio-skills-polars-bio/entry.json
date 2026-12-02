@@ -1,0 +1,122 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "genomic-interval-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "interval-result-table"
+        },
+        {
+          "format": "ndjson",
+          "type": "interval-result-table"
+        },
+        {
+          "format": "markdown",
+          "type": "operation-report"
+        },
+        {
+          "format": "json",
+          "type": "operation-metadata"
+        },
+        {
+          "format": "png",
+          "type": "interval-visualization"
+        }
+      ],
+      "subdomain": "genomic-intervals",
+      "task": "interval-analysis"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "bed-vcf-gff-gtf-fasta-fastq-bam-cram-sam-pairs-bigwig-bigbed",
+          "type": "bioinformatics-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "query-result-table"
+        },
+        {
+          "format": "ndjson",
+          "type": "query-result-table"
+        },
+        {
+          "format": "markdown",
+          "type": "operation-report"
+        },
+        {
+          "format": "json",
+          "type": "operation-metadata"
+        }
+      ],
+      "subdomain": "bioinformatics-io",
+      "task": "genomic-file-query"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "indexed-alignment-file"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "pileup-result-table"
+        },
+        {
+          "format": "ndjson",
+          "type": "pileup-result-table"
+        },
+        {
+          "format": "markdown",
+          "type": "operation-report"
+        },
+        {
+          "format": "json",
+          "type": "operation-metadata"
+        },
+        {
+          "format": "png",
+          "type": "coverage-visualization"
+        }
+      ],
+      "subdomain": "genomic-coverage",
+      "task": "pileup-generation"
+    }
+  ],
+  "description": "Perform genomic interval operations such as overlap, nearest, merge, coverage, cluster, complement, subtraction, and overlap counting; read supported bioinformatics formats; run DataFusion SQL; and generate pileups from indexed BAM files using polars-bio on Polars DataFrames. Results include CSV or NDJSON tables, Markdown reports, JSON metadata, and PNG interval or coverage visualizations.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-polars-bio",
+  "license": "Apache-2.0",
+  "name": "Polars Bio",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/polars-bio",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/polars-bio/SKILL.md#evidence-b3e4989dd1a78e39",
+  "tags": [
+    "bioinformatics-file-io",
+    "datafusion-sql",
+    "genomic-intervals",
+    "genomic-pileup",
+    "interval-arithmetic",
+    "polars-bio"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

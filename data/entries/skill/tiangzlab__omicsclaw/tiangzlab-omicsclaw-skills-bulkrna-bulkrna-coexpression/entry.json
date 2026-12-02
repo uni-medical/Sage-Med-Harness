@@ -1,0 +1,86 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "bulk-rna-seq-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "counts-table"
+        },
+        {
+          "format": "csv",
+          "type": "gene-coexpression-modules"
+        },
+        {
+          "format": "csv",
+          "type": "hub-genes"
+        },
+        {
+          "format": "csv",
+          "type": "module-assignments"
+        },
+        {
+          "format": "csv",
+          "type": "soft-threshold-table"
+        },
+        {
+          "format": "csv",
+          "type": "threshold-fit-table"
+        },
+        {
+          "format": "png",
+          "type": "module-dendrogram"
+        },
+        {
+          "format": "png",
+          "type": "module-size-plot"
+        },
+        {
+          "format": "png",
+          "type": "scale-free-fit-plot"
+        },
+        {
+          "format": "json",
+          "type": "wgcna-analysis-metadata"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "analysis-results"
+        }
+      ],
+      "subdomain": "gene-coexpression",
+      "task": "coexpression-module-detection"
+    }
+  ],
+  "description": "Analyze a bulk RNA-seq count matrix to identify co-regulated gene modules, hub genes, and module-trait correlations using a WGCNA-style soft-thresholded correlation network. The production workflow uses R WGCNA and produces module tables, hub-gene results, threshold diagnostics, figures, and analysis reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-bulkrna-bulkrna-coexpression",
+  "license": "MIT",
+  "name": "Bulk RNA coexpression",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/bulkrna/bulkrna-coexpression",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/bulkrna/bulkrna-coexpression/SKILL.md#evidence-a71db705c2b50fdf",
+  "tags": [
+    "bulkrna",
+    "coexpression",
+    "hub-genes",
+    "modules",
+    "network",
+    "wgcna"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

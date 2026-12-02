@@ -1,0 +1,140 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "chemistry",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "smiles-string"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit-molecule",
+          "type": "molecular-structure"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "smiles-parsing"
+    },
+    {
+      "database": [],
+      "domain": "chemistry",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-descriptors",
+          "type": "molecular-properties"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-property-calculation"
+    },
+    {
+      "database": [],
+      "domain": "chemistry",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        },
+        {
+          "format": "smiles",
+          "type": "substructure-pattern"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles",
+          "type": "filtered-molecular-structures"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "substructure-search"
+    },
+    {
+      "database": [],
+      "domain": "chemistry",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bit-vector",
+          "type": "molecular-fingerprint"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "fingerprint-generation"
+    },
+    {
+      "database": [],
+      "domain": "chemistry",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        },
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "similarity-score",
+          "type": "molecular-similarity"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "similarity-calculation"
+    },
+    {
+      "database": [],
+      "domain": "chemistry",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "image",
+          "type": "2d-molecular-image"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "2d-depiction"
+    }
+  ],
+  "description": "Perform molecular chemistry operations using RDKit, including parsing and validating SMILES strings, computing molecular properties such as MW, logP, TPSA, and HBD/HBA, searching for substructures, generating Morgan and MACCS fingerprints with similarity calculations, and creating 2D molecular images.",
+  "id": "skill:beita6969/scienceclaw/rdkit-chemistry",
+  "license": "MIT",
+  "name": "RDKit Chemistry",
+  "provider": "skill:beita6969/scienceclaw",
+  "schema_version": 1,
+  "source_name": "rdkit-chemistry",
+  "source_ref": "skills/rdkit-chemistry/SKILL.md",
+  "tags": [
+    "chemistry",
+    "fingerprints",
+    "molecular-properties",
+    "rdkit",
+    "smiles",
+    "substructure-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

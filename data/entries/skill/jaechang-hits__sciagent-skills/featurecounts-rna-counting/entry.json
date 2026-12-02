@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-rna-seq-reads"
+        },
+        {
+          "format": "gtf",
+          "type": "gene-annotation"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tsv",
+          "type": "gene-count-matrix"
+        },
+        {
+          "format": "tsv",
+          "type": "read-assignment-statistics"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "read-counting"
+    }
+  ],
+  "description": "Count RNA-seq reads in sorted STAR BAM files against GTF/GFF gene annotations using featureCounts from the Subread package, producing a per-gene tab-delimited count matrix across multiple samples along with read assignment statistics, suitable for downstream differential expression analysis with DESeq2 or edgeR.",
+  "id": "skill:jaechang-hits/sciagent-skills/featurecounts-rna-counting",
+  "license": "GPL-3.0",
+  "name": "featureCounts RNA-seq read counting",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "featurecounts-rna-counting",
+  "source_ref": "skills/genomics-bioinformatics/rnaseq/featurecounts-rna-counting/SKILL.md",
+  "tags": [
+    "bam",
+    "featurecounts",
+    "gene-count-matrix",
+    "gtf",
+    "read-counting",
+    "rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

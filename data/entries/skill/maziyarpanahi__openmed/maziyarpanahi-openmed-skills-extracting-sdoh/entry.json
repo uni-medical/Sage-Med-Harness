@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "de-identified-clinical-narrative"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "sdoh-spans"
+        },
+        {
+          "format": "json",
+          "type": "candidate-icd-10-cm-z-code-suggestions"
+        }
+      ],
+      "subdomain": "clinical-nlp",
+      "task": "sdoh-extraction-and-z-code-mapping"
+    }
+  ],
+  "description": "Extract social determinants of health such as housing instability, food insecurity, unemployment, transportation barriers, social isolation, and financial strain from de-identified clinical narrative. Using OpenMed NER results and a curated SDOH lookup, it produces source span offsets, labels, confidence values, and candidate ICD-10-CM Z55–Z65 codes for human confirmation.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-extracting-sdoh",
+  "license": "Apache-2.0",
+  "name": "Extracting SDOH",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/extracting-sdoh",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/extracting-sdoh/SKILL.md#evidence-20a229bf78d6f631",
+  "tags": [
+    "clinical-nlp",
+    "gravity-project",
+    "health-equity",
+    "icd-10-cm",
+    "sdoh",
+    "z-codes"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

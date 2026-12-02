@@ -1,0 +1,43 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "type": "protein-sequence"
+        },
+        {
+          "type": "missense-variant"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sae-feature-disruption-scores"
+        }
+      ],
+      "subdomain": "protein-variant-analysis",
+      "task": "missense-variant-scoring"
+    }
+  ],
+  "description": "Given a protein sequence and a missense variant, runs ESMC-6B sparse autoencoder on reference and mutant sequences, computes per-feature activation deltas around the mutation site, and returns ranked top-K features lost and gained in the mutant.",
+  "id": "mcp:mims-harvard/tooluniverse/esm_score_variant_sae_disruption",
+  "license": "Apache-2.0",
+  "name": "ESM score variant SAE disruption",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "ESM_score_variant_sae_disruption",
+  "source_ref": "src/tooluniverse/data/esm_tools.json",
+  "tags": [
+    "esm",
+    "missense-variant",
+    "protein-variant",
+    "sae",
+    "sparse-autoencoder",
+    "variant-interpretation"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

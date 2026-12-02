@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "public-health",
+      "inputs": [
+        {
+          "format": "fhir",
+          "type": "patient-demographics"
+        },
+        {
+          "format": "fhir",
+          "type": "condition-resources"
+        },
+        {
+          "format": "fhir",
+          "type": "procedure-resources"
+        },
+        {
+          "format": "fhir",
+          "type": "diagnostic-report-resources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "report",
+          "type": "preventive-care-compliance-report"
+        }
+      ],
+      "subdomain": "preventive-care",
+      "task": "compliance-assessment"
+    }
+  ],
+  "description": "Generates a comprehensive preventive care compliance report for a patient or population based on USPSTF A/B grade recommendations, ACS screening guidelines, and ACIP immunization schedules. Identifies overdue screenings with age/sex/risk-appropriate criteria using FHIR data.",
+  "id": "skill:langcare/langcare-mcp-fhir/preventive-care-compliance",
+  "license": "MIT",
+  "name": "Preventive care compliance",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "preventive-care-compliance",
+  "source_ref": "cma/skills/population-health/preventive-care-compliance/SKILL.md",
+  "tags": [
+    "compliance",
+    "fhir",
+    "immunization",
+    "preventive-care",
+    "public-health",
+    "screening"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

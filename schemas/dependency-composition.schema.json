@@ -1,0 +1,48 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounded dependency composition context v1",
+  "type": "object",
+  "required": ["schemaVersion", "kind", "requestedId", "rootId", "registryDigest", "dependencyBundleDigest", "status", "scope", "limits", "nodes", "edges", "requirements", "frontier", "omittedFrontier", "omittedRequirements", "truncated", "cycles", "analysisCoverage", "selectionRequired", "executionOrder", "parameterMappings", "checks", "executable", "runtimeVerified", "semanticSupport"],
+  "properties": {
+    "schemaVersion": {"const": 1}, "kind": {"const": "dsh-med-dependency-composition-context"},
+    "requestedId": {"type": "string"}, "rootId": {"type": "string"},
+    "registryDigest": {"$ref": "#/$defs/sha"}, "dependencyBundleDigest": {"anyOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
+    "status": {"const": "requires-task-selection-and-runtime-validation"}, "scope": {"type": "string"},
+    "limits": {"type": "object", "required": ["maxDepth", "maxEntries", "maxEdges"], "properties": {"maxDepth": {"type": "integer", "minimum": 0, "maximum": 3}, "maxEntries": {"type": "integer", "minimum": 1, "maximum": 24}, "maxEdges": {"type": "integer", "minimum": 1, "maximum": 96}}},
+    "nodes": {"type": "array", "minItems": 1, "maxItems": 24, "items": {"type": "object", "required": ["entry", "depth", "analysisStatus", "role", "sourceReferences", "suggestedQueries", "unresolvedToolReferences", "commands", "retrievalHints"], "properties": {
+      "entry": {"$ref": "capability-registry.schema.json#/properties/implementations/items"},
+      "depth": {"type": "integer", "minimum": 0, "maximum": 3}, "analysisStatus": {"enum": ["llm-proposed", "not-analyzed"]},
+      "role": {"type": ["string", "null"]}, "usageInstructions": {"type": ["string", "null"]}, "analysisProvenance": {"type": ["object", "null"]},
+      "sourceReferences": {"type": "array", "items": {"type": "string"}}, "suggestedQueries": {"type": "array", "items": {"type": "string"}},
+      "unresolvedToolReferences": {"type": "array", "items": {"type": "object"}},
+      "commands": {"type": "object", "properties": {"companions": {"$ref": "#/$defs/argv"}, "relations": {"$ref": "#/$defs/argv"}}},
+      "retrievalHints": {"type": "array", "maxItems": 5, "items": {"type": "object", "required": ["id", "status"], "properties": {"id": {"type": "string"}, "status": {"const": "retrieval-candidate-only"}}}}
+    }}},
+    "edges": {"type": "array", "maxItems": 96, "items": {"type": "object", "required": ["id", "from", "to", "relation", "origin", "basis", "necessity", "condition", "sourceCitations", "omittedCitations", "evidenceCommand", "runtimeVerified"], "properties": {
+      "id": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"}, "relation": {"enum": ["uses", "requires"]},
+      "origin": {"enum": ["source-declaration", "llm-proposal", "user-declaration"]}, "basis": {"enum": ["explicit", "inferred"]}, "necessity": {"enum": ["required", "conditional", "optional", "unknown"]},
+      "condition": {"type": ["string", "null"]}, "reason": {"type": "string"}, "sourceCitations": {"type": "array", "maxItems": 3, "items": {"$ref": "#/$defs/citation"}}, "omittedCitations": {"type": "integer", "minimum": 0},
+      "evidenceCommand": {"type": "string"}, "runtimeVerified": {"const": false}
+    }}},
+    "requirements": {"type": "array", "maxItems": 96, "items": {"type": "object", "required": ["from", "id", "origin", "dependencyKind", "toolHint", "relation", "basis", "necessity", "condition", "sourceCitations", "evidenceCommand"], "properties": {
+      "from": {"type": "string"}, "id": {"type": "string"}, "origin": {"const": "llm-proposal"}, "dependencyKind": {"enum": ["tool", "resource", "source-context", "runtime", "configuration"]},
+      "toolHint": {"type": "string"}, "relation": {"enum": ["uses", "requires", "contains", "exposes"]}, "basis": {"enum": ["explicit", "inferred"]}, "necessity": {"enum": ["required", "conditional", "optional", "unknown"]},
+      "condition": {"type": "string"}, "sourceCitations": {"type": "array", "maxItems": 3, "items": {"$ref": "#/$defs/citation"}}, "evidenceCommand": {"type": "string"}
+    }}},
+    "frontier": {"type": "array", "maxItems": 64, "items": {"type": "object", "required": ["from", "targetId", "reason", "evidenceId"], "properties": {"from": {"type": "string"}, "targetId": {"type": ["string", "null"]}, "reason": {"enum": ["depth-limit", "entry-limit", "edge-limit", "unresolved-target", "planned-entry"]}, "evidenceId": {"type": "string"}}}},
+    "omittedFrontier": {"type": "integer", "minimum": 0}, "omittedRequirements": {"type": "integer", "minimum": 0}, "truncated": {"type": "boolean"},
+    "cycles": {"type": "array", "maxItems": 24, "items": {"type": "array", "items": {"type": "string"}}},
+    "analysisCoverage": {"type": "object", "properties": {"analyzed": {"type": "integer", "minimum": 0}, "notAnalyzed": {"type": "integer", "minimum": 0}}},
+    "selectionRequired": {"const": true}, "executionOrder": {"const": "not-inferred"}, "parameterMappings": {"const": "not-inferred"},
+    "checks": {"type": "array", "items": {"type": "string"}}, "executable": {"const": false}, "runtimeVerified": {"const": false}, "semanticSupport": {"const": "unverified"},
+    "evidenceArchive": {"type": "object", "properties": {"status": {"enum": ["available-current", "not-present"]}, "claimVerification": {"const": "use-individual-evidence-commands"}}}
+  },
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "argv": {"type": "array", "items": {"type": "string"}},
+    "citation": {"type": "object", "required": ["source", "revision", "quoteExcerpt", "quoteLength", "quoteSha256", "excerptOnly", "contentSha256", "contentDigestEncoding", "sourceTruncationRisk"], "properties": {
+      "source": {"type": "string"}, "revision": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"}, "quoteExcerpt": {"type": "string", "maxLength": 900}, "quoteLength": {"type": "integer", "minimum": 0}, "quoteSha256": {"$ref": "#/$defs/sha"},
+      "excerptOnly": {"type": "boolean"}, "contentSha256": {"$ref": "#/$defs/sha"}, "contentDigestEncoding": {"type": "string"}, "sourceTruncationRisk": {"type": ["boolean", "null"]}
+    }}
+  }
+}

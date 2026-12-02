@@ -1,0 +1,84 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "tokenized-single-cell",
+          "type": "single-cell-transcriptomic-data"
+        },
+        {
+          "format": "json",
+          "type": "cell-identity-text-descriptions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-type-annotations"
+        },
+        {
+          "type": "cell-text-matching-scores"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "cell-type-annotation"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "annotated-single-cell-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataset",
+          "type": "tokenized-single-cell-data"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "single-cell-data-tokenization"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "tokenized-single-cell",
+          "type": "labeled-single-cell-transcriptomic-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "model",
+          "type": "finetuned-cell-encoder-classifier"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "cell-encoder-finetuning"
+    }
+  ],
+  "description": "Use LangCell to perform zero-shot or few-shot cell type annotation from tokenized single-cell transcriptomic data by combining cell and text embeddings with cell-text matching scores. The skill also covers preprocessing AnnData H5AD files into LangCell's tokenized format and finetuning the LangCell cell encoder for supervised classification.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-single-cell-foundation-model-scrna-seq-langcell",
+  "license": "MIT",
+  "name": "Single-cell foundation model LangCell",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/single-cell-foundation-model-scrna-seq-langcell",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/single-cell-foundation-model-scrna-seq-langcell/SKILL.md#evidence-bee860b1695466ce",
+  "tags": [
+    "cell-type-annotation",
+    "few-shot",
+    "langcell",
+    "single-cell",
+    "transcriptomics",
+    "zero-shot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

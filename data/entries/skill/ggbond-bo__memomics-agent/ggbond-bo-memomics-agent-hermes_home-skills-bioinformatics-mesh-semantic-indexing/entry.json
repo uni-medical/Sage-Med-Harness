@@ -1,0 +1,52 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pubmed"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "pmid-list",
+          "type": "biomedical-article-identifiers"
+        },
+        {
+          "format": "title-abstract",
+          "type": "biomedical-article-text"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-json",
+          "type": "mesh-major-topic-labels"
+        },
+        {
+          "format": "structured-json",
+          "type": "verified-controlled-vocabulary-labels"
+        }
+      ],
+      "subdomain": "literature-annotation",
+      "task": "semantic-indexing"
+    }
+  ],
+  "description": "Generate and verify MeSH or DeCS semantic-indexing labels for biomedical articles identified by PMIDs or represented by title and abstract text. The workflow retrieves official PubMed MEDLINE indexing through NCBI E-utilities, cleans MeSH headings and qualifiers, and can return structured verified labels for articles or benchmark answers.",
+  "id": "skill:ggbond-bo/memomics-agent/ggbond-bo-memomics-agent-hermes_home-skills-bioinformatics-mesh-semantic-indexing",
+  "license": "MIT",
+  "name": "MeSH / DeCS Semantic Indexing",
+  "provider": "skill:ggbond-bo/memomics-agent",
+  "schema_version": 1,
+  "source_name": "ggbond-bo/memomics-agent:hermes_home/skills/bioinformatics/mesh-semantic-indexing",
+  "source_ref": "https://github.com/GGbond-bo/MemOmics-Agent/blob/5664c922f744db7f71f31e8fff6e6ca17a548d80/hermes_home/skills/bioinformatics/mesh-semantic-indexing/SKILL.md#evidence-ffe5df9cfd374852",
+  "tags": [
+    "biomedical-literature",
+    "decs",
+    "mesh",
+    "ncbi-e-utilities",
+    "pubmed",
+    "semantic-indexing"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

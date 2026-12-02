@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "bulk-rna-seq-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "cpm-normalized-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "sample-statistics"
+        },
+        {
+          "format": "png",
+          "type": "expression-density-plot"
+        },
+        {
+          "format": "png",
+          "type": "gene-detection-plot"
+        },
+        {
+          "format": "png",
+          "type": "library-size-plot"
+        },
+        {
+          "format": "png",
+          "type": "sample-correlation-plot"
+        },
+        {
+          "format": "markdown",
+          "type": "quality-control-report"
+        },
+        {
+          "format": "json",
+          "type": "quality-control-results"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "quality-control"
+    }
+  ],
+  "description": "Check a bulk RNA-seq gene-by-sample count matrix before differential expression by calculating library sizes, detected-gene counts, and sample-sample correlations, including correlation-based outlier flags. The Skill produces CPM-normalized and sample-statistics tables, four QC figures, a Markdown report, and a JSON results file.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-bulkrna-bulkrna-qc",
+  "license": "MIT",
+  "name": "Bulk RNA-seq QC",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/bulkrna/bulkrna-qc",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/bulkrna/bulkrna-qc/SKILL.md#evidence-1584278810657dcd",
+  "tags": [
+    "bulkrna",
+    "count-matrix",
+    "gene-detection",
+    "library-size",
+    "qc",
+    "sample-correlation"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

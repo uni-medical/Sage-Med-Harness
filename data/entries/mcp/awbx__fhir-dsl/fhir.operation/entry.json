@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "taxonomy_version": 1,
+  "id": "mcp:awbx/fhir-dsl/fhir.operation",
+  "type": "mcp",
+  "provider": "mcp:awbx/fhir-dsl",
+  "name": "FHIR Operation",
+  "source_name": "fhir.operation",
+  "source_ref": "packages/mcp/src/dispatcher.ts",
+  "license": "MIT",
+  "support": {
+    "configuration": "data/sources/configuration/m0017.json",
+    "installationObservation": "data/sources/installations/m0017-2026-10-12.json",
+    "configurationSha256": "d31d4dca26c230d9a8c259299c4cf5203f3b79f578970ac6b98020b395f4829a",
+    "installationObservationSha256": "63b8752f23a7a2c054478db1712708cc85ea41a78d97fbda0ed6fceaa147fc0b"
+  },
+  "description": "Executes a named FHIR operation against a configured FHIR server and returns the operation result.",
+  "aliases": [],
+  "tags": [
+    "api",
+    "fhir",
+    "health-data",
+    "hl7-fhir",
+    "mcp",
+    "operation"
+  ],
+  "callable": true,
+  "capabilities": [
+    {
+      "domain": "health-data",
+      "subdomain": "fhir-api",
+      "task": "fhir-operation",
+      "inputs": [
+        {
+          "type": "fhir-operation-name"
+        },
+        {
+          "type": "fhir-operation-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fhir-operation-result"
+        }
+      ],
+      "database": []
+    }
+  ]
+}

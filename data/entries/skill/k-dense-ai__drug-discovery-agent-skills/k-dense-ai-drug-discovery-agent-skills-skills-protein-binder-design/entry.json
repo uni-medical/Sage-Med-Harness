@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "target-protein-structure"
+        },
+        {
+          "format": "text",
+          "type": "hotspot-residues"
+        },
+        {
+          "format": "text",
+          "type": "design-campaign-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "target-epitope-specification"
+        },
+        {
+          "format": "pdb",
+          "type": "trimmed-target-structure"
+        },
+        {
+          "format": "text",
+          "type": "design-campaign-manifest"
+        },
+        {
+          "format": "protein-structure-and-sequence",
+          "type": "de-novo-binder-designs"
+        },
+        {
+          "type": "filtered-binder-design-metrics"
+        }
+      ],
+      "subdomain": "protein-design",
+      "task": "protein-binder-design"
+    }
+  ],
+  "description": "Design de novo proteins against a specified target surface by checking hotspot residues, trimming the receptor, configuring a design campaign, and filtering generated designs with interface metrics such as ipTM, interface predicted aligned error, buried surface area, and shape complementarity. The workflow supports BindCraft or the RFdiffusion plus ProteinMPNN pipeline with AlphaFold2.",
+  "id": "skill:k-dense-ai/drug-discovery-agent-skills/k-dense-ai-drug-discovery-agent-skills-skills-protein-binder-design",
+  "license": "MIT",
+  "name": "Protein Binder Design",
+  "provider": "skill:k-dense-ai/drug-discovery-agent-skills",
+  "schema_version": 1,
+  "source_name": "k-dense-ai/drug-discovery-agent-skills:skills/protein-binder-design",
+  "source_ref": "https://github.com/K-Dense-AI/drug-discovery-agent-skills/blob/f67572246d9bccc1514d3ece453da18987d77c91/skills/protein-binder-design/SKILL.md#evidence-72da52ab7b8744d3",
+  "tags": [
+    "alphafold2",
+    "bindcraft",
+    "epitope-targeting",
+    "protein-binder-design",
+    "proteinmpnn",
+    "rfdiffusion"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

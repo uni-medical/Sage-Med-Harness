@@ -1,0 +1,86 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numpy",
+          "type": "event-data"
+        },
+        {
+          "format": "dict",
+          "type": "channel-metadata"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "fcs-file-parsing"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "event-data"
+        },
+        {
+          "format": "dataframe",
+          "type": "event-data"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "fcs-to-csv-conversion"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "numpy",
+          "type": "event-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fcs",
+          "type": "flow-cytometry-data"
+        }
+      ],
+      "subdomain": "flow-cytometry",
+      "task": "fcs-file-writing"
+    }
+  ],
+  "description": "Read and write Flow Cytometry Standard (FCS) files (versions 2.0, 3.0, and 3.1) using the FlowIO Python library: parse FCS files into NumPy event arrays with channel metadata, convert flow cytometry data to pandas DataFrames or CSV, and create new FCS files from NumPy arrays or processed data. Also supports separating multi-dataset FCS files and batch processing directories of FCS files.",
+  "id": "skill:jaechang-hits/sciagent-skills/flowio-flow-cytometry",
+  "license": "BSD-3-Clause",
+  "name": "FlowIO flow cytometry file handler",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "flowio-flow-cytometry",
+  "source_ref": "skills/cell-biology/flowio-flow-cytometry/SKILL.md",
+  "tags": [
+    "cell-biology",
+    "csv",
+    "fcs",
+    "flow-cytometry",
+    "flowio",
+    "numpy"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

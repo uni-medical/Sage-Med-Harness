@@ -1,0 +1,136 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-transcript-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-csv-dataframe-or-dictionary",
+          "type": "gene-transcript-information"
+        },
+        {
+          "format": "json-csv-dataframe-or-dictionary",
+          "type": "nucleotide-or-protein-sequences"
+        },
+        {
+          "format": "reference-files",
+          "type": "genomic-reference-data"
+        }
+      ],
+      "subdomain": "gene-information",
+      "task": "gene-and-sequence-lookup"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "sequence-text-or-file",
+          "type": "nucleotide-or-protein-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-csv-dataframe-or-dictionary",
+          "type": "sequence-search-alignment-or-multiple-alignment-results"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-alignment-and-search"
+    },
+    {
+      "database": [
+        "alphafold",
+        "pdb"
+      ],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "protein-identifiers-or-sequences"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-csv-dataframe-or-dictionary",
+          "type": "protein-structure-metadata-predictions-or-linear-motifs"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "protein-structure-and-motif-analysis"
+    },
+    {
+      "database": [
+        "archs4",
+        "bgee",
+        "cellxgene",
+        "cosmic",
+        "enrichr",
+        "opentargets"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifiers-or-analysis-parameters"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-csv-dataframe-or-dictionary",
+          "type": "expression-enrichment-disease-drug-or-cancer-genomics-results"
+        }
+      ],
+      "subdomain": "expression-and-disease-analysis",
+      "task": "expression-enrichment-and-disease-query"
+    },
+    {
+      "database": [
+        "8cube"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "viral-sequence-or-mouse-gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json-csv-dataframe-or-dictionary",
+          "type": "viral-sequences-or-mouse-specificity-and-expression-data"
+        }
+      ],
+      "subdomain": "organism-specific-data",
+      "task": "viral-sequence-and-mouse-expression-query"
+    }
+  ],
+  "description": "Use gget through its CLI or Python interface to query more than 20 bioinformatics databases and methods for gene information, sequence analysis, protein structures, expression, disease associations, viral sequences, and mouse specificity data. Results are returned as JSON or CSV from the CLI, or as DataFrames or dictionaries in Python; the documented guidance targets gget 0.30.5-compatible APIs.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-gget",
+  "license": "BSD-2-Clause license",
+  "name": "Gget",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/gget",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/gget/SKILL.md#evidence-fa75dc10d47a4d7c",
+  "tags": [
+    "bioinformatics",
+    "expression-analysis",
+    "gene-lookup",
+    "gget",
+    "protein-structure",
+    "sequence-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,110 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "chebi",
+        "hmdb",
+        "kegg",
+        "lipid-maps",
+        "pubchem"
+      ],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "preprocessed-metabolomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathway-enrichment-results"
+        },
+        {
+          "type": "pathway-enrichment-plot"
+        }
+      ],
+      "subdomain": "metabolomics-pathway-analysis",
+      "task": "pathway-enrichment"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "multifactor-metabolomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "multifactor-statistical-results"
+        },
+        {
+          "type": "variance-partition-plot"
+        }
+      ],
+      "subdomain": "multifactor-analysis",
+      "task": "multifactor-modeling"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "grouped-metabolomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-correlation-pairs"
+        },
+        {
+          "type": "correlation-network-edges"
+        },
+        {
+          "type": "correlation-network-plot"
+        }
+      ],
+      "subdomain": "correlation-analysis",
+      "task": "differential-correlation-analysis"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "aligned-multiomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "joint-factorization-results"
+        }
+      ],
+      "subdomain": "multiomics-integration",
+      "task": "multiomics-factorization"
+    }
+  ],
+  "description": "Interpret preprocessed metabolomics AnnData through pathway enrichment, multi-factor statistical designs, differential correlation analysis, and MOFA+ integration with RNA-seq or other aligned AnnData views. The Skill produces enrichment tables and plots, multifactor model results, differential-correlation pairs and networks, and joint factorization results, with MTBLS1 urine NMR Type 2 Diabetes provided as a worked case study.",
+  "id": "skill:omicverse/omicverse-skills/omicverse-omicverse-skills-src-omicverse_skills-skills-bulk-metabol-pathway-multifactor",
+  "license": "MIT",
+  "name": "OmicVerse bulk metabolomics pathway and multifactor analysis",
+  "provider": "skill:omicverse/omicverse-skills",
+  "schema_version": 1,
+  "source_name": "omicverse/omicverse-skills:src/omicverse_skills/skills/bulk-metabol-pathway-multifactor",
+  "source_ref": "https://github.com/omicverse/omicverse-skills/blob/b1b8127d118f8784b96f9e8754c07a95f4bba089/src/omicverse_skills/skills/bulk-metabol-pathway-multifactor/SKILL.md#evidence-39f8de2046c3e641",
+  "tags": [
+    "differential-correlation",
+    "metabolomics",
+    "mofa",
+    "mtbls1",
+    "multifactor-analysis",
+    "pathway-enrichment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

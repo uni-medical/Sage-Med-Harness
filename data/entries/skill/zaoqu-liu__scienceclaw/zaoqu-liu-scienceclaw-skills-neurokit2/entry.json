@@ -1,0 +1,93 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "signal",
+          "type": "ecg-or-ppg-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cardiac-features-and-events"
+        }
+      ],
+      "subdomain": "physiological-signal-analysis",
+      "task": "cardiac-signal-processing"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "peak-series",
+          "type": "cardiac-peaks"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tabular-metrics",
+          "type": "heart-rate-variability-indices"
+        }
+      ],
+      "subdomain": "cardiovascular-analysis",
+      "task": "heart-rate-variability-analysis"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "multichannel-signal",
+          "type": "eeg-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "frequency-power-and-microstate-features"
+        }
+      ],
+      "subdomain": "neural-signal-analysis",
+      "task": "eeg-analysis"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "physiological-signal",
+          "type": "eda-rsp-emg-or-eog-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "autonomic-respiratory-muscular-or-eye-movement-features"
+        }
+      ],
+      "subdomain": "physiological-signal-analysis",
+      "task": "multimodal-biosignal-analysis"
+    }
+  ],
+  "description": "Process and analyze ECG, PPG, EEG, EDA, respiratory, EMG, and EOG signals for cardiac, neural, autonomic, respiratory, muscular, and eye-movement measures. The Python NeuroKit2 toolkit provides workflows for signal cleaning, event detection, HRV metrics, EEG frequency and microstate analysis, and multimodal physiological signal integration.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-neurokit2",
+  "license": "MIT license",
+  "name": "NeuroKit2",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/neurokit2",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/neurokit2/SKILL.md#evidence-174d5c710b8960cb",
+  "tags": [
+    "biosignal-processing",
+    "ecg",
+    "eeg",
+    "heart-rate-variability",
+    "neurokit2",
+    "physiological-signals"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

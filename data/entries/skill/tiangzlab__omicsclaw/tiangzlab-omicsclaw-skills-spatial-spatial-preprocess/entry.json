@@ -1,0 +1,70 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "spatial-anndata"
+        },
+        {
+          "format": "h5",
+          "type": "spatial-anndata"
+        },
+        {
+          "format": "hdf5",
+          "type": "spatial-anndata"
+        },
+        {
+          "format": "zarr",
+          "type": "spatial-anndata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-anndata"
+        },
+        {
+          "format": "csv",
+          "type": "quality-control-and-cluster-summary-tables"
+        },
+        {
+          "format": "png",
+          "type": "quality-control-pca-umap-and-leiden-figures"
+        },
+        {
+          "format": "markdown",
+          "type": "preprocessing-report"
+        },
+        {
+          "format": "json",
+          "type": "preprocessing-result"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "spatial-transcriptomics-preprocessing"
+    }
+  ],
+  "description": "Preprocess Visium, Xenium, SpaceRanger, or generic spatial AnnData with quality control, filtering, CP10K log normalization, highly variable gene selection, PCA, neighbor-graph construction, and Leiden clustering. The workflow produces a downstream-ready processed.h5ad with spatial, PCA, UMAP, highly variable gene, counts, and Leiden annotations, along with CSV summaries, PNG figures, a Markdown report, and a JSON result using scanpy.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-spatial-spatial-preprocess",
+  "license": "MIT",
+  "name": "Spatial preprocess",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/spatial/spatial-preprocess",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/spatial/spatial-preprocess/SKILL.md#evidence-0684d65c86eba04a",
+  "tags": [
+    "leiden",
+    "normalization",
+    "quality-control",
+    "spatial",
+    "visium",
+    "xenium"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

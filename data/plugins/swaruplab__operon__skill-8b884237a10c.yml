@@ -1,0 +1,51 @@
+schema_version: 1
+type: skill
+name: expression-matrix-normalization
+description:
+  en: Normalizes and transforms RNA-seq count matrices for DE, visualization,
+    clustering, and ML. Covers between-sample (TMM, TMMwsp,
+    RLE/median-of-ratios, upper quartile), within-sample (TPM, FPKM/RPKM),
+    variance-stabilizing (VST, rlog, log-CPM), GC-content correction (cqn,
+    EDASeq), and single-cell (scran deconvolution, scanpy normalize_total).
+    Encodes the composition-bias rationale, the "most genes not DE" assumption
+    and its catastrophic failure modes (MYC amplification, apoptosis, viral host
+    shutoff, prokaryotic stress), the "lengthScaledTPM is not TPM" naming trap,
+    the "TPM is not for DE" rule, the blind=TRUE vs FALSE decision, ERCC
+    spike-in normalization (SBN), and the single-cell zero-inflation breakdown
+    of TMM/RLE. Use when choosing or applying normalization, debugging
+    shifted-MA-plot diagnostics, handling zero-heavy single-cell data, or
+    correcting GC bias.
+  zh: Normalizes and transforms RNA-seq count matrices for DE, visualization,
+    clustering, and ML. Covers between-sample (TMM, TMMwsp,
+    RLE/median-of-ratios, upper quartile), within-sample (TPM, FPKM/RPKM),
+    variance-stabilizing (VST, rlog, log-CPM), GC-content correction (cqn,
+    EDASeq), and single-cell (scran deconvolution, scanpy normalize_total).
+    Encodes the composition-bias rationale, the "most genes not DE" assumption
+    and its catastrophic failure modes (MYC amplification, apoptosis, viral host
+    shutoff, prokaryotic stress), the "lengthScaledTPM is not TPM" naming trap,
+    the "TPM is not for DE" rule, the blind=TRUE vs FALSE decision, ERCC
+    spike-in normalization (SBN), and the single-cell zero-inflation breakdown
+    of TMM/RLE. Use when choosing or applying normalization, debugging
+    shifted-MA-plot diagnostics, handling zero-heavy single-cell data, or
+    correcting GC bias.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fexpression-matrix-normalization#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/expression-matrix-normalization.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

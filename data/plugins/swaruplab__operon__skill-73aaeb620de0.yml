@@ -1,0 +1,41 @@
+schema_version: 1
+type: skill
+name: chipseq-differential-binding
+description:
+  en: Identifies differentially bound ChIP-seq regions between conditions using
+    DiffBind, csaw (sliding windows), DESeq2/edgeR/PyDESeq2 on count matrices,
+    NormR (control-aware), or MAnorm2. Distinguishes three distinct
+    normalization problems (composition bias, trended bias, global shifts) and
+    matches each to its appropriate fix including spike-in scaling. Use when
+    comparing ChIP-seq binding between experimental conditions, choosing
+    normalization for global vs local changes, integrating spike-in data, or
+    reconciling DiffBind/DESeq2 disagreement.
+  zh: Identifies differentially bound ChIP-seq regions between conditions using
+    DiffBind, csaw (sliding windows), DESeq2/edgeR/PyDESeq2 on count matrices,
+    NormR (control-aware), or MAnorm2. Distinguishes three distinct
+    normalization problems (composition bias, trended bias, global shifts) and
+    matches each to its appropriate fix including spike-in scaling. Use when
+    comparing ChIP-seq binding between experimental conditions, choosing
+    normalization for global vs local changes, integrating spike-in data, or
+    reconciling DiffBind/DESeq2 disagreement.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fchip-seq-differential-binding#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/chip-seq-differential-binding.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

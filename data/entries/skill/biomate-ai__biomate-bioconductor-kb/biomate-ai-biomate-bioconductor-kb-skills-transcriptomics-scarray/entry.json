@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "singlecellexperiment"
+        },
+        {
+          "format": "dense-or-sparse-matrix",
+          "type": "single-cell-expression-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "gds",
+          "type": "compressed-assay-data"
+        },
+        {
+          "format": "r-object",
+          "type": "gds-backed-singlecellexperiment-with-normalized-counts-and-reduced-dimensions"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "out-of-memory-single-cell-analysis"
+    }
+  ],
+  "description": "Convert single-cell expression matrices or SingleCellExperiment objects to GDS-backed data, then perform memory-efficient normalization, summarization, PCA, UMAP, and reduced-dimension visualization. The workflow uses the Bioconductor SCArray, SingleCellExperiment, and DelayedArray infrastructure.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-scarray",
+  "license": null,
+  "name": "Bioconductor scArray",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/scarray",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/scarray/SKILL.md#evidence-2de67fbdd0ae4daf",
+  "tags": [
+    "delayedarray",
+    "gds",
+    "pca",
+    "single-cell",
+    "singlecellexperiment",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

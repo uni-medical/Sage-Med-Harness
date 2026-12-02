@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e9b871eb15967b32926570b0",
+  "entryVersion": "b73d11eea56eb17088ee622177139d9a06242b578c0018f1173a0a3d5f9f6389",
+  "description": "确定性评价反馈机制（修复版）：观察真实 DSH 会话事件中的工具调用与结果，按可配置规则校验失败步骤、重复相同调用、空输出与耗时超限，并提供批处理异质性统计（count/mean/总体标准差/变异系数），把诊断以带插件前缀的 runtime context 注入下一轮规划，形成 validate→diagnose→correct 闭环；同时提供宿主可读的 ctx.evaluationFeedback 服务（record/state/diagnostics/score/heterogeneityStats）与每会话评分。局限：仅做确定性统计校验，不含视觉模型复核，不调用模型或网络；诊断以文本上下文反馈，不强制改变规划；异质性统计只接受有限数值数组，图像层面度量需上游提供数值；未声明 replaces，仅扩展 evaluationFeedback 机制，不替换原生评价组件。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "58057de4078b1a6a8fc7b498a2060cd1ba15852b45f3327fb02d54a3ec846160"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "1e98719267ef0d80f37adde33ed7d1a24975a3b74e6762f629a89c9167bf35db"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2c033dc76fbb512da65063e4454a0b93fef0bf9b2d07266ab6af0a4c4c07bd44"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "raw-count-matrix"
+        },
+        {
+          "format": "hdf5array",
+          "type": "raw-count-matrix"
+        },
+        {
+          "format": "r-object",
+          "type": "single-cell-experiment"
+        },
+        {
+          "format": "r-object",
+          "type": "summarized-experiment"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "gamma-poisson-glm-fit"
+        }
+      ],
+      "subdomain": "count-modeling",
+      "task": "gamma-poisson-model-fitting"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "raw-count-matrix"
+        },
+        {
+          "format": "r-object",
+          "type": "single-cell-experiment"
+        },
+        {
+          "format": "r-object",
+          "type": "summarized-experiment"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "differential-expression-analysis"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "r-object",
+          "type": "single-cell-experiment"
+        },
+        {
+          "format": "r-object",
+          "type": "summarized-experiment"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pseudobulk-counts"
+        }
+      ],
+      "subdomain": "single-cell-rna-seq",
+      "task": "pseudobulk-aggregation"
+    }
+  ],
+  "description": "Fit Gamma-Poisson generalized linear models, perform differential expression testing, and aggregate single-cell counts into pseudobulk samples from raw unnormalized count matrices or SingleCellExperiment and SummarizedExperiment objects. The glmGamPoi package provides glm_gp(), test_de(), and pseudobulk(), with on-disk processing available for large datasets.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-glmgampoi",
+  "license": null,
+  "name": "glmGamPoi",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/glmgampoi",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/glmgampoi/SKILL.md#evidence-1d835db7ce398b0f",
+  "tags": [
+    "differential-expression",
+    "gamma-poisson",
+    "glmgampoi",
+    "pseudobulk",
+    "single-cell-rna-seq",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

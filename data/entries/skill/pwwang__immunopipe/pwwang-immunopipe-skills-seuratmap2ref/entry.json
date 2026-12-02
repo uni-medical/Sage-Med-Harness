@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "azimuth-pbmc",
+        "human-cell-atlas"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "rds-or-h5seurat",
+          "type": "query-single-cell-seurat-object"
+        },
+        {
+          "format": "rds-or-h5seurat",
+          "type": "reference-single-cell-seurat-object"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "seurat-object",
+          "type": "transferred-cell-labels-and-metadata"
+        },
+        {
+          "format": "seurat-object",
+          "type": "reference-umap-projection"
+        },
+        {
+          "format": "seurat-object",
+          "type": "reference-annotations-integration"
+        }
+      ],
+      "subdomain": "single-cell-analysis",
+      "task": "reference-mapping"
+    }
+  ],
+  "description": "Map a query single-cell Seurat dataset to a curated reference atlas using Seurat's reference mapping workflow. The process transfers cell labels and metadata, projects query cells onto the reference UMAP structure, and integrates reference annotations without modifying query expression data.",
+  "id": "skill:pwwang/immunopipe/pwwang-immunopipe-skills-seuratmap2ref",
+  "license": null,
+  "name": "Seurat map to reference",
+  "provider": "skill:pwwang/immunopipe",
+  "schema_version": 1,
+  "source_name": "pwwang/immunopipe:skills/seuratmap2ref",
+  "source_ref": "https://github.com/pwwang/immunopipe/blob/41bef14338c0dd1683c87ed5d58778369787d0b3/skills/seuratmap2ref/SKILL.md#evidence-02b7552ddaf0227d",
+  "tags": [
+    "azimuth",
+    "label-transfer",
+    "reference-mapping",
+    "seurat",
+    "single-cell",
+    "umap"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

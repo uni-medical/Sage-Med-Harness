@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "geo"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "idat",
+          "type": "illumina-methylation-array-files"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "quality-control-metrics"
+        },
+        {
+          "type": "quality-control-plots"
+        },
+        {
+          "type": "normalized-methylation-values"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "methylation-array-preprocessing"
+    },
+    {
+      "database": [
+        "geo"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "idat",
+          "type": "illumina-methylation-array-files"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differentially-methylated-cpg-results"
+        },
+        {
+          "type": "differentially-methylated-regions"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "differential-methylation-analysis"
+    },
+    {
+      "database": [
+        "geo"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "idat",
+          "type": "whole-blood-methylation-array-files"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cell-type-deconvolution-estimates"
+        }
+      ],
+      "subdomain": "dna-methylation",
+      "task": "cell-type-deconvolution"
+    }
+  ],
+  "description": "Analyze Illumina 450K and EPIC DNA methylation array IDAT files with Bioconductor minfi, including quality control, normalization with SWAN, Noob, or functional normalization, differential methylation analysis, DMR identification, and whole-blood cell-type deconvolution. Results include QC metrics and plots, normalized beta or M-value matrices, differential methylation tables, DMRs, and cell-type estimates.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-epigenomics-minfi",
+  "license": null,
+  "name": "Bioconductor minfi",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/epigenomics/minfi",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/epigenomics/minfi/SKILL.md#evidence-61cd0afc54e332de",
+  "tags": [
+    "450k",
+    "dna-methylation",
+    "epic",
+    "idat",
+    "illumina",
+    "minfi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

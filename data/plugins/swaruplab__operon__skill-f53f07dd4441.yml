@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: genome-engineering-prime-editing-design
+description:
+  en: Designs pegRNAs and nicking guides for prime editing (PE) -- choosing the
+    nick/strand, tuning the primer-binding site (PBS) and reverse-transcription
+    template (RTT) as a per-locus panel, selecting the PE system
+    (PE2/PE3/PE3b/PE4/PE5/PEmax/PE7), adding MMR-evading and PAM-disrupting
+    silent edits, appending epegRNA 3' motifs (tevopreQ1/mpknot), and ranking
+    with PRIDICT/DeepPrime. Covers twinPE/PASTE for large insertions and the
+    prime-vs-base-editing decision. Use when designing a scarless point
+    mutation, small insertion/deletion, or any of the 12 base conversions
+    without a double-strand break, when efficiency is low and MMR inhibition or
+    pegRNA stabilization is needed, or when routing a large insertion to an
+    integrase method. Generic guide scoring and base editing are separate
+    skills.
+  zh: Designs pegRNAs and nicking guides for prime editing (PE) -- choosing the
+    nick/strand, tuning the primer-binding site (PBS) and reverse-transcription
+    template (RTT) as a per-locus panel, selecting the PE system
+    (PE2/PE3/PE3b/PE4/PE5/PEmax/PE7), adding MMR-evading and PAM-disrupting
+    silent edits, appending epegRNA 3' motifs (tevopreQ1/mpknot), and ranking
+    with PRIDICT/DeepPrime. Covers twinPE/PASTE for large insertions and the
+    prime-vs-base-editing decision. Use when designing a scarless point
+    mutation, small insertion/deletion, or any of the 12 base conversions
+    without a double-strand break, when efficiency is low and MMR inhibition or
+    pegRNA stabilization is needed, or when routing a large insertion to an
+    integrase method. Generic guide scoring and base editing are separate
+    skills.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-engineering-prime-editing-design#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-engineering-prime-editing-design.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

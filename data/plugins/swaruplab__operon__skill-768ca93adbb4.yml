@@ -1,0 +1,35 @@
+schema_version: 1
+type: skill
+name: snakemake-workflow-engine
+description:
+  en: Python-based workflow manager for reproducible, scalable pipelines. Define
+    rules with file-based dependencies; Snakemake resolves execution order and
+    parallelism. Runs local, SLURM, LSF, AWS, GCP via profiles; per-rule
+    conda/Singularity envs. For NGS pipelines, ML training, and multi-step file
+    processing. Use Nextflow for Groovy dataflow or nf-core integration.
+  zh: Python-based workflow manager for reproducible, scalable pipelines. Define
+    rules with file-based dependencies; Snakemake resolves execution order and
+    parallelism. Runs local, SLURM, LSF, AWS, GCP via profiles; per-rule
+    conda/Singularity envs. For NGS pipelines, ML training, and multi-step file
+    processing. Use Nextflow for Groovy dataflow or nf-core integration.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fscientific-computing-snakemake-workflow-engine#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/scientific-computing-snakemake-workflow-engine.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

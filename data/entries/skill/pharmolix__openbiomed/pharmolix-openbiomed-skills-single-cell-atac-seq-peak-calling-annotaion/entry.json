@@ -1,0 +1,69 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "encode-blacklist-regions"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "paired-end-atac-seq-alignments"
+        },
+        {
+          "format": "bed",
+          "type": "genome-blacklist-regions"
+        },
+        {
+          "type": "sample-condition-and-replicate-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "narrowpeak",
+          "type": "filtered-sample-peak-files"
+        },
+        {
+          "format": "bed",
+          "type": "consensus-peak-set"
+        },
+        {
+          "format": "count-matrix",
+          "type": "consensus-peak-read-counts"
+        },
+        {
+          "format": "annotation-table",
+          "type": "peak-genomic-feature-and-nearest-gene-annotations"
+        },
+        {
+          "type": "differentially-accessible-region-results"
+        },
+        {
+          "type": "differential-accessibility-volcano-plot"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "atac-seq-peak-calling-and-differential-accessibility"
+    }
+  ],
+  "description": "Call ATAC-seq accessible chromatin peaks from paired-end BAM files, remove peaks overlapping ENCODE blacklist regions, construct a consensus peak set, annotate peaks to genomic features and nearest genes, and identify differentially accessible regions between experimental conditions. The workflow uses ATAC-seq-specific MACS2 parameters and pseudobulk DESeq2 or DiffBind analysis.",
+  "id": "skill:pharmolix/openbiomed/pharmolix-openbiomed-skills-single-cell-atac-seq-peak-calling-annotaion",
+  "license": "MIT",
+  "name": "ATAC-seq peak calling and differential accessibility",
+  "provider": "skill:pharmolix/openbiomed",
+  "schema_version": 1,
+  "source_name": "pharmolix/openbiomed:skills/single-cell-atac-seq-peak-calling-annotaion",
+  "source_ref": "https://github.com/PharMolix/OpenBioMed/blob/5ddc32de1849b3e8c41dd69c71761afc27899480/skills/single-cell-atac-seq-peak-calling-annotaion/SKILL.md#evidence-451256f58169fd68",
+  "tags": [
+    "atac-seq",
+    "chromatin-accessibility",
+    "deseq2",
+    "differential-accessibility",
+    "macs2",
+    "peak-calling"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

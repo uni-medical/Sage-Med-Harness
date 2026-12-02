@@ -1,0 +1,80 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "tcga"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "csv-tsv-or-r-data-frame",
+          "type": "clinical-time-to-event-data"
+        },
+        {
+          "format": "csv-tsv-or-r-data-frame",
+          "type": "stratification-variables-and-covariates"
+        },
+        {
+          "format": "csv-tsv-or-r-data-frame",
+          "type": "precomputed-risk-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "cox-hazard-ratio-results"
+        },
+        {
+          "format": "csv",
+          "type": "patient-risk-scores-and-groups"
+        },
+        {
+          "format": "csv",
+          "type": "risk-group-annotated-clinical-data"
+        },
+        {
+          "format": "csv",
+          "type": "survival-summary-statistics"
+        },
+        {
+          "format": "publication-figures",
+          "type": "kaplan-meier-curves-with-risk-tables"
+        },
+        {
+          "format": "publication-figures",
+          "type": "hazard-ratio-forest-plots-and-diagnostic-plots"
+        },
+        {
+          "format": "rds",
+          "type": "survival-analysis-objects"
+        },
+        {
+          "format": "pdf",
+          "type": "survival-analysis-report"
+        }
+      ],
+      "subdomain": "survival-analysis",
+      "task": "clinical-outcome-analysis"
+    }
+  ],
+  "description": "Analyze clinical or real-world evidence time-to-event data using Kaplan-Meier estimation, log-rank tests, Cox proportional hazards regression, Schoenfeld residual testing, and risk stratification. The skill accepts CSV/TSV files or R data frames and produces hazard-ratio results, patient risk scores and groups, annotated clinical data, survival summaries, publication figures, RDS analysis objects, and a PDF report; it uses R packages including survival and survminer.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-knowledge_base-survival-analysis-clinical",
+  "license": "Apache-2.0",
+  "name": "Clinical Survival & Outcome Analysis",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:knowledge_base/survival-analysis-clinical",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/knowledge_base/survival-analysis-clinical/SKILL.md#evidence-d33c9d4c2d0360de",
+  "tags": [
+    "cox-regression",
+    "kaplan-meier",
+    "risk-stratification",
+    "survival-analysis",
+    "survminer",
+    "tcga"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

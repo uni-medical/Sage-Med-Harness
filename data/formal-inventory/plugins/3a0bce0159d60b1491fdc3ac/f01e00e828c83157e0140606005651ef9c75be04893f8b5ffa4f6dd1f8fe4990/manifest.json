@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3a0bce0159d60b1491fdc3ac",
+  "entryVersion": "f01e00e828c83157e0140606005651ef9c75be04893f8b5ffa4f6dd1f8fe4990",
+  "description": "两层长期记忆扩展插件（经验记忆 + 程序记忆）：经验记忆由确定性 integrator/analyzer/refiner 管线累积论文发现，按 (source,text) 去重、对合并候选做风险分级，只自动应用不含关键信息（数字/标识符/否定/限定词）的低风险合并，合并后校验关键 token 是否仍存在并在丢失时回滚；程序记忆由 active 概览与 passive 文档（grep 式检索）组成；两者以动态 systemPrompt.context/section 文本注入，不替换原生 Agent 循环。本次修复：携带数字或标识符的近似重复风险等级由 medium 升级为 high，与插件自述及 refiner 拒绝自动合并的策略一致；运行时检查改为在 host 已加载插件的前提下经 ctx.reflect.get 读取已注册服务并用真实 assemble 验证动态注入，不再重复 apply、不再硬性要求 helpers 中的 role。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "da165d54936fa9330420c749d44d8a1a29ca866ae08474e50139a857cc580838"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "19347d02939b97e49f49e2ec7f0c1171ef76f94ca05be73ae478fd0b96fe6e5b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "265b16fa62d8918822e1d3ef1b42068abfd5b33484456b4afe865a2c953ea475"
+    }
+  ]
+}

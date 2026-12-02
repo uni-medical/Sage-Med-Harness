@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "umi-tagged-sequencing-reads"
+        },
+        {
+          "format": "bam",
+          "type": "sorted-indexed-aligned-reads"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fastq",
+          "type": "umi-extracted-sequencing-reads"
+        },
+        {
+          "format": "bam",
+          "type": "umi-deduplicated-aligned-reads"
+        }
+      ],
+      "subdomain": "sequencing-data-processing",
+      "task": "umi-extraction-and-deduplication"
+    }
+  ],
+  "description": "Extract UMI barcodes from UMI-containing FASTQ reads and deduplicate aligned reads by UMI and genomic position to remove PCR duplicates and count unique molecules. The workflow uses umi_tools extract and umi_tools dedup, with sorted and indexed aligned reads required for deduplication.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bio-read-qc-umi-processing",
+  "license": null,
+  "name": "Bio read QC UMI processing",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bio-read-qc-umi-processing",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bio-read-qc-umi-processing/SKILL.md#evidence-e8e05ee69a8f6970",
+  "tags": [
+    "bam",
+    "deduplication",
+    "fastq",
+    "single-cell-rna-seq",
+    "umi",
+    "umi_tools"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

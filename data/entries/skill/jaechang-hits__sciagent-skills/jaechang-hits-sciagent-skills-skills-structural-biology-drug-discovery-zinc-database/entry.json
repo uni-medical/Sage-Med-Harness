@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "cartblanche",
+        "zinc22"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "zinc-id"
+        },
+        {
+          "format": "smiles",
+          "type": "molecular-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "compound-record"
+        },
+        {
+          "format": "json",
+          "type": "purchasability-and-catalog-data"
+        },
+        {
+          "format": "smiles-and-zinc-ids",
+          "type": "docking-compound-set"
+        }
+      ],
+      "subdomain": "chemical-library-search",
+      "task": "compound-lookup-and-library-assembly"
+    }
+  ],
+  "description": "Query the ZINC22 chemical library through the CartBlanche API using a ZINC ID or exact SMILES match to retrieve compound structures, computed properties, and purchasability or supplier information. The Skill can also assemble compound sets for docking, with local RDKit filtering for molecular properties.",
+  "id": "skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-structural-biology-drug-discovery-zinc-database",
+  "license": "CC-BY-4.0",
+  "name": "ZINC database",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "jaechang-hits/sciagent-skills:skills/structural-biology-drug-discovery/zinc-database",
+  "source_ref": "https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/structural-biology-drug-discovery/zinc-database/SKILL.md#evidence-ff75f23eab7fa3f0",
+  "tags": [
+    "cartblanche",
+    "compound-library",
+    "docking",
+    "purchasability",
+    "smiles",
+    "zinc22"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a0a16604d2448b2bc350e830",
+  "entryVersion": "674a6a0e455858ca6a9a23940b45494c66cee2cfa4873859a6e3984a6c71dcd4",
+  "description": "为 DART 云端会话状态机制提供上下文记忆扩展：以用户/会话为键记录活动进度、用户响应、系统事件、大文件引用（与结构化记录分离），支持活动模块注册表（步骤序列、响应字段、机器人行为触发点、处理位置）与部署期热更新；插件在每次 prompt 组装时按真实 Agent 会话注入当前会话状态摘要和已注册模块清单，startSession 自动绑定会话。限制：会话存储仅进程内模拟，未接入 DynamoDB/S3/MQTT 或跨设备持久化；仅注入上下文，不替换原生 Agent 或会话持久化；不实现机器人指令实际下发；不构成临床或诊断验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7045da2134456a701a17305d8940b71e794a69e6d997b225c6ae07ddd35d1303"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "6ec9baa748881ae0e170bef9608724500e4d76f16a7dcf6c73a2146891632724"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e2cbeefe60e49502fb14205e26d4b9a9d87d90b9e6e0c33a239961a2c9b11b51"
+    }
+  ]
+}

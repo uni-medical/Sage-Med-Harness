@@ -1,0 +1,45 @@
+schema_version: 1
+type: skill
+name: splicing-quantification
+description:
+  en: Quantifies alternative splicing as PSI (percent spliced in) from RNA-seq
+    using rMATS-turbo (BAM-based event), SUPPA2 (TPM-based event), MAJIQ V3
+    (LSV-based Bayesian), leafcutter (annotation-free intron clusters),
+    VAST-TOOLS (cross-species with microexon support), Shiba
+    (junction-imbalance-corrected, 2025 SOTA at low coverage), or IRFinder-S
+    (intron retention coverage-aware). Distinguishes the five canonical event
+    classes (SE, A5SS, A3SS, MXE, RI), special classes (microexons, exitrons,
+    AFE/ALE), intron retention subtypes (canonical RI vs detained introns), and
+    applies effective-length normalization. Use when measuring splice-site usage
+    or isoform inclusion ratios from short-read RNA-seq.
+  zh: Quantifies alternative splicing as PSI (percent spliced in) from RNA-seq
+    using rMATS-turbo (BAM-based event), SUPPA2 (TPM-based event), MAJIQ V3
+    (LSV-based Bayesian), leafcutter (annotation-free intron clusters),
+    VAST-TOOLS (cross-species with microexon support), Shiba
+    (junction-imbalance-corrected, 2025 SOTA at low coverage), or IRFinder-S
+    (intron retention coverage-aware). Distinguishes the five canonical event
+    classes (SE, A5SS, A3SS, MXE, RI), special classes (microexons, exitrons,
+    AFE/ALE), intron retention subtypes (canonical RI vs detained introns), and
+    applies effective-length normalization. Use when measuring splice-site usage
+    or isoform inclusion ratios from short-read RNA-seq.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Falternative-splicing-splicing-quantification#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/alternative-splicing-splicing-quantification.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

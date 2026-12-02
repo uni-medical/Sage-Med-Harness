@@ -1,0 +1,44 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "fhir"
+      ],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "format": "fhir-resources",
+          "type": "patient-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "risk-score",
+          "type": "vte-risk-assessment"
+        }
+      ],
+      "subdomain": "thrombosis-risk",
+      "task": "vte-risk-stratification"
+    }
+  ],
+  "description": "Assesses venous thromboembolism risk using Wells Criteria (DVT and PE) and Caprini Score for surgical patients, then recommends prophylaxis based on risk stratification. It retrieves patient demographics, conditions, observations, procedures, encounters, and medication requests from FHIR resources to compute the risk scores.",
+  "id": "skill:langcare/langcare-mcp-fhir/vte-risk",
+  "license": "MIT",
+  "name": "VTE Risk Assessment",
+  "provider": "skill:langcare/langcare-mcp-fhir",
+  "schema_version": 1,
+  "source_name": "vte-risk",
+  "source_ref": "cma/skills/clinical-decision-support/vte-risk/SKILL.md",
+  "tags": [
+    "caprini-score",
+    "clinical-decision-support",
+    "fhir",
+    "thromboprophylaxis",
+    "vte",
+    "wells-criteria"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

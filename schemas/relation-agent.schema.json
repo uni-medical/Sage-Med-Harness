@@ -1,0 +1,415 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounded relation agent pilot plan and proposal protocol v1",
+  "$ref": "#/$defs/plan",
+  "$defs": {
+    "pointer": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^(?:/(?:[^~/]|~[01])+)+$"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "snapshotId",
+          "quote"
+        ],
+        "properties": {
+          "snapshotId": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 1200
+          }
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "artifact",
+        "model",
+        "budgets",
+        "cases"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "artifact": {
+          "const": "dsh-med-relation-agent-plan"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "budgets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "modelCalls",
+            "reservedTokens",
+            "sourceRequests",
+            "sourceBytes",
+            "perFileBytes",
+            "actionsPerCase",
+            "elapsedSeconds",
+            "maxOutputTokens"
+          ],
+          "properties": {
+            "modelCalls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "reservedTokens": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 2000000
+            },
+            "sourceRequests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "sourceBytes": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 20000000
+            },
+            "perFileBytes": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 1000000
+            },
+            "actionsPerCase": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "elapsedSeconds": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 3600
+            },
+            "maxOutputTokens": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 8192
+            }
+          }
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "from",
+              "to",
+              "task"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,80}$"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "task": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "direction": {
+                "enum": [
+                  "fixed",
+                  "infer"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "from",
+        "to",
+        "mappings",
+        "externalInputs",
+        "preconditions",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "candidate",
+            "needs-source",
+            "needs-disambiguation",
+            "needs-adapter"
+          ]
+        },
+        "relationKind": {"enum": ["data-flow", "precedes", "shared-input"]},
+        "relationEvidence": {"$ref": "#/$defs/evidence"},
+        "inputLinks": {
+          "type": "array", "minItems": 1, "maxItems": 8,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["fromInputPath", "toInputPath", "condition", "evidence"],
+            "properties": {
+              "fromInputPath": {"$ref": "#/$defs/pointer"},
+              "toInputPath": {"$ref": "#/$defs/pointer"},
+              "condition": {"type": "string", "minLength": 1, "maxLength": 1500},
+              "evidence": {"$ref": "#/$defs/evidence"}
+            }
+          }
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "mappings": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "outputPath",
+              "inputPath",
+              "transform",
+              "condition",
+              "evidence"
+            ],
+            "properties": {
+              "outputPath": {
+                "$ref": "#/$defs/pointer"
+              },
+              "inputPath": {
+                "$ref": "#/$defs/pointer"
+              },
+              "transform": {
+                "enum": [
+                  "identity",
+                  "select-one",
+                  "map",
+                  "collect",
+                  "parse-json"
+                ]
+              },
+              "decode": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "path"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "mcp-text-json"
+                      },
+                      "path": {
+                        "const": "/content/0/text"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "path"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "json-string"
+                      },
+                      "path": {
+                        "const": ""
+                      }
+                    }
+                  },
+                  {
+                    "type": "object", "additionalProperties": false,
+                    "required": ["kind", "adapterId", "path"],
+                    "properties": {"kind": {"const": "source-adapter"}, "adapterId": {"const": "nccn-guideline-index-v1"}, "path": {"const": ""}}
+                  }
+                ]
+              },
+              "selection": {
+                "type": "object", "additionalProperties": false,
+                "required": ["kind", "match"],
+                "properties": {"kind": {"const": "nccn-category-title"}, "match": {"const": "exactly-one"}}
+              },
+              "coercion": {
+                "enum": [
+                  "none",
+                  "number-to-string"
+                ]
+              },
+              "condition": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidence"
+              }
+            },
+            "allOf": [{
+              "if": {"required": ["decode"], "properties": {"decode": {"required": ["kind"], "properties": {"kind": {"const": "source-adapter"}}}}},
+              "then": {"required": ["selection"], "properties": {"transform": {"const": "select-one"}, "outputPath": {"const": "/nccn_guidelines/*/guidelines/*/url"}, "inputPath": {"const": "/url"}, "coercion": {"const": "none"}}},
+              "else": {"not": {"required": ["selection"]}}
+            }]
+          }
+        },
+        "externalInputs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/pointer"
+          }
+        },
+        "preconditions": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "candidate"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "mappings": {"minItems": 0}
+            }
+          },
+          "else": {
+            "properties": {
+              "mappings": {
+                "maxItems": 0
+              },
+              "relationKind": {"const": "data-flow"}
+            },
+            "not": {"anyOf": [{"required": ["relationEvidence"]}, {"required": ["inputLinks"]}]}
+          }
+        },
+        {
+          "if": {"required": ["relationKind"], "properties": {"relationKind": {"const": "precedes"}}},
+          "then": {"required": ["relationEvidence"], "properties": {"mappings": {"maxItems": 0}}, "not": {"required": ["inputLinks"]}},
+          "else": {
+            "if": {"required": ["relationKind"], "properties": {"relationKind": {"const": "shared-input"}}},
+            "then": {"required": ["inputLinks"], "properties": {"mappings": {"maxItems": 0}}, "not": {"required": ["relationEvidence"]}},
+            "else": {"not": {"anyOf": [{"required": ["relationEvidence"]}, {"required": ["inputLinks"]}]}, "if": {"properties": {"status": {"const": "candidate"}}}, "then": {"properties": {"mappings": {"minItems": 1}}}}
+          }
+        }
+      ]
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "requests"
+          ],
+          "properties": {
+            "action": {
+              "const": "fetch_pinned_source"
+            },
+            "requests": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entryId",
+                  "path",
+                  "reason"
+                ],
+                "properties": {
+                  "entryId": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250
+                  },
+                  "focus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "proposal"
+          ],
+          "properties": {
+            "action": {
+              "const": "propose_binding"
+            },
+            "proposal": {
+              "$ref": "#/$defs/proposal"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c2f0f89b571c2895455dc0b5",
+  "entryVersion": "d33fe6003c94c633a6630e6d664b458ca2737ee2850eb96fc265c37537b5faed",
+  "description": "ProtAgents 风格共享群聊上下文与结构化结果存储（contextMemory 扩展，修复版）：注册带唯一前缀 protagents-memory 的动态 systemPrompt context，按轮次/发言者保留群聊转录并保存 JSON 结构化结果，供后续真实 Agent 回合与不同 session 共享；不替换原生 Agent loop。修复点：runtimeCheck 按宿主异步契约 await assemble；context 文本按字面呈现（interpolate:false）并将 shared memory 标记为 required；服务 API 与文档一致（解析为导出的纯函数 parseCsv，无 loadCsv 方法）。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9295197a3189243d924e14e274478e595add00f73295757bf0acb921040e89b2"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8d5a5177660a418497bc7900cf5dd18cc8808ca87a4f7fd081035f06fb332627"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9296cfe86796b36dbc861c1cb8ac363ab3f11c926ac1ce9722ae1ffb38325823"
+    }
+  ]
+}

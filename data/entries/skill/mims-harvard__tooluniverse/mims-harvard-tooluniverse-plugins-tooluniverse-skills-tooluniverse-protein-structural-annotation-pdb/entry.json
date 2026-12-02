@@ -1,0 +1,59 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb-id",
+          "type": "structure-identifier"
+        },
+        {
+          "format": "chain-id",
+          "type": "target-chain"
+        },
+        {
+          "format": "chain-id-list",
+          "type": "partner-chains"
+        },
+        {
+          "format": "pdb-resname-list",
+          "type": "ligand-residues"
+        },
+        {
+          "format": "pdb",
+          "type": "structure-content"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-residue-structural-annotations"
+        }
+      ],
+      "subdomain": "protein-structure",
+      "task": "structural-annotation"
+    }
+  ],
+  "description": "Annotate each residue in a target protein chain from a PDB structure for binding-interface proximity to partner chains, ligand-pocket proximity, buried versus solvent-exposed status, and optional secondary structure. The skill produces a per-residue annotation table with positions, amino acids, distances, relative solvent accessibility, region classifications, core flags, and optional secondary-structure elements using the Structure_annotate_per_residue workflow.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-protein-structural-annotation-pdb",
+  "license": "Apache-2.0",
+  "name": "Protein structural annotation from PDB",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-protein-structural-annotation-pdb",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-protein-structural-annotation-pdb/SKILL.md#evidence-89340978cb304888",
+  "tags": [
+    "binding-interface",
+    "ligand-pocket",
+    "pdb",
+    "per-residue-annotation",
+    "protein-structure",
+    "secondary-structure"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

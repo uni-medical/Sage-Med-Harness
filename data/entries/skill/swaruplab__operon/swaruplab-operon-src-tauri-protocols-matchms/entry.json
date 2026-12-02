@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mzml",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "mzxml",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "mgf",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "msp",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "json",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "metabolomics-usi",
+          "type": "mass-spectra"
+        },
+        {
+          "format": "pickle",
+          "type": "mass-spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "in-memory",
+          "type": "spectral-similarity-scores"
+        },
+        {
+          "format": "in-memory",
+          "type": "compound-library-matches"
+        },
+        {
+          "format": "mgf-or-json",
+          "type": "processed-spectra"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "spectral-similarity-and-compound-identification"
+    }
+  ],
+  "description": "Use the Matchms Python library to import mass spectra, standardize metadata, filter and normalize peaks, compare query spectra with reference spectra using cosine-based and related similarity methods, and identify compounds from spectral libraries. The workflow produces spectral similarity scores, best-match results, and optionally exported processed spectra in MGF or JSON format.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-matchms",
+  "license": "Apache-2.0 license",
+  "name": "Matchms spectral similarity and compound identification",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/matchms",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/matchms/SKILL.md#evidence-f23df9edd576d5ee",
+  "tags": [
+    "compound-identification",
+    "mass-spectrometry",
+    "matchms",
+    "metabolomics",
+    "mzml",
+    "spectral-similarity"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

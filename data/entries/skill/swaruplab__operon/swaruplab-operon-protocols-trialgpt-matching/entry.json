@@ -1,0 +1,56 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "clinicaltrials.gov"
+      ],
+      "domain": "clinical-research",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "patient-summary"
+        },
+        {
+          "format": "text",
+          "type": "patient-summary"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "table",
+          "type": "ranked-trial-list"
+        },
+        {
+          "format": "text",
+          "type": "inclusion-exclusion-criteria"
+        },
+        {
+          "format": "text",
+          "type": "missing-data-checklist"
+        }
+      ],
+      "subdomain": "trial-matching",
+      "task": "trial-retrieval-and-ranking"
+    }
+  ],
+  "description": "Retrieve, rank, and explain candidate clinical trials for a patient using the TrialGPT pipeline, producing a ranked trial table with NCT IDs, scores, justifications, parsed eligibility criteria, and a missing-data checklist.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-trialgpt-matching",
+  "license": "MIT",
+  "name": "TrialGPT Matching",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/trialgpt-matching",
+  "source_ref": "protocols/trialgpt-matching/SKILL.md",
+  "tags": [
+    "clinical-trials",
+    "eligibility",
+    "patient-profile",
+    "ranking",
+    "retrieval",
+    "trial-matching"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

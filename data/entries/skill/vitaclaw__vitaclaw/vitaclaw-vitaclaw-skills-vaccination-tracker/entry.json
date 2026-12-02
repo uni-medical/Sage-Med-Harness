@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "vaccination-history"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "immunization-record"
+        }
+      ],
+      "subdomain": "immunization-records",
+      "task": "vaccination-record-tracking"
+    },
+    {
+      "database": [],
+      "domain": "public-health",
+      "inputs": [
+        {
+          "type": "age"
+        },
+        {
+          "type": "risk-factors"
+        },
+        {
+          "type": "vaccination-history"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-schedule",
+          "type": "immunization-schedule"
+        },
+        {
+          "format": "structured-list",
+          "type": "due-or-overdue-vaccinations"
+        }
+      ],
+      "subdomain": "immunization-scheduling",
+      "task": "vaccination-schedule-tracking"
+    },
+    {
+      "database": [],
+      "domain": "public-health",
+      "inputs": [
+        {
+          "type": "travel-destination"
+        },
+        {
+          "type": "travel-plans"
+        },
+        {
+          "type": "vaccination-history"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "structured-list",
+          "type": "travel-vaccination-recommendations"
+        }
+      ],
+      "subdomain": "travel-health",
+      "task": "travel-vaccination-advising"
+    }
+  ],
+  "description": "Track vaccination records with vaccine, administration date, dose, injection site, and next due date details; maintain adult and pediatric immunization schedules using the documented CDC/WHO-based timelines; and provide region-specific vaccination recommendations for international travel.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-vaccination-tracker",
+  "license": null,
+  "name": "Vaccination Tracker",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/vaccination-tracker",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/vaccination-tracker/SKILL.md#evidence-e999604118a6e320",
+  "tags": [
+    "booster-schedule",
+    "cdc",
+    "immunization",
+    "travel-vaccination",
+    "vaccination",
+    "who"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

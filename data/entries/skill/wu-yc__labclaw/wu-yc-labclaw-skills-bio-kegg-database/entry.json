@@ -1,0 +1,124 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "database-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rest-response",
+          "type": "database-metadata"
+        }
+      ],
+      "subdomain": "biological-databases",
+      "task": "database-information"
+    },
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "database-or-organism-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rest-response",
+          "type": "entry-identifiers-and-names"
+        }
+      ],
+      "subdomain": "biological-databases",
+      "task": "database-entry-listing"
+    },
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "keyword-or-molecular-property"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rest-response",
+          "type": "matching-kegg-entries"
+        }
+      ],
+      "subdomain": "biological-databases",
+      "task": "biological-entity-search"
+    },
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "kegg-entry-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "kegg-entry"
+        },
+        {
+          "format": "fasta",
+          "type": "protein-or-nucleotide-sequence"
+        },
+        {
+          "format": "mol",
+          "type": "compound-structure"
+        },
+        {
+          "format": "json",
+          "type": "pathway-data"
+        },
+        {
+          "format": "png",
+          "type": "pathway-image"
+        },
+        {
+          "format": "xml",
+          "type": "pathway-kgml"
+        }
+      ],
+      "subdomain": "pathway-and-molecular-data",
+      "task": "kegg-entry-retrieval"
+    }
+  ],
+  "description": "Query the KEGG REST API for database metadata, entry listings, keyword or molecular-property searches, and detailed records for pathways, genes, compounds, enzymes, diseases, and drugs. Results can include pathway and gene data, protein or nucleotide FASTA sequences, compound structures, and pathway outputs in JSON, PNG, KGML, or other documented KEGG formats.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-kegg-database",
+  "license": "Non-academic use of KEGG requires a commercial license",
+  "name": "KEGG database",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/kegg-database",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/kegg-database/SKILL.md#evidence-f8503a31a304d110",
+  "tags": [
+    "compound-search",
+    "gene-query",
+    "kegg",
+    "pathway-analysis",
+    "rest-api",
+    "sequence-retrieval"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

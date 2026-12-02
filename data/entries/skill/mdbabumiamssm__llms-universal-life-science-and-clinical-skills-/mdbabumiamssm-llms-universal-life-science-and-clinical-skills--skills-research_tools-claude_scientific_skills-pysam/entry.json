@@ -1,0 +1,90 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "sam-bam-cram",
+          "type": "alignment-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "sam-bam-cram",
+          "type": "filtered-or-modified-alignments"
+        },
+        {
+          "type": "coverage-statistics"
+        },
+        {
+          "type": "pileup-analysis"
+        }
+      ],
+      "subdomain": "sequence-alignment",
+      "task": "alignment-file-processing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "variant-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf-bcf",
+          "type": "filtered-annotated-or-subset-variants"
+        },
+        {
+          "type": "genotype-data"
+        }
+      ],
+      "subdomain": "variant-analysis",
+      "task": "variant-file-processing"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "fasta-fastq",
+          "type": "sequence-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fasta-fastq",
+          "type": "sequence-records"
+        },
+        {
+          "type": "extracted-reference-sequences"
+        }
+      ],
+      "subdomain": "sequence-analysis",
+      "task": "sequence-file-processing"
+    }
+  ],
+  "description": "Use the Python pysam module to read, query, filter, modify, and write SAM/BAM/CRAM alignments, VCF/BCF variants, and FASTA/FASTQ sequences. The skill supports genomic-region extraction, coverage and pileup analysis, variant subsetting or annotation, and reference-sequence retrieval through interfaces to htslib.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-research_tools-claude_scientific_skills-pysam",
+  "license": null,
+  "name": "Pysam genomic file toolkit",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Claude_Scientific_Skills/pysam",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/pysam/SKILL.md#evidence-4fbfb424bf8e8479",
+  "tags": [
+    "fasta-fastq",
+    "genomics",
+    "htslib",
+    "pysam",
+    "sam-bam-cram",
+    "vcf-bcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

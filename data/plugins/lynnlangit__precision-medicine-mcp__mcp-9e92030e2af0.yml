@@ -1,0 +1,28 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: batch_score_targets
+description:
+  en: 'Score multiple gene targets against a disease in batch. Looks up association scores for a list of genes, identifies which have approved drugs (druggable targets) and which are high-scoring but lack drugs (novel targets). Queries are chunked in groups of 10 to avoid API complexity limits. Args: gene_symbols: List of gene symbols (e.g., ["TP53", "PIK3CA", "VEGFA"]). disease_id: EFO disease ID. Default is ovarian carcinoma (EFO_0001071). Returns: JSON object with keys: - "scores" (dict): per-gene association scores {gene_symbol: float (0-1)} - "druggable_targets" (list[str]): genes with existing drugs - "novel_targets" (list[str]): high-scoring genes lacking drugs - "disease_id" (str): EFO ID queried - "total_queried" (int): number of input genes - "metadata" (dict): {"tool": "batch_score_targets", "n_genes": int}'
+  zh: 'Score multiple gene targets against a disease in batch. Looks up association scores for a list of genes, identifies which have approved drugs (druggable targets) and which are high-scoring but lack drugs (novel targets). Queries are chunked in groups of 10 to avoid API complexity limits. Args: gene_symbols: List of gene symbols (e.g., ["TP53", "PIK3CA", "VEGFA"]). disease_id: EFO disease ID. Default is ovarian carcinoma (EFO_0001071). Returns: JSON object with keys: - "scores" (dict): per-gene association scores {gene_symbol: float (0-1)} - "druggable_targets" (list[str]): genes with existing drugs - "novel_targets" (list[str]): high-scoring genes lacking drugs - "disease_id" (str): EFO ID queried - "total_queried" (int): number of input genes - "metadata" (dict): {"tool": "batch_score_targets", "n_genes": int}'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-9e92030e2af0
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-opentargets&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-9e92030e
+  args: []
+  env_refs:
+    - OPENTARGETS_API_URL
+    - OPENTARGETS_DRY_RUN
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-opentargets:batch_score_targets.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-opentargets#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

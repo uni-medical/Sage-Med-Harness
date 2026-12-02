@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Component relation source-supported view",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "artifact",
+    "registryDigest",
+    "sourceRegistryDigest",
+    "sourceFingerprint",
+    "relations",
+    "externalRequirements",
+    "held"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "artifact": {
+      "const": "dsh-med-component-relations"
+    },
+    "registryDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "sourceRegistryDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "sourceFingerprint": {
+      "$ref": "#/$defs/digest"
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relation"
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "ownerEntryId", "label", "source", "callable"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^resource:[a-f0-9]{64}$"},
+          "ownerEntryId": {"type": "string"},
+          "label": {"type": "string", "minLength": 1},
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["repository", "revision"],
+            "properties": {
+              "repository": {"type": "string", "format": "uri"},
+              "revision": {"type": "string", "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"}
+            }
+          },
+          "callable": {"const": false}
+        }
+      }
+    },
+    "externalRequirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entryId",
+          "proposalId",
+          "dependencyKind",
+          "relation",
+          "analysisDigest"
+        ],
+        "properties": {
+          "entryId": {
+            "type": "string"
+          },
+          "proposalId": {
+            "type": "string"
+          },
+          "dependencyKind": {
+            "enum": [
+              "resource",
+              "source-context",
+              "runtime",
+              "configuration"
+            ]
+          },
+          "relation": {
+            "enum": [
+              "uses",
+              "requires",
+              "contains",
+              "exposes"
+            ]
+          },
+          "analysisDigest": {
+            "$ref": "#/$defs/digest"
+          }
+        }
+      }
+    },
+    "held": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entryId",
+          "sourceRelationId",
+          "reason"
+        ],
+        "properties": {
+          "entryId": {
+            "type": "string"
+          },
+          "sourceRelationId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "start",
+        "end",
+        "quote",
+        "endpointEntryId",
+        "source",
+        "revision"
+      ],
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fragmentId": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 8
+        },
+        "endpointEntryId": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "format": "uri"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "condition",
+        "origin",
+        "sourceRelationId",
+        "evidenceDigest",
+        "runtimeVerified"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^component:[a-f0-9]{40}$"
+        },
+        "type": {
+          "enum": [
+            "provides",
+            "requires",
+            "composes_with",
+            "alternative_to",
+            "contains"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "declared-use",
+            "data-flow",
+            "precedes",
+            "shared-input",
+            "wrapper"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "legacy-registry",
+            "legacy-dependency",
+            "model-comparison"
+          ]
+        },
+        "sourceRelationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceAnalysisDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "evidenceDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "runtimeVerified": {
+          "const": false
+        },
+        "pairId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskScope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limitations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "evidenceRefs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contextRef",
+            "actorRef",
+            "reviewRef"
+          ],
+          "properties": {
+            "contextRef": {
+              "$ref": "#/$defs/digest"
+            },
+            "actorRef": {
+              "$ref": "#/$defs/digest"
+            },
+            "reviewRef": {
+              "$ref": "#/$defs/digest"
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "composes_with"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "kind"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "kind"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "origin": {
+                "const": "model-comparison"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pairId",
+              "taskScope",
+              "reason",
+              "limitations",
+              "evidenceRefs",
+              "evidence"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "alternative_to",
+                  "composes_with"
+                ]
+              },
+              "condition": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "origin": {
+                "const": "legacy-dependency"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sourceAnalysisDigest"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

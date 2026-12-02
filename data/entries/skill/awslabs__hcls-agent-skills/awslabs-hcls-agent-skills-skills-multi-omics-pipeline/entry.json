@@ -1,0 +1,190 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl",
+        "hgnc",
+        "uniprot"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "identifier-list",
+          "type": "mapped-gene-identifiers"
+        }
+      ],
+      "subdomain": "gene-id-mapping",
+      "task": "gene-id-mapping"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "mixed",
+          "type": "omics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "target-format",
+          "type": "converted-omics-data"
+        }
+      ],
+      "subdomain": "data-conversion",
+      "task": "omics-data-format-conversion"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "matrix",
+          "type": "expression-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "matrix",
+          "type": "batch-corrected-expression-matrix"
+        }
+      ],
+      "subdomain": "batch-correction",
+      "task": "batch-correction"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "table",
+          "type": "enrichment-results"
+        }
+      ],
+      "subdomain": "functional-enrichment",
+      "task": "gene-set-enrichment-analysis"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "matrix",
+          "type": "integrated-omics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "table",
+          "type": "cluster-assignments"
+        }
+      ],
+      "subdomain": "clustering",
+      "task": "consensus-clustering"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "matrix",
+          "type": "multi-omics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "matrix",
+          "type": "factor-scores"
+        }
+      ],
+      "subdomain": "factor-analysis",
+      "task": "multi-omics-factor-analysis"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "mixed",
+          "type": "omics-data-sources"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "code",
+          "type": "etl-pipeline-code"
+        }
+      ],
+      "subdomain": "pipeline-development",
+      "task": "multi-omics-etl-pipeline"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "feature-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "identifier-list",
+          "type": "harmonized-feature-identifiers"
+        }
+      ],
+      "subdomain": "data-integration",
+      "task": "feature-identifier-harmonization"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "identifier-list",
+          "type": "gene-list"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "table",
+          "type": "enrichment-results"
+        }
+      ],
+      "subdomain": "functional-enrichment",
+      "task": "clusterprofiler-enrichment"
+    }
+  ],
+  "description": "Generate executable code for multi-omics data processing and integration tasks such as gene ID mapping among HGNC, Ensembl, and UniProt, omic data format conversion, batch correction with ComBat or ComBat-seq, GSEA/over-representation analysis, consensus clustering, MOFA2/mofapy2 factor analysis, multi-omics ETL pipeline construction, feature identifier harmonization, and clusterProfiler enrichment. The skill documents code snippets using tools including MOFA2, ComBat, gseapy, fgsea, biomaRt, clusterProfiler, and mixOmics DIABLO.",
+  "id": "skill:awslabs/hcls-agent-skills/awslabs-hcls-agent-skills-skills-multi-omics-pipeline",
+  "license": "MIT-0",
+  "name": "Multi-omics pipeline",
+  "provider": "skill:awslabs/hcls-agent-skills",
+  "schema_version": 1,
+  "source_name": "awslabs/hcls-agent-skills:skills/multi-omics-pipeline",
+  "source_ref": "skills/multi-omics-pipeline/SKILL.md",
+  "tags": [
+    "batch-correction",
+    "consensus-clustering",
+    "gsea",
+    "id-mapping",
+    "mofa2",
+    "multi-omics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

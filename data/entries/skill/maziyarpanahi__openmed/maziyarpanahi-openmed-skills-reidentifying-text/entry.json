@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "clinical-text"
+        },
+        {
+          "format": "dictionary",
+          "type": "reidentification-mapping"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "deidentified-clinical-text"
+        },
+        {
+          "format": "dictionary",
+          "type": "reidentification-mapping"
+        },
+        {
+          "format": "text",
+          "type": "restored-clinical-text"
+        }
+      ],
+      "subdomain": "clinical-text",
+      "task": "reversible-deidentification"
+    }
+  ],
+  "description": "Use OpenMed to reversibly de-identify clinical text while retaining a separate redacted-to-original mapping, then restore the original text with reidentify under authorization. The workflow uses deidentify(..., keep_mapping=True) and produces pseudonymized text, a re-identification mapping, and restored text.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-reidentifying-text",
+  "license": "Apache-2.0",
+  "name": "Reidentifying Text",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/reidentifying-text",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/reidentifying-text/SKILL.md#evidence-7ce01d9235fe7cd8",
+  "tags": [
+    "clinical-text",
+    "deidentification",
+    "openmed",
+    "phi",
+    "pseudonymization",
+    "reidentification"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

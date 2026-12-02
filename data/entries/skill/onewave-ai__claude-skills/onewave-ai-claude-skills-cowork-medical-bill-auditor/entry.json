@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "provider-medical-bills"
+        },
+        {
+          "type": "insurance-eobs"
+        },
+        {
+          "type": "payment-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "bill-audit-report"
+        },
+        {
+          "format": "text",
+          "type": "provider-dispute-letters"
+        },
+        {
+          "format": "text",
+          "type": "insurance-and-provider-phone-scripts"
+        }
+      ],
+      "subdomain": "healthcare-billing",
+      "task": "medical-bill-auditing"
+    }
+  ],
+  "description": "Audit provider medical bills against insurance explanations of benefits and payment records to identify mismatched patient responsibility, duplicate or unsupported charges, balance billing, and bills without matching EOBs. Produces a cited bill-audit.md report with demanded-versus-owed totals, plus factual provider dispute letters and insurer or provider phone scripts.",
+  "id": "skill:onewave-ai/claude-skills/onewave-ai-claude-skills-cowork-medical-bill-auditor",
+  "license": "MIT",
+  "name": "Medical Bill Auditor",
+  "provider": "skill:onewave-ai/claude-skills",
+  "schema_version": 1,
+  "source_name": "onewave-ai/claude-skills:cowork-medical-bill-auditor",
+  "source_ref": "https://github.com/OneWave-AI/claude-skills/blob/9d3dd456dc4656ee3065a146f35bf7079e13f91f/cowork-medical-bill-auditor/SKILL.md#evidence-01e1966835aa3e5f",
+  "tags": [
+    "billing-audit",
+    "dispute-letters",
+    "healthcare-billing",
+    "insurance-eob",
+    "medical-billing",
+    "phone-scripts"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

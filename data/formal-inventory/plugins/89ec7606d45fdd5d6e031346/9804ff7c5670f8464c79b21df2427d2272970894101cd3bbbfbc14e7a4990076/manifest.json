@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/89ec7606d45fdd5d6e031346",
+  "entryVersion": "9804ff7c5670f8464c79b21df2427d2272970894101cd3bbbfbc14e7a4990076",
+  "description": "CRISPR-GPT 风格的中央状态与记忆上下文扩展：维护当前状态、FIFO 任务队列、每状态结构化输出（status/reasoning/response）与有界执行历史；多源答案按来源顺序写入记忆并跨状态/跨任务累积；通过 ctx.systemPrompt.section/context 把状态摘要与记忆摘要注入真实 prompt，并向宿主暴露带唯一前缀的只读状态/记忆服务。修复同一 ctx 上重复 apply 导致的重复注册（改为幂等复用）。User-proxy 提示构造与多源汇总仅为宿主可调用的 helper，不接管 Agent 循环；无临床或科研有效性结论。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e0a68e85b29356223abd07e89859a9bd5da5a30c7e78819dfd99534e05f8327c"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "6e4d6b5bc9964b7e8061f5e5a23256a0b31ff53c67ce4503568e0bb3d3a2fe41"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "edab71ed91a95eefab8859409916211ca51769bb7cbab3cfa4f65ed74ba909c2"
+    }
+  ]
+}

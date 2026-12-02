@@ -1,0 +1,47 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "boltz-api"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "small-molecule-design-request"
+        },
+        {
+          "type": "idempotency-key"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "design-job-id"
+        },
+        {
+          "type": "job-status"
+        }
+      ],
+      "subdomain": "molecular-design",
+      "task": "start-small-molecule-design"
+    }
+  ],
+  "description": "Submits a small-molecule design pipeline to the official Boltz API and returns an account-scoped job ID with its initial status. The request requires a stable idempotency key to prevent duplicate billing.",
+  "id": "mcp:mims-harvard/tooluniverse/boltz_start_small_molecule_design",
+  "license": "Apache-2.0",
+  "name": "Boltz start small molecule design",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "Boltz_start_small_molecule_design",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/data/boltz_api_tools.json#evidence-346d9f1de019589b",
+  "tags": [
+    "asynchronous-job",
+    "boltz-api",
+    "drug-discovery",
+    "molecular-design",
+    "small-molecule-design"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

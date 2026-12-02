@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "preprocessed-spatial-anndata"
+        },
+        {
+          "format": "h5ad",
+          "type": "labelled-scrna-reference-anndata"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-spatial-anndata-with-cell-type-proportions"
+        },
+        {
+          "format": "csv",
+          "type": "cell-type-proportion-and-summary-tables"
+        },
+        {
+          "format": "png",
+          "type": "deconvolution-figures"
+        },
+        {
+          "format": "markdown",
+          "type": "analysis-report"
+        },
+        {
+          "format": "json",
+          "type": "run-summary"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "spot-level-cell-type-deconvolution"
+    }
+  ],
+  "description": "Estimate per-spot cell-type proportions from a preprocessed Visium-style spatial AnnData and a labelled scRNA reference AnnData. The workflow supports FlashDeconv, Cell2location, RCTD, DestVI, Stereoscope, Tangram, Spotlight, and CARD, and produces a processed H5AD, proportion and summary tables, visualizations, and reports.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-spatial-spatial-deconv",
+  "license": "MIT",
+  "name": "Spatial deconvolution",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/spatial/spatial-deconv",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/spatial/spatial-deconv/SKILL.md#evidence-a5476e47632b116b",
+  "tags": [
+    "cell-type-proportions",
+    "cell2location",
+    "deconvolution",
+    "flashdeconv",
+    "rctd",
+    "spatial"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,63 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "hl7v2",
+          "type": "pipe-delimited-hl7-message"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "hl7-segments-fields-components"
+        },
+        {
+          "format": "text",
+          "type": "clinical-narrative"
+        }
+      ],
+      "subdomain": "health-data-interoperability",
+      "task": "hl7-message-parsing"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "hl7v2",
+          "type": "hl7-message"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "hl7v2",
+          "type": "deidentified-hl7-message"
+        }
+      ],
+      "subdomain": "health-data-interoperability",
+      "task": "hl7-message-deidentification"
+    }
+  ],
+  "description": "Parse pipe-delimited HL7 v2.x messages into structured segments, fields, and components while extracting narrative text from OBX-5 and NTE-3 for downstream OpenMed processing. The skill also supports segment-aware de-identification of complete HL7 messages while preserving delimiters and segment order.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-parsing-hl7v2-messages",
+  "license": "Apache-2.0",
+  "name": "Parsing HL7 v2 Messages",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/parsing-hl7v2-messages",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/parsing-hl7v2-messages/SKILL.md#evidence-d4692e4aa22341ab",
+  "tags": [
+    "clinical-text",
+    "de-identification",
+    "health-data-interoperability",
+    "hl7",
+    "hl7v2",
+    "openmed"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

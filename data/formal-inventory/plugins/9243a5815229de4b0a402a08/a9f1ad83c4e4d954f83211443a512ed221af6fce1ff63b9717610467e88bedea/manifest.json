@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9243a5815229de4b0a402a08",
+  "entryVersion": "a9f1ad83c4e4d954f83211443a512ed221af6fce1ff63b9717610467e88bedea",
+  "description": "在真实 DSH 会话内提供评估反馈服务：采集会话样本并计算多分类宏平均 Precision/Recall/F1、准确率、AUC 与 Top-3 推荐指标，提供配对 bootstrap 显著性（双侧 p、百分位置信区间、可指定重采样次数与随机种子）、Benjamini-Hochberg 校正与 Cohen's d。样本采集以宿主 plugin: 扩展记录（plugin:edkdc-eval/sample，ignorable）作为可重放审计通道，同时兼容旧的裸事件 edkdc-eval/sample。限制：写入扩展记录需要生产方具备宿主扩展记录写入能力（第三方 Entry 无法直接 import 宿主 SDK）；裸事件通道写入的样本仍会使会话日志不可重放；指标只反映日志内样本，不构成临床或科学有效性证明。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "19668c7f1f629236b6f062da316a980dfa7d14103971197ec8ac34e4b8511d58"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "8b9fcd64a79db5345478ec7366b39fd6f1f1cedae4643c6647a7ae64e552dc47"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2ef81da2aa485f3ed3d1a6a02d6475af7da82293399985930852e33acef55a25"
+    }
+  ]
+}

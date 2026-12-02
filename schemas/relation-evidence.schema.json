@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/relation-evidence.schema.json",
+  "title": "Captured source and model artifacts for relation verification",
+  "type": "object",
+  "required": ["schemaVersion", "artifact", "registryDigest", "dependencyBundleDigest", "sourceSnapshots", "modelArtifacts"],
+  "properties": {
+    "schemaVersion": {"const": 1}, "artifact": {"const": "dsh-med-relation-evidence"},
+    "registryDigest": {"$ref": "#/$defs/digest"}, "dependencyBundleDigest": {"anyOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]},
+    "sourceSnapshots": {"type": "array", "items": {"$ref": "#/$defs/sourceSnapshot"}},
+    "modelArtifacts": {"type": "array", "items": {"$ref": "#/$defs/modelArtifact"}},
+    "registryAncestors": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "object", "additionalProperties": false, "required": ["registryDigest", "encoding", "content"], "properties": {"registryDigest": {"$ref": "#/$defs/digest"}, "encoding": {"const": "gzip-base64"}, "content": {"type": "string", "maxLength": 16777216, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}}}}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "sourceSnapshot": {
+      "type": "object",
+      "required": ["id", "repository", "revision", "sourceUrl", "originalReferences", "locator", "content", "sha256", "coverage", "truncationRisk"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^src:[a-f0-9]{40}$"}, "repository": {"type": "string", "pattern": "^https://github\\.com/"},
+        "revision": {"type": "string", "pattern": "^[a-f0-9]{40}$"}, "sourceUrl": {"type": "string", "pattern": "^https://github\\.com/.+/blob/[a-f0-9]{40}/"},
+        "originalReferences": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "locator": {"type": ["string", "null"]},
+        "content": {"type": "string"}, "sha256": {"$ref": "#/$defs/digest"}, "coverage": {"const": "captured-text"}, "truncationRisk": {"type": "boolean"}
+      }
+    },
+    "modelArtifact": {
+      "type": "object", "required": ["id", "kind", "sha256", "content"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^model:[a-f0-9]{64}$"}, "kind": {"enum": ["prompt-text", "assistant-json"]},
+        "sha256": {"$ref": "#/$defs/digest"}, "content": {"type": "string"}
+      }
+    }
+  }
+}

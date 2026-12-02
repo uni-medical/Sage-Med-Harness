@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "archs4"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-identifier"
+        },
+        {
+          "format": "text",
+          "type": "metadata-search-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "expression-z-scores"
+        },
+        {
+          "format": "json",
+          "type": "co-expressed-genes"
+        },
+        {
+          "format": "json",
+          "type": "sample-metadata"
+        },
+        {
+          "format": "hdf5",
+          "type": "expression-matrix"
+        }
+      ],
+      "subdomain": "gene-expression",
+      "task": "expression-data-query"
+    }
+  ],
+  "description": "Query the ARCHS4 REST API for uniformly processed RNA-seq expression data covering over 1 million human and mouse samples from NCBI GEO and SRA. Retrieve tissue-specific expression z-scores for a gene of interest, co-expressed genes, and samples by metadata, or use downloadable HDF5 expression matrices for large-scale bulk queries.",
+  "id": "skill:jaechang-hits/sciagent-skills/archs4-database",
+  "license": "CC-BY-4.0",
+  "name": "ARCHS4 database",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "archs4-database",
+  "source_ref": "skills/genomics-bioinformatics/databases/archs4-database/SKILL.md",
+  "tags": [
+    "archs4",
+    "co-expression",
+    "gene-expression",
+    "hdf5",
+    "rest-api",
+    "rna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

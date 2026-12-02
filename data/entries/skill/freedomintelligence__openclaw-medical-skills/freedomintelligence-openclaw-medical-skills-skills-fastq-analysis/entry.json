@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "sra"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "sra-accession",
+          "type": "sequencing-data"
+        },
+        {
+          "format": "fastq",
+          "type": "rna-seq-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "gtf",
+          "type": "gene-annotation"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fastq",
+          "type": "converted-and-trimmed-reads"
+        },
+        {
+          "format": "html",
+          "type": "quality-control-report"
+        },
+        {
+          "format": "json",
+          "type": "quality-control-report"
+        },
+        {
+          "format": "bam",
+          "type": "coordinate-sorted-alignments"
+        },
+        {
+          "format": "count-matrix",
+          "type": "gene-expression-quantification"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "read-alignment-and-quantification"
+    }
+  ],
+  "description": "Guide bulk and single-cell RNA-seq workflows from SRA accessions or FASTQ reads through quality control, STAR alignment, and gene quantification, producing trimmed reads, QC reports, coordinate-sorted BAM files, and count matrices. The workflow uses omicverse alignment functions with fastp, STAR, featureCounts, and kb-python kallisto/bustools pipelines.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-fastq-analysis",
+  "license": null,
+  "name": "FASTQ analysis pipeline",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/fastq-analysis",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/fastq-analysis/SKILL.md#evidence-0d6454c86dfc5758",
+  "tags": [
+    "fastq",
+    "featurecounts",
+    "rna-seq",
+    "single-cell",
+    "sra",
+    "star"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

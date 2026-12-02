@@ -1,0 +1,86 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "species-and-search-terms"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-search-results"
+        }
+      ],
+      "subdomain": "gene-information",
+      "task": "gene-search"
+    },
+    {
+      "database": [
+        "ensembl",
+        "ncbi",
+        "uniprot"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "gene-or-transcript-identifiers"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "gene-and-transcript-metadata"
+        }
+      ],
+      "subdomain": "gene-information",
+      "task": "gene-annotation-lookup"
+    },
+    {
+      "database": [
+        "ensembl"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "species-and-reference-options"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "reference-genome-download-links-and-metadata"
+        }
+      ],
+      "subdomain": "reference-genomes",
+      "task": "reference-genome-retrieval"
+    }
+  ],
+  "description": "Query more than 20 bioinformatics databases through a unified command-line or Python interface for gene searches, gene and transcript metadata, and Ensembl reference genome resources. Results are returned as JSON or CSV on the command line and as DataFrames or dictionaries in Python.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-src-tauri-protocols-gget",
+  "license": "BSD-2-Clause license",
+  "name": "Gget",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:src-tauri/protocols/gget",
+  "source_ref": "https://github.com/swaruplab/operon/blob/77f5361af5a2433e38ecfc652c454c49baec4ac3/src-tauri/protocols/gget/SKILL.md#evidence-14fde3e39410dd7a",
+  "tags": [
+    "bioinformatics",
+    "ensembl",
+    "gene-annotation",
+    "gene-search",
+    "gget",
+    "uniprot"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

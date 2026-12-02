@@ -1,0 +1,39 @@
+schema_version: 1
+type: skill
+name: temporal-genomics-circadian-rhythms
+description:
+  en: Detects circadian and ultradian rhythms in time-series omics data using
+    CosinorPy cosinor models, MetaCycle (JTK_CYCLE, ARSER), and RAIN
+    non-parametric tests. Fits cosine models to estimate phase and amplitude,
+    tests rhythmicity significance at pre-specified periods. Use when testing
+    for 24-hour or other known-period oscillations in circadian,
+    feeding-fasting, or light-dark cycle experiments. Not for unknown-period
+    discovery (see temporal-genomics/periodicity-detection).
+  zh: Detects circadian and ultradian rhythms in time-series omics data using
+    CosinorPy cosinor models, MetaCycle (JTK_CYCLE, ARSER), and RAIN
+    non-parametric tests. Fits cosine models to estimate phase and amplitude,
+    tests rhythmicity significance at pre-specified periods. Use when testing
+    for 24-hour or other known-period oscillations in circadian,
+    feeding-fasting, or light-dark cycle experiments. Not for unknown-period
+    discovery (see temporal-genomics/periodicity-detection).
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Ftemporal-genomics-circadian-rhythms#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/temporal-genomics-circadian-rhythms.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

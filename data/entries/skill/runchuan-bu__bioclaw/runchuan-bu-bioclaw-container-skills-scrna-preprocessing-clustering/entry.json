@@ -1,0 +1,80 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "10x-directory",
+          "type": "single-cell-count-matrix"
+        },
+        {
+          "format": "h5",
+          "type": "single-cell-count-matrix"
+        },
+        {
+          "format": "h5ad",
+          "type": "single-cell-expression-object"
+        },
+        {
+          "format": "count-matrix",
+          "type": "single-cell-count-matrix"
+        },
+        {
+          "type": "cell-metadata"
+        },
+        {
+          "type": "species-context"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-single-cell-expression-object"
+        },
+        {
+          "format": "tsv",
+          "type": "cell-qc-metrics"
+        },
+        {
+          "format": "tsv",
+          "type": "gene-qc-metrics"
+        },
+        {
+          "format": "pdf",
+          "type": "qc-figures"
+        },
+        {
+          "format": "pdf",
+          "type": "pca-variance-ratio-figure"
+        },
+        {
+          "format": "pdf",
+          "type": "umap-leiden-figure"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "single-cell-preprocessing-and-clustering"
+    }
+  ],
+  "description": "Preprocess raw or minimally processed single-cell RNA-seq data with Scanpy by performing quality control, normalization, highly variable gene selection, PCA, neighbor graph construction, UMAP, and Leiden clustering. The skill produces an analysis-ready AnnData h5ad object, QC metric tables, and analysis figures.",
+  "id": "skill:runchuan-bu/bioclaw/runchuan-bu-bioclaw-container-skills-scrna-preprocessing-clustering",
+  "license": "MIT",
+  "name": "ScRNA Preprocessing And Clustering",
+  "provider": "skill:runchuan-bu/bioclaw",
+  "schema_version": 1,
+  "source_name": "runchuan-bu/bioclaw:container/skills/scrna-preprocessing-clustering",
+  "source_ref": "https://github.com/Runchuan-BU/BioClaw/blob/50a7d9b1dfa536cfe7e047d63be1de368b47a814/container/skills/scrna-preprocessing-clustering/SKILL.md#evidence-f6d04ce500c21641",
+  "tags": [
+    "clustering",
+    "h5ad",
+    "normalization",
+    "quality-control",
+    "scanpy",
+    "scrna-seq"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

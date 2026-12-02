@@ -1,0 +1,75 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "fastq",
+          "type": "raw-sequencing-reads"
+        },
+        {
+          "format": "regex",
+          "type": "barcode-umi-pattern"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-object",
+          "type": "cleaned-barcode-umi-counts"
+        },
+        {
+          "format": "data-frame",
+          "type": "barcode-umi-counts"
+        },
+        {
+          "type": "barcode-umi-counts"
+        }
+      ],
+      "subdomain": "cellular-barcode-analysis",
+      "task": "barcode-umi-quantification"
+    },
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "sam-or-bam",
+          "type": "aligned-single-cell-rna-seq-reads"
+        },
+        {
+          "format": "regex",
+          "type": "lineage-barcode-pattern"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "cell-barcode-umi-lineage-barcode-counts"
+        }
+      ],
+      "subdomain": "single-cell-lineage-barcoding",
+      "task": "lineage-barcode-extraction"
+    }
+  ],
+  "description": "CellBarcode analyzes cellular DNA barcodes and UMIs from raw FASTQ files or aligned single-cell RNA-seq SAM/BAM files using user-defined regular expression patterns. It performs quality filtering, barcode and UMI extraction, error correction, and quantification, producing cleaned count objects, data frames, or matrices; the package is used through R and Bioconductor.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-cellbarcode",
+  "license": null,
+  "name": "Bioconductor CellBarcode",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/cellbarcode",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/cellbarcode/SKILL.md#evidence-62d4e34c05230277",
+  "tags": [
+    "cellbarcode",
+    "cellular-dna-barcoding",
+    "fastq",
+    "lineage-tracing",
+    "single-cell-rna-seq",
+    "umi"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

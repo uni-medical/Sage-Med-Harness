@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "structural-variant-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "structural-variant-table"
+        },
+        {
+          "format": "markdown",
+          "type": "structural-variant-report"
+        },
+        {
+          "format": "json",
+          "type": "structural-variant-summary"
+        }
+      ],
+      "subdomain": "structural-variant-analysis",
+      "task": "structural-variant-summarization"
+    }
+  ],
+  "description": "Summarize structural variants from an input VCF by aggregating DEL, DUP, INV, TRA, and INS counts, classifying variants by absolute SVLEN size, and reading SVTYPE annotations. The skill produces a structural-variant CSV table, Markdown report, and JSON summary; it does not call structural variants from BAM files or resolve pure BND notation without SVTYPE.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-genomics-genomics-sv-detection",
+  "license": "MIT",
+  "name": "Structural variant summarization",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/genomics/genomics-sv-detection",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/genomics/genomics-sv-detection/SKILL.md#evidence-6149fab41b918029",
+  "tags": [
+    "bnd",
+    "genomics",
+    "size-classification",
+    "structural-variants",
+    "sv",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

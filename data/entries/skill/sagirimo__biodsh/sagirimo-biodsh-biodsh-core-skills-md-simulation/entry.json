@@ -1,0 +1,62 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "minimized-protein-structure"
+        },
+        {
+          "format": "dcd",
+          "type": "production-trajectory"
+        },
+        {
+          "format": "csv",
+          "type": "energy-log"
+        },
+        {
+          "format": "csv",
+          "type": "backbone-rmsd-data"
+        },
+        {
+          "format": "png",
+          "type": "rmsd-plot"
+        },
+        {
+          "format": "json",
+          "type": "simulation-summary"
+        }
+      ],
+      "subdomain": "molecular-dynamics",
+      "task": "molecular-dynamics-simulation"
+    }
+  ],
+  "description": "Run a short OpenMM molecular dynamics simulation on a protein PDB structure, optionally retaining ligands or other hetero groups, to fix, minimize, equilibrate, and assess backbone RMSD stability. The skill produces a minimized structure, trajectory, energy and RMSD data, an RMSD plot, and a JSON simulation summary.",
+  "id": "skill:sagirimo/biodsh/sagirimo-biodsh-biodsh-core-skills-md-simulation",
+  "license": "MIT",
+  "name": "MD simulation",
+  "provider": "skill:sagirimo/biodsh",
+  "schema_version": 1,
+  "source_name": "sagirimo/biodsh:biodsh-core/skills/md-simulation",
+  "source_ref": "https://github.com/sagirimo/BioDSH/blob/588fb4f44c24ecd2d7c3da6fee8226cbfff81be6/biodsh-core/skills/md-simulation/SKILL.md#evidence-acf4cde76c065f27",
+  "tags": [
+    "backbone-rmsd",
+    "molecular-dynamics",
+    "openmm",
+    "pdb",
+    "pdbfixer",
+    "protein"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

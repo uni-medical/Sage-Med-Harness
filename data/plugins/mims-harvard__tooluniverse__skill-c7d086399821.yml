@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: tooluniverse-single-cell
+description:
+  en: Single-cell RNA-seq analysis with scanpy/anndata — h5ad data loading,
+    scRNA-seq quality control and QC gating (n_genes_by_counts, total_counts,
+    mitochondrial percent / pct_counts_mt, pct_counts_ribo, doublet detection
+    with Scrublet/scDblFinder, ambient RNA / SoupX awareness, empty-droplet
+    filtering, MAD-based thresholds), normalization, dimensionality reduction
+    (PCA, UMAP, t-SNE), clustering (Leiden, Louvain), marker gene
+    identification, cell-type annotation, pseudotime/trajectory analysis. Use
+    for any scRNA-seq workflow, including deciding which cells to filter, flag,
+    or investigate before downstream analysis.
+  zh: Single-cell RNA-seq analysis with scanpy/anndata — h5ad data loading,
+    scRNA-seq quality control and QC gating (n_genes_by_counts, total_counts,
+    mitochondrial percent / pct_counts_mt, pct_counts_ribo, doublet detection
+    with Scrublet/scDblFinder, ambient RNA / SoupX awareness, empty-droplet
+    filtering, MAD-based thresholds), normalization, dimensionality reduction
+    (PCA, UMAP, t-SNE), clustering (Leiden, Louvain), marker gene
+    identification, cell-type annotation, pseudotime/trajectory analysis. Use
+    for any scRNA-seq workflow, including deciding which cells to filter, flag,
+    or investigate before downstream analysis.
+source:
+  repository: https://github.com/mims-harvard/ToolUniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: skill
+  specifier: github:mims-harvard/ToolUniverse?path=skills%2Ftooluniverse-single-cell#80b9a9331bdb336319c7c69f365e892aec342691
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:mims-harvard/ToolUniverse:skill:skills/tooluniverse-single-cell.
+    - Landed source
+      github:mims-harvard/ToolUniverse#80b9a9331bdb336319c7c69f365e892aec342691.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: expression-matrix-metadata-joins
+description:
+  en: Aligns sample metadata with count matrices and constructs design matrices
+    for downstream DE, handling the alphabetical-reference-level trap (relevel
+    BEFORE DESeq), LRT reduced-model rules, the interaction-term resultsNames
+    trap, continuous-covariate scaling and splines, repeated measures via
+    duplicateCorrelation or dream, high-cardinality categorical pseudo-singular
+    designs, sample swap detection via XIST/RPS4Y1 expression and
+    somalier/NGSCheckMate genotypes, SABV (sex-as-biological-variable) mandate,
+    Simpson's-paradox collapsing of technical replicates, and the `~ 0 + group`
+    parameterization for clean contrasts. Use when building a design matrix,
+    troubleshooting reversed fold-change direction, encoding paired or
+    repeated-measures designs, detecting sample swaps, deciding
+    sex-as-covariate, or aggregating technical replicates.
+  zh: Aligns sample metadata with count matrices and constructs design matrices
+    for downstream DE, handling the alphabetical-reference-level trap (relevel
+    BEFORE DESeq), LRT reduced-model rules, the interaction-term resultsNames
+    trap, continuous-covariate scaling and splines, repeated measures via
+    duplicateCorrelation or dream, high-cardinality categorical pseudo-singular
+    designs, sample swap detection via XIST/RPS4Y1 expression and
+    somalier/NGSCheckMate genotypes, SABV (sex-as-biological-variable) mandate,
+    Simpson's-paradox collapsing of technical replicates, and the `~ 0 + group`
+    parameterization for clean contrasts. Use when building a design matrix,
+    troubleshooting reversed fold-change direction, encoding paired or
+    repeated-measures designs, detecting sample swaps, deciding
+    sex-as-covariate, or aggregating technical replicates.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fexpression-matrix-metadata-joins#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/expression-matrix-metadata-joins.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

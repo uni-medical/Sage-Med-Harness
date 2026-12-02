@@ -1,0 +1,112 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "rcsb-pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "structure-search-query"
+        },
+        {
+          "format": "sequence",
+          "type": "protein-or-nucleic-acid-sequence"
+        },
+        {
+          "format": "structure",
+          "type": "structure-similarity-query"
+        },
+        {
+          "format": "text",
+          "type": "structure-attribute-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "search-results",
+          "type": "matching-structure-entries"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-search"
+    },
+    {
+      "database": [
+        "rcsb-pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb-id",
+          "type": "structure-entry-identifier"
+        },
+        {
+          "format": "graphql",
+          "type": "structure-data-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "structure-metadata"
+        },
+        {
+          "format": "json",
+          "type": "experimental-methods-and-quality-metrics"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-metadata-retrieval"
+    },
+    {
+      "database": [
+        "rcsb-pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb-id",
+          "type": "structure-entry-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "structure-coordinate-file"
+        },
+        {
+          "format": "mmcif",
+          "type": "structure-coordinate-file"
+        },
+        {
+          "format": "binarycif",
+          "type": "structure-coordinate-file"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-file-download"
+    }
+  ],
+  "description": "Access the RCSB PDB to search protein and nucleic acid structures by text, attributes, sequence, or structural similarity, retrieve entry metadata, and download coordinate files. The skill uses the rcsbapi interface and supports PDB, mmCIF, and BinaryCIF outputs.",
+  "id": "skill:beita6969/scienceclaw/beita6969-scienceclaw-skills-pdb-database",
+  "license": null,
+  "name": "PDB Database",
+  "provider": "skill:beita6969/scienceclaw",
+  "schema_version": 1,
+  "source_name": "beita6969/scienceclaw:skills/pdb-database",
+  "source_ref": "https://github.com/beita6969/ScienceClaw/blob/7f5e65691672d5bc58c4615260b5e5f9b4ea7ee9/skills/pdb-database/SKILL.md#evidence-c9ac9988fb779317",
+  "tags": [
+    "nucleic-acid-structures",
+    "pdb",
+    "protein-structures",
+    "rcsb-pdb",
+    "structural-biology",
+    "structure-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

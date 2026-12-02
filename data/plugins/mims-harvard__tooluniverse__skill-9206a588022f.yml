@@ -1,0 +1,53 @@
+schema_version: 1
+type: skill
+name: tooluniverse-phewas
+description:
+  en: 'Cross-ancestry / cross-biobank phenome-wide association (PheWAS) and
+    replication. Given ONE variant (rsID) or ONE gene, look up every phenotype
+    it associates with across European/UK (UKB-TOPMed), Finnish (FinnGen),
+    Japanese (BioBank Japan), and Taiwanese (TPMI) biobanks, plus exome-wide
+    gene-burden PheWAS (Genebass), then judge whether an association replicates
+    across ancestries or is population-specific. Use whenever the user asks
+    "what else is this variant/gene associated with", "does this association
+    replicate in other ancestries / biobanks", "is this effect
+    East-Asian-specific", "pleiotropy of rsXXX", "phenome scan", or wants to
+    compare effect sizes/allele frequencies of a variant across populations. NOT
+    for the forward direction (trait → which SNPs: use the gwas-* skills), NOT
+    for fine-mapping a locus (use tooluniverse-gwas-finemapping), and NOT for
+    single-SNP mechanism tracing in one population (use
+    tooluniverse-gwas-snp-interpretation).'
+  zh: 'Cross-ancestry / cross-biobank phenome-wide association (PheWAS) and
+    replication. Given ONE variant (rsID) or ONE gene, look up every phenotype
+    it associates with across European/UK (UKB-TOPMed), Finnish (FinnGen),
+    Japanese (BioBank Japan), and Taiwanese (TPMI) biobanks, plus exome-wide
+    gene-burden PheWAS (Genebass), then judge whether an association replicates
+    across ancestries or is population-specific. Use whenever the user asks
+    "what else is this variant/gene associated with", "does this association
+    replicate in other ancestries / biobanks", "is this effect
+    East-Asian-specific", "pleiotropy of rsXXX", "phenome scan", or wants to
+    compare effect sizes/allele frequencies of a variant across populations. NOT
+    for the forward direction (trait → which SNPs: use the gwas-* skills), NOT
+    for fine-mapping a locus (use tooluniverse-gwas-finemapping), and NOT for
+    single-SNP mechanism tracing in one population (use
+    tooluniverse-gwas-snp-interpretation).'
+source:
+  repository: https://github.com/mims-harvard/ToolUniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: skill
+  specifier: github:mims-harvard/ToolUniverse?path=skills%2Ftooluniverse-phewas#80b9a9331bdb336319c7c69f365e892aec342691
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:mims-harvard/ToolUniverse:skill:skills/tooluniverse-phewas.
+    - Landed source
+      github:mims-harvard/ToolUniverse#80b9a9331bdb336319c7c69f365e892aec342691.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

@@ -1,0 +1,97 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "therapeutics-data-commons"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "therapeutic-ml-task-query"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "therapeutic-ml-task-registry"
+        }
+      ],
+      "subdomain": "therapeutic-machine-learning",
+      "task": "task-discovery"
+    },
+    {
+      "database": [
+        "therapeutics-data-commons"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "dataset-specification",
+          "type": "approved-therapeutic-dataset"
+        },
+        {
+          "format": "prediction-data",
+          "type": "model-predictions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "approved-therapeutic-dataset"
+        },
+        {
+          "type": "task-aware-dataset-split"
+        },
+        {
+          "type": "evaluation-results"
+        }
+      ],
+      "subdomain": "therapeutic-machine-learning",
+      "task": "dataset-access-and-evaluation"
+    },
+    {
+      "database": [
+        "therapeutics-data-commons"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "benchmark-specification",
+          "type": "therapeutic-ml-benchmark-group"
+        },
+        {
+          "format": "molecular-structures",
+          "type": "molecular-oracle-input"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "benchmark-group"
+        },
+        {
+          "type": "molecular-oracle-results"
+        }
+      ],
+      "subdomain": "therapeutic-machine-learning",
+      "task": "benchmarking-and-molecular-oracle-workflows"
+    }
+  ],
+  "description": "Use PyTDC to discover therapeutic machine-learning tasks, access approved Therapeutics Data Commons datasets, create task-aware splits, evaluate predictions, inspect benchmark groups, and run bounded molecular-oracle workflows. The skill uses the PyTDC Python package and requires explicit review and approval before dataset, checkpoint, or remote-oracle downloads.",
+  "id": "skill:tyche-mkr/scientific-agent-skills/tyche-mkr-scientific-agent-skills-skills-pytdc",
+  "license": "MIT",
+  "name": "PyTDC",
+  "provider": "skill:tyche-mkr/scientific-agent-skills",
+  "schema_version": 1,
+  "source_name": "tyche-mkr/scientific-agent-skills:skills/pytdc",
+  "source_ref": "https://github.com/Tyche-MKR/scientific-agent-skills/blob/4cdd606c79074c34322dd908caa03c26058e9c60/skills/pytdc/SKILL.md#evidence-015aa65e1e53fb5b",
+  "tags": [
+    "benchmarking",
+    "dataset-discovery",
+    "pharmacology",
+    "pytdc",
+    "therapeutic-machine-learning",
+    "therapeutics-data-commons"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

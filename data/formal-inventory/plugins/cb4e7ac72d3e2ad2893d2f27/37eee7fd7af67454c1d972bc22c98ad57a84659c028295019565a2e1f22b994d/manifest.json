@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cb4e7ac72d3e2ad2893d2f27",
+  "entryVersion": "37eee7fd7af67454c1d972bc22c98ad57a84659c028295019565a2e1f22b994d",
+  "description": "PlanningCopilot 可选 Learner 的离线轨迹记忆合成器（contextMemory 扩展）：把历史规划轨迹（每步评估结论 met + Planner 决策理由 + 结果指标）确定性聚合为有效动作模式/需谨慎的权衡/低效策略三类经验条目，并按 case 跨轨迹累计支持数，通过 ctx.systemPrompt.context 以动态增补注入后续规划器上下文；增补显式声明当前病例报告为主依据且有长度上限；样本不足、PTV 几何非法或目标 site 未被历史轨迹覆盖时回退为不注入，重置后回到不注入；全部计算为确定性纯函数，不调用模型，不决定计划动作/重试/终止，也不复现论文的 PlanAct/Evaluator-Supervisor 循环与 11.8% 迭代缩减结论。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "174d69ca49c84fef608ae85dbf8eb55e0f1cc1059b84141b62ae4082decc805d"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "9a7b2ddc31db18e0d2ec2838e0cf242fb841535e516eb34c9825705a42a5ab80"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "aed0656e144bf653c7e65f2828b911fe17da25173f3a74a75b6400d533cc8891"
+    }
+  ]
+}

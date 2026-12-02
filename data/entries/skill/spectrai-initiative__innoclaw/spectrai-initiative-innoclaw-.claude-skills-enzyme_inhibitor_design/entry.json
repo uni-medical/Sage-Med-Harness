@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugsda-model",
+        "drugsda-tool"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdb-code",
+          "type": "enzyme-structure-identifier"
+        },
+        {
+          "format": "smiles",
+          "type": "ligand-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "protein-structure",
+          "type": "enzyme-structure"
+        },
+        {
+          "format": "pocket-prediction",
+          "type": "active-site-pockets"
+        },
+        {
+          "format": "docking-results",
+          "type": "inhibitor-docking-results"
+        },
+        {
+          "format": "admet-prediction",
+          "type": "molecule-admet-assessment"
+        },
+        {
+          "format": "drug-chemistry-assessment",
+          "type": "drug-likeness-assessment"
+        }
+      ],
+      "subdomain": "enzyme-pharmacology",
+      "task": "enzyme-inhibitor-design"
+    }
+  ],
+  "description": "Design enzyme inhibitors from an enzyme PDB code and ligand SMILES by retrieving the target structure, predicting active-site pockets, docking inhibitor candidates, predicting ADMET properties, and checking drug-likeness. The workflow uses DrugSDA tools and models for structure retrieval, pocket prediction, docking, ADMET prediction, and molecular drug-chemistry assessment.",
+  "id": "skill:spectrai-initiative/innoclaw/spectrai-initiative-innoclaw-.claude-skills-enzyme_inhibitor_design",
+  "license": "Apache-2.0",
+  "name": "Enzyme Inhibitor Design",
+  "provider": "skill:spectrai-initiative/innoclaw",
+  "schema_version": 1,
+  "source_name": "spectrai-initiative/innoclaw:.claude/skills/enzyme_inhibitor_design",
+  "source_ref": "https://github.com/SpectrAI-Initiative/InnoClaw/blob/67231f373deac3db29f685985a5632b6c0eb0f08/.claude/skills/enzyme_inhibitor_design/SKILL.md#evidence-2d9ca14b4977022a",
+  "tags": [
+    "admet",
+    "enzyme-inhibitor-design",
+    "enzyme-pharmacology",
+    "molecular-docking",
+    "pdb",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

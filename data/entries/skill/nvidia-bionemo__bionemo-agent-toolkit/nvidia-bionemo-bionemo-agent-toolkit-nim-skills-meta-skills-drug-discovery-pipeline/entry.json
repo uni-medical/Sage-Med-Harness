@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "smiles",
+          "type": "molecule"
+        },
+        {
+          "format": "protein-structure",
+          "type": "target"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "smiles",
+          "type": "drug-candidates"
+        },
+        {
+          "format": "docking-pose",
+          "type": "docked-complex"
+        },
+        {
+          "format": "affinity-score",
+          "type": "binding-affinity"
+        }
+      ],
+      "subdomain": "drug-discovery",
+      "task": "virtual-screening"
+    }
+  ],
+  "description": "Run a complete computational drug discovery pipeline using NVIDIA BioNeMo NIMs: generate drug-like molecules with GenMol, dock them to a protein target with DiffDock, then predict binding affinity with Boltz2. The skill takes a molecule in SMILES format and a protein target as input, and produces drug candidates, docked complexes, and binding affinity predictions.",
+  "id": "skill:nvidia-bionemo/bionemo-agent-toolkit/nvidia-bionemo-bionemo-agent-toolkit-nim-skills-meta-skills-drug-discovery-pipeline",
+  "license": "Apache-2.0 AND CC-BY-4.0",
+  "name": "Drug discovery pipeline",
+  "provider": "skill:nvidia-bionemo/bionemo-agent-toolkit",
+  "schema_version": 1,
+  "source_name": "nvidia-bionemo/bionemo-agent-toolkit:nim-skills/meta-skills/drug-discovery-pipeline",
+  "source_ref": "nim-skills/meta-skills/drug-discovery-pipeline/SKILL.md",
+  "tags": [
+    "binding-affinity",
+    "boltz2",
+    "diffdock",
+    "drug-discovery",
+    "genmol",
+    "molecular-docking"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,66 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "alphafold",
+        "emdb",
+        "pdb"
+      ],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb-or-emdb-or-alphafold-structure",
+          "type": "target-protein-structure"
+        },
+        {
+          "format": "epitope-or-design-constraints",
+          "type": "binding-epitope"
+        },
+        {
+          "format": "amino-acid-sequence",
+          "type": "existing-protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "protein-design-report"
+        },
+        {
+          "format": "fasta",
+          "type": "designed-protein-sequences"
+        },
+        {
+          "format": "csv",
+          "type": "ranked-design-candidates"
+        },
+        {
+          "format": "structure-files",
+          "type": "candidate-protein-backbones"
+        }
+      ],
+      "subdomain": "protein-engineering",
+      "task": "de-novo-protein-design"
+    }
+  ],
+  "description": "Design de novo protein binders, therapeutic proteins, scaffolds, enzymes, or protein variants from a target structure, epitope, sequence, or design constraint. The workflow uses RFdiffusion for backbone generation, ProteinMPNN for sequence design, and ESMFold or AlphaFold2 for structure validation, producing a documented report, designed sequences, candidate backbones, and ranked metrics.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-tooluniverse-protein-therapeutic-design",
+  "license": "MIT",
+  "name": "Protein therapeutic design",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/tooluniverse-protein-therapeutic-design",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/tooluniverse-protein-therapeutic-design/SKILL.md#evidence-f95f76a3443be1aa",
+  "tags": [
+    "alphafold2",
+    "esmfold",
+    "protein-design",
+    "proteinmpnn",
+    "rfdiffusion",
+    "therapeutic-protein"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

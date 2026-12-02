@@ -1,0 +1,53 @@
+schema_version: 1
+type: skill
+name: ecological-genomics-biodiversity-metrics
+description:
+  en: Quantifies biodiversity from species abundance/incidence tables using Hill
+    numbers (iNEXT) with coverage-based rarefaction-extrapolation (Chao & Jost
+    2012), asymptotic richness via Chao1/ACE/jackknife as a lower bound, Baselga
+    turnover/nestedness partition with the Podani alternative as sensitivity
+    check, mandatory Hellinger transformation before ordination (Legendre &
+    Gallagher 2001), Faith PD and SES_MPD/SES_MNTD with explicit null-model
+    choice, and Maire 2015 functional-diversity dimensionality optimization. Use
+    when comparing diversity across sites with unequal sampling effort, picking
+    the right richness estimator for singleton-heavy amplicon data, partitioning
+    beta diversity into turnover vs nestedness, reporting Hill-number effective
+    species counts rather than raw entropies, computing SES_MPD with explicit
+    null-model justification, or deciding whether to apply standard metrics to
+    compositional amplicon data. Not for clinical 16S microbiome diversity (see
+    microbiome/diversity-analysis).
+  zh: Quantifies biodiversity from species abundance/incidence tables using Hill
+    numbers (iNEXT) with coverage-based rarefaction-extrapolation (Chao & Jost
+    2012), asymptotic richness via Chao1/ACE/jackknife as a lower bound, Baselga
+    turnover/nestedness partition with the Podani alternative as sensitivity
+    check, mandatory Hellinger transformation before ordination (Legendre &
+    Gallagher 2001), Faith PD and SES_MPD/SES_MNTD with explicit null-model
+    choice, and Maire 2015 functional-diversity dimensionality optimization. Use
+    when comparing diversity across sites with unequal sampling effort, picking
+    the right richness estimator for singleton-heavy amplicon data, partitioning
+    beta diversity into turnover vs nestedness, reporting Hill-number effective
+    species counts rather than raw entropies, computing SES_MPD with explicit
+    null-model justification, or deciding whether to apply standard metrics to
+    compositional amplicon data. Not for clinical 16S microbiome diversity (see
+    microbiome/diversity-analysis).
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fecological-genomics-biodiversity-metrics#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/ecological-genomics-biodiversity-metrics.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

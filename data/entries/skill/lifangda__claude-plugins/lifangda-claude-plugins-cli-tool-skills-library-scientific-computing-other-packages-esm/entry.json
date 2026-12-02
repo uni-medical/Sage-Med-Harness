@@ -1,0 +1,96 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "generated-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-language-models",
+      "task": "protein-sequence-generation"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "predicted-protein-structure"
+        }
+      ],
+      "subdomain": "protein-structure-modeling",
+      "task": "structure-prediction"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "designed-protein-sequence"
+        }
+      ],
+      "subdomain": "protein-structure-modeling",
+      "task": "inverse-folding"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "amino-acid-sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "tensor",
+          "type": "protein-embedding"
+        }
+      ],
+      "subdomain": "protein-representation-learning",
+      "task": "protein-embedding-generation"
+    }
+  ],
+  "description": "Use ESM3 to generate and design protein sequences, predict structures from sequences, and perform inverse folding from target structures. Use ESM C to generate protein embeddings from sequences for downstream representation-learning tasks, with local model usage or scalable inference through the Forge API.",
+  "id": "skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-computing-other-packages-esm",
+  "license": "MIT",
+  "name": "ESM protein modeling",
+  "provider": "skill:lifangda/claude-plugins",
+  "schema_version": 1,
+  "source_name": "lifangda/claude-plugins:cli-tool/skills-library/scientific-computing/other-packages/esm",
+  "source_ref": "https://github.com/lifangda/claude-plugins/blob/76d90e8304f792a3c98ddd4172ec7ec59b1e656f/cli-tool/skills-library/scientific-computing/other-packages/esm/SKILL.md#evidence-183a167ec26a2ed5",
+  "tags": [
+    "esm",
+    "inverse-folding",
+    "protein-design",
+    "protein-embeddings",
+    "protein-language-models",
+    "structure-prediction"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "xml",
+          "type": "apple-health-export"
+        },
+        {
+          "type": "medical-treatment-records"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "health-metric-reports"
+        },
+        {
+          "format": "json",
+          "type": "health-metric-summary"
+        },
+        {
+          "format": "markdown",
+          "type": "treatment-correlation-analysis"
+        }
+      ],
+      "subdomain": "wearable-health-data",
+      "task": "health-metric-treatment-correlation"
+    }
+  ],
+  "description": "Parse an Apple Health export.xml file or query health metrics through the HealthKit MCP server, then correlate heart rate, blood pressure, oxygen saturation, weight, steps, and sleep data with structured medical treatment records. The Skill produces per-metric Markdown reports, a JSON summary, and a treatment correlation analysis.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-apple-health-digest",
+  "license": null,
+  "name": "Apple Health Digest",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/apple-health-digest",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/apple-health-digest/SKILL.md#evidence-132da9eeb7dfa1b6",
+  "tags": [
+    "apple-health",
+    "healthkit",
+    "medical-treatment",
+    "oncology",
+    "treatment-correlation",
+    "wearable-data"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

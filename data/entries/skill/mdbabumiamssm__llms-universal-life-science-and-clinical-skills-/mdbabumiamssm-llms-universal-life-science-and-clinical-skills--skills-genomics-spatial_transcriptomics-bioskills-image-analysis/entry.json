@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "anndata",
+          "type": "spatial-transcriptomics-data"
+        },
+        {
+          "format": "tiff",
+          "type": "tissue-image"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "anndata-obsm",
+          "type": "per-spot-image-features"
+        },
+        {
+          "format": "image-mask",
+          "type": "cell-or-nuclei-segmentation"
+        },
+        {
+          "format": "image-crops",
+          "type": "spot-image-crops"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "tissue-image-analysis"
+    }
+  ],
+  "description": "Process tissue images associated with spatial transcriptomics data using Squidpy to calculate per-spot summary, histogram, and texture features, segment cells or nuclei with watershed or Cellpose, and extract image crops around spots. The workflow accepts Visium or AnnData spatial metadata with H&E or IF images, including TIFF files, and produces image features, segmentation masks, and spot image crops.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-genomics-spatial_transcriptomics-bioskills-image-analysis",
+  "license": null,
+  "name": "Spatial transcriptomics image analysis",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Genomics/Spatial_Transcriptomics/bioSkills/image-analysis",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Genomics/Spatial_Transcriptomics/bioSkills/image-analysis/SKILL.md#evidence-516540b7a6f43a5c",
+  "tags": [
+    "cell-segmentation",
+    "cellpose",
+    "image-features",
+    "spatial-transcriptomics",
+    "squidpy",
+    "tissue-image-analysis"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

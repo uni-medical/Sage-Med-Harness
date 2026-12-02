@@ -1,0 +1,33 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: download_results
+description:
+  en: "Download completed CIBERSORTx deconvolution results. Retrieves the results CSV from a completed job and returns the cell-type fractions as a dictionary. The job must be in COMPLETED state. Args: job_id: Job identifier from run_cibersortx_deconvolution. output_dir: Directory to save results CSV. Defaults to CIBERSORTX_CACHE_DIR. Returns: Dictionary with output path, fractions, and summary statistics."
+  zh: "Download completed CIBERSORTx deconvolution results. Retrieves the results CSV from a completed job and returns the cell-type fractions as a dictionary. The job must be in COMPLETED state. Args: job_id: Job identifier from run_cibersortx_deconvolution. output_dir: Directory to save results CSV. Defaults to CIBERSORTX_CACHE_DIR. Returns: Dictionary with output path, fractions, and summary statistics."
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-caf2f3b787c8
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-cibersortx&bin=fastmcp#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: fastmcp-caf2f3b7
+  args: []
+  env_refs:
+    - CIBERSORTX_API_URL
+    - CIBERSORTX_CACHE_DIR
+    - CIBERSORTX_DRY_RUN
+    - CIBERSORTX_EMAIL
+    - CIBERSORTX_MAX_WAIT
+    - CIBERSORTX_POLL_INTERVAL
+    - CIBERSORTX_TOKEN
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-cibersortx:download_results.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-cibersortx#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

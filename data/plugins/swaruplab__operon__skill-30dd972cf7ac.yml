@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: comparative-genomics-ancestral-reconstruction
+description:
+  en: Reconstruct ancestral states at internal phylogenetic nodes for sequences
+    (PAML codeml, IQ-TREE --ancestral, GRASP, FastML), discrete traits (corHMM
+    hidden-rate Markov, ape::ace, phytools::make.simmap stochastic mapping,
+    BayesTraits), and continuous traits (phytools::fastAnc, geiger Brownian/OU,
+    RPANDA). Use when designing constructs for ancestral protein resurrection,
+    tracing trait evolution along a tree, performing stochastic character
+    mapping, testing models of trait evolution (BM vs OU vs EB), inferring
+    ancestral genome content via Dollo or DTL reconciliation, or quantifying
+    ancestral-state uncertainty for downstream comparative analyses.
+  zh: Reconstruct ancestral states at internal phylogenetic nodes for sequences
+    (PAML codeml, IQ-TREE --ancestral, GRASP, FastML), discrete traits (corHMM
+    hidden-rate Markov, ape::ace, phytools::make.simmap stochastic mapping,
+    BayesTraits), and continuous traits (phytools::fastAnc, geiger Brownian/OU,
+    RPANDA). Use when designing constructs for ancestral protein resurrection,
+    tracing trait evolution along a tree, performing stochastic character
+    mapping, testing models of trait evolution (BM vs OU vs EB), inferring
+    ancestral genome content via Dollo or DTL reconciliation, or quantifying
+    ancestral-state uncertainty for downstream comparative analyses.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcomparative-genomics-ancestral-reconstruction#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/comparative-genomics-ancestral-reconstruction.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

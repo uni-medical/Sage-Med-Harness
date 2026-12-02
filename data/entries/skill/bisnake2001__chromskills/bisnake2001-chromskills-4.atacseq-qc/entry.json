@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "filtered-alignment"
+        },
+        {
+          "format": "narrowpeak",
+          "type": "peak-calls"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "atac-seq-qc-metrics"
+        },
+        {
+          "format": "html",
+          "type": "atac-seq-qc-report"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "atac-seq-quality-control"
+    }
+  ],
+  "description": "Perform ATAC-seq-specific quality control on filtered BAM and corresponding narrowPeak files using a user-provided genome assembly. The workflow calculates TSS enrichment, fragment-size distributions, and FRiP, producing ataqv metrics in JSON format and an HTML quality-control report.",
+  "id": "skill:bisnake2001/chromskills/bisnake2001-chromskills-4.atacseq-qc",
+  "license": "MIT",
+  "name": "ATAC-seq QC",
+  "provider": "skill:bisnake2001/chromskills",
+  "schema_version": 1,
+  "source_name": "bisnake2001/chromskills:4.ATACseq-QC",
+  "source_ref": "https://github.com/BIsnake2001/ChromSkills/blob/8ead35e6db7aec5b9ecc2f97c338fe5e4352feb4/4.ATACseq-QC/SKILL.md#evidence-ed04a899abb02f06",
+  "tags": [
+    "atac-seq",
+    "ataqv",
+    "chromatin-accessibility",
+    "fragment-size-distribution",
+    "quality-control",
+    "tss-enrichment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

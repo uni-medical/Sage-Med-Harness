@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/be71c52176bbb191c0a72808",
+  "entryVersion": "b497a610df4a01f0ec4fcb81c1eceb248e0053b10be13dc7bbe66b830a51f093",
+  "description": "MedLog 上下文/记忆快照记录器（contextMemory 机制扩展）：宿主真实 agent/pre-step 准入时按 continuous/random/risk-triggered/enhanced 策略自动为每次推理生成一条可事后重建的快照（含 agent-trace 与 model-state，prompt 文本截断），调用方也可通过 medlogContextSnapshot.record() 补充 retrieval/reasoning-trace/uncertainty/attribution/memory-snapshot 等产物；大输入（影像/基因组等）只保存稳定引用；快照以插件前缀 context 注入真实组装结果。仅记录/快照，不实现记忆检索、写入淘汰或更新算法，也不替换原生 Agent。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c16691141a0ce81629a4e1317e32bd31568425130afbc410ecd325397c71846f"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "c61e9afd171a81438095753e7793d20df433eee7c01e2c9f5341aff12b576294"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0e6ff6ceda661c7605d421d173495ad899759410861a69bc36f889ff5ed43377"
+    }
+  ]
+}

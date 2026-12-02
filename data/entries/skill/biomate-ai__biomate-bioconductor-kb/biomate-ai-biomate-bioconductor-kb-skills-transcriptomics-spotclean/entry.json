@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "gene-by-spot-count-matrix",
+          "type": "raw-spatial-transcriptomics-counts"
+        },
+        {
+          "format": "10x-visium-slide-metadata",
+          "type": "spot-positions-scale-factors-tissue-images"
+        },
+        {
+          "format": "spatialexperiment",
+          "type": "raw-spatial-transcriptomics-object"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "seurat",
+          "type": "decontaminated-spatial-transcriptomics-object"
+        },
+        {
+          "format": "spatialexperiment",
+          "type": "decontaminated-spatial-transcriptomics-object"
+        }
+      ],
+      "subdomain": "spatial-transcriptomics",
+      "task": "spot-decontamination"
+    }
+  ],
+  "description": "Adjust spot swapping and mRNA bleed in raw spatial transcriptomics data by estimating contamination and reassigning UMIs with SpotClean. The workflow accepts a raw gene-by-spot count matrix with 10x Visium slide metadata or a raw SpatialExperiment object, and produces a decontaminated Seurat or SpatialExperiment object with visualizable gene expression and contamination-rate results.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-transcriptomics-spotclean",
+  "license": null,
+  "name": "Bioconductor SpotClean",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/transcriptomics/spotclean",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/transcriptomics/spotclean/SKILL.md#evidence-94db4ff455347224",
+  "tags": [
+    "10x-visium",
+    "seurat",
+    "spatial-transcriptomics",
+    "spot-decontamination",
+    "spot-swapping",
+    "spotclean"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

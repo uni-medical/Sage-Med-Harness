@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "pdbqt",
+          "type": "docked-ligand-poses"
+        },
+        {
+          "format": "pdb-or-sdf",
+          "type": "crystal-reference-ligand"
+        },
+        {
+          "format": "smiles",
+          "type": "ligand-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "rmsd-validation-results"
+        }
+      ],
+      "subdomain": "molecular-docking",
+      "task": "docking-protocol-validation"
+    }
+  ],
+  "description": "Compute symmetry-corrected in-place heavy-atom RMSD between docked ligand poses and a crystallographic reference ligand to assess a docking protocol. The workflow accepts docked PDBQT poses and a reference ligand in PDB or SDF format, optionally using SMILES to assign bond orders for PDB references, and writes JSON results containing pose RMSDs, threshold comparisons, and the top-pose validation verdict.",
+  "id": "skill:learningmatter-mit/atomisticskills/learningmatter-mit-atomisticskills-.agents-skills-drug-redocking-rmsd",
+  "license": "MIT",
+  "name": "Drug redocking RMSD",
+  "provider": "skill:learningmatter-mit/atomisticskills",
+  "schema_version": 1,
+  "source_name": "learningmatter-mit/atomisticskills:.agents/skills/drug-redocking-rmsd",
+  "source_ref": "https://github.com/learningmatter-mit/AtomisticSkills/blob/a5eb457f47026f2bef2cde347cb62b404ff83453/.agents/skills/drug-redocking-rmsd/SKILL.md#evidence-cdd6a2ec20e4805e",
+  "tags": [
+    "docking-validation",
+    "drug-discovery",
+    "molecular-docking",
+    "pdbqt",
+    "rmsd",
+    "sdf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

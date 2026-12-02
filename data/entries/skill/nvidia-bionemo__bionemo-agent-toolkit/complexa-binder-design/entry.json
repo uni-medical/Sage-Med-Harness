@@ -1,0 +1,50 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        },
+        {
+          "format": "sequence",
+          "type": "protein-sequence"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "pdb",
+          "type": "binder-structures"
+        },
+        {
+          "format": "sequence",
+          "type": "binder-sequences"
+        }
+      ],
+      "subdomain": "protein-design",
+      "task": "binder-design"
+    }
+  ],
+  "description": "Run a complete protein binder design campaign with NVIDIA Proteina-Complexa: resolve a target structure and hotspots from a name/sequence/PDB, co-design binder sequence+structure with reward-guided test-time search (best-of-n, beam search, FK steering, MCTS), select with the internal AF2 reward gate, then independently validate each binder by refolding the complex with Boltz2 (default) or OpenFold3 and rank on interface confidence, pLDDT, ipSAE, apo/holo stability, and hotspot contact.",
+  "id": "skill:nvidia-bionemo/bionemo-agent-toolkit/complexa-binder-design",
+  "license": "Apache-2.0",
+  "name": "Complexa binder design",
+  "provider": "skill:nvidia-bionemo/bionemo-agent-toolkit",
+  "schema_version": 1,
+  "source_name": "complexa-binder-design",
+  "source_ref": "skills/bionemo-agent-toolkit/skills/complexa-binder-design/SKILL.md",
+  "tags": [
+    "binder-design",
+    "boltz2",
+    "molecular-biology",
+    "openfold3",
+    "protein-design",
+    "proteina-complexa"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

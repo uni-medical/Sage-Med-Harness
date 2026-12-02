@@ -1,0 +1,83 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "hapi.fhir.org"
+      ],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "type": "patient-search-criteria"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir-r4",
+          "type": "patient-records"
+        }
+      ],
+      "subdomain": "electronic-health-records",
+      "task": "patient-search"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir-r4",
+          "type": "clinical-resource-query"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "fhir-r4",
+          "type": "clinical-resources"
+        }
+      ],
+      "subdomain": "electronic-health-records",
+      "task": "clinical-data-retrieval"
+    },
+    {
+      "database": [],
+      "domain": "health-data",
+      "inputs": [
+        {
+          "format": "fhir-r4",
+          "type": "clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "clinical-data-export"
+        },
+        {
+          "format": "pandas-ready",
+          "type": "clinical-data-export"
+        }
+      ],
+      "subdomain": "electronic-health-records",
+      "task": "clinical-data-export"
+    }
+  ],
+  "description": "Interact with Electronic Health Record systems through HL7 FHIR to search for patients and retrieve Conditions, Observations, MedicationRequests, and Procedures. Clinical data can be exported as JSON or in Pandas-ready formats using a configured FHIR server.",
+  "id": "skill:vitaclaw/vitaclaw/vitaclaw-vitaclaw-skills-ehr-fhir-integration",
+  "license": null,
+  "name": "EHR/FHIR Integration",
+  "provider": "skill:vitaclaw/vitaclaw",
+  "schema_version": 1,
+  "source_name": "vitaclaw/vitaclaw:skills/ehr-fhir-integration",
+  "source_ref": "https://github.com/vitaclaw/vitaclaw/blob/5811c7318b0ca13150a51710292a96c280b312c6/skills/ehr-fhir-integration/SKILL.md#evidence-22bbdf54c77ebb40",
+  "tags": [
+    "clinical-data",
+    "ehr",
+    "fhir",
+    "hapi.fhir.org",
+    "health-data",
+    "patient-search"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

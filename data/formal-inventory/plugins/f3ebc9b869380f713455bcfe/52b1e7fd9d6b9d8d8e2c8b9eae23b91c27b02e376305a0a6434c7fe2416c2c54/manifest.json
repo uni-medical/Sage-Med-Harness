@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f3ebc9b869380f713455bcfe",
+  "entryVersion": "52b1e7fd9d6b9d8d8e2c8b9eae23b91c27b02e376305a0a6434c7fe2416c2c54",
+  "description": "GuardAgent 式经验记忆与 Levenshtein 相似度检索的 contextMemory 扩展：携带 [输入, 输出日志, 四步 plan, 可选 guardrail code] 的记忆库，经 ctx.systemPrompt.section 动态把最近 k 条演示注入真实模型请求，ctx.provide('guardagentMemory') 暴露 addDemo/removeDemo/listDemos/setQuery/retrieve/stats；默认 k=1 且 planning 演示省略代码。仅提供 in-context 演示，不驱动 ReAct 循环，未做临床或安全有效性验证。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bf830193b32d05932c8f77765247cc15cd81b966995f63a7a8e9688ed37bdb90"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "16ac84a724dd9b2c80b081cdb860cd103f575be4e61a71f93526c7a064f051c1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "edce4778feeeb63bbcf367499e99ddb27bf48794af7256c647d4399df12aef52"
+    }
+  ]
+}

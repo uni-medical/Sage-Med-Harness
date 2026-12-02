@@ -1,0 +1,43 @@
+schema_version: 1
+type: skill
+name: copy-number-copy-ratio-segmentation
+description:
+  en: Normalize read-depth copy-ratio profiles and segment them into copy-number
+    regions using circular binary segmentation (CBS, DNAcopy), hidden Markov
+    models, HaarSeg, and fused-lasso methods. Covers GC-content, mappability,
+    and replication-timing (wave-artifact) bias correction, panel-of-normals/PCA
+    denoising, diploid-baseline centering, and algorithm selection by sequencing
+    depth and event size. Use when choosing a segmentation algorithm, correcting
+    depth bias, diagnosing oversegmentation or a mis-centered baseline, tuning
+    CBS or HMM parameters, or understanding why a downstream CNV caller produced
+    fragmented or shifted segments.
+  zh: Normalize read-depth copy-ratio profiles and segment them into copy-number
+    regions using circular binary segmentation (CBS, DNAcopy), hidden Markov
+    models, HaarSeg, and fused-lasso methods. Covers GC-content, mappability,
+    and replication-timing (wave-artifact) bias correction, panel-of-normals/PCA
+    denoising, diploid-baseline centering, and algorithm selection by sequencing
+    depth and event size. Use when choosing a segmentation algorithm, correcting
+    depth bias, diagnosing oversegmentation or a mis-centered baseline, tuning
+    CBS or HMM parameters, or understanding why a downstream CNV caller produced
+    fragmented or shifted segments.
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fcopy-number-copy-ratio-segmentation#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/copy-number-copy-ratio-segmentation.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

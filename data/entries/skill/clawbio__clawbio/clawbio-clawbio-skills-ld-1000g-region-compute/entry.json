@@ -1,0 +1,55 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "1000-genomes-phase-3-grch38",
+        "ebi-1000g-ftp"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "chr_pos_ref_alt",
+          "type": "lead-and-partner-variant-identifiers"
+        },
+        {
+          "format": "chromosome-window",
+          "type": "genomic-region-parameters"
+        },
+        {
+          "format": "population-code",
+          "type": "super-population"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pairwise-ld-r2-values"
+        },
+        {
+          "type": "panel-provenance-metadata"
+        }
+      ],
+      "subdomain": "population-genetics",
+      "task": "linkage-disequilibrium-computation"
+    }
+  ],
+  "description": "Compute pairwise linkage disequilibrium r² between a lead variant and specified partner variants within a genomic window using the ancestry-stratified 1000 Genomes Phase 3 GRCh38 reference panel. The skill returns per-partner LD values and panel metadata, fetching regional data on demand from the EBI 1000G FTP and running PLINK 1.9 locally.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-ld-1000g-region-compute",
+  "license": "MIT",
+  "name": "LD 1000G Region Compute",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/ld-1000g-region-compute",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/ld-1000g-region-compute/SKILL.md#evidence-382f25313bafd506",
+  "tags": [
+    "1000-genomes",
+    "ancestry-stratified",
+    "grch38",
+    "ld",
+    "plink",
+    "r2"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

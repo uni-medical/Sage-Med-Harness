@@ -1,0 +1,49 @@
+schema_version: 1
+type: skill
+name: genome-intervals-proximity-operations
+description:
+  en: Performs proximity operations on genomic intervals with bedtools (closest,
+    window, flank, slop) and pybedtools - nearest-feature queries with
+    signed/strand-aware distance, fixed-radius window searches, strand-aware
+    promoter construction, and interval extension. Covers the closest -d/-D
+    a/b/ref/-t/-k/-io/-iu/-id flags, the -D ref strand sign-flip, silent
+    chromosome-end clipping in slop/flank, -t all tie double-counting, and the
+    critical distinction between a geometry answer (nearest TSS) and a biology
+    answer (which gene an element regulates). Use when assigning peaks or
+    variants to genes, defining promoters from a gene model, building
+    distance-to-TSS distributions, finding features within a window, or
+    extending intervals - and when deciding whether nearest-gene is a fair prior
+    (GWAS locus) or a trap (distal enhancer).
+  zh: Performs proximity operations on genomic intervals with bedtools (closest,
+    window, flank, slop) and pybedtools - nearest-feature queries with
+    signed/strand-aware distance, fixed-radius window searches, strand-aware
+    promoter construction, and interval extension. Covers the closest -d/-D
+    a/b/ref/-t/-k/-io/-iu/-id flags, the -D ref strand sign-flip, silent
+    chromosome-end clipping in slop/flank, -t all tie double-counting, and the
+    critical distinction between a geometry answer (nearest TSS) and a biology
+    answer (which gene an element regulates). Use when assigning peaks or
+    variants to genes, defining promoters from a gene model, building
+    distance-to-TSS distributions, finding features within a window, or
+    extending intervals - and when deciding whether nearest-gene is a fair prior
+    (GWAS locus) or a trap (distal enhancer).
+source:
+  repository: https://github.com/swaruplab/operon
+  revision: 77f5361af5a2433e38ecfc652c454c49baec4ac3
+install:
+  kind: skill
+  specifier: github:swaruplab/operon?path=protocols%2Fgenome-intervals-proximity-operations#77f5361af5a2433e38ecfc652c454c49baec4ac3
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-19
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:swaruplab/operon:skill:protocols/genome-intervals-proximity-operations.
+    - Landed source
+      github:swaruplab/operon#77f5361af5a2433e38ecfc652c454c49baec4ac3.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

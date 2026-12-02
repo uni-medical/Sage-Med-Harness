@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "checkpoint",
+          "type": "grover-base-checkpoint"
+        },
+        {
+          "format": "csv",
+          "type": "pretraining-corpus"
+        },
+        {
+          "format": "csv",
+          "type": "validation-corpus"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "checkpoint",
+          "type": "hybrid-checkpoint"
+        },
+        {
+          "format": "checkpoint",
+          "type": "continued-pretrained-hybrid-checkpoint"
+        }
+      ],
+      "subdomain": "molecular-model-pretraining",
+      "task": "hybrid-checkpoint-upgrade-and-continued-pretraining"
+    }
+  ],
+  "description": "Convert a grover_base encoder checkpoint into a hybrid checkpoint by adding a randomly initialized cMIM decoder and latent distribution component, then continue pretraining it with vocabulary and contrastive objectives on a user-provided CSV corpus. The workflow produces an upgraded hybrid checkpoint and a continued-pretrained hybrid checkpoint.",
+  "id": "skill:nvidia/skills/nvidia-skills-skills-bionemo-kermt-add-cmim-pretrain",
+  "license": "Apache-2.0",
+  "name": "Kermt add cMIM pretrain",
+  "provider": "skill:nvidia/skills",
+  "schema_version": 1,
+  "source_name": "nvidia/skills:skills/bionemo-kermt-add-cmim-pretrain",
+  "source_ref": "https://github.com/NVIDIA/skills/blob/fd9f1466ff8a39178e488981e8b5118709392949/skills/bionemo-kermt-add-cmim-pretrain/SKILL.md#evidence-bef225cbbd1714ab",
+  "tags": [
+    "checkpoint-conversion",
+    "cmim",
+    "continued-pretraining",
+    "grover",
+    "molecular-modeling",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

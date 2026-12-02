@@ -1,0 +1,60 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "mygene-api"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv",
+          "type": "bulk-rna-seq-count-matrix"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "mapped-count-matrix"
+        },
+        {
+          "format": "csv",
+          "type": "gene-mapping-table"
+        },
+        {
+          "format": "csv",
+          "type": "unmapped-gene-table"
+        },
+        {
+          "format": "markdown",
+          "type": "mapping-report"
+        },
+        {
+          "format": "json",
+          "type": "mapping-result"
+        }
+      ],
+      "subdomain": "gene-annotation",
+      "task": "gene-identifier-mapping"
+    }
+  ],
+  "description": "Convert human or mouse bulk RNA-seq count-matrix gene identifiers between Ensembl, Entrez, and HGNC symbol namespaces. The skill strips Ensembl version suffixes, uses built-in mapping tables with optional mygene API enrichment, resolves duplicate targets, and produces mapped counts, mapping and unmapped-gene tables, a report, and a JSON result.",
+  "id": "skill:tiangzlab/omicsclaw/tiangzlab-omicsclaw-skills-bulkrna-bulkrna-geneid-mapping",
+  "license": "MIT",
+  "name": "Bulk RNA-seq gene identifier mapping",
+  "provider": "skill:tiangzlab/omicsclaw",
+  "schema_version": 1,
+  "source_name": "tiangzlab/omicsclaw:skills/bulkrna/bulkrna-geneid-mapping",
+  "source_ref": "https://github.com/TianGzlab/OmicsClaw/blob/6fbd79f262e3fd3552efe9f675574ffb165019ab/skills/bulkrna/bulkrna-geneid-mapping/SKILL.md#evidence-1d7f20278bec8fe1",
+  "tags": [
+    "bulk-rna-seq",
+    "ensembl",
+    "entrez",
+    "gene-id",
+    "gene-identifier-mapping",
+    "hgnc"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,74 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv-or-tsv",
+          "type": "gene-expression-count-matrix"
+        },
+        {
+          "format": "text",
+          "type": "case-sample-ids"
+        },
+        {
+          "format": "text",
+          "type": "control-sample-ids"
+        },
+        {
+          "format": "csv",
+          "type": "disease-gene-panel"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "per-case-outlier-report"
+        },
+        {
+          "format": "json",
+          "type": "outlier-analysis-result"
+        },
+        {
+          "format": "png",
+          "type": "case-outlier-heatmap"
+        },
+        {
+          "format": "csv",
+          "type": "outlier-calls"
+        },
+        {
+          "format": "csv",
+          "type": "per-gene-control-statistics"
+        },
+        {
+          "format": "shell-yaml-sha256",
+          "type": "reproducibility-artifacts"
+        }
+      ],
+      "subdomain": "rare-disease-rna-seq",
+      "task": "expression-outlier-detection"
+    }
+  ],
+  "description": "Analyze blood RNA-seq gene-expression counts by comparing case samples with a control reference panel using library-size normalization, log transformation, and robust per-gene median/MAD outlier scoring. The skill ranks expression outliers, filters them against a haploinsufficient disease-gene panel, and produces candidate-diagnosis reports, outlier tables, per-gene statistics, a heatmap, and reproducibility artifacts.",
+  "id": "skill:clawbio/clawbio/clawbio-clawbio-skills-rare-disease-rnaseq",
+  "license": "MIT",
+  "name": "Rare-disease RNA-seq outlier detection",
+  "provider": "skill:clawbio/clawbio",
+  "schema_version": 1,
+  "source_name": "clawbio/clawbio:skills/rare-disease-rnaseq",
+  "source_ref": "https://github.com/ClawBio/ClawBio/blob/ed313b5a295cdb55d388156a33fa1b5b68d122a6/skills/rare-disease-rnaseq/SKILL.md#evidence-cf9d694dd139db82",
+  "tags": [
+    "blood",
+    "outlier-detection",
+    "outrider",
+    "rare-disease",
+    "rna-seq",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

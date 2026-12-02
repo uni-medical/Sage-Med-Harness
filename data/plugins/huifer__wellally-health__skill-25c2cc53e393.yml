@@ -1,0 +1,32 @@
+schema_version: 1
+type: skill
+name: emergency-card
+description:
+  en: 生成紧急情况下快速访问的医疗信息摘要卡片。当用户需要旅行、就诊准备、紧急情况或询问"紧急信息"、"医疗卡片"、"急救信息"时使用此技能。提取关键信息（过敏、用药、急症、植入物），支持多格式输出（JSON、文本、二维码），用于急救或快速就医。
+  zh: 生成紧急情况下快速访问的医疗信息摘要卡片。当用户需要旅行、就诊准备、紧急情况或询问"紧急信息"、"医疗卡片"、"急救信息"时使用此技能。提取关键信息（过敏、用药、急症、植入物），支持多格式输出（JSON、文本、二维码），用于急救或快速就医。
+source:
+  repository: https://github.com/huifer/WellAlly-health
+  revision: f604350c8448194ee7791495c1b3b84e1895c30b
+install:
+  kind: skill
+  specifier: github:huifer/WellAlly-health?path=.claude%2Fskills%2Femergency-card#f604350c8448194ee7791495c1b3b84e1895c30b
+verification:
+  status: source-reviewed
+  checked_at: 2026-09-30
+  runtime_tested: false
+  evidence:
+    - 05 QA source_ok for
+      entry:huifer/WellAlly-health:skill:skills/emergency-card.
+    - Existing QA receipt reused; no new installation time is asserted by this
+      Formal review.
+    - "QA installation receipt:
+      /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-25-08-all-04-late\
+      st/install/qa-home/groups/25c2cc53e3934283/skills/emergency-card."
+    - Landed source
+      github:huifer/WellAlly-health#f604350c8448194ee7791495c1b3b84e1895c30b.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.
+    - "2026-10-10 label correction: source_ok evidenced Skill file installation
+      only. No dependency or business execution observation was supplied.
+      Historical Formal trust and original QA evidence retained; no new source
+      review is claimed."

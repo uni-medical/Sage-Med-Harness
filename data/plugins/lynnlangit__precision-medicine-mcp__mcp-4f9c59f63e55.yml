@@ -1,0 +1,27 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:lynnlangit/precision-medicine-mcp
+name: deidentify_genomics_file
+description:
+  en: 'De-identify PII from genomics file headers (Stage 0 preprocessing). Supported file types: "vcf" -- scrubs ## meta-information header lines; data rows untouched "h5ad" -- de-identifies string values in adata.uns only; writes file in-place "cns" -- scrubs # comment lines; CNV segment data rows untouched Args: file_path: Path to the genomics file. patient_id: Canonical patient identifier (e.g. "PAT004"). file_type: One of "vcf", "h5ad", "cns". Defaults to "vcf". Returns: { "deidentified_content": <str>, "key_path": <str>, "fields_modified": [<str>, ...], "entity_count": <int>, "file_type": <str>, "dry_run": <bool> }'
+  zh: 'De-identify PII from genomics file headers (Stage 0 preprocessing). Supported file types: "vcf" -- scrubs ## meta-information header lines; data rows untouched "h5ad" -- de-identifies string values in adata.uns only; writes file in-place "cns" -- scrubs # comment lines; CNV segment data rows untouched Args: file_path: Path to the genomics file. patient_id: Canonical patient identifier (e.g. "PAT004"). file_type: One of "vcf", "h5ad", "cns". Defaults to "vcf". Returns: { "deidentified_content": <str>, "key_path": <str>, "fields_modified": [<str>, ...], "entity_count": <int>, "file_type": <str>, "dry_run": <bool> }'
+source:
+  repository: https://github.com/lynnlangit/precision-medicine-mcp
+  revision: 52394602b442f25808b5c6f96d7be1029d1cbf04
+install:
+  kind: mcp
+  selector: mcp-4f9c59f63e55
+  specifier: github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-deidentify&bin=mcp-deidentify#52394602b442f25808b5c6f96d7be1029d1cbf04
+  server_name: mcp-deidentify-4f9c59f6
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA source_ok for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-deidentify:deidentify_genomics_file.
+    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-deidentify#52394602b442f25808b5c6f96d7be1029d1cbf04.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

@@ -1,0 +1,114 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "mzml-mzxml-traml-mztab-fasta-pepxml-protxml-mzidentml-featurexml-consensusxml-idxml",
+          "type": "mass-spectrometry-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "supported-mass-spectrometry-format",
+          "type": "converted-mass-spectrometry-data"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "mass-spectrometry-file-handling"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "mzml-or-mzxml",
+          "type": "spectral-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "openms-spectral-objects",
+          "type": "processed-spectral-data"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "spectral-signal-processing"
+    },
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "mzml-or-mzxml",
+          "type": "mass-spectrometry-spectra"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "featurexml-or-consensusxml",
+          "type": "detected-and-linked-features"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "feature-detection"
+    },
+    {
+      "database": [],
+      "domain": "proteomics",
+      "inputs": [
+        {
+          "format": "idxml",
+          "type": "peptide-and-protein-identifications"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "openms-identification-objects",
+          "type": "fdr-filtered-peptide-identifications"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "peptide-protein-identification"
+    },
+    {
+      "database": [],
+      "domain": "metabolomics",
+      "inputs": [
+        {
+          "format": "mass-spectrometry-files",
+          "type": "untargeted-metabolomics-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "consensusxml-or-openms-feature-objects",
+          "type": "aligned-linked-and-annotated-metabolomics-features"
+        }
+      ],
+      "subdomain": "mass-spectrometry",
+      "task": "metabolomics-analysis"
+    }
+  ],
+  "description": "Use PyOpenMS Python bindings to load and process mass spectrometry data for spectral processing, feature detection, peptide and protein identification, quantitative analysis, and metabolomics workflows. It produces processed spectra, detected or linked features, identification results, and metabolomics consensus data using OpenMS algorithms and supported mass spectrometry formats.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-pyopenms",
+  "license": "3 clause BSD license",
+  "name": "PyOpenMS",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/pyopenms",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/pyopenms/SKILL.md#evidence-f6f21003b2029bc5",
+  "tags": [
+    "feature-detection",
+    "mass-spectrometry",
+    "metabolomics",
+    "openms",
+    "proteomics",
+    "pyopenms"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

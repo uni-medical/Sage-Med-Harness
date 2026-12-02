@@ -1,0 +1,153 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "format": "illumina-manifest",
+          "type": "array-annotation"
+        },
+        {
+          "format": "clinical-data",
+          "type": "multi-sample-clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-methylation-results"
+        },
+        {
+          "type": "age-related-cpg-results"
+        },
+        {
+          "type": "chromosome-methylation-density-statistics"
+        }
+      ],
+      "subdomain": "methylation-analysis",
+      "task": "methylation-statistics"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bed",
+          "type": "chip-seq-peaks"
+        },
+        {
+          "format": "bigwig",
+          "type": "genome-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "peak-analysis-results"
+        },
+        {
+          "type": "motif-enrichment-results"
+        },
+        {
+          "type": "coverage-statistics"
+        }
+      ],
+      "subdomain": "chromatin-binding",
+      "task": "chip-seq-peak-analysis"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bigwig",
+          "type": "atac-seq-signal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "chromatin-accessibility-results"
+        }
+      ],
+      "subdomain": "chromatin-accessibility",
+      "task": "atac-seq-analysis"
+    },
+    {
+      "database": [],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "expression-matrix",
+          "type": "gene-expression-data"
+        },
+        {
+          "format": "beta-value-matrix",
+          "type": "methylation-data"
+        },
+        {
+          "format": "chip-seq-data",
+          "type": "epigenomic-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "expression-methylation-correlation"
+        },
+        {
+          "type": "expression-chip-seq-integration"
+        }
+      ],
+      "subdomain": "multi-omics",
+      "task": "multi-omics-integration"
+    },
+    {
+      "database": [
+        "chipatlas",
+        "encode",
+        "ensembl",
+        "jaspar",
+        "regulomedb",
+        "remap",
+        "screen"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "epigenomic-data",
+          "type": "processed-epigenomic-data"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "annotation-results",
+          "type": "regulatory-element-annotations"
+        }
+      ],
+      "subdomain": "regulatory-genomics",
+      "task": "epigenomic-annotation"
+    }
+  ],
+  "description": "Process methylation, ChIP-seq, ATAC-seq, and multi-omics data, including beta-value matrices, BED peaks, BigWig signals, Illumina manifests, and clinical data. The skill produces differential methylation, CpG, chromatin accessibility, peak, motif enrichment, coverage, multi-omics correlation, genome-wide statistics, and regulatory annotation results using Python scientific libraries and ToolUniverse annotation services.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-tooluniverse-epigenomics",
+  "license": "MIT",
+  "name": "ToolUniverse epigenomics",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/tooluniverse-epigenomics",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/tooluniverse-epigenomics/SKILL.md#evidence-f2a3ce31a799fea7",
+  "tags": [
+    "atac-seq",
+    "chip-seq",
+    "epigenomics",
+    "methylation",
+    "multi-omics",
+    "tooluniverse"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

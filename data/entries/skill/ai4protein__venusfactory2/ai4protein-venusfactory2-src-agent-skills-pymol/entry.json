@@ -1,0 +1,72 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "png",
+          "type": "static-structure-image"
+        },
+        {
+          "format": "pse",
+          "type": "pymol-session"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "protein-structure-rendering"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "pdb",
+          "type": "protein-structure-pair"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "png",
+          "type": "superposition-image"
+        },
+        {
+          "format": "pse",
+          "type": "pymol-session"
+        },
+        {
+          "format": "json",
+          "type": "rmsd-and-alignment-metadata"
+        }
+      ],
+      "subdomain": "structural-biology",
+      "task": "structure-superposition"
+    }
+  ],
+  "description": "Use headless PyMOL to render protein structures from PDB files as static PNG images with corresponding PSE session files, using coloring by pLDDT, B-factor, chain, or secondary structure. It can also superpose two PDB structures with cealign, produce a rendered comparison, and report RMSD and aligned-residue metadata.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-pymol",
+  "license": "Apache-2.0 (adapted from google-deepmind/science-skills)",
+  "name": "PyMOL structural rendering and superposition",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/pymol",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/pymol/SKILL.md#evidence-5144a92be045d3e2",
+  "tags": [
+    "pdb",
+    "protein-structure",
+    "pymol",
+    "rmsd",
+    "structural-rendering",
+    "structure-superposition"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

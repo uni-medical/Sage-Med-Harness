@@ -1,0 +1,48 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv-tsv-or-h5ad",
+          "type": "bulk-rna-seq-count-matrix"
+        },
+        {
+          "format": "csv-tsv-or-anndata-metadata",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "volcano-and-ma-plots"
+        }
+      ],
+      "subdomain": "gene-expression",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze bulk RNA-seq count matrices with sample metadata to identify differentially expressed genes across experimental conditions using PyDESeq2. The workflow supports single- and multi-factor designs, Wald tests with multiple-testing correction, optional apeGLM shrinkage, and produces differential-expression result tables plus volcano and MA plots.",
+  "id": "skill:wu-yc/labclaw/wu-yc-labclaw-skills-bio-pydeseq2",
+  "license": "MIT license",
+  "name": "PyDESeq2",
+  "provider": "skill:wu-yc/labclaw",
+  "schema_version": 1,
+  "source_name": "wu-yc/labclaw:skills/bio/pydeseq2",
+  "source_ref": "https://github.com/wu-yc/LabClaw/blob/df378022e8b0764e5ee07df3e3a03e2fa7c7dd65/skills/bio/pydeseq2/SKILL.md#evidence-a271786c187621b8",
+  "tags": [
+    "bulk-rna-seq",
+    "deseq2",
+    "differential-expression",
+    "pydeseq2",
+    "volcano-plot",
+    "wald-test"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

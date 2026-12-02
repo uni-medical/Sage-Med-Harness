@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:darkroaster/pubmearch
+name: analyze_publication_count
+description:
+  en: "Analyze publication counts over time from a PubMed results file. Note: It is recommended to use JSON format files for better analysis results. Args: filename: File name of results. (.json format is recommended) months_per_period: Number of months per analysis period"
+  zh: "Analyze publication counts over time from a PubMed results file. Note: It is recommended to use JSON format files for better analysis results. Args: filename: File name of results. (.json format is recommended) months_per_period: Number of months per analysis period"
+source:
+  repository: https://github.com/Darkroaster/pubmearch
+  revision: f71dd9424c75a566aff1b9d18ec6151dbc96040a
+install:
+  kind: mcp
+  selector: mcp-c35609da0e63
+  specifier: github:Darkroaster/pubmearch?bin=pubmearch_mcp#f71dd9424c75a566aff1b9d18ec6151dbc96040a
+  server_name: pubmearch_mcp-c35609da
+  args: []
+  env_refs:
+    - NCBI_USER_API_KEY
+    - NCBI_USER_EMAIL
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA source_ok for entry:Darkroaster/pubmearch:mcp:pypi:pubmearch:analyze_publication_count.
+    - Landed source github:Darkroaster/pubmearch#f71dd9424c75a566aff1b9d18ec6151dbc96040a.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

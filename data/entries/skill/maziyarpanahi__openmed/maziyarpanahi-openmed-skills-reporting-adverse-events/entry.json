@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "eudravigilance",
+        "faers",
+        "meddra"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "adverse-event-narrative"
+        },
+        {
+          "format": "json",
+          "type": "drug-and-condition-entities"
+        },
+        {
+          "format": "dictionary",
+          "type": "meddra-terminology"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "e2b-r3-icsr-draft"
+        }
+      ],
+      "subdomain": "safety-pharmacovigilance",
+      "task": "adverse-event-report-structuring"
+    }
+  ],
+  "description": "Structure an adverse-event narrative and extracted drug and condition spans into a draft ICH E2B(R3) Individual Case Safety Report with suspect drug characterization, reaction terms, seriousness criteria, and reaction outcomes. MedDRA terminology is supplied by the user for reaction coding; the result is a draft for human safety review and does not file reports or perform autonomous causality assessment.",
+  "id": "skill:maziyarpanahi/openmed/maziyarpanahi-openmed-skills-reporting-adverse-events",
+  "license": "Apache-2.0",
+  "name": "Reporting adverse events",
+  "provider": "skill:maziyarpanahi/openmed",
+  "schema_version": 1,
+  "source_name": "maziyarpanahi/openmed:skills/reporting-adverse-events",
+  "source_ref": "https://github.com/maziyarpanahi/openmed/blob/edf416073589badd76d29b668c70428484152b8b/skills/reporting-adverse-events/SKILL.md#evidence-7b712f61557cc820",
+  "tags": [
+    "adverse-events",
+    "e2b-r3",
+    "faers",
+    "icsr",
+    "meddra",
+    "pharmacovigilance"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

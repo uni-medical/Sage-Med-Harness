@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c24db425df2be1f66fa73ce9",
+  "entryVersion": "2ef079a2503d5e483f9ed66b28c987990eb00cc5d4d9960ea4fcaec5efe2e9cc",
+  "description": "两级反馈门控评价服务（evaluationFeedback 角色）：通过 ctx.on('session/event') 观察真实 DSH 会话事件，把每次绘图尝试建模为「执行级校验 + 输出级校验」的复合门控。执行级：从工具/步骤事件中捕获脚本运行失败（错误流非空、退出码非零、step 失败），生成结构化执行反馈记录并判定该次尝试失败。输出级：对执行成功的尝试，按用户请求中声明的可核验断言（轴变量映射、颜色变量映射、标题存在、阈值线存在等）逐条比对，产出视觉/逻辑偏差反馈报告（如 axes_swapped、color_variable_mismatch、missing_title）。仅当两级均通过时门控判定为 pass 并允许输出最终产物；否则记录反馈并计入重试，达到 maxRetries 后判定为 exhausted 并终止。服务提供可读取的确定性评价结果（尝试次数、各级失败分类计数、最终门控状态、反馈报告列表），并导出纯逻辑函数供独立断言。",
+  "harness": {
+    "role": "evaluationFeedback"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ce98f32383c3ef3bff00f4dce3297a223e9813a6babdf7237f031a30307d480a"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "d45d7452f4607176cb9eba86f7c88fa4cf5a59a523384c88bf540f87cb993640"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c2bb2c2b711c53a0696c9e6eef71b0d65d97988d50894ea853d52d4e1cf9e0df"
+    }
+  ]
+}

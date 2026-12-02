@@ -1,0 +1,102 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "smiles-selfies-inchi",
+          "type": "molecular-structures"
+        },
+        {
+          "format": "sdf-smi-csv-excel-parquet-json",
+          "type": "molecular-data-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-objects"
+        },
+        {
+          "format": "smiles-selfies-inchi",
+          "type": "converted-molecular-representations"
+        },
+        {
+          "format": "molecular-structure",
+          "type": "standardized-sanitized-molecules"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-structure-processing"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "rdkit-mol",
+          "type": "molecular-objects"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "numeric-vector",
+          "type": "molecular-descriptors"
+        },
+        {
+          "format": "bit-vector",
+          "type": "molecular-fingerprints"
+        },
+        {
+          "format": "molecular-structure",
+          "type": "3d-conformers"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-property-and-conformer-analysis"
+    },
+    {
+      "database": [],
+      "domain": "molecular-biology",
+      "inputs": [
+        {
+          "format": "sdf-smi-csv-excel-parquet-json",
+          "type": "molecular-data-files"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "dataframe",
+          "type": "molecular-data-table"
+        },
+        {
+          "format": "sdf-smi-xlsx",
+          "type": "molecular-data-files"
+        }
+      ],
+      "subdomain": "cheminformatics",
+      "task": "molecular-file-conversion"
+    }
+  ],
+  "description": "Use Datamol, a Pythonic abstraction layer over RDKit, to parse, standardize, convert, analyze, and visualize molecular structures from representations such as SMILES, SELFIES, and InChI or from common molecular data files. The skill produces native rdkit.Chem.Mol objects, standardized structures, molecular descriptors and fingerprints, 3D conformers, and converted molecular files.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-research_tools-claude_scientific_skills-datamol",
+  "license": null,
+  "name": "Datamol cheminformatics",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Claude_Scientific_Skills/datamol",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Research_Tools/Claude_Scientific_Skills/datamol/SKILL.md#evidence-3eb5dcfd6d390092",
+  "tags": [
+    "cheminformatics",
+    "datamol",
+    "molecular-descriptors",
+    "rdkit",
+    "sdf",
+    "smiles"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

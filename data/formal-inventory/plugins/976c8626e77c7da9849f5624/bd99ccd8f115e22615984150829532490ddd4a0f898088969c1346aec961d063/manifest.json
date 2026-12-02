@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/976c8626e77c7da9849f5624",
+  "entryVersion": "bd99ccd8f115e22615984150829532490ddd4a0f898088969c1346aec961d063",
+  "description": "Y-KNOT on-premises clinical governance for DSH: deterministic permission predicates layered on the native tool dispatch boundary. Enforces (1) data sovereignty: every workspace root and session cwd must stay inside the hospital on-premises deployment root, with cause-specific denial reasons for traversal, prefix disguise, relative and missing cwd, and extra roots; (2) restricted interaction surface: only the predefined EHR actions draft.create and draft.review may start work, while arbitrary tools and freeform instructions are refused before the tool body runs; (3) physician final review: generated output stays a draft until a reviewer accepts, modifies or rejects it exactly once, and the first decision is authoritative. Denials and grants are audited in memory and persisted through the host native plugin-record contract. This is an extension, not a replacement: the native sandbox-policy, permission presets, approval flow and agent loop remain mounted and authoritative. Limits: it does not replace the agent loop, does not implement clinical reasoning, and provides no clinical or scientific validation; the Y-KNOT paper is a design source only, not a reproduced model.",
+  "harness": {
+    "role": "permissions"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ffaca973855da7dcff34350ac30678bfc897f1e2a240b79b8428fa13dc1a963b"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "3ac86bee0e6f62d423efb593b8aa27d884845367864c648e732869543e7b2e16"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a47c6907fefda5a35e3f98619c9631779f793894c92a19db0a63dd2acb2adef9"
+    }
+  ]
+}

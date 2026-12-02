@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6e6e01d23d21a68e9807e546",
+  "entryVersion": "b5bbb792ac9469af607ec1c1856580711f2fbf6fefa3acb87cc185440ff1916b",
+  "description": "CellAgent 分层编排工厂重写为原生 Agent 回合生命周期:createAgent 先 agents.enter 登记并立即返回,agent/created 发布推迟到 create 返回后的宏任务,首个回合在 turn/start 之前 await 发布,使创建期权限/标题事件先于回合落盘;每步按 turn/start -> step/start -> system/message(投影 system 节点) -> user/message(仅首步原样注入宿主提示) -> request/header(initial/series/change) -> 模型流 -> assistant/message -> tool/call|tool/result -> step/end 写入,turn/end 携带 completed/aborted/error。保留论文机制:planner JSON 计划、逐子任务执行器与局部记忆、最佳候选评分 100-10*errors-2*warnings-min(costMs/1000,10)、聚合步、全局记忆、上限 32/3/8/2、非法或超预算计划回退单步执行、>2 次重复调用提前终止。限制:创建期监听器否决不再拒绝 agents.create,而是记录在 agent.publicationFailure 并于首个回合以失败 turn/end 呈现;工厂不支持恢复持久会话;系统提示投影仅在文本变化时替换首个 system 节点;发布依赖一次宏任务延迟(不改变事件顺序)。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "900a17ed8f34e1d0f452e5a96d26b1b82a09219dfc73ecb782186f2759956372"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "4b44b1b569080c465e37deb3d7b3b0d8c3dc827d6c83c4c084a70889854329a6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "178d8938e39f4b5d3f85e2ae12268fda2224bbe9456bced95c8b200ba0b8c7ac"
+    }
+  ]
+}

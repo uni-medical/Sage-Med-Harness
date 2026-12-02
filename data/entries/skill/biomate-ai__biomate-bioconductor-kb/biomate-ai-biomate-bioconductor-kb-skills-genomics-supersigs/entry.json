@@ -1,0 +1,94 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "vcf",
+          "type": "single-nucleotide-variants"
+        },
+        {
+          "format": "data-frame",
+          "type": "mutation-features"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "s4-object",
+          "type": "trained-supervised-mutational-signature"
+        },
+        {
+          "format": "data-frame",
+          "type": "simplified-signature-features"
+        }
+      ],
+      "subdomain": "mutational-signature-analysis",
+      "task": "supervised-signature-generation"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "data-frame",
+          "type": "mutation-feature-counts"
+        },
+        {
+          "format": "s4-object",
+          "type": "trained-supervised-mutational-signature"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "adjusted-mutation-features"
+        }
+      ],
+      "subdomain": "mutational-signature-analysis",
+      "task": "confounder-adjustment"
+    },
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "data-frame",
+          "type": "new-mutation-feature-counts"
+        },
+        {
+          "format": "s4-object",
+          "type": "trained-or-pretrained-supervised-mutational-signature"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "data-frame",
+          "type": "predicted-classification-scores"
+        }
+      ],
+      "subdomain": "mutational-signature-analysis",
+      "task": "exposure-classification"
+    }
+  ],
+  "description": "Generate supervised mutational signatures from cancer single-nucleotide variant data, adjust mutation features by removing a signature contribution, or apply trained and pre-trained signatures to new data for exposure classification. The workflow uses trinucleotide mutation features and requires a supported reference genome package for context extraction.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-supersigs",
+  "license": null,
+  "name": "Bioconductor SuperSigs",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/supersigs",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/supersigs/SKILL.md#evidence-7f895dd9af6bf4f9",
+  "tags": [
+    "cancer-genomics",
+    "confounder-adjustment",
+    "exposure-classification",
+    "single-nucleotide-variants",
+    "supervised-mutational-signatures",
+    "vcf"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

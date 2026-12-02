@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5d845bd1787564f9e1283a37",
+  "entryVersion": "235eb9fe3e8ce5c5a5f5819217ee923fdcaaa46932f2d851b93b5011d391eb54",
+  "description": "PHA 式确定性健康编排扩展：将用户输入归入四类照护场景（通用健康知识、个人数据洞察、健康建议、个人医疗症状），推断主要目标，按可配置协作表选择主 Agent（DS/DE/HC）与辅助 Agent 并逐 Agent 拆解子查询；在真实原生回合的 agent/pre-step 阶段把该计划与会话记忆（目标、洞察、障碍、偏好）注入模型可见上下文，在 agent/turn-stopping 阶段用自查询反思（一致性/完整性/准确性）核验合成文本，若重复索取用户已提供的数据则通过原生 agent.followup 触发一次修订回合，并把本轮目标写回按会话隔离的进程内记忆。纯确定性函数（planTurn/reflectOnSynthesis/updateMemory 等）导出并有 node:test 单元测试，另导出 runtimeCheck 供真实 Profile 核验；apply 幂等，重复激活复用已注册服务而不重复注册。不新增 AgentFactory、不替换 agent-loop、不替模型作答。限制：路由与反思均为关键词确定性规则，不构成临床或诊断推理；记忆仅进程内按会话保存、不持久化；每会话最多 3 次反思修订；仅作扩展服务，不改变原生权限、工具与模型选择。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "808f8958b72675d2f9b8eca0f4adbf78cba067f75078a732a851c98394754598"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "30abc91a8dfec9ff25271ccf267f2bf9d0a531fa1e27d6324da831d02e4ab1df"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c1415fe46b5484a6a2dee73e9af3d7dadc474ac5494ccdbc1af4a092286282d3"
+    }
+  ]
+}

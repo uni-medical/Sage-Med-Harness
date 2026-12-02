@@ -1,0 +1,67 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "drugbank",
+        "europepmc",
+        "faers",
+        "fda-drug-labels",
+        "openalex",
+        "opentargets",
+        "pharmgkb",
+        "pubmed"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-name"
+        },
+        {
+          "format": "text",
+          "type": "adverse-event"
+        },
+        {
+          "format": "text",
+          "type": "comparator-drug"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adverse-event-profile"
+        },
+        {
+          "type": "disproportionality-metrics"
+        },
+        {
+          "type": "safety-signal-score"
+        },
+        {
+          "type": "evidence-graded-safety-assessment"
+        }
+      ],
+      "subdomain": "pharmacovigilance",
+      "task": "adverse-event-signal-detection"
+    }
+  ],
+  "description": "Detect and analyze adverse drug event signals from FDA FAERS data using PRR, ROR, and IC disproportionality metrics with confidence intervals. The skill combines FDA label information, mechanism-based evidence, comparative drug-class analysis, and biomedical literature to produce evidence-graded safety signals, a 0-100 Safety Signal Score, and a synthesized report.",
+  "id": "skill:zaoqu-liu/scienceclaw/zaoqu-liu-scienceclaw-skills-tooluniverse-adverse-event-detection",
+  "license": "MIT",
+  "name": "Tooluniverse adverse event detection",
+  "provider": "skill:zaoqu-liu/scienceclaw",
+  "schema_version": 1,
+  "source_name": "zaoqu-liu/scienceclaw:skills/tooluniverse-adverse-event-detection",
+  "source_ref": "https://github.com/Zaoqu-Liu/ScienceClaw/blob/bd262ce56216f7cbc1d028f4246f90135c073d9f/skills/tooluniverse-adverse-event-detection/SKILL.md#evidence-902d90a0b5b4836d",
+  "tags": [
+    "adverse-event",
+    "disproportionality-analysis",
+    "drug-safety",
+    "faers",
+    "pharmacovigilance",
+    "safety-signal-detection"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

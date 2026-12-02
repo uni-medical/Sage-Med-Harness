@@ -1,0 +1,19 @@
+description:
+  en: Extract plain text from a document file - PDF, DOCX, XLSX, PPTX, RTF, or plain text/markdown/HTML. Use when a binary document needs to be turned into text, for example a contract PDF or an EHR DocumentReference attachment. Other skills (fhir) invoke scripts/extract.ts directly; the contracts MCP server bundles its own copy (servers/documents/src/extract.mjs) so its bundle stays self-contained — port fixes to both.
+  zh: Extract plain text from a document file - PDF, DOCX, XLSX, PPTX, RTF, or plain text/markdown/HTML. Use when a binary document needs to be turned into text, for example a contract PDF or an EHR DocumentReference attachment. Other skills (fhir) invoke scripts/extract.ts directly; the contracts MCP server bundles its own copy (servers/documents/src/extract.mjs) so its bundle stays self-contained — port fixes to both.
+install:
+  kind: skill
+  specifier: github:anthropics/healthcare?path=plugins%2Fhealthcare%2Fskills%2Fdoc-extract#c7ed150d376bdd13219eb0bfeb4203e12da85516
+name: doc-extract
+schema_version: 1
+source:
+  repository: https://github.com/anthropics/healthcare
+  revision: c7ed150d376bdd13219eb0bfeb4203e12da85516
+type: skill
+verification:
+  checked_at: 2026-09-08
+  evidence:
+    - Complete selected Skill directory passed the lightweight static audit (7 files, 19959 bytes).
+    - "Reviewed content digest: sha256:51572739d2f3d9dd4d68cc15b9c6f962fecfc851749600ecc4363824aa702d77"
+  runtime_tested: false
+  status: source-reviewed

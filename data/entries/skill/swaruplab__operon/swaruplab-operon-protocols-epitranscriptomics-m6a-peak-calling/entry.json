@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "paired-ip-input-alignment"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "bed12",
+          "type": "m6a-peaks"
+        },
+        {
+          "format": "narrowpeak",
+          "type": "m6a-peaks"
+        }
+      ],
+      "subdomain": "epitranscriptomics",
+      "task": "m6a-peak-calling"
+    }
+  ],
+  "description": "Calls m6A peaks from paired IP-vs-input MeRIP-seq/m6A-seq BAM alignments using exomePeak2, MeTPeak, or MACS3/MACS2, with DRACH motif enrichment confirmation via HOMER or ggseqlogo as a sanity check. Produces BED12 or narrowPeak peak files and supports multi-tool reconciliation and orthogonal validation routes.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-epitranscriptomics-m6a-peak-calling",
+  "license": "MIT",
+  "name": "Epitranscriptomics m6A peak calling",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/epitranscriptomics-m6a-peak-calling",
+  "source_ref": "protocols/epitranscriptomics-m6a-peak-calling/SKILL.md",
+  "tags": [
+    "exomepeak2",
+    "m6a",
+    "macs3",
+    "merip-seq",
+    "metpeak",
+    "peak-calling"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

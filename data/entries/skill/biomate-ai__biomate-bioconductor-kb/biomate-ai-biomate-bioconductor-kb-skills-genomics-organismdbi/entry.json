@@ -1,0 +1,120 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "go.db",
+        "org.hs.eg.db",
+        "txdb.hsapiens.ucsc.hg19.knowngene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bioconductor-package",
+          "type": "annotation-packages"
+        },
+        {
+          "format": "r-character-vector",
+          "type": "annotation-keys"
+        },
+        {
+          "format": "r-character",
+          "type": "key-type"
+        },
+        {
+          "format": "r-character-vector",
+          "type": "annotation-columns"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "multi-database-annotation-table"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "unified-annotation-query"
+    },
+    {
+      "database": [
+        "org.hs.eg.db",
+        "txdb.hsapiens.ucsc.hg19.knowngene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bioconductor-package",
+          "type": "linked-annotation-packages"
+        },
+        {
+          "format": "r-character-vector",
+          "type": "annotation-columns"
+        },
+        {
+          "format": "r-character",
+          "type": "feature-grouping"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "granges",
+          "type": "annotated-genomic-features"
+        },
+        {
+          "format": "granges-list",
+          "type": "grouped-genomic-features"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "genomic-feature-extraction"
+    },
+    {
+      "database": [
+        "go.db",
+        "org.hs.eg.db",
+        "txdb.hsapiens.ucsc.hg19.knowngene"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bioconductor-package",
+          "type": "annotation-packages"
+        },
+        {
+          "format": "r-list",
+          "type": "foreign-key-graph"
+        },
+        {
+          "format": "r-character",
+          "type": "package-name"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "r-package",
+          "type": "organismdbi-meta-package"
+        }
+      ],
+      "subdomain": "genome-annotation",
+      "task": "annotation-meta-package-building"
+    }
+  ],
+  "description": "Use OrganismDbi to query linked Bioconductor annotation packages through a unified select interface, extract transcript, exon, or CDS features as annotated GRanges objects, and build custom organism meta-packages from linked annotation databases. Inputs include OrgDb and TxDb packages, query keys and columns, grouping parameters, and foreign-key graph data for package construction.",
+  "id": "skill:biomate-ai/biomate-bioconductor-kb/biomate-ai-biomate-bioconductor-kb-skills-genomics-organismdbi",
+  "license": null,
+  "name": "Bioconductor OrganismDbi",
+  "provider": "skill:biomate-ai/biomate-bioconductor-kb",
+  "schema_version": 1,
+  "source_name": "biomate-ai/biomate-bioconductor-kb:skills/genomics/organismdbi",
+  "source_ref": "https://github.com/bioMate-AI/biomate-bioconductor-kb/blob/c9bd4d8eb6edc5308a8f55e6184dce9e8afadf12/skills/genomics/organismdbi/SKILL.md#evidence-193d297ab4606e65",
+  "tags": [
+    "annotation-query",
+    "bioconductor",
+    "genome-annotation",
+    "granges",
+    "organismdbi",
+    "orgdb"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

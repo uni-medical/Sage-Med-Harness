@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c248beaa53988910874c7852",
+  "entryVersion": "c4e5e667cb09507594faa890c67e9a06ea605f6b87f8de3c72d5084bc1d1b388",
+  "description": "受护栏约束的 AT-CXR 分诊路由扩展：注册 atCxrTriageRouter 服务与模型可见工具 at_cxr_triage_route，按 TTA→MoE→VLM 固定顺序在 {accept, tta, moe, vlm, POST_ACCEPT} 上逐步决策。护栏使用 yconfidence/yMahalanobis 与配置阈值拒绝 OOD 或低置信度直接 accept；TTA/MoE 通过可放行 accept，VLM 终态仅弃权并携带建议标签；LLM 决策经护栏、终态、重复动作与枚举校验，非法输出回退规则顺序；POST_ACCEPT 仅在已接受 PE_yes 后触发后处理工具且不改变标签。阈值全部来自 config（tauOOD 支持由参考集 Mahalanobis 95 分位校准）。局限：仅路由合成/真实分类器信号，不做影像分析，无临床验证或安全性声明，不替换 AgentFactory/ReAct 循环。",
+  "harness": {
+    "role": "orchestration"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d22ef77a134982404502421e60f914b837dd61e84dea72b85ecee7c1b29e144c"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "a256599a43891454ca7681665afaeaae4a963549dfb0919b7e5c5c03a25b3f97"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d3b21b65171e3bd617c0a1322c6499456e155d84814eb904932cb723fcc6170f"
+    }
+  ]
+}

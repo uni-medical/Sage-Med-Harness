@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/54510666ecbb32887dd69842",
+  "entryVersion": "6a644fe5c03bf78891bba2e421b92338d7c0172fb53f8f098116f57f180ac6e7",
+  "description": "DRUGSAGE 解决方案森林编排插件修复版 v4：删除 String.prototype 全局补丁；每个模型请求前记录原生 request/header（首个 initial，其后 series），并把真实适配器流写入 assistant/message；用 sessionPersistence 打开并追加真实 v4 会话日志，dispose 时 flush/close；只把真正执行的工具提案写入 transcript，确保 step/end 不留未解析工具调用；插件自产的 B=0 记忆路由答案与森林最终答案放进独立的 composer step（step/start → assistant/message，stream 记录 composer 自身的 text-delta → step/end），该 step 不发出模型请求也不记 request/header；保留森林搜索、去重、失败分类与 B=0 路由语义。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": [
+      "@deepseek-ai/dsh-agent-loop"
+    ]
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "19a971dab0a46edbff15fb6966edb3abafe0fe908ac9ec96b0fda9162b82928c"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "e55f35dccec9f29edd3b8a4e87c5abc7f8f1c5f395e965bea014ecc8e8bd64b6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dbcb7bac96f510945b447b68c0ef05d96297b35578d2c96ca8117696f17823c9"
+    }
+  ]
+}

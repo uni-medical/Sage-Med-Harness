@@ -1,0 +1,48 @@
+{
+  "_locked": false,
+  "mechanisms": {
+    "orchestration": {
+      "config": {
+        "maxParallelToolCalls": 2
+      }
+    },
+    "contextMemory": {
+      "persona": "使用实际输入和工具结果完成可复核的合成健康数据分析。保留缺失值和分析限制，不推断诊断。"
+    }
+  },
+  "review": {
+    "mechanisms": {
+      "orchestration": {
+        "action": "configure",
+        "reason": "允许独立工具并行，保留已有控制流程",
+        "check": "核对原生配置与实际工具调用"
+      },
+      "contextMemory": {
+        "action": "configure",
+        "reason": "为合成队列分析明确证据与缺失值要求",
+        "check": "核对实际系统上下文和产物限制说明"
+      },
+      "permissions": {
+        "action": "keep",
+        "reason": "任务只读取已授权的合成数据并写本地结果",
+        "check": "核对工作目录和实际工具权限错误"
+      },
+      "evaluationFeedback": {
+        "action": "keep",
+        "reason": "已有事件记录与独立字段核验可以评价本任务",
+        "check": "执行字段核验并读取实际 token、耗时和失败事件"
+      }
+    },
+    "checks": [
+      "按实际任务核对输出字段、分母、时间窗与缺失值",
+      "检查结果来源、限制和工具错误"
+    ],
+    "limits": {
+      "maxReportedTokens": null,
+      "maxElapsedMs": null,
+      "maxFailedCompactions": 1,
+      "maxRepeatedToolCalls": 2
+    },
+    "maxRevisions": 1
+  }
+}

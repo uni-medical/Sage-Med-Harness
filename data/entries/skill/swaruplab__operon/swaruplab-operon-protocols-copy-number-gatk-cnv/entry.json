@@ -1,0 +1,54 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "aligned-reads"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "vcf",
+          "type": "known-variants"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "vcf",
+          "type": "copy-number-variants"
+        },
+        {
+          "format": "seg",
+          "type": "copy-ratio-segments"
+        }
+      ],
+      "subdomain": "copy-number-analysis",
+      "task": "copy-number-variant-calling"
+    }
+  ],
+  "description": "Call copy number variants using GATK best-practices workflows, including the somatic CNV pipeline (CollectReadCounts, DenoiseReadCounts with tangent normalization, ModelSegments, CallCopyRatioSegments) and the germline GATK-gCNV pipeline (DetermineGermlineContigPloidy, GermlineCNVCaller cohort/case mode, PostprocessGermlineCNVCalls). Takes aligned reads, a reference genome, and known variants as input, and produces copy number variant calls and copy ratio segments.",
+  "id": "skill:swaruplab/operon/swaruplab-operon-protocols-copy-number-gatk-cnv",
+  "license": "MIT",
+  "name": "Copy number GATK CNV",
+  "provider": "skill:swaruplab/operon",
+  "schema_version": 1,
+  "source_name": "swaruplab/operon:protocols/copy-number-gatk-cnv",
+  "source_ref": "protocols/copy-number-gatk-cnv/SKILL.md",
+  "tags": [
+    "cnv",
+    "copy-number-variants",
+    "gatk",
+    "genomics",
+    "germline",
+    "somatic"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/668b7bcfcdca5119b39e0493",
+  "entryVersion": "75a85074039296a698b0e1cda57a2b8e463f68f95c6c60111907bd75db06cf78",
+  "description": "Y-KNOT 风格的上下文构建机制：将结构化 EHR 记录（FHIR 资源数组）规范化为稳定的、按方面划分的提示上下文。该插件注册一个带前缀的 systemPrompt 上下文，其中包含确定性的、按方面划分的上下文块（既往史、就诊原因、会诊/治疗、用药、检验/检查、人口学信息），这些块由 FHIR 资源（Patient、Condition、Encounter、MedicationStatement/MedicationRequest、Observation、DiagnosticReport、Procedure、AllergyIntolerance）构建，并带有稳定的排序、去重、缺失字段处理以及每个方面的字符预算。它暴露一个纯逻辑 API（normalizeFhirBundle、buildAspectContexts、renderContextText），供宿主或测试直接调用，并接入 ctx.systemPrompt.context，使组装后的提示实际包含这些块。它不执行 LLM 调用、不进行跨会话记忆、不进行向量检索。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "35069ad431713faaf330678d1b2b6aee5447f18a86ce139cb6dc6e97216cd896"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "f8f7da16e6439999cb5e9977c0f2c9686e66d2d90eec26c927cd94ae75a05290"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0c1e5e6801f9c21eeba0c3904273abb062d4f5c340354a7a2005b0e53d157f42"
+    }
+  ]
+}

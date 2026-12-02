@@ -1,0 +1,65 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "azimuth-bonemarrowref",
+        "azimuth-lungref",
+        "azimuth-pbmcref",
+        "blueprint-encode",
+        "human-primary-cell-atlas",
+        "immgen",
+        "monaco-immune"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "h5ad",
+          "type": "processed-single-cell-expression-data"
+        },
+        {
+          "format": "rds",
+          "type": "processed-single-cell-expression-data"
+        },
+        {
+          "format": "pkl-or-reference-dataset",
+          "type": "cell-type-reference-model-or-dataset"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "h5ad-or-seurat-rds",
+          "type": "annotated-single-cell-data"
+        },
+        {
+          "format": "object-fields",
+          "type": "cell-type-labels-and-confidence-scores"
+        },
+        {
+          "type": "annotation-score-visualizations"
+        }
+      ],
+      "subdomain": "single-cell-transcriptomics",
+      "task": "cell-type-annotation"
+    }
+  ],
+  "description": "Annotate processed single-cell expression data with cell-type labels and confidence or prediction scores using reference-based methods including CellTypist, SingleR, Azimuth, and scPred. The results are added to H5AD or Seurat objects and can include annotation score visualizations, using named references such as Human Primary Cell Atlas, Blueprint/ENCODE, Monaco Immune, ImmGen, and Azimuth references.",
+  "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-genomics-single_cell-bioskills-cell-annotation",
+  "license": null,
+  "name": "Single-cell cell annotation",
+  "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+  "schema_version": 1,
+  "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Genomics/Single_Cell/bioSkills/cell-annotation",
+  "source_ref": "https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/9b94a3cde1d03e30639d2469d3d8672749898a8a/Skills/Genomics/Single_Cell/bioSkills/cell-annotation/SKILL.md#evidence-4604165d457f05bf",
+  "tags": [
+    "azimuth",
+    "cell-type-annotation",
+    "celltypist",
+    "scpred",
+    "single-cell",
+    "singler"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

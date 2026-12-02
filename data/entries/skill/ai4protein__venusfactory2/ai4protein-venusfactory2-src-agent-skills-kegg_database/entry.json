@@ -1,0 +1,88 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "database-or-query"
+        },
+        {
+          "format": "text",
+          "type": "kegg-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "kegg-database-results"
+        }
+      ],
+      "subdomain": "pathway-and-molecular-database",
+      "task": "gene-pathway-compound-lookup"
+    },
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "bioinformatics",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "kegg-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "converted-identifiers"
+        }
+      ],
+      "subdomain": "database-integration",
+      "task": "identifier-conversion"
+    },
+    {
+      "database": [
+        "kegg"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-identifier"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "drug-drug-interactions"
+        }
+      ],
+      "subdomain": "drug-interaction",
+      "task": "drug-drug-interaction-lookup"
+    }
+  ],
+  "description": "Access KEGG REST data through VenusFactory download tools for database information, gene, pathway, and compound lookups, entry details, cross-links, identifier conversion, and drug–drug interaction queries. Results are written to a required output path and returned as rich JSON containing status and file information.",
+  "id": "skill:ai4protein/venusfactory2/ai4protein-venusfactory2-src-agent-skills-kegg_database",
+  "license": "Non-academic use of KEGG requires a commercial license",
+  "name": "KEGG Database",
+  "provider": "skill:ai4protein/venusfactory2",
+  "schema_version": 1,
+  "source_name": "ai4protein/venusfactory2:src/agent/skills/kegg_database",
+  "source_ref": "https://github.com/ai4protein/VenusFactory2/blob/4b6fd775582c47299af6b75ecfb82b50560d0c8a/src/agent/skills/kegg_database/SKILL.md#evidence-53cbf46986a03e03",
+  "tags": [
+    "compound",
+    "drug-drug-interaction",
+    "gene",
+    "id-conversion",
+    "kegg",
+    "pathway"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

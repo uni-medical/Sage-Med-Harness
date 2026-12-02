@@ -1,0 +1,30 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:cicatriiz/healthcare-mcp-public
+name: calculate_bmi
+description:
+  en: Calculate Body Mass Index (BMI)
+  zh: Calculate Body Mass Index (BMI)
+source:
+  repository: https://github.com/Cicatriiz/healthcare-mcp-public
+  revision: 1c4c40c3bb63b94ecf71f972d9806c76e7ffee7b
+install:
+  kind: mcp
+  selector: mcp-b00e7d5f14a1
+  specifier: npm:healthcare-mcp@2.1.1?bin=healthcare-mcp
+  integrity: sha512-9TExoEfriyd05bH5ottLc4eCP0pBtbBa12osxYT8a8wS51QPfnuX0Wlkfq2UwywLhidYl8o/iF87wu8EjgYffg==
+  server_name: healthcare-mcp-b00e7d5f
+  args: []
+  env_refs:
+    - CACHE_TTL
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-19
+  runtime_tested: true
+  tested_platforms:
+    - win32-x64
+  evidence:
+    - 05 QA registry_ok for entry:Cicatriiz/healthcare-mcp-public:mcp:npm:healthcare-mcp:calculate_bmi.
+    - Landed source npm:healthcare-mcp@2.1.1?bin=healthcare-mcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

@@ -1,0 +1,122 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "aopwiki"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "chemical-or-drug-identity"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adverse-outcome-pathway"
+        }
+      ],
+      "subdomain": "toxicology",
+      "task": "adverse-outcome-pathway-tracing"
+    },
+    {
+      "database": [
+        "faers"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-identity"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adverse-event-signal"
+        }
+      ],
+      "subdomain": "toxicology",
+      "task": "adverse-event-signal-detection"
+    },
+    {
+      "database": [
+        "dailymed"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-or-chemical-identity"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "label-safety-findings"
+        }
+      ],
+      "subdomain": "toxicology",
+      "task": "label-safety-mining"
+    },
+    {
+      "database": [
+        "ctd"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "chemical-identity"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "chemical-gene-disease-associations"
+        }
+      ],
+      "subdomain": "toxicogenomics",
+      "task": "toxicogenomic-association-analysis"
+    },
+    {
+      "database": [
+        "aopwiki",
+        "ctd",
+        "dailymed",
+        "faers"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "drug-or-chemical-identity"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "integrated-toxicology-report"
+        }
+      ],
+      "subdomain": "toxicology",
+      "task": "integrated-toxicity-assessment"
+    }
+  ],
+  "description": "Assess drug and chemical toxicity by tracing adverse outcome pathways from molecular initiating events to apical outcomes and triangulating those mechanisms with FAERS adverse-event signals, FDA label findings, and CTD toxicogenomic associations. The skill produces pathway analyses, quantified PRR/ROR signals, label safety findings, and integrated toxicology reports using AOPWiki, FAERS, DailyMed, and CTD data.",
+  "id": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugins-tooluniverse-skills-tooluniverse-toxicology",
+  "license": "Apache-2.0",
+  "name": "ToolUniverse toxicology",
+  "provider": "skill:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "mims-harvard/tooluniverse:plugins/tooluniverse/skills/tooluniverse-toxicology",
+  "source_ref": "https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/plugins/tooluniverse/skills/tooluniverse-toxicology/SKILL.md#evidence-5e40ce33e3e7bd6e",
+  "tags": [
+    "adverse-outcome-pathways",
+    "ctd",
+    "dailymed",
+    "faers",
+    "toxicogenomics",
+    "toxicology"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

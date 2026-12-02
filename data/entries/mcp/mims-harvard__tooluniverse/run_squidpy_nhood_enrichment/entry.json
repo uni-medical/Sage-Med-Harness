@@ -1,0 +1,46 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "type": "spatial-h5ad-file"
+        },
+        {
+          "type": "cluster-key"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "z-score-matrix"
+        },
+        {
+          "type": "category-labels"
+        }
+      ],
+      "subdomain": "spatial-analysis",
+      "task": "neighborhood-enrichment"
+    }
+  ],
+  "description": "Run Squidpy neighborhood enrichment on spatial single-cell data: builds a spatial neighbors graph from cell coordinates in adata.obsm['spatial'] and permutation-tests which pairs of cluster categories are co-localized or segregated. Takes a server-accessible .h5ad file with a cluster key and returns a category-by-category z-score matrix and category labels.",
+  "id": "mcp:mims-harvard/tooluniverse/run_squidpy_nhood_enrichment",
+  "license": "Apache-2.0",
+  "name": "Run Squidpy neighborhood enrichment",
+  "provider": "mcp:mims-harvard/tooluniverse",
+  "schema_version": 1,
+  "source_name": "run_squidpy_nhood_enrichment",
+  "source_ref": "src/tooluniverse/data/remote_tools/squidpy_tools.json",
+  "tags": [
+    "h5ad",
+    "neighborhood-enrichment",
+    "single-cell",
+    "spatial-analysis",
+    "squidpy",
+    "z-score"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

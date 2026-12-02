@@ -1,0 +1,57 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "tsv",
+          "type": "raw-gene-count-matrix"
+        },
+        {
+          "format": "lists",
+          "type": "treatment-and-control-replicate-labels"
+        },
+        {
+          "format": "tsv",
+          "type": "gene-id-mapping-table"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "csv",
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "volcano-and-gene-boxplot-figures"
+        },
+        {
+          "format": "csv",
+          "type": "pathway-enrichment-results"
+        }
+      ],
+      "subdomain": "bulk-rna-seq",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze bulk RNA-seq cohorts from raw gene-level count matrices using omicverse, including gene ID mapping, normalization, differential testing, filtering, and visualization. The workflow produces differential-expression tables and figures, with optional pathway-enrichment tables and plots.",
+  "id": "skill:freedomintelligence/openclaw-medical-skills/freedomintelligence-openclaw-medical-skills-skills-bulk-deg-analysis",
+  "license": null,
+  "name": "Bulk RNA-seq differential expression with omicverse",
+  "provider": "skill:freedomintelligence/openclaw-medical-skills",
+  "schema_version": 1,
+  "source_name": "freedomintelligence/openclaw-medical-skills:skills/bulk-deg-analysis",
+  "source_ref": "https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/bulk-deg-analysis/SKILL.md#evidence-e3bdb7a153139ae6",
+  "tags": [
+    "bulk-rna-seq",
+    "deseq2",
+    "differential-expression",
+    "featurecounts",
+    "omicverse",
+    "pathway-enrichment"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

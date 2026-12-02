@@ -1,0 +1,53 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "minio"
+      ],
+      "domain": "pharmacology",
+      "inputs": [
+        {
+          "type": "drug-license-id"
+        },
+        {
+          "type": "drug-asset-id"
+        },
+        {
+          "type": "asset-group"
+        },
+        {
+          "type": "latest-insert-filter"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "drug-asset-metadata"
+        },
+        {
+          "type": "download-links"
+        }
+      ],
+      "subdomain": "drug-assets",
+      "task": "drug-asset-link-retrieval"
+    }
+  ],
+  "description": "Returns persisted drug asset metadata and runtime-generated MinIO download links, optionally filtered by license, asset, asset group, or latest insertion. Presigned URLs are null when MinIO is unconfigured.",
+  "id": "mcp:healthymind-tech/taiwan-health-mcp/get_drug_asset_links",
+  "license": null,
+  "name": "Get drug asset links",
+  "provider": "mcp:healthymind-tech/taiwan-health-mcp",
+  "schema_version": 1,
+  "source_name": "get_drug_asset_links",
+  "source_ref": "https://github.com/healthymind-tech/taiwan-health-mcp/blob/18935bebcce96dca729efa771b79fa224a347b48/node-server/src/mcp.ts#tool-get_drug_asset_links",
+  "tags": [
+    "asset-metadata",
+    "download-links",
+    "drug-assets",
+    "minio",
+    "pharmacology"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

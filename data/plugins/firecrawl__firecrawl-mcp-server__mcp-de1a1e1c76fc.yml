@@ -1,0 +1,59 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:firecrawl/firecrawl-mcp-server
+name: firecrawl_research_inspect_paper
+description:
+  en: Retrieve canonical metadata for one paper ID, such as an arXiv, PMC, PMID, or DOI identifier. Returns the title, abstract, authors, categories, source IDs, and dates as markdown.
+  zh: Retrieve canonical metadata for one paper ID, such as an arXiv, PMC, PMID, or DOI identifier. Returns the title, abstract, authors, categories, source IDs, and dates as markdown.
+source:
+  repository: https://github.com/firecrawl/firecrawl-mcp-server
+  revision: 1d0ca84e698fa6d5de98ebd452050b75906d6fb6
+install:
+  kind: mcp
+  selector: mcp-de1a1e1c76fc
+  specifier: npm:firecrawl-mcp@3.25.2?bin=firecrawl-mcp
+  integrity: sha512-Z0PWA9UD757p8w1ahAh6Fyqm28uDc8ng7OkTE3NE0x1F85vAeU4/MMmx1l+xtmDm8OSpybriMjNJZavca4ijfA==
+  server_name: firecrawl-mcp-de1a1e1c
+  args: []
+  env_refs:
+    - ALEXANDRIA_CATALOGUE_SENTENCE
+    - ALEXANDRIA_FEEDBACK_GUIDANCE
+    - ALEXANDRIA_INSTRUCTIONS
+    - ALEXANDRIA_SEARCH_INSTRUCTIONS
+    - ALEXANDRIA_SOURCES_OPT_OUT
+    - BASE
+    - CLOUD_SERVICE
+    - FASTMCP_ENDPOINT
+    - FIRECRAWL_API_KEY
+    - FIRECRAWL_API_URL
+    - FIRECRAWL_MCP_ACTION_LOG_SECRET
+    - FIRECRAWL_MCP_ACTION_LOG_URL
+    - FIRECRAWL_MCP_RESOURCE_URL
+    - FIRECRAWL_MCP_SEARCH_ENABLED
+    - FIRECRAWL_MCP_SEARCH_ENDPOINT
+    - FIRECRAWL_MCP_SEARCH_OAUTH_ONLY
+    - FIRECRAWL_MCP_SEARCH_PORT
+    - FIRECRAWL_MCP_SEARCH_RESOURCE_URL
+    - FIRECRAWL_OAUTH_INTROSPECT_SECRET
+    - FIRECRAWL_OAUTH_ISSUER
+    - FIRECRAWL_OAUTH_TOKEN
+    - HTTP_STREAMABLE_SERVER
+    - KEYLESS_ACCOUNT_FIX
+    - KEYLESS_PROXY_SECRET
+    - MCP_OAUTH_ACCEPT_LEGACY_V2_MCP_AUD
+    - OPENAI_APPS_CHALLENGE_TOKEN
+    - SSE_LOCAL
+verification:
+  status: runtime-tested
+  checked_at: 2026-09-30
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - 05 QA registry_ok for entry:firecrawl/firecrawl-mcp-server:mcp:npm:firecrawl-mcp:firecrawl_research_inspect_paper.
+    - Existing QA receipt reused; no new installation time is asserted by this Formal review.
+    - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/de1a1e1c76fc4857/cordis.patch.yml."
+    - Landed source npm:firecrawl-mcp@3.25.2?bin=firecrawl-mcp.
+    - Secrets are prompted at install time and are not stored in the catalog.
+    - Scientific or clinical validity is not claimed by this record.

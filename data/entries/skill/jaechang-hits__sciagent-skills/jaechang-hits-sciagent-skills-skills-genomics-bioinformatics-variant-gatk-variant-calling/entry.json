@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "1000-genomes",
+        "dbsnp",
+        "mills-indels"
+      ],
+      "domain": "genomics",
+      "inputs": [
+        {
+          "format": "bam",
+          "type": "bqsr-aligned-read-data"
+        },
+        {
+          "format": "fasta",
+          "type": "reference-genome"
+        },
+        {
+          "format": "vcf",
+          "type": "known-variant-sites"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "gvcf",
+          "type": "per-sample-germline-variant-records"
+        },
+        {
+          "format": "vcf",
+          "type": "joint-genotyped-filtered-variant-records"
+        }
+      ],
+      "subdomain": "variant-calling",
+      "task": "germline-variant-calling"
+    }
+  ],
+  "description": "Call germline SNPs and indels from BWA-MEM2-aligned, duplicate-marked, BQSR BAM files from WGS or WES using the GATK4 Best Practices workflow. HaplotypeCaller produces per-sample GVCFs, which can be consolidated and jointly genotyped with GenomicsDBImport and GenotypeGVCFs, then filtered with VQSR or hard filters to produce variant call sets.",
+  "id": "skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-genomics-bioinformatics-variant-gatk-variant-calling",
+  "license": "BSD-3-Clause",
+  "name": "GATK variant calling",
+  "provider": "skill:jaechang-hits/sciagent-skills",
+  "schema_version": 1,
+  "source_name": "jaechang-hits/sciagent-skills:skills/genomics-bioinformatics/variant/gatk-variant-calling",
+  "source_ref": "https://github.com/jaechang-hits/SciAgent-Skills/blob/fe505cae14d20b6c33be2e49666425be98f005bb/skills/genomics-bioinformatics/variant/gatk-variant-calling/SKILL.md#evidence-86802e621b912258",
+  "tags": [
+    "gatk",
+    "germline-variant-calling",
+    "indel",
+    "snp",
+    "wes",
+    "wgs"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

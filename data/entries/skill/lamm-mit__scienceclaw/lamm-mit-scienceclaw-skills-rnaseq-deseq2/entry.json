@@ -1,0 +1,58 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [
+        "ensembl",
+        "opentargets",
+        "uniprot"
+      ],
+      "domain": "transcriptomics",
+      "inputs": [
+        {
+          "format": "csv-tsv-h5ad",
+          "type": "rna-seq-count-matrix"
+        },
+        {
+          "format": "csv-tsv",
+          "type": "sample-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "differential-expression-results"
+        },
+        {
+          "type": "normalized-counts"
+        },
+        {
+          "type": "gene-enrichment-results"
+        },
+        {
+          "type": "gene-annotations"
+        }
+      ],
+      "subdomain": "rna-seq",
+      "task": "differential-expression-analysis"
+    }
+  ],
+  "description": "Analyze RNA-seq count matrices with sample metadata using PyDESeq2 to perform normalization, dispersion estimation, Wald testing, log-fold-change shrinkage, and threshold-based result filtering for specified designs and contrasts. The workflow can also perform GO, KEGG, or Reactome enrichment with gseapy and retrieve gene annotations through ToolUniverse integrations with UniProt, Ensembl, and OpenTargets.",
+  "id": "skill:lamm-mit/scienceclaw/lamm-mit-scienceclaw-skills-rnaseq-deseq2",
+  "license": "Apache-2.0",
+  "name": "RNA-seq DESeq2",
+  "provider": "skill:lamm-mit/scienceclaw",
+  "schema_version": 1,
+  "source_name": "lamm-mit/scienceclaw:skills/rnaseq-deseq2",
+  "source_ref": "https://github.com/lamm-mit/scienceclaw/blob/ab9aba130200e0a7dd4c76dca5cf945169f8c44a/skills/rnaseq-deseq2/SKILL.md#evidence-47c5a30cc5b99293",
+  "tags": [
+    "deseq2",
+    "differential-expression",
+    "gene-enrichment",
+    "pydeseq2",
+    "rna-seq",
+    "transcriptomics"
+  ],
+  "taxonomy_version": 1,
+  "type": "skill"
+}

@@ -1,0 +1,25 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c73540d605ed19f4628b60ad",
+  "entryVersion": "6b1c879008f1820d309b31129f7add2e5c04bb81c454e438e8cea8c817be8e18",
+  "description": "RhoAgent 式上下文与记忆层（contextMemory 扩展，不替换原生插件）：注册带唯一前缀的 systemPrompt section 与动态 context，维护一个可持久化的设计会话记忆库，记录每轮设计目标、约束、候选与湿实验反馈，并在每次 assemble 时把最近历史、当前任务模板和按关键词检索到的 few-shot 工具使用示例拼入提示。提供纯逻辑函数（历史追加/裁剪、模板渲染、示例检索打分、轮次摘要）供独立断言，全部确定性、无网络、无模型调用。",
+  "harness": {
+    "role": "contextMemory"
+  },
+  "inventory": "../../../index.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "633d0d18ced16d5c043cb1e1d1c74ab6c1069dbb9205f581388f7ce8a4286b8b"
+    },
+    {
+      "path": "paper.json",
+      "sha256": "cf2c90bfbde9abd58c39edf877496ab3e73cd11dade39f8aef60d1e7f7a40488"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "be34901050d2db77e5f4a4ec57f4abbd167c0226c3910e38bb888b4eb893c366"
+    }
+  ]
+}

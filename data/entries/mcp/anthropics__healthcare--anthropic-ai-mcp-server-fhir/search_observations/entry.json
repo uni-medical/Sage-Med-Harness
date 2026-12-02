@@ -1,0 +1,49 @@
+{
+  "aliases": [],
+  "callable": true,
+  "capabilities": [
+    {
+      "database": [],
+      "domain": "clinical-medicine",
+      "inputs": [
+        {
+          "type": "patient-id"
+        },
+        {
+          "type": "loinc-code"
+        },
+        {
+          "type": "observation-category"
+        },
+        {
+          "type": "date-range"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "observation-records"
+        }
+      ],
+      "subdomain": "clinical-observations",
+      "task": "observation-search"
+    }
+  ],
+  "description": "List a patient's observations (labs, vitals) from a FHIR server, filterable by LOINC code, category, and date range.",
+  "id": "mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_observations",
+  "license": "MIT",
+  "name": "Search observations",
+  "provider": "mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir",
+  "schema_version": 1,
+  "source_name": "search_observations",
+  "source_ref": "plugins/healthcare/servers/fhir/src/schemas.mjs",
+  "tags": [
+    "clinical-data",
+    "fhir",
+    "labs",
+    "observations",
+    "patient-data",
+    "vitals"
+  ],
+  "taxonomy_version": 1,
+  "type": "mcp"
+}

@@ -1,0 +1,34 @@
+description:
+  en: PyOMOP HTTP/SSE MCP CLI; fixed-source ASGI route repair verified on two
+    synthetic CDM databases.
+  zh: PyOMOP HTTP/SSE命令；固定来源ASGI适配，已核对两版合成CDM创建与SQL。
+install:
+  kind: cli
+  selector: pyomop-mcp-server-http
+  specifier: github:dermatologist/pyomop?bin=pyomop-mcp-server-http#dfaa6d4062dbc600f52f5377019a347c4caa2cc7
+name: pyomop-mcp-server-http
+provider_ref: cli:dermatologist/pyomop
+schema_version: 1
+source:
+  repository: https://github.com/dermatologist/pyomop
+  revision: dfaa6d4062dbc600f52f5377019a347c4caa2cc7
+type: cli
+verification:
+  checked_at: 2026-11-08
+  evidence:
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/result.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/verification.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/trace.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/http-server.log
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/run.py
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/verify.py
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/installed-repair-proof.json
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/cdm54.sqlite
+    - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/release-admission-2026-11-05/pyomop-http-admission-evidence/cdm6.sqlite
+    - Original HTTP CLI over loopback SSE; create_cdm/run_sql only, ten actual
+      calls and two independent SQLite checks. Other advertised tools and
+      clinical validity not verified.
+  runtime_tested: true
+  status: runtime-tested
+  tested_platforms:
+    - linux-x64
