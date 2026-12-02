@@ -4,7 +4,7 @@
 > `runs/metaharness-validation/` 下的运行证据不随 Git 分发；本文中的链接指向本地评估运行目录。
 日常使用从[Meta Harness 使用指南](../README.metaharness.zh.md)开始。本页保留独立 CLI 的配置、操作细节与排错步骤。以下 Shell 示例使用 Bash，独立运行时固定为 DSH 0.2.2-rc.2。
 
-日常入口为 `sagemed-cli metaharness "你的任务"`；文件输入用 `sagemed-cli metaharness --prompt-file task.md`。这两个快捷入口自 sagemed-cli 0.1.1 起提供；npm 0.1.0 可使用下文的显式 `metaharness agent --prompt-file FILE` 命令。
+日常入口为 `sagemed-cli metaharness "你的任务"`；文件输入用 `sagemed-cli metaharness --prompt-file task.md`。这两个快捷入口自 sagemed-cli 0.2.0 起提供；npm 0.1.0 可使用下文的显式 `metaharness agent --prompt-file FILE` 命令。
 
 ## 1. 安装前准备
 

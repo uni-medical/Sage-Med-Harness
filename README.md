@@ -86,9 +86,9 @@ sagemed-cli metaharness agent --prompt-file task.md
 The agent finds suitable components, assembles and runs them, then refines the workflow with feedback. Versions and reasons for changes are retained. [Usage guide (中文)](README.metaharness.zh.md)
 
 <details>
-<summary>Natural-language shortcut (0.1.1+)</summary>
+<summary>Natural-language shortcut (0.2.0+)</summary>
 
-sagemed-cli 0.1.1 also accepts a task directly in the command. npm 0.1.0 users should use the file-based entry above:
+sagemed-cli 0.2.0 also accepts a task directly in the command. npm 0.1.0 users should use the file-based entry above:
 
 ```bash
 sagemed-cli metaharness "Organize the lung-cancer papers in this directory into a sourced evidence table and brief"

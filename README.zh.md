@@ -86,9 +86,9 @@ sagemed-cli metaharness agent --prompt-file task.md
 Agent 找到合适的组件，完成组合、安装和运行，再依据任务反馈改进，保留版本与修改依据。[使用指南](README.metaharness.zh.md)
 
 <details>
-<summary>自然语言快捷入口（0.1.1 起）</summary>
+<summary>自然语言快捷入口（0.2.0 起）</summary>
 
-sagemed-cli 0.1.1 还支持直接在命令中描述任务；npm 0.1.0 使用上面的文件入口：
+sagemed-cli 0.2.0 还支持直接在命令中描述任务；npm 0.1.0 使用上面的文件入口：
 
 ```bash
 sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的证据表和中文简报"

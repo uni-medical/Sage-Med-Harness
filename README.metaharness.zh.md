@@ -22,7 +22,7 @@ sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的�
 
 长任务可用 `sagemed-cli metaharness --prompt-file task.md`。
 
-**版本兼容**：自然语言快捷入口自 sagemed-cli 0.1.1 起提供。使用 npm 0.1.0 时，将任务写入 `task.md`，运行：
+**版本兼容**：自然语言快捷入口自 sagemed-cli 0.2.0 起提供。使用 npm 0.1.0 时，将任务写入 `task.md`，运行：
 
 ```bash
 sagemed-cli metaharness agent --prompt-file task.md
