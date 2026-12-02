@@ -6,17 +6,17 @@
 
 ### 联网安装
 
-DSH 支持在「插件 → 添加插件」中输入 npm 包名联网安装。工作台将以 **`sagemed-harness`** 发布：
+DSH 支持在「插件 → 添加插件」中输入 npm 包名联网安装。工作台已以 **`sagemed-harness`** 发布：
 
 ```bash
 dsh plugin --profile web add sagemed-harness
 ```
 
-**工作台状态：尚未发布到 npm。** 首次公开发布计划使用 `sagemed-harness` 包名；发布前请使用下文的本地安装包。`npm install -g sagemed-cli` 安装的是独立 CLI，不是工作台。
+`npm install -g sagemed-cli` 安装的是独立 CLI，不是工作台。
 
 ### 本地安装包
 
-**独立工作台包（standalone）**：在兼容版本的 DSH 中打开「插件 → 添加插件」，输入独立 `.tgz` 的完整路径，安装并按回执重新加载。从工作台检索组件时默认使用包内配套的 CLI 和目录，不用另装 CLI 或填写目录。若以前设过 `catalogDir` 或 `ecosystemDir`，指向有效 CLI 的路径仍优先；指向过旧 CLI 的路径会被自动改用包内版本，并在宿主日志提示。想完全使用内置版本，请移除这些覆盖项。**公开下载入口待发布。**
+**独立工作台包（standalone）**：在兼容版本的 DSH 中打开「插件 → 添加插件」，输入独立 `.tgz` 的完整路径，安装并按回执重新加载。从工作台检索组件时默认使用包内配套的 CLI 和目录，不用另装 CLI 或填写目录。若以前设过 `catalogDir` 或 `ecosystemDir`，指向有效 CLI 的路径仍优先；指向过旧 CLI 的路径会被自动改用包内版本，并在宿主日志提示。想完全使用内置版本，请移除这些覆盖项。可用 `npm pack sagemed-harness` 下载 `.tgz`。
 
 **从 0.10.0 之前的版本升级**：旧版需要手动设置 `catalogDir` 才能检索。新版自带 CLI，建议删除该配置；保留也不会出错，插件会识别旧目录并自动回退到内置 CLI。
 

@@ -6,17 +6,17 @@ Install **Shusheng Qingnang** in DSH Desktop to use medical components and creat
 
 ### Online installation
 
-DSH can install plugins from npm by entering a package name in **Plugins → Add plugin**. The workbench will be published as **`sagemed-harness`**:
+DSH can install plugins from npm by entering a package name in **Plugins → Add plugin**. The workbench is published as **`sagemed-harness`**:
 
 ```bash
 dsh plugin --profile web add sagemed-harness
 ```
 
-**Workbench status: not yet on npm.** `sagemed-harness` is the planned name for the first public release; until then use the local package below. `npm install -g sagemed-cli` installs only the standalone CLI, not the workbench.
+`npm install -g sagemed-cli` installs only the standalone CLI, not the workbench.
 
 ### Local installation package
 
-**Standalone workbench package:** in a compatible version of DSH, open **Plugins → Add plugin**, enter the absolute path to the standalone `.tgz`, install it, and reload as directed. Workbench search uses the included CLI and catalog by default; no separate CLI installation or directory setting is needed. Existing `catalogDir` and `ecosystemDir` settings that point at a working CLI take precedence; one that points at a CLI too old for this plugin is automatically replaced by the bundled CLI with a notice in the host log. Remove those overrides to use the bundled runtime unconditionally. **A public download is not available yet.**
+**Standalone workbench package:** in a compatible version of DSH, open **Plugins → Add plugin**, enter the absolute path to the standalone `.tgz`, install it, and reload as directed. Workbench search uses the included CLI and catalog by default; no separate CLI installation or directory setting is needed. Existing `catalogDir` and `ecosystemDir` settings that point at a working CLI take precedence; one that points at a CLI too old for this plugin is automatically replaced by the bundled CLI with a notice in the host log. Remove those overrides to use the bundled runtime unconditionally. Download the `.tgz` with `npm pack sagemed-harness`.
 
 **Upgrading from a version before 0.10.0:** older releases required a manual `catalogDir` for search. The new package ships its own CLI; removing that setting is recommended. Leaving it in place is also safe — the plugin recognises an old directory and falls back to the bundled CLI.
 

@@ -53,12 +53,12 @@ dsh plugin --profile web add sagemed-harness
 
 The package bundles the CLI and the component catalog, so search works immediately after install with no extra configuration. Requires DSH `0.2.2-alpha.2` or later (tested on `0.2.2-alpha.2`, `0.2.2-rc.5` and `0.2.3-alpha.3`).
 
-> **Workbench status: not yet on npm.** `sagemed-harness` is the planned package name for the first public release. Until then, install the standalone `.tgz` (below) or use the CLI alone.
+[sagemed-harness 0.1.0](https://www.npmjs.com/package/sagemed-harness) is available on npm.
 
 <details>
 <summary>Install from a local package</summary>
 
-Open **Plugins → Add plugin** and enter the absolute path to the standalone `.tgz`; it includes the CLI and catalog used by search. Upgrading from an older release that set `catalogDir`? The plugin detects a legacy directory and falls back to the bundled CLI automatically. If you have the older split ecosystem bundle instead, [connect its external catalog](docs/ecosystem-release.md#install-the-agent-workbench).
+For an offline machine, download the package with `npm pack sagemed-harness`, then open **Plugins → Add plugin** and enter the absolute path to the `.tgz`; it includes the CLI and catalog used by search. Upgrading from an older release that set `catalogDir`? The plugin detects a legacy directory and falls back to the bundled CLI automatically. If you have the older split ecosystem bundle instead, [connect its external catalog](docs/ecosystem-release.md#install-the-agent-workbench).
 
 </details>
 
