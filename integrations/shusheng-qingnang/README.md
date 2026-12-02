@@ -18,7 +18,7 @@ SageMed Harness 的 DSH 插件工作台。从任务出发，在「我的智能�
 ## 运行要求
 
 - Node.js >= 24.9
-- DSH Harness 0.2.2 系列，`0.2.2-alpha.2` 至 `0.2.2`（DSH 0.2.3 更改了插件工具接口，暂不支持；已实测 `0.2.2-rc.5`）
+- DSH Harness 0.2.2
 - standalone 发行包已内置 CLI 与组件目录，安装后无需额外配置即可搜索。
 - 使用外部 CLI 目录时，在插件 `config` 中设置 `catalogDir`（目录查询）和 `ecosystemDir`（`med_cli`）；只填一个时两者共用。目录须包含已构建的 `dist/dsh-med.js` 及同版本数据，修改配置后重新加载插件。缺少配置时返回 `DSH_MED_CLI_UNAVAILABLE`，不会自动克隆仓库或安装依赖。
 - `ecosystemInstallTimeoutMs` 设置单次实际安装的时限（毫秒，默认 1800000，范围 1000–3600000）；检索、安装预检和 dry-run 使用 `ecosystemTimeoutMs`（默认 300000）。
