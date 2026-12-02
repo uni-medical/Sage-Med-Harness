@@ -14,7 +14,7 @@
 
 CLI 用户先[安装 sagemed-cli](docs/ecosystem-release.zh.md#安装-cli)，再完成一次[DSH 运行环境与模型配置](docs/metaharness-reference.zh.md#3-安装固定版本的-dsh)。
 
-新版支持直接输入任务，默认在当前目录执行：
+已发布的 `sagemed-cli@0.2.0` 支持直接输入任务，默认在当前目录执行：
 
 ```bash
 sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的证据表和中文简报"
@@ -22,7 +22,7 @@ sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的�
 
 长任务可用 `sagemed-cli metaharness --prompt-file task.md`。
 
-**版本兼容**：自然语言快捷入口自 sagemed-cli 0.2.0 起提供。使用 npm 0.1.0 时，将任务写入 `task.md`，运行：
+**旧版兼容**：仍使用 0.1.0 时，可按[安装指南](docs/ecosystem-release.zh.md#安装-cli)升级到 0.2.0；暂不升级则将任务写入 `task.md`，运行：
 
 ```bash
 sagemed-cli metaharness agent --prompt-file task.md

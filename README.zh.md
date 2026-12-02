@@ -53,7 +53,7 @@ dsh plugin --profile web add sagemed-harness
 
 安装包自带 CLI 和组件目录，装完即可检索，无需额外配置。要求 DSH `0.2.2-alpha.2`。
 
-> **状态：尚未发布到 npm。** 首次公开发布计划使用 `sagemed-harness` 包名。发布前请用下方独立 `.tgz` 安装，或先单独使用 CLI。
+> **工作台状态：尚未发布到 npm。** 首次公开发布计划使用 `sagemed-harness` 包名。发布前请用下方独立 `.tgz` 安装，或先单独使用 CLI。
 
 <details>
 <summary>从本地安装包安装</summary>
@@ -66,13 +66,13 @@ dsh plugin --profile web add sagemed-harness
 
 ### 安装 CLI
 
-需要 **Node.js 24.9+**：
+[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) 已发布到 npm，需要 **Node.js 24.9+**。安装与升级使用同一命令：
 
 ```bash
-npm install -g sagemed-cli
+npm install -g sagemed-cli@0.2.0
 ```
 
-[安装与目录设置](docs/ecosystem-release.zh.md#安装-cli) · [离线生态包](docs/ecosystem-release.zh.md#离线生态包)
+[安装与目录设置](docs/ecosystem-release.zh.md#安装-cli) · [0.2.0 发布验证](docs/cli-release-0.2.0.md) · [离线生态包](docs/ecosystem-release.zh.md#离线生态包)
 
 ### 把任务交给 Agent
 
@@ -87,7 +87,7 @@ Agent 找到合适的组件，完成组合、安装和运行，再依据任务�
 <details>
 <summary>自然语言快捷入口（0.2.0 起）</summary>
 
-sagemed-cli 0.2.0 还支持直接在命令中描述任务；npm 0.1.0 使用上面的文件入口：
+已发布的 `sagemed-cli@0.2.0` 也支持直接在命令中描述任务：
 
 ```bash
 sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的证据表和中文简报"

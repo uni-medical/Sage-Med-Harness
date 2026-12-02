@@ -12,7 +12,7 @@ DSH 支持在「插件 → 添加插件」中输入 npm 包名联网安装。工
 dsh plugin --profile web add sagemed-harness
 ```
 
-**状态：尚未发布到 npm。** 首次公开发布计划使用 `sagemed-harness` 包名；发布前请使用下文的本地安装包。`npm install -g sagemed-cli` 安装的是独立 CLI，不是工作台。
+**工作台状态：尚未发布到 npm。** 首次公开发布计划使用 `sagemed-harness` 包名；发布前请使用下文的本地安装包。`npm install -g sagemed-cli` 安装的是独立 CLI，不是工作台。
 
 ### 本地安装包
 
@@ -65,12 +65,15 @@ dsh plugin --profile web add sagemed-harness
 
 ## 安装 CLI
 
-需要 **Node.js 24.9+ 和 npm**：
+[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) 已发布到 npm，需要 **Node.js 24.9+ 和 npm**：
 
 ```bash
-npm install -g sagemed-cli
-sagemed-cli search "PubMed" --limit 5
+npm install -g sagemed-cli@0.2.0
+sagemed-cli search "PubMed literature search" --limit 2
+dsh-med catalog validate
 ```
+
+从 0.1.0 升级使用同一安装命令。[0.2.0 发布验证](cli-release-0.2.0.md)记录了发布包标识与实际验证结果。
 
 执行 Agent 任务前，按 [Meta Harness 指南](../README.metaharness.zh.md#开始使用)配置模型与独立运行时。
 
@@ -82,7 +85,7 @@ sagemed-cli search "PubMed" --limit 5
 - **安装目录不可写**：当前检索记录和部分草稿保存在包目录。可在自己的项目中安装，后续通过 `npx --no-install sagemed-cli` 使用：
 
 ```bash
-npm install sagemed-cli
+npm install sagemed-cli@0.2.0
 npx --no-install sagemed-cli search "PubMed" --limit 5
 ```
 

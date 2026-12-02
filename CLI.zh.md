@@ -11,7 +11,7 @@
 | 从需求或论文创造组件 | `sagemed-cli create "需求"` / `create --paper paper.pdf` |
 | 评估组件质量 | `sagemed-cli evaluate run --config run.yaml --live --fetch-sources` |
 
-自然语言任务入口自 sagemed-cli 0.2.0 起提供；npm 0.1.0 使用 `sagemed-cli metaharness agent --prompt-file task.md`。运行任务前完成[模型配置](docs/metaharness-reference.zh.md#3-安装固定版本的-dsh)；评估前准备[匹配的评估引擎](docs/ecosystem-qc.zh.md#环境与使用)。
+自然语言任务入口已随 [sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) 发布到 npm；旧版 0.1.0 用户可按[安装指南](docs/ecosystem-release.zh.md#安装-cli)升级，或继续使用 `sagemed-cli metaharness agent --prompt-file task.md`。运行任务前完成[模型配置](docs/metaharness-reference.zh.md#3-安装固定版本的-dsh)；评估前准备[匹配的评估引擎](docs/ecosystem-qc.zh.md#环境与使用)。
 
 ## 搜索能力
 

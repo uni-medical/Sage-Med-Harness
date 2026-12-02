@@ -12,7 +12,7 @@ DSH can install plugins from npm by entering a package name in **Plugins → Add
 dsh plugin --profile web add sagemed-harness
 ```
 
-**Status: not yet on npm.** `sagemed-harness` is the planned name for the first public release; until then use the local package below. `npm install -g sagemed-cli` installs only the standalone CLI, not the workbench.
+**Workbench status: not yet on npm.** `sagemed-harness` is the planned name for the first public release; until then use the local package below. `npm install -g sagemed-cli` installs only the standalone CLI, not the workbench.
 
 ### Local installation package
 
@@ -65,12 +65,15 @@ The directory must contain `package.json`, `dist/dsh-med.js`, and `data/`. With 
 
 ## Install the CLI
 
-Requires **Node.js 24.9+ and npm**:
+[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) is available on npm. Requires **Node.js 24.9+ and npm**:
 
 ```bash
-npm install -g sagemed-cli
-sagemed-cli search "PubMed" --limit 5
+npm install -g sagemed-cli@0.2.0
+sagemed-cli search "PubMed literature search" --limit 2
+dsh-med catalog validate
 ```
+
+Use the same install command to upgrade from 0.1.0. See the [0.2.0 release checks](cli-release-0.2.0.md) for the published archive identity and verified results.
 
 Before running agent tasks, configure the model and standalone runtime using the [Meta Harness setup guide (中文)](../README.metaharness.zh.md#开始使用).
 
@@ -82,7 +85,7 @@ Before running agent tasks, configure the model and standalone runtime using the
 - **Installation directory is not writable:** search records and some drafts currently live inside the package. Install in your project and use `npx --no-install sagemed-cli`:
 
 ```bash
-npm install sagemed-cli
+npm install sagemed-cli@0.2.0
 npx --no-install sagemed-cli search "PubMed" --limit 5
 ```
 

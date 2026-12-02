@@ -53,7 +53,7 @@ dsh plugin --profile web add sagemed-harness
 
 The package bundles the CLI and the component catalog, so search works immediately after install with no extra configuration. Requires DSH `0.2.2-alpha.2`.
 
-> **Status: not yet on npm.** `sagemed-harness` is the planned package name for the first public release. Until then, install the standalone `.tgz` (below) or use the CLI alone.
+> **Workbench status: not yet on npm.** `sagemed-harness` is the planned package name for the first public release. Until then, install the standalone `.tgz` (below) or use the CLI alone.
 
 <details>
 <summary>Install from a local package</summary>
@@ -66,13 +66,13 @@ Open **Plugins → Add plugin** and enter the absolute path to the standalone `.
 
 ### Install the CLI
 
-Requires **Node.js 24.9+**:
+[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) is available on npm. Requires **Node.js 24.9+**; use the same command to install or upgrade:
 
 ```bash
-npm install -g sagemed-cli
+npm install -g sagemed-cli@0.2.0
 ```
 
-[Installation and paths](docs/ecosystem-release.md#install-the-cli) · [Offline ecosystem bundle](docs/ecosystem-release.md#offline-ecosystem-bundle)
+[Installation and paths](docs/ecosystem-release.md#install-the-cli) · [0.2.0 release checks](docs/cli-release-0.2.0.md) · [Offline ecosystem bundle](docs/ecosystem-release.md#offline-ecosystem-bundle)
 
 ### Give the agent a task
 
@@ -87,7 +87,7 @@ The agent finds suitable components, assembles and runs them, then refines the w
 <details>
 <summary>Natural-language shortcut (0.2.0+)</summary>
 
-sagemed-cli 0.2.0 also accepts a task directly in the command. npm 0.1.0 users should use the file-based entry above:
+The published `sagemed-cli@0.2.0` also accepts a task directly in the command:
 
 ```bash
 sagemed-cli metaharness "Organize the lung-cancer papers in this directory into a sourced evidence table and brief"
