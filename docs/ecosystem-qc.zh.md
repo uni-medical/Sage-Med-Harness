@@ -8,15 +8,19 @@
 
 准备组件清单、自己的模型接口，以及与 CLI 匹配的评估引擎。
 
-**引擎版本**：当前 CLI 固定使用 `dsh-med-qc-20261128-ecosystem.1.tar.gz`，约 25.3 MB，尚为本地待发布制品。已有此包可按下文使用；[上游 20261125 原包](https://github.com/uni-medical/awesome-dsh-med-plugin/releases/tag/qc-kit-20261125)不能直接替代。匹配版本和摘要见 [引擎清单](../data/evaluation-kit.json)。
+**引擎版本**：当前 CLI 固定使用 [`dsh-med-qc-20261202-ecosystem.2.tar.gz`](https://github.com/uni-medical/Sage-Med-Harness/releases/download/qc-kit-20261202/dsh-med-qc-20261202-ecosystem.2.tar.gz)（约 25.3 MB，见 [qc-kit-20261202 发布页](https://github.com/uni-medical/Sage-Med-Harness/releases/tag/qc-kit-20261202)），需要 `sagemed-cli` 0.2.1 或更新版本。下载后请用 [引擎清单](../data/evaluation-kit.json) 中的 SHA-256 核对。
 
 完整评估需要 **Linux x86_64、Python 3.12、Git 和 Node.js 24.9+**。Windows 用户在已配置好的 Linux/WSL 环境中运行。
 
 ### 1. 准备引擎
 
-解压评估包，进入其目录：
+下载、核对并解压引擎包，进入其目录：
 
 ```bash
+curl -LO https://github.com/uni-medical/Sage-Med-Harness/releases/download/qc-kit-20261202/dsh-med-qc-20261202-ecosystem.2.tar.gz
+sha256sum dsh-med-qc-20261202-ecosystem.2.tar.gz   # 7676e33cf5e5962cd69730d19004db0fa563641b91902867aa38d21062d5216c
+tar -xzf dsh-med-qc-20261202-ecosystem.2.tar.gz
+cd dsh-med-qc-20261202-ecosystem.2
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 export SAGEMED_EVALUATION_KIT="$(pwd)"

@@ -8,15 +8,19 @@ This workflow is for component authors and maintainers. For agent task performan
 
 Prepare a component inventory, your model connection, and an evaluation engine matching the CLI.
 
-**Engine version:** the CLI pins `dsh-med-qc-20261128-ecosystem.1.tar.gz` (~25.3 MB), currently a local, unpublished release candidate. If you have that package, follow the steps below. The [original 20261125 release](https://github.com/uni-medical/awesome-dsh-med-plugin/releases/tag/qc-kit-20261125) is not a drop-in replacement. See the [engine manifest](../data/evaluation-kit.json) for the version and hashes.
+**Engine version:** the CLI pins [`dsh-med-qc-20261202-ecosystem.2.tar.gz`](https://github.com/uni-medical/Sage-Med-Harness/releases/download/qc-kit-20261202/dsh-med-qc-20261202-ecosystem.2.tar.gz) (~25.3 MB, from the [qc-kit-20261202 release](https://github.com/uni-medical/Sage-Med-Harness/releases/tag/qc-kit-20261202)); `sagemed-cli` 0.2.1 or later is required. Check the download against the SHA-256 in the [engine manifest](../data/evaluation-kit.json).
 
 Full evaluation requires **Linux x86_64, Python 3.12, Git, and Node.js 24.9+**. Windows users need a configured Linux/WSL environment.
 
 ### 1. Prepare the engine
 
-Extract the evaluation package and enter its directory:
+Download, verify and extract the engine, then enter its directory:
 
 ```bash
+curl -LO https://github.com/uni-medical/Sage-Med-Harness/releases/download/qc-kit-20261202/dsh-med-qc-20261202-ecosystem.2.tar.gz
+sha256sum dsh-med-qc-20261202-ecosystem.2.tar.gz   # 7676e33cf5e5962cd69730d19004db0fa563641b91902867aa38d21062d5216c
+tar -xzf dsh-med-qc-20261202-ecosystem.2.tar.gz
+cd dsh-med-qc-20261202-ecosystem.2
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 export SAGEMED_EVALUATION_KIT="$(pwd)"

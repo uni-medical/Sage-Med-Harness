@@ -4,9 +4,9 @@ This integration prepares an optional QC Kit for component authors. The public e
 
 - [Chinese guide](../../docs/ecosystem-qc.zh.md)
 - [English guide](../../docs/ecosystem-qc.md)
-- [Original release](https://github.com/uni-medical/awesome-dsh-med-plugin/releases/tag/qc-kit-20261125)
-- Local integrated candidate: `dsh-med-qc-20261128-ecosystem.1.tar.gz`, 25,332,105 bytes
-- SHA256: `0742e0819615a58a8c3079ca1462ae37f269bec1100634d2ca11390dd6f4f0f2`
+- [Published kit](https://github.com/uni-medical/Sage-Med-Harness/releases/tag/qc-kit-20261202): `dsh-med-qc-20261202-ecosystem.2.tar.gz`, 25,332,126 bytes
+- SHA256: `7676e33cf5e5962cd69730d19004db0fa563641b91902867aa38d21062d5216c`
+- `prepare.py` rebuilds it byte for byte from the original `qc-kit-20261125` archive (kept in a private repository); it also replaces maintainer-machine paths in the example inventory with same-length placeholders
 - Original base: `qc-kit-20261125`, source `b327789ef8c5ff6e0185dd224305cae2ebd88365`
 - Converter and downstream source revision: `cf9572b2b63e7a6efd76bcedb3dd633af8253eb6`
 - [Exact optional release descriptor](release.json), [kit instructions](README-kit.md), [upstream source records](upstream-source.json), [parser notices](notices/manifest.json)

@@ -18,7 +18,9 @@ from pathlib import Path, PurePosixPath
 BASE_SHA = "711fa99a82f5544e549461cdfb5cfb199cc665e297c4d9a2f9e7e5b5daaab4e2"
 BASE_COMMIT = "b327789ef8c5ff6e0185dd224305cae2ebd88365"
 OVERLAY_COMMIT = "cf9572b2b63e7a6efd76bcedb3dd633af8253eb6"
-NAME = "dsh-med-qc-20261128-ecosystem.1"
+NAME = "dsh-med-qc-20261202-ecosystem.2"
+# Same-length replacements for maintainer-machine paths carried in the original example data.
+SCRUB = ((b"/bulk/sjh/", b"/bulk/usr/"),)
 HERE = Path(__file__).resolve().parent
 
 
@@ -89,6 +91,14 @@ def prepare(original: Path, out: Path) -> dict:
         digest, name = line.split("  ", 1)
         if sha(files[safe_name(name)]) != digest:
             raise ValueError("original file checksum differs: " + name)
+    scrubbed = []
+    for rel in sorted(files):
+        data = files[rel]
+        for old, new in SCRUB:
+            data = data.replace(old, new)
+        if data != files[rel]:
+            scrubbed.append({"path": rel, "baseSha256": sha(files[rel]), "sha256": sha(data)})
+            files[rel] = data
     changes = []
     for item in sorted((HERE / "overlay").rglob("*")):
         if item.is_dir():
@@ -125,10 +135,11 @@ def prepare(original: Path, out: Path) -> dict:
             if sha(files[binary]) != record["binarySha256"]:
                 raise ValueError("grammar binary differs: " + binary)
     files["LICENSES/parsers/manifest.json"] = dump(notices)
-    files["LICENSE"] = (repository / "LICENSE").read_bytes()
+    # LF on every platform: a Windows checkout would otherwise change the kit digest.
+    files["LICENSE"] = (repository / "LICENSE").read_bytes().replace(b"\r\n", b"\n")
     files["UPSTREAM-README.md"] = files["README.md"]
     files["README.md"] = (HERE / "README-kit.md").read_bytes()
-    provenance = {"schemaVersion": 1, "name": NAME, "baseArchiveSha256": BASE_SHA, "baseSourceCommit": BASE_COMMIT, "qcOverlaySourceCommit": OVERLAY_COMMIT, "integrateSourceCommit": "828a358c62007fedf596d083fb254c8c04834e67", "localChanges": True, "overlay": changes, "upstreamOverlayFiles": json.loads((HERE / "upstream-source.json").read_text("utf-8")), "removed": removed_records, "parserNotices": "LICENSES/parsers/manifest.json", "executedQc": False, "modelRequests": 0}
+    provenance = {"schemaVersion": 1, "name": NAME, "baseArchiveSha256": BASE_SHA, "baseSourceCommit": BASE_COMMIT, "qcOverlaySourceCommit": OVERLAY_COMMIT, "integrateSourceCommit": "828a358c62007fedf596d083fb254c8c04834e67", "localChanges": True, "scrubbed": scrubbed, "overlay": changes, "upstreamOverlayFiles": json.loads((HERE / "upstream-source.json").read_text("utf-8")), "removed": removed_records, "parserNotices": "LICENSES/parsers/manifest.json", "executedQc": False, "modelRequests": 0}
     files["SOURCE_COMMITS.json"] = dump(provenance)
     build = json.loads(files["BUILD.json"])
     build["name"] = NAME

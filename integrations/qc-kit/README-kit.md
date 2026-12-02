@@ -1,6 +1,6 @@
 # DSH-Med 组件质控工具包
 
-这是 `qc-kit-20261125` 的本地整合候选版，继续使用原 `qc.sh` 与 `csgate qc`。新增论文插件清单输入，以及生成插件的声明、结构和测试证据识别；普通 Skill、MCP、CLI 清单沿用原流程。原版说明保存在 `UPSTREAM-README.md`。
+这是 `qc-kit-20261125` 的整合版，继续使用原 `qc.sh` 与 `csgate qc`。新增论文插件清单输入，以及生成插件的声明、结构和测试证据识别；普通 Skill、MCP、CLI 清单沿用原流程。原版说明保存在 `UPSTREAM-README.md`。
 
 ## 环境与首次使用
 
@@ -47,4 +47,4 @@ PYTHONPATH=security/src .venv/bin/python security/scripts/convert_paper_plugin_i
 - 仓库自有代码为 CC0，原 DeepSeek/npm/字体告知保持；新增解析器、语法库及运行时许可原文与固定来源、二进制摘要见 `LICENSES/parsers/manifest.json`。
 - `SOURCE_COMMITS.json` 和 `BUILD.json` 区分原制品、上游增量、本地修复及移除内容；`SOURCE_COMMIT` 仍是原包基线，不代表全部新增文件。
 
-本候选仅记录实际完成的离线检查。Linux 原生解析器导入、完整 QC 流程、真实模型评分与医学有效性须分别验收；打包或校验通过不代表这些环节通过。普通青囊用户无需安装此可选工具包。
+本版仅记录实际完成的离线检查。Linux 原生解析器导入、完整 QC 流程、真实模型评分与医学有效性须分别验收；打包或校验通过不代表这些环节通过。普通青囊用户无需安装此可选工具包。
