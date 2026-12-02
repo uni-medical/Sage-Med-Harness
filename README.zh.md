@@ -170,7 +170,7 @@ sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-source
 
 ## 致谢
 
-书生·青囊基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 构建。感谢 DeepSeek Harness 团队、[Model Context Protocol](https://modelcontextprotocol.io/) 社区，以及目录中各上游组件的作者和维护者。
+感谢 [DeepSeek Harness 团队](https://github.com/deepseek-ai/deepseek-harness)、[Model Context Protocol](https://modelcontextprotocol.io/) 社区，以及目录中各上游组件的作者和维护者。
 
 ## 许可
 

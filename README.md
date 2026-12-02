@@ -170,7 +170,7 @@ Contribute components, improve documentation, or report issues through [Issues](
 
 ## Acknowledgements
 
-SageMed Harness is built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). We thank the DeepSeek Harness team, the [Model Context Protocol](https://modelcontextprotocol.io/) community, and the authors and maintainers of the upstream components represented in the catalog.
+We thank the [DeepSeek Harness team](https://github.com/deepseek-ai/deepseek-harness), the [Model Context Protocol](https://modelcontextprotocol.io/) community, and the authors and maintainers of the upstream components represented in the catalog.
 
 ## License
 
