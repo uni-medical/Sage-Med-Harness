@@ -29,6 +29,10 @@ async function legacy(args: string[]): Promise<void> {
 
 /** 数据：统一功能入口；算法：转交现有服务及薄适配器，错误统一为单个结构化对象。 */
 async function main(args: string[]): Promise<void> {
+  if (args.length === 1 && ['--version', '-v', '-V', 'version'].includes(args[0]!)) {
+    const {readFile} = await import('node:fs/promises')
+    process.stdout.write(JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version + '\n'); return
+  }
   const route = resolveCliRoute(args)
   if (route.kind === 'help') {
     const topics: Record<string, string> = {all: organizedFullHelp, run: runHelp, trajectory: trajectoryHelp, installation: installationHelp, 'catalog-validation': catalogValidationHelp, catalog: catalogHelp, ...runRecordHelp}, topic = route.args[0]

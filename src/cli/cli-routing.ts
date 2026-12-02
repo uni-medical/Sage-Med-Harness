@@ -69,7 +69,7 @@ search 返回 queryId，记录在 runs/search/queries/；metaharness build 用�
 metaharness plan 缺 Entry 时自动调用 add，由 AI 判断采纳，最多三轮；输出目录内 profile.json，不自动执行任务。
 search 统一检索原生与用户 Formal Entry，包含准入后的论文生成组件。
 queryId/total/entries 对应同一 Entry 集合，能力用 metaharness edit --add-entry 接入。
-用户目录 data/user-inventory/，可用 DSH_MED_USER_INVENTORY 指定。
+用户目录默认 ~/.dsh-med/user-inventory/，可用 DSH_MED_USER_INVENTORY 指定。
 search 的 --source 仅为 native/added，指定时只检索对应 Entry。--type 也过滤论文插件，--limit 分别限制两类结果。
 neighbors 默认 dependencies，支持 --depth 1..3（默认 1）；relations 含配套建议。
 create 先查现有能力；成功登记新 Entry 才完成。终端生成后用 y/N 决定添加；非交互未完成返回 2。

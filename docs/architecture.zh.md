@@ -22,7 +22,7 @@ flowchart LR
 | 安装目标目录 | `data/plugins/*.yml`、`data/locks/`、`data/sources/` | 描述组件如何获取、固定与安装；一个目标可服务多个 Entry |
 | 能力与关系图 | `data/capabilities/` | 能力标准化、依赖、互补、替代关系及其证据 |
 | 标准化与本体 | `data/standardization/`、`data/taxonomy/` | 双语展示字段与领域分类 |
-| 用户增量 | `data/user-inventory/`、`data/formal-inventory/` | 用户新增 Entry；通过三层准入的条目进入 Formal 集合 |
+| 用户增量 | `~/.dsh-med/user-inventory/`、`~/.dsh-med/formal-inventory/`（可用环境变量改位置） | 用户新增 Entry；通过三层准入的条目进入 Formal 集合。包内 `data/formal-inventory/` 存放随包发布的论文插件 |
 | 派生索引 | `data/catalog-index.json`、`data/search-index.json` | 由 `pnpm run build` 从上述数据确定性生成，不提交到 Git |
 
 ## 源码结构

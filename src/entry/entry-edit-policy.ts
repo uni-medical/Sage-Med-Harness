@@ -19,7 +19,7 @@ export interface EntryEditRow {
 }
 export interface EntryEditPolicy { _locked: false; schemaVersion: 1; entries: EntryEditRow[]; history: Array<{at: string; id: string; operation: string; reason: string; before: EntryEditRow | null; after: EntryEditRow}> }
 
-/** 数据：可选部署路径；算法：用户策略统一保存到 data/user-inventory，与原生来源和信任事实分开。 */
+/** 数据：可选部署路径；算法：用户策略保存在用户数据目录（默认 ~/.dsh-med/user-inventory），与原生来源和信任事实分开。 */
 export const defaultEntryEditPolicyPath = (): string => resolve(process.env.DSH_MED_ENTRY_POLICY ?? resolve(defaultUserInventoryRoot(), 'edits.json'))
 /** 数据：旧安装包位置；算法：仅在尚无用户策略时只读兼容旧策略，首次编辑保存到用户集合目录。 */
 export const legacyEntryEditPolicyPath = (): string => resolve(dirname(dirname(fileURLToPath(import.meta.url))), '../data/entry-edit-policy.json')

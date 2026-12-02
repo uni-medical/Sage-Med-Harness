@@ -2,7 +2,7 @@
 
 # 用户新增 Entry 数据
 
-本目录保存新增候选、调研草稿和修复工作区。`metaharness edit add "需求"` 在确认后登记 Candidate。通过新版三层准入的条目自动迁入同级 `formal-inventory/`，所有 CLI 联合读取两个增量目录与基础集合。
+从 sagemed-cli 0.2.2 起，新增候选、调研草稿和修复工作区默认保存在 `~/.dsh-med/user-inventory/`（可用 `DSH_MED_USER_INVENTORY` 指定），本目录只说明结构，不再写入。`metaharness edit add "需求"` 在确认后登记 Candidate。通过新版三层准入的条目自动迁入同级 `formal-inventory/`，所有 CLI 联合读取两个增量目录与基础集合。
 
 | 文件或目录 | 用途 |
 |---|---|

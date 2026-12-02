@@ -4,8 +4,12 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readdir, realpath, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { homedir } from 'node:os'
 import {cliSetupError} from './cli-readiness.js'
 import {inventoryScope,assertInventoryPaths,inventoryEnvironment} from './inventory-scope.js'
+
+// Same default as sagemed-cli: user data lives outside the package so plugin updates keep it.
+const defaultInventoryRoot = () => process.env.DSH_MED_USER_INVENTORY || join(homedir(), '.dsh-med', 'user-inventory')
 
 const execFileP = promisify(execFile)
 
@@ -19,7 +23,7 @@ async function relationCacheKey(cfg, argv) {
   const catalog = resolve(cfg.catalogDir), cli = await realpath(join(catalog, 'dist', 'dsh-med.js'))
   const capabilities = join(catalog, 'data', 'capabilities')
   const names = await readdir(capabilities).catch(error => { if (error.code === 'ENOENT') return []; throw error })
-  const scope=inventoryScope(cfg.inventoryRoot??join(catalog,'data','user-inventory'))
+  const scope=inventoryScope(cfg.inventoryRoot??defaultInventoryRoot())
   const inventory = scope.user
   const files = [cli, join(catalog, 'data', 'entry-index.json'), join(catalog, 'data', 'standardization', 'entries.jsonl'),
     join(catalog, 'data', 'entry-qa-policy.json'), join(catalog, 'data', 'entry-support.json'),
@@ -62,7 +66,7 @@ export class CliError extends Error {
  * Accept that only after an ordinary exit, never after cancellation or a kill. */
 export async function runCli(cfg, args, { timeoutMs = 120000, signal } = {}) {
   if (typeof cfg.catalogDir !== 'string' || !cfg.catalogDir.trim()) throw cliSetupError()
-  const scope=inventoryScope(cfg.inventoryRoot??join(resolve(cfg.catalogDir),'data','user-inventory'))
+  const scope=inventoryScope(cfg.inventoryRoot??defaultInventoryRoot())
   await assertInventoryPaths(scope)
   const finalArgs = [...args]
   // Native search owns its non-TTY JSON format and rejects --json. Other

@@ -4,6 +4,8 @@ import {parseEntryHarness, type EntryHarness} from '../authoring/entry-harness.j
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {mkdir} from 'node:fs/promises'
+import {existsSync, readdirSync} from 'node:fs'
+import {homedir} from 'node:os'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {isDeepStrictEqual} from 'node:util'
@@ -45,8 +47,25 @@ export interface UserInventory {
 }
 /** Explicit read scope for embedded callers; undefined preserves the CLI environment default. */
 export interface UserInventoryReadOptions { formalRoot?: string }
-/** 数据：可选部署路径和包位置；算法：默认统一到本包 data/user-inventory，与原生索引分开且不随 cwd 改变。 */
-export const defaultUserInventoryRoot = (): string => resolve(process.env.DSH_MED_USER_INVENTORY ?? resolve(dirname(dirname(fileURLToPath(import.meta.url))), '../data/user-inventory'))
+/** Package-internal location used up to 0.2.1. Package upgrades replace it, so it is only checked for leftovers. */
+export const legacyUserInventoryRoot = (): string => resolve(dirname(dirname(fileURLToPath(import.meta.url))), '../data/user-inventory')
+let legacyNoticeShown = false
+/** Warn once when the old package-internal directory still holds user data that the new default no longer reads. */
+function noticeLegacyUserInventory(root: string): void {
+  if (legacyNoticeShown || process.env.DSH_MED_USER_INVENTORY) return
+  legacyNoticeShown = true
+  const legacy = legacyUserInventoryRoot()
+  let names: string[] = []
+  try {names = readdirSync(legacy).filter(name => name !== 'README.md')} catch {return}
+  if (!names.length || existsSync(join(root, 'index.json'))) return
+  process.stderr.write(`sagemed-cli: user components and drafts are now stored in ${root}. Found older data in ${legacy}; move it there, or set DSH_MED_USER_INVENTORY=${legacy} to keep using it.\n`)
+}
+/** 数据：可选部署路径；算法：默认保存在用户目录 ~/.dsh-med/user-inventory，升级 CLI 不会删除，且不随 cwd 改变。 */
+export const defaultUserInventoryRoot = (): string => {
+  const root = resolve(process.env.DSH_MED_USER_INVENTORY ?? join(homedir(), '.dsh-med', 'user-inventory'))
+  noticeLegacyUserInventory(root)
+  return root
+}
 /** 数据：集合目录；算法：所有读写入口共享一个索引路径。 */
 export const userInventoryPath = (root = defaultUserInventoryRoot()): string => join(root, 'index.json')
 /** 数据：未知 JSON；算法：限制为普通对象，拒绝空值及数组。 */

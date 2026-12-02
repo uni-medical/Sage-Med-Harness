@@ -99,7 +99,7 @@ sagemed-cli metaharness setup \
 
 上面的服务地址和模型名是占位值，必须替换。当前适配器按 131072 tokens 上下文窗口配置模型，不能假定任意模型都支持该窗口和输出上限。选择兼容服务后再执行真实任务。
 
-`DSH_MED_USER_INVENTORY` 将新增组件保存在源码目录之外，后续所有终端和主 DSH 进程要使用同一值。程序默认位置仍是包内 `data/user-inventory/`。已有使用者不能仅切换变量就期待旧组件自动迁移，应继续使用原位置或完整迁移后核验。
+新增组件、草稿和检查默认保存在 `~/.dsh-med/user-inventory/`，升级 CLI 不会删除；`DSH_MED_USER_INVENTORY` 可改用其他目录，后续所有终端和主 DSH 进程要使用同一值。0.2.1 及更早版本默认存在包内 `data/user-inventory/`，CLI 发现那里仍有旧数据时会提示迁移；已有使用者应完整迁移后核验，或把变量指向原位置。
 
 `medical` 是明确命名的 DSH Profile，持久挂载 `med_cli`。重新启动该 Profile 后仍会加载。重复执行相同 `setup` 不增加第二份插件。已有同名且不属于本工具的 Profile 会拒绝覆盖。
 
@@ -455,7 +455,7 @@ dsh-med check --scope entry --id ENTRY_A --id ENTRY_B
 | 权限治理 | 宿主实际使用的策略对允许与拒绝案例作出正确判断，默认配置完整 |
 | 评价反馈 | 真实会话事件被观察，错误结果被拒绝，反馈统计随事件改变 |
 
-输入只接收当前用户增量 Entry ID。`--checks` 支持生成的 Plugin、Skill 和带 `mcp.json` 的本地 MCP。原生内置机制仍通过 Harness 装配与任务验证。检查按 Entry 内容版本和文件摘要冻结。Candidate 与运行记录保存在 `data/user-inventory/`，晋级后索引、制品及必要证据复制到同级 `data/formal-inventory/`，Candidate 活动索引移除该项。该命令返回 JSON，退出码 0 表示全部通过，2 表示至少一项未通过，1 表示输入或执行错误。
+输入只接收当前用户增量 Entry ID。`--checks` 支持生成的 Plugin、Skill 和带 `mcp.json` 的本地 MCP。原生内置机制仍通过 Harness 装配与任务验证。检查按 Entry 内容版本和文件摘要冻结。Candidate 与运行记录保存在用户数据目录（默认 `~/.dsh-med/user-inventory/`），晋级后索引、制品及必要证据复制到同级 `formal-inventory/`，Candidate 活动索引移除该项。该命令返回 JSON，退出码 0 表示全部通过，2 表示至少一项未通过，1 表示输入或执行错误。
 
 尚未绑定独立文件时，新生成组件不能晋级。已绑定时省略 `--checks` 会复用冻结规则。三层准入针对默认配置，具体 Harness 的参数和组合另行验证。集成使用确定性模型适配器，不调用外部 LLM。真实模型任务另用 `metaharness run` 验证自主参与、准确率和 token。历史 Formal 不自动视为通过新版三层检查，权限策略检查也不替代操作系统隔离验证。
 
@@ -715,10 +715,10 @@ Harness 的生成、查看、列表、修改、装配、运行和反馈统一使
 | `src/authoring/generated-plugin-install.ts` | 固定制品安装、测试与原生 Profile 组合 |
 | `examples/metaharness/` | 合成数据、任务规格和机制修改示例 |
 | `$DSH_MED_METAHARNESS_HOME/<id>/` | 当前声明、修订、装配回执、运行和反馈 |
-| `$DSH_MED_USER_INVENTORY` 或包内 `data/user-inventory/` | 新增 Entry、冻结材料、add 草稿和安装检查 |
+| `$DSH_MED_USER_INVENTORY`，默认 `~/.dsh-med/user-inventory/` | 新增 Entry、冻结材料、add 草稿和安装检查 |
 | `$DSH_MED_METAHARNESS_HOME/_ecosystem/feedback/` | 跨任务生态反馈 |
 
-未覆盖存储变量时，生成 Plugin 固定保存在包内 `data/user-inventory/plugins/<Entry身份>/<内容版本>/`，与原生生态同属 `data/` 数据层。`runs/` 只保存运行过程与历史副本。用 `sagemed-cli inspect ID --section configuration` 查看源码目录。新登记自动保存，旧项复查时补齐。修改工作副本后通过既有 add 导入新版本，不直接改写固定源码。
+未覆盖存储变量时，生成 Plugin 固定保存在 `~/.dsh-med/user-inventory/plugins/<Entry身份>/<内容版本>/`。`runs/` 只保存运行过程与历史副本。用 `sagemed-cli inspect ID --section configuration` 查看源码目录。新登记自动保存，旧项复查时补齐。修改工作副本后通过既有 add 导入新版本，不直接改写固定源码。
 
 开发验证可在仓库根目录运行。使用24系列 Node 与第3步安装的运行时，不需要模型密钥：
 
