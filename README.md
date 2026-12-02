@@ -5,7 +5,8 @@
 <p align="center"><strong>An open component ecosystem for medical AI agents</strong><br />Discover medical capabilities. Build agents. Improve through task feedback.</p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/sagemed-cli"><img src="https://img.shields.io/npm/v/sagemed-cli?style=flat-square&amp;logo=npm&amp;label=npm&amp;color=2f6f5e" alt="sagemed-cli on npm" /></a>
+  <a href="https://www.npmjs.com/package/sagemed-cli"><img src="https://img.shields.io/npm/v/sagemed-cli?style=flat-square&amp;logo=npm&amp;label=sagemed-cli&amp;color=2f6f5e" alt="sagemed-cli on npm" /></a>
+  <a href="https://www.npmjs.com/package/sagemed-harness"><img src="https://img.shields.io/npm/v/sagemed-harness?style=flat-square&amp;logo=npm&amp;label=sagemed-harness&amp;color=2f6f5e" alt="sagemed-harness on npm" /></a>
   <a href="https://github.com/uni-medical/Sage-Med-Harness"><img src="https://img.shields.io/github/stars/uni-medical/Sage-Med-Harness?style=flat-square&amp;logo=github&amp;color=2f6f5e" alt="GitHub Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/CLI_%26_catalog-CC0--1.0-426f9b?style=flat-square" alt="CLI and catalog license: CC0-1.0" /></a>
   <a href="docs/ecosystem-licenses.md"><img src="https://img.shields.io/badge/Workbench-MIT-426f9b?style=flat-square" alt="Workbench code license: MIT" /></a>
@@ -37,42 +38,17 @@ SageMed Harness brings together **Skills, MCP servers, CLI tools, and DSH plugin
 
 ## Quick start
 
-### Install the workbench (one command)
-
-**DSH Desktop:** open **Plugins → Add plugin**, enter the package name, and install:
-
-```text
-sagemed-harness
-```
-
-**DSH Web / CLI:**
-
-```bash
-dsh plugin --profile web add sagemed-harness
-```
-
-The package bundles the CLI and the component catalog, so search works immediately after install with no extra configuration. Requires DSH 0.2.2 (`0.2.2-alpha.2` through `0.2.2`; tested on `0.2.2-rc.5`). DSH 0.2.3 changed the plugin tool APIs and is not supported yet.
-
-[sagemed-harness 0.1.0](https://www.npmjs.com/package/sagemed-harness) is available on npm.
-
-<details>
-<summary>Install from a local package</summary>
-
-For an offline machine, download the package with `npm pack sagemed-harness`, then open **Plugins → Add plugin** and enter the absolute path to the `.tgz`; it includes the CLI and catalog used by search. Upgrading from an older release that set `catalogDir`? The plugin detects a legacy directory and falls back to the bundled CLI automatically. If you have the older split ecosystem bundle instead, [connect its external catalog](docs/ecosystem-release.md#install-the-agent-workbench).
-
-</details>
-
-<p align="center"><img src="assets/readme/ecosystem.en.svg" width="1040" alt="Give the agent a task: discover capabilities, assemble and install components, execute, and improve with feedback." /></p>
-
 ### Install the CLI
 
-[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) is available on npm. Requires **Node.js 24.9+**; use the same command to install or upgrade:
+Requires **Node.js 24.9+**; the same command installs or upgrades:
 
 ```bash
-npm install -g sagemed-cli@0.2.0
+npm install -g sagemed-cli
 ```
 
-[Installation and paths](docs/ecosystem-release.md#install-the-cli) · [0.2.0 release checks](docs/cli-release-0.2.0.md) · [Offline ecosystem bundle](docs/ecosystem-release.md#offline-ecosystem-bundle)
+[Installation and paths](docs/ecosystem-release.md#install-the-cli) · [Offline ecosystem bundle](docs/ecosystem-release.md#offline-ecosystem-bundle)
+
+<p align="center"><img src="assets/readme/ecosystem.en.svg" width="1040" alt="Give the agent a task: discover capabilities, assemble and install components, execute, and improve with feedback." /></p>
 
 ### Give the agent a task
 
@@ -85,9 +61,9 @@ sagemed-cli metaharness agent --prompt-file task.md
 The agent finds suitable components, assembles and runs them, then refines the workflow with feedback. Versions and reasons for changes are retained. [Usage guide (中文)](README.metaharness.zh.md)
 
 <details>
-<summary>Natural-language shortcut (0.2.0+)</summary>
+<summary>Natural-language shortcut</summary>
 
-The published `sagemed-cli@0.2.0` also accepts a task directly in the command:
+`sagemed-cli` also accepts a task directly in the command:
 
 ```bash
 sagemed-cli metaharness "Organize the lung-cancer papers in this directory into a sourced evidence table and brief"
@@ -139,6 +115,18 @@ sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-source
 ```
 
 Assess risk disclosure, documentation completeness, interface consistency, maintainability, cost awareness, and medical relevance. Quality cards include reasons and evidence. [Evaluation guide](docs/ecosystem-qc.md)
+
+### Install the agent workbench (DSH plugin)
+
+The following command is for a DSH Web profile you run yourself. DSH Desktop manages its own desktop profile; install the workbench from the app's Plugins page.
+
+Install the npm package into the default Web profile (see the npm badge at the top for the published version):
+
+```bash
+dsh plugin --profile web add sagemed-harness
+```
+
+For another self-run profile, replace `web` with its name. The plugin bundles the CLI and the component catalog, so search works right after installation.
 
 ## Agent workbench
 

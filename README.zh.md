@@ -5,7 +5,8 @@
 <p align="center"><strong>面向医学智能体的开放组件生态</strong><br />发现医学能力，构建智能体，在任务反馈中持续改进。</p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/sagemed-cli"><img src="https://img.shields.io/npm/v/sagemed-cli?style=flat-square&amp;logo=npm&amp;label=npm&amp;color=2f6f5e" alt="sagemed-cli npm 包" /></a>
+  <a href="https://www.npmjs.com/package/sagemed-cli"><img src="https://img.shields.io/npm/v/sagemed-cli?style=flat-square&amp;logo=npm&amp;label=sagemed-cli&amp;color=2f6f5e" alt="sagemed-cli npm 包" /></a>
+  <a href="https://www.npmjs.com/package/sagemed-harness"><img src="https://img.shields.io/npm/v/sagemed-harness?style=flat-square&amp;logo=npm&amp;label=sagemed-harness&amp;color=2f6f5e" alt="sagemed-harness npm 包" /></a>
   <a href="https://github.com/uni-medical/Sage-Med-Harness"><img src="https://img.shields.io/github/stars/uni-medical/Sage-Med-Harness?style=flat-square&amp;logo=github&amp;color=2f6f5e" alt="GitHub Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/CLI_%26_catalog-CC0--1.0-426f9b?style=flat-square" alt="CLI 与目录许可证：CC0-1.0" /></a>
   <a href="docs/ecosystem-licenses.md"><img src="https://img.shields.io/badge/Workbench-MIT-426f9b?style=flat-square" alt="工作台自有代码许可证：MIT" /></a>
@@ -37,42 +38,17 @@
 
 ## 快速开始
 
-### 一行安装工作台
-
-**DSH Desktop：**打开 **插件 → 添加插件**，输入包名安装：
-
-```text
-sagemed-harness
-```
-
-**DSH Web / 命令行：**
-
-```bash
-dsh plugin --profile web add sagemed-harness
-```
-
-安装包自带 CLI 和组件目录，装完即可检索，无需额外配置。要求 DSH 0.2.2 系列，`0.2.2-alpha.2` 至 `0.2.2`（DSH 0.2.3 更改了插件工具接口，暂不支持；已实测 `0.2.2-rc.5`）。
-
-[sagemed-harness 0.1.0](https://www.npmjs.com/package/sagemed-harness) 已发布到 npm。
-
-<details>
-<summary>从本地安装包安装</summary>
-
-离线机器可先用 `npm pack sagemed-harness` 下载安装包，再打开 **插件 → 添加插件**，输入 `.tgz` 文件的完整路径；该包自带检索所需的 CLI 和组件目录。从设置过 `catalogDir` 的旧版升级？插件会识别旧目录并自动改用内置 CLI。如果拿到的是旧版分体生态包，请按[工作台安装指南](docs/ecosystem-release.zh.md#安装智能体工作台)连接外部目录。
-
-</details>
-
-<p align="center"><img src="assets/readme/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
-
 ### 安装 CLI
 
-[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) 已发布到 npm，需要 **Node.js 24.9+**。安装与升级使用同一命令：
+需要 **Node.js 24.9+**，安装与升级使用同一命令：
 
 ```bash
-npm install -g sagemed-cli@0.2.0
+npm install -g sagemed-cli
 ```
 
-[安装与目录设置](docs/ecosystem-release.zh.md#安装-cli) · [0.2.0 发布验证](docs/cli-release-0.2.0.md) · [离线生态包](docs/ecosystem-release.zh.md#离线生态包)
+[安装与目录设置](docs/ecosystem-release.zh.md#安装-cli) · [离线生态包](docs/ecosystem-release.zh.md#离线生态包)
+
+<p align="center"><img src="assets/readme/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
 
 ### 把任务交给 Agent
 
@@ -85,9 +61,9 @@ sagemed-cli metaharness agent --prompt-file task.md
 Agent 找到合适的组件，完成组合、安装和运行，再依据任务反馈改进，保留版本与修改依据。[使用指南](README.metaharness.zh.md)
 
 <details>
-<summary>自然语言快捷入口（0.2.0 起）</summary>
+<summary>自然语言快捷入口</summary>
 
-已发布的 `sagemed-cli@0.2.0` 也支持直接在命令中描述任务：
+`sagemed-cli` 也支持直接在命令中描述任务：
 
 ```bash
 sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的证据表和中文简报"
@@ -139,6 +115,18 @@ sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-source
 ```
 
 评估风险披露、文档完备、接口一致性、可维护性、成本意识和医学相关性，生成带理由与证据的质量卡。[评估指南](docs/ecosystem-qc.zh.md)
+
+### 安装智能体工作台（DSH 插件）
+
+以下命令用于自行运行的 DSH Web profile。桌面版的 desktop profile 由应用管理，请使用应用的插件页面。
+
+安装 npm 包到默认 Web profile（公开发布状态见顶部 npm 徽章）：
+
+```bash
+dsh plugin --profile web add sagemed-harness
+```
+
+如使用其他自行运行的 profile，请将 `web` 换成实际名称。插件自带 CLI 和组件目录，装完即可检索。
 
 ## 智能体工作台
 
