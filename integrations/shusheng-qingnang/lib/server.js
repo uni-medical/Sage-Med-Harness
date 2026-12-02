@@ -14,6 +14,7 @@ import { taskError, validateTaskQuery, validateTaskLimit, validateTaskId } from 
 import { createHostedTaskRetrieval } from './task-query-host.js'
 import { readComponentStatus } from './creator/component-status.js'
 import {inspectCliReadiness} from './cli-readiness.js'
+import { dataFileExists } from './data-file.js'
 
 const LEGACY_MUTATIONS = new Set(['/profiles/create', '/profiles/save', '/profiles/rollback', '/profiles/copy', '/profiles/import', '/rsi/run', '/rsi/adopt', '/rsi/reject'])
 
@@ -86,7 +87,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
   const scopedCliCfg={...cfg,...(typeof creator?.store?.root==='string'?{inventoryRoot:join(creator.store.root,'user-inventory')}:{})}
   let marketService
   const market = () => marketService ??= createMarket(catalog)
-  const taskPresentation=()=>{if(typeof catalog.dataDir!=='string'||!existsSync(join(catalog.dataDir,'display-metadata.json')))return row=>row;const service=market();return row=>({...row,...service.presentation?.(row)})}
+  const taskPresentation=()=>{if(typeof catalog.dataDir!=='string'||!dataFileExists(catalog.dataDir,'display-metadata.json'))return row=>row;const service=market();return row=>({...row,...service.presentation?.(row)})}
   let taskService
   const tasks = () => taskService ??= taskFactory(cfg, catalog, {
     inventoryRoot: typeof creator?.store?.root === 'string' ? join(creator.store.root, 'user-inventory') : undefined,

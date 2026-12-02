@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {marketMetadata,materialScore} from './market-metadata.js'
 import {createReferenceMarket} from './market-reference.js'
+import {readDataJson} from './data-file.js'
 const pick = (obj, keys) => Object.fromEntries(keys.filter(k => obj?.[k] !== undefined).map(k => [k,obj[k]]))
 export const USER_CARD_METHODS=new Set(['cli_npm_package_bin_selection','cli_dot_root_command_selection_install','cli_exact_source_root_entryfile_command','exact_component_identity','plugin_unique_root_package_name','mcp_unique_closure_member_selection_tool','card_source_service_exact_closure_member','card_source_exact_unit_root_selection','service_card_exact_tool_closure_member','placeholder_component_exact_skill_root'])
 const LEGACY_ALIGNMENT='2b8d9959b8a34e671242a3a2e48abc6534b1f1b09596aca0dc20b24a2ef38a66'
@@ -31,13 +32,13 @@ export function createMarket(catalog) {
 }
 function createLegacyMarket(catalog) {
   let cardData={}
-  try {cardData=JSON.parse(fs.readFileSync(path.join(catalog.dataDir,'market-user-cards.json'),'utf8'))} catch {}
+  try {cardData=readDataJson(catalog.dataDir,'market-user-cards.json')} catch {}
   const cardRecords=cardData.entries??[],entries=[...catalog.entries],rowsById=new Map(entries.map(row=>[row.id,row]))
   // Evaluated generated tools are market-only records; native CLI and install
   // identities stay unchanged. These records cannot be added to a runnable plan.
   for(const row of cardData.sourceEntries??[])if(row.sourceOnly===true&&!rowsById.has(row.id)&&currentUserCard(row,cardRecords.find(card=>card.entryId===row.id))){entries.push(row);rowsById.set(row.id,row)}
   let declarations=[]
-  try { declarations=JSON.parse(fs.readFileSync(path.join(catalog.dataDir,'market-v6-capabilities.json'),'utf8')).entries??[] } catch {}
+  try { declarations=readDataJson(catalog.dataDir,'market-v6-capabilities.json').entries??[] } catch {}
   const capabilities=new Map(), seenCaps=new Set()
   for(const d of declarations){
     if(seenCaps.has(d.entryId)){capabilities.delete(d.entryId);continue}seenCaps.add(d.entryId)

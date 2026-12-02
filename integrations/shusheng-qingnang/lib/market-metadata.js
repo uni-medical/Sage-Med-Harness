@@ -1,6 +1,7 @@
 /** Presentation facts only. Does not change catalog/install identities. */
 import fs from 'node:fs'
 import path from 'node:path'
+import {readDataJson} from './data-file.js'
 const repository=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
 const count=n=>Number.isSafeInteger(n)&&n>=0
 const timestamp=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(s)&&Number.isFinite(Date.parse(s))?s:null
@@ -8,7 +9,7 @@ const expression=s=>typeof s==='string'&&s.trim()&&s.length<=512&&!/^(?:noassert
 const unique=(rows,key)=>{const map=new Map(),seen=new Set();for(const r of rows){if(!r||typeof r!=='object'||Array.isArray(r))continue;const k=key(r);if(typeof k!=='string'||!k)continue;if(seen.has(k)){map.delete(k);continue}seen.add(k);map.set(k,r)}return map}
 export function marketMetadata(dataDir){
  let data={}
- try{data=JSON.parse(fs.readFileSync(path.join(dataDir,'market-metadata.json'),'utf8'))}catch{}
+ try{data=readDataJson(dataDir,'market-metadata.json')}catch{}
  if(!data||typeof data!=='object'||Array.isArray(data))data={}
  const repositories=unique(data.schemaVersion===1&&Array.isArray(data.repositories)?data.repositories:[],r=>typeof r.repo==='string'&&repository.test(r.repo)?r.repo.toLowerCase():null)
  const entries=unique(data.schemaVersion===1&&Array.isArray(data.entries)?data.entries:[],r=>r.id)

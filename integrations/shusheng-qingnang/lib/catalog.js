@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fiveDimensionView } from './quality-view.js'
 import { decodeAtlas } from './atlas.js'
+import { readDataJson } from './data-file.js'
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url)) // <pkg>/lib
 
@@ -11,11 +12,11 @@ export class Catalog {
   constructor(dataDir) {
     this.dataDir = dataDir
     try { this.atlas = decodeAtlas(JSON.parse(fs.readFileSync(path.join(dataDir, 'atlas.json'), 'utf8'))) } catch (err) { this.atlas = null; console.warn('[qingnang] atlas unavailable:', err.message) }
-    const catalog = JSON.parse(fs.readFileSync(path.join(dataDir, 'catalog.json'), 'utf8'))
+    const catalog = readDataJson(dataDir, 'catalog.json')
     this.meta = catalog.meta
     this.entries = catalog.entries
     this.byId = new Map(this.entries.map(e => [e.id, e]))
-    const quality = JSON.parse(fs.readFileSync(path.join(dataDir, 'quality.json'), 'utf8'))
+    const quality = readDataJson(dataDir, 'quality.json')
     this.quality = quality
     this.evalTasks = JSON.parse(fs.readFileSync(path.join(dataDir, 'eval-tasks.json'), 'utf8'))
     try { this.provenance = JSON.parse(fs.readFileSync(path.join(dataDir, 'meta.json'), 'utf8')) } catch { this.provenance = null }

@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
+import {dataFilePath,readDataText} from './data-file.js'
 
 export const DISPLAY_DOMAINS=Object.freeze(['general','bioinformatics','clinical-medicine','clinical-research','genomics','health-data','literature','medical-imaging','metabolomics','molecular-biology','pharmacology','proteomics','public-health','transcriptomics'])
 export const DISPLAY_FIELDS=Object.freeze(['name_zh','name_en','description_zh','description_en','short_title_zh','short_title_en'])
@@ -26,9 +27,9 @@ export function loadDisplayMetadata(dataDir,snapshotBytes,components){
  const entries=new Map(),status={state:'missing',matched:0,rejected:0}
  let data
  try{
-  const file=path.join(dataDir,'display-metadata.json'),stat=fs.lstatSync(file)
+  const file=dataFilePath(dataDir,'display-metadata.json'),stat=fs.lstatSync(file)
   if(!stat.isFile()||stat.isSymbolicLink()||stat.size>128*1024*1024)throw Error('Invalid display metadata file')
-  data=JSON.parse(fs.readFileSync(file,'utf8'))
+  data=JSON.parse(readDataText(dataDir,'display-metadata.json',128*1024*1024))
  }catch(error){if(error.code!=='ENOENT')status.state='invalid';return {entries,status}}
  if(!data||data.schemaVersion!==1||!Array.isArray(data.entries)||data.entries.length>components.length||data.sourceSnapshotSha256!==hash(snapshotBytes)){
   status.state='stale-or-invalid';return {entries,status}

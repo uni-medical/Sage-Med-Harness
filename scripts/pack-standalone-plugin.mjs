@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { promises as fs, constants } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as tar from 'tar'
@@ -25,6 +26,8 @@ const temp = await fs.mkdtemp(path.join(out, '.pack-'))
 const stage = path.join(temp, 'package')
 const runtime = 'runtime/dsh-med'
 const core = path.join(stage, runtime)
+const compressedData = ['catalog.json', 'quality.json', 'display-metadata.json', 'market-metadata.json', 'market-v6-capabilities.json', 'market-user-cards.json']
+const MIRROR_LIMIT = 256 * 1024 * 1024
 const digest = async files => Promise.all(files.map(async name => createHash('sha256').update(await fs.readFile(path.join(root,name))).digest('hex')))
 try {
   const corePackage = await json(path.join(root, 'package.json'))
@@ -73,8 +76,19 @@ try {
   const pluginDependencies = await stageDependencies(plugin, stage, manifest, 'npm')
   manifest.bundleDependencies = Object.keys(manifest.dependencies).sort()
   manifest.files.push(runtime + '/')
+  // Registry mirrors refuse packages above 256 MiB unpacked (npmmirror); the plugin reads `<name>.gz` (lib/data-file.js).
+  for (const name of compressedData) {
+    const plain = path.join(stage, 'data', name)
+    await fs.writeFile(plain + '.gz', gzipSync(await fs.readFile(plain), { level: 9 }), { flag: 'wx' })
+    await fs.rm(plain)
+    const listed = manifest.files.indexOf('data/' + name)
+    assert(listed >= 0, `data/${name} is not in the plugin files list`)
+    manifest.files[listed] = 'data/' + name + '.gz'
+  }
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
   const names = (await filesUnder(stage)).sort()
+  const unpacked = (await Promise.all(names.map(async name => (await fs.stat(path.join(stage, name))).size))).reduce((a, b) => a + b, 0)
+  assert(unpacked < MIRROR_LIMIT, `Standalone package unpacks to ${unpacked} bytes; registry mirrors refuse ${MIRROR_LIMIT} or more`)
   const expected = new Set(names.map(name => 'package/' + name))
   for (const file of ['package.json', 'dist/dsh-med.js', 'dist/install/index.js', 'dist/install/shared.js', 'dist/install/orchestrate.js', 'data/catalog-index.json', 'data/entry-index.json', 'schemas/entry.schema.json', ...[...cliDependencies.keys()].map(n => `node_modules/${n}/package.json`)]) assert(expected.has(`package/${runtime}/${file}`), `Missing runtime file: ${file}`)
   for (const name of pluginDependencies.keys()) assert(expected.has(`package/node_modules/${name}/package.json`))
@@ -88,7 +102,7 @@ try {
   const archive = path.join(out, pack.filename)
   // Atomic, no-overwrite publication of this local artifact, on the same filesystem.
   await fs.link(result, archive)
-  console.log(JSON.stringify({ archive, bytes: (await fs.stat(archive)).size, sha256: createHash('sha256').update(await fs.readFile(archive)).digest('hex'), files: names.length, pluginDependencies: [...pluginDependencies.keys()], cliDependencies: [...cliDependencies.keys()], checkedReferences, checkedReceipts }))
+  console.log(JSON.stringify({ archive, bytes: (await fs.stat(archive)).size, unpacked, sha256: createHash('sha256').update(await fs.readFile(archive)).digest('hex'), files: names.length, pluginDependencies: [...pluginDependencies.keys()], cliDependencies: [...cliDependencies.keys()], checkedReferences, checkedReceipts }))
 } finally {
   assert(path.dirname(temp) === out && path.basename(temp).startsWith('.pack-') && await fs.realpath(temp) === temp)
   await fs.rm(temp, { recursive: true, force: true })
