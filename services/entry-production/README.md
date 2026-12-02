@@ -110,7 +110,7 @@ dsh-med entryedit add '完整需求'
 
 ## Paper2Agent 宿主适配约定
 
-[官方 Paper2Agent](https://github.com/jmiao24/Paper2Agent) 当前要求能执行 Skill、shell 和并行 specialist 的 coding-agent 宿主。官方仓库已安装到 `/shenjianghan/Paper2Agent`，Skill 已安装到 `/shenjianghan/.codex/skills/paper2agent`；Python 辅助环境在前者的 `.venv`。安装校验记录在 `deployment/installation.json`。目前尚无已部署的 `/convert` 转换宿主；研究选中论文路线时保留缺口，不把普通 LLM 包装代码描述成 Paper2Agent 结果。
+[官方 Paper2Agent](https://github.com/jmiao24/Paper2Agent) 当前要求能执行 Skill、shell 和并行 specialist 的 coding-agent 宿主。部署者需自行安装官方仓库及其 Skill，并为其准备 Python 辅助环境。本仓库不提供已部署的 `/convert` 转换宿主；研究选中论文路线时保留缺口，不把普通 LLM 包装代码描述成 Paper2Agent 结果。
 
 本服务接受一个真实执行 Paper2Agent 的部署宿主，配置名为 `paper2agent`。以下 `/convert` 是本项目的宿主适配约定，并非宣称官方提供此 HTTP API：
 

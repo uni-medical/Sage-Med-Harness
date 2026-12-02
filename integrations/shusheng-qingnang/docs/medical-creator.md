@@ -37,8 +37,7 @@
 
 ## 版本和证据边界
 
-- 当前兼容目标：安装的 DSH Desktop 0.13.2 中的 Harness `0.2.2-alpha.2`。契约取自本机 `resources/app.asar` 内对应包的发布实现，提取清单在研究工作区 `meta-harness/references/desktop-alpha2/manifest.json`。此目标不代表已经测量当前连接的远端 Host 版本。原 rc.5 预览包保留在 deliveries 中，不安装进 alpha.2。
-- 本地医学目录：`D:\work\builds\DSH-Med\05`，分支 `local/integrate-05`，审计 HEAD `4b73419e1dc386d24e646ce20f73c33dddb6744f`。保留既有 dirty 数据。`05local/integrate-05` 不是实际文件路径。
+- 当前兼容目标：安装的 DSH Desktop 0.13.2 中的 Harness `0.2.2-alpha.2`。契约取自 DSH Desktop 安装包内对应包的发布实现。此目标不代表已经测量当前连接的远端 Host 版本。原 rc.5 预览包保留在 deliveries 中，不安装进 alpha.2。
 - RSI-Flow 参考固定 SHA `496d3cfb9ff39997d107d0ff29e746b07e638180`，仅采用同批比较、单路径干预、有效正增益接受语义，不引入模型训练。
 - 已检查：源代码接口、真实本地文件生成/摘要、注入 fake Host 的离线协议测试、真实 DSH-Med 只读目录查询。
 - 实机已核对活动 Host、原生安装和旧对话消息恢复；新增任务派发与保存确认通过离线回归。未运行真实模型子任务、医学基准或迭代收益评测。离线 fixture 的接受结果不代表医学或科学效果。
