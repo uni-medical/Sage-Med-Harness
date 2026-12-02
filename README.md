@@ -13,10 +13,9 @@
   <a href="https://uni-medical.github.io/sage-med-harness-homepage/"><img src="https://img.shields.io/badge/Website-SageMed_Harness-2f6f5e?style=flat-square" alt="SageMed Harness website" /></a>
 </p>
 
-<!-- Add confirmed paper / Hugging Face URLs here. Keep plugin versions in package metadata, not these badges. -->
 <p align="center">
-  <img src="https://img.shields.io/badge/arXiv-coming_soon-7b858d?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="Paper: link pending" title="Paper link to be added" />
-  <img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-coming_soon-7b858d?style=flat-square" alt="Hugging Face: link pending" title="Hugging Face link to be added" />
+  <a href="https://arxiv.org/abs/2612.02356"><img src="https://img.shields.io/badge/arXiv-2612.02356-b31b1b?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="Read paper 2612.02356 on arXiv" /></a>
+  <a href="https://huggingface.co/papers/2612.02356"><img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Papers-ffd21e?style=flat-square" alt="View the paper on Hugging Face Papers" /></a>
 </p>
 
 <p align="center">English · <a href="README.zh.md">中文</a></p>

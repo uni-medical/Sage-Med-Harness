@@ -13,10 +13,9 @@
   <a href="https://uni-medical.github.io/sage-med-harness-homepage/"><img src="https://img.shields.io/badge/Website-SageMed_Harness-2f6f5e?style=flat-square" alt="SageMed Harness 官网" /></a>
 </p>
 
-<!-- 论文和 Hugging Face 地址确认后补充链接；仓库公开后将 Stars 占位替换为实时徽章。插件版本保留在包元数据中，不写入徽章。 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/arXiv-coming_soon-7b858d?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="论文：链接待补充" title="论文链接待补充" />
-  <img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-coming_soon-7b858d?style=flat-square" alt="Hugging Face：链接待补充" title="Hugging Face 链接待补充" />
+  <a href="https://arxiv.org/abs/2612.02356"><img src="https://img.shields.io/badge/arXiv-2612.02356-b31b1b?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="在 arXiv 阅读论文 2612.02356" /></a>
+  <a href="https://huggingface.co/papers/2612.02356"><img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Papers-ffd21e?style=flat-square" alt="在 Hugging Face Papers 查看论文" /></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · 中文</p>
