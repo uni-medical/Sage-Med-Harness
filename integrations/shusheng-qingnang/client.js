@@ -2424,7 +2424,7 @@ button.qnc-creator-record { cursor:pointer; }
       const authorized = async result => {
         const receipt=result.continuation
         setAuthorizationDecisions(value=>({...value,[receipt.requestId]:receipt.status}))
-        if(receipt.status==='authorized')setConfigurationContinuations(value=>({...value,[receipt.requestId]:{...receipt,kind:'authorization',status:'waiting'}}))
+        if(receipt.status==='authorized' && receipt.delivery!=='live')setConfigurationContinuations(value=>({...value,[receipt.requestId]:{...receipt,kind:'authorization',status:'waiting'}}))
         setReload(value=>value+1)
       }
       const currentContinuations=Object.values(configurationContinuations).filter(item=>item.ownerSessionId===connected?.reference.sessionId && !['sent','sending'].includes(item.status)).map(item=>{

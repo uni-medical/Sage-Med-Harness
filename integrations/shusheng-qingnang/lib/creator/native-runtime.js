@@ -341,6 +341,24 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         if ([...blockedGlobals].some(name => tools.get(name, toolScope) !== undefined)) {
           throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'The Host did not hide the inherited global tools.');
         }
+        // DSH runs asynchronous pre-execute policy before its synchronous guards.
+        // Keep this exact call alive while the service card is open, then let the
+        // native guards recheck scope and reserve the call immediately before dispatch.
+        if(externalToolGuard?.beforeDispatch)disposers.push(agent.ctx.on('tools/pre-execute',async(exec,next)=>{
+          const decision=await next()
+          if(exec.agent!==agent || !['allow','ask'].includes(decision.kind))return decision
+          const signal=AbortSignal.any([controller.signal,exec.signal])
+          try {
+            await externalToolGuard.beforeDispatch(exec,signal)
+            signal.throwIfAborted()
+            return decision
+          } catch(error) {
+            externalAuthorizationStop='The external service call stopped before dispatch.'
+            toolDenials.push({callId:exec.callId,name:exec.name,reason:externalAuthorizationStop})
+            abort(error)
+            return {kind:'deny',reason:externalAuthorizationStop}
+          }
+        }))
         disposers.push(agent.ctx.tools.guard(exec => {
           if (exec.agent?.id !== childId) return undefined;
           let reason = enforceTools();
