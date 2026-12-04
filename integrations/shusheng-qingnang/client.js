@@ -418,15 +418,17 @@ button.qnc-creator-record { cursor:pointer; }
       }
       return data
     }
-    const post = async (path, body, canDispatch) => {
+    const post = async (path, body, canDispatch, cardToken) => {
       const headers = { 'content-type': 'application/json' }
       // All panel writes, including the retained legacy Profile UI, use the
       // same process-scoped token. This adds no user approval prompt.
-      const state = await api('/creator')
+      // Submit a rendered service card with its Host generation's token.
+      // A page reload can otherwise interrupt a preliminary token fetch.
+      const csrfToken = cardToken || (await api('/creator')).csrfToken
       if (canDispatch && !canDispatch()) return null
-      if (!state.csrfToken) throw new Error(uiText('连接已失效，请刷新后重试'))
-      headers['x-qingnang-creator-csrf'] = state.csrfToken
-      const result = await api(path, { method: 'POST', headers, body: JSON.stringify(body ?? {}) })
+      if (!csrfToken) throw new Error(uiText('连接已失效，请刷新后重试'))
+      headers['x-qingnang-creator-csrf'] = csrfToken
+      const result = await api(path, { method: 'POST', headers, body: JSON.stringify(body ?? {}), ...(path==='/creator/authorization'?{keepalive:true}:{}) })
       if (result?.presetError) throw new Error((uiText("Profile 已保存，但会话预设注册失败：") + (result.presetError) + ""))
       if((path==='/creator/save-version'||path==='/creator/save')&&result?.saveConfirmation?.source==='plugin-user-confirmation') {
         if(typeof window.CustomEvent==='function')window.dispatchEvent?.(new window.CustomEvent('qingnang:agents-changed'))
@@ -2012,7 +2014,7 @@ button.qnc-creator-record { cursor:pointer; }
             !saved?h('button',{type:'submit',className:'qnc-studio-primary',disabled:pending||!ready},pending?uiText('处理中…'):inline?uiText('配置并继续'):job.status==='requires-configuration'?uiText('保存并继续准备'):uiText('保存配置')):null)):null)
     }
 
-    function StudioTaskAuthorization({request,sessionId,onDecided}) {
+    function StudioTaskAuthorization({request,sessionId,csrfToken,onDecided}) {
       const [calls,setCalls]=useState(String(request.maxCalls||20)), [minutes,setMinutes]=useState(String((request.durationMs||600000)/60000))
       const [pending,setPending]=useState(false), [error,setError]=useState(null)
       const lifetime=useRef({alive:true,flight:null,scope:null})
@@ -2026,7 +2028,7 @@ button.qnc-creator-record { cursor:pointer; }
         const token={scope};lifetime.current.flight=token;setPending(true);setError(null)
         const current=()=>lifetime.current.alive&&lifetime.current.flight===token&&lifetime.current.scope===scope
         try {
-          const result=await post('/creator/authorization',{sessionId,requestId:request.requestId,decision,...(decision==='approve'&&!request.persistentStartup?{maxCalls,durationMs}:{})})
+          const result=await post('/creator/authorization',{sessionId,requestId:request.requestId,decision,...(decision==='approve'&&!request.persistentStartup?{maxCalls,durationMs}:{})},undefined,csrfToken)
           if(!current())return
           if(decision==='approve' && lifetime.current.blocked){setError(uiText('需核对上一操作结果，再继续。'));return}
           const continuation=result.continuation
@@ -2510,7 +2512,7 @@ button.qnc-creator-record { cursor:pointer; }
                 h('button',{disabled:busy || !!saving,onClick:()=>decideSave(currentSaveRequest.id,'dismiss')},uiText('暂不保存')),
                 h('button',{className:'qnc-studio-primary','aria-label':uiText('保存到我的智能体'),disabled:busy || !!saving || currentVersion.preflight?.status==='failed' || currentVersion.activation?.status==='failed',onClick:()=>decideSave(currentSaveRequest.id,'confirm')},saving===currentSaveRequest.id?uiText('正在保存…'):uiText('保存'))) : null,
               !currentSavePending && !currentSaved ? h('button',{disabled:busy || currentVersion.preflight?.status==='failed' || currentVersion.activation?.status==='failed',title:currentVersion.preflight?.status==='failed'?uiText('先修复启动问题并复检'):undefined,onClick:()=>seedMessage((uiText("请为 ") + (actual.id) + " " + (currentVersion.id) + uiText(" 请求保存确认。")))},uiText('保存')) : null)) : null,
-          pendingAuthorizations.map(request=>h(StudioTaskAuthorization,{key:JSON.stringify([request.ownerSessionId,request.requestId]),request,sessionId:connected.reference.sessionId,onDecided:authorized})),
+          pendingAuthorizations.map(request=>h(StudioTaskAuthorization,{key:JSON.stringify([request.ownerSessionId,request.requestId]),request,sessionId:connected.reference.sessionId,csrfToken:data.csrfToken,onDecided:authorized})),
           !componentsOpen?configurationPrompts.map(job=>h(StudioApiConfiguration,{key:configurationPromptKey(job),job,sessionId:connected.reference.sessionId,inline:true,onLater:()=>setConfigurationDismissed(value=>({...value,[configurationPromptKey(job)]:true})),onUpdated:result=>configured(job,result)})):null,
           currentContinuations.filter(item=>item.ready).map(item=>h('div',{key:item.requestId,className:'qnc-configuration-ready',role:'status'},h('span',null,item.blocked?uiText('需核对上一操作结果'):item.error||(item.kind==='authorization'?uiText('服务已获授权'):uiText('组件已就绪'))),h('button',{disabled:item.blocked || busy || sessionStates[item.ownerSessionId]?.running || sessionStates[item.ownerSessionId]?.phase && sessionStates[item.ownerSessionId]?.phase!=='plain',onClick:()=>continueConfiguration(item)},uiText('继续当前任务')))),
           missing.length ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, uiText('对话尚未就绪：'), [...new Set(missing)].join('、'), h('button', { onClick: retry, disabled: busy }, uiText('重新连接'))) : null,
