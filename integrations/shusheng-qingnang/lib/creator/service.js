@@ -324,7 +324,7 @@ export class CreatorService {
       for(const service of bindings.services){const previous=services.find(row=>row.id===service.id);if(previous)previous.toolNames=[...new Set([...previous.toolNames,...service.toolNames])];else services.push(service)}
     }
     const last=byVersion.get(versions.at(-1).id)
-    const result={permission:{status:'dispatch-guarded'},services,aliases:last.aliases,receipts:[],timeoutMs:e.contract.timeoutMs}
+    const result={permission:{status:'dispatch-guarded'},services,aliases:last.aliases,receipts:[]}
     let deadline=null
     const request=needed=>{
       const permission=this.taskAuthorization.request({ownerSessionId:owner(exec),experimentId:e.id,versionId:versions.at(-1).id,scopeId,services:needed})
@@ -1131,6 +1131,7 @@ export class CreatorService {
       const checked = await this.preflight(e, versionId, exec)
       ensure(checked.status !== 'failed', 'Startup recheck failed; inspect preflight before running this task. No model task was dispatched.')
     }
+    const timeoutMs = modeOf(e) === 'build' ? e.contract.timeoutMs : null
     const modelSnapshot = await this.runtime.freezeModel(exec.agent, v.bundle.spec.runtime?.agentOptions)
     const executionRoot = await this.executionBase(exec)
     const runId = `task-${randomUUID()}`, cwd = path.join(executionRoot, 'tasks', runId), evidenceDirectory = path.join(this.store.root, 'tasks', runId)
@@ -1147,7 +1148,7 @@ export class CreatorService {
       const bundleEvidence = JSON.parse(fs.readFileSync(path.join(v.bundle.directory, 'creator-evidence.json'), 'utf8'))
       const refreshableMcpTools = (bundleEvidence.mcps ?? []).flatMap(binding => binding.publicTools)
       const lazyMcpTools=(bundleEvidence.mcps??[]).filter(binding=>binding.activation==='lazy-native-discovery').flatMap(binding=>binding.publicTools)
-      const run = await this.runtime.run({ parentAgent: exec.agent, presetId: v.bundle.presetId, runtime:v.bundle.spec.runtime, executionMode:'task', refreshableMcpTools,lazyMcpTools,externalToolGuard:permission.guard, artifactChecks: v.bundle.spec.artifactChecks ?? [], prompt: `${context}\nCurrent user task:\n${task.input}\nWorking directory: ${cwd}\nInput files: ${materials.map(m => m.name).join(', ') || '(none)'}. materials.json records transferred inputs and hashes. Read relevant files with appropriate tools; a transferred image is not evidence that you viewed its pixels. Deliver the task result explicitly. Do not edit source bundles, contracts, evaluators, input snapshots or other task directories.${taskVerificationInstructions(v.bundle.spec)}`, cwd, signal: exec.signal, timeoutMs:permission.timeoutMs, modelSnapshot, label: `${e.name} / user task`, onEvent: event => writeEvidence(path.join(evidenceDirectory, 'events.jsonl'), JSON.stringify(event) + '\n', this.store.root, true) })
+      const run = await this.runtime.run({ parentAgent: exec.agent, presetId: v.bundle.presetId, runtime:v.bundle.spec.runtime, executionMode:'task', refreshableMcpTools,lazyMcpTools,externalToolGuard:permission.guard, artifactChecks: v.bundle.spec.artifactChecks ?? [], prompt: `${context}\nCurrent user task:\n${task.input}\nWorking directory: ${cwd}\nInput files: ${materials.map(m => m.name).join(', ') || '(none)'}. materials.json records transferred inputs and hashes. Read relevant files with appropriate tools; a transferred image is not evidence that you viewed its pixels. Deliver the task result explicitly. Do not edit source bundles, contracts, evaluators, input snapshots or other task directories.${taskVerificationInstructions(v.bundle.spec)}`, cwd, signal: exec.signal, timeoutMs, modelSnapshot, label: `${e.name} / user task`, onEvent: event => writeEvidence(path.join(evidenceDirectory, 'events.jsonl'), JSON.stringify(event) + '\n', this.store.root, true) })
       record.run = run
       record.externalAuthorizations=clone(permission.receipts)
       if(permission.pending)record.pendingAuthorizationId=permission.pending.authorizationRequestId

@@ -109,7 +109,7 @@ export function validateBuildContract(input) {
   c.maxRounds = c.maxRounds===null?null:integer(c.maxRounds ?? 3, 1, 20, 'maxRounds')
   c.patience = integer(c.patience ?? 1, 1, 20, 'patience')
   if (c.allowedChanges !== undefined) c.allowedChanges = validateAllowedChanges(c.allowedChanges)
-  c.timeoutMs = c.timeoutMs===null?null:integer(c.timeoutMs ?? 180000, 1000, 3600000, 'timeoutMs')
+  c.timeoutMs = c.timeoutMs == null ? null : integer(c.timeoutMs, 1000, 3600000, 'timeoutMs')
   c.paidServices ??= []
   ensure(Array.isArray(c.paidServices) && c.paidServices.length <= 30, 'Invalid paid services')
   for (const s of c.paidServices) text(s, 'paid service', 300)

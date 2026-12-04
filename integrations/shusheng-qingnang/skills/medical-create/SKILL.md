@@ -27,7 +27,7 @@ Minimal initial call:
 {"action":"create","mode":"build","spec":{"name":"结构化文献提取","instructions":"准确提取给定文本中的事实。不要推测。仅返回要求的JSON。","tools":[],"entries":[]}}
 ```
 
-Use returned experiment/version IDs in `install`, then `publish` to request saving or `run_task` for a user task. No baseline, synthetic cases or scores are required to create and save an agent. Build revisions can `stage` a new spec without comparisons; do not call them proven improvements.
+Use returned experiment/version IDs in `install`, then `publish` to request saving or `run_task` for a user task. Ordinary trials have no Creator deadline by default. Set a build timeout only when the user asks for a hard limit. If a trial stops after writing files, check the artifacts and report their verification separately from the execution status. No baseline, synthetic cases or scores are required to create and save an agent. Build revisions can `stage` a new spec without comparisons; do not call them proven improvements.
 
 Only when the user requests comparative optimization, call `start_optimization` for an installed source version: use contractFile for an existing authoritative benchmark, or the independent evaluationBrief path below when no benchmark exists. It leaves the source unchanged, does not run a Target or save an agent; independent design does call the existing model. From scratch use `create(mode:"optimize",contract,spec)`. Prefer actual user tasks or failures; disclose synthetic examples. Install/evaluate the baseline, then stage/install/evaluate one bounded repair hypothesis on the same cohort; necessary coordinated edits may span components within allowedChanges. Never submit self-reported scores. Round settings alone do not authorize optimization or paid services.
 
