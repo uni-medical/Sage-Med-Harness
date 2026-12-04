@@ -91,7 +91,15 @@ export function createLazyMcpRuntime(ctx, clients, options) {
       signal.throwIfAborted()
       state.lastError=null
       timer=setTimeout(()=>pending.controller.abort(failure('MCP_CONNECTION_TIMEOUT','MCP connection deadline exceeded')),timeoutMs+1000)
-      const client={...state.client,config:{...state.client.config,failOnStartupError:true,startupTimeoutMs:timeoutMs,reconnect:{enabled:false}}}
+      const client={...state.client,config:{...state.client.config,failOnStartupError:true,startupTimeoutMs:timeoutMs,closeTimeoutMs:Math.min(5000,cleanupTimeoutMs),reconnect:{enabled:false}}}
+      // Match the native installer’s Python transport defaults at connect time.
+      // Keep the caller's current proxy values out of source and receipts.
+      if(client.normalizePythonNoProxy&&client.config.transport==='stdio'){
+        const bare = value => value.replace(/(^|,)([ \t]*)\[([a-f\d:.]*:[a-f\d:.]+)\]([ \t]*)(?=,|$)/gi,'$1$2$3$4')
+        client.config.env={...client.config.env,
+          NO_PROXY:bare(process.env.NO_PROXY??process.env.no_proxy??''),
+          no_proxy:bare(process.env.no_proxy??process.env.NO_PROXY??'')}
+      }
       state.fiber=ctx.plugin({name:'medical-mcp-'+client.config.serverName,inject:['tools'],async apply(child) {
         state.bridge=await options.connect(observe(child,state),client,{signal})
       }})

@@ -177,7 +177,7 @@ export const installationHelp = `sagemed-cli metaharness：安装与卸载
   sagemed-cli metaharness install ID|SOURCE [--type TYPE --profile NAME --skill NAME --bin NAME]
               [--asset ID --entrypoint PATH --version VERSION --sha256 SHA --strip-components N]
               [--server-name NAME --header-env Header=ENV --header-prefix Header=PREFIX]
-              [--install-only --dry-run --allow-unreviewed --json]
+              [--no-user-path --install-only --dry-run --allow-unreviewed --json]
   sagemed-cli metaharness uninstall INSTALLATION_ID [--dry-run --json]
   sagemed-cli metaharness install --list [--json]            列出已安装组件、安装路径是否仍在、安装时间
   sagemed-cli metaharness install --status INSTALLATION_ID   查看单个安装回执

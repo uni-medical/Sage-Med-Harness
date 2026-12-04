@@ -2050,7 +2050,7 @@ button.qnc-creator-record { cursor:pointer; }
     function StudioComponentJobs({rows, busyId, onAction, onBind, sessionId, onConfigured}) {
       const labels = {queued:uiText('排队中'),preflight:uiText('检查安装计划'),installing:uiText('安装依赖'),binding:uiText('核对组件绑定'),finished:uiText('准备结束'),recovered:uiText('已恢复'),interrupted:uiText('准备中断'),cancelling:uiText('正在取消'),'cancelled-checking':uiText('已请求取消')}
       return h('section', {className:'qnc-component-jobs', 'aria-label':uiText('组件准备')}, rows.map(job => {
-        const binding = job.status==='completed' && (job.result?.mcpBinding || job.result?.skillBinding)
+        const binding = job.status==='completed' && (job.result?.mcpBinding || job.result?.cliBinding || job.result?.skillBinding)
         const canManage=!!sessionId&&job.ownerSessionId===sessionId&&(!job.sourceOwnerSessionId||job.sourceOwnerSessionId===sessionId)
         return h('article', {key:job.operationId,className:'qnc-component-job'},
           h('div',null,h('strong',null,job.entryId?.split('/').at(-1) || uiText('组件')),h('span',{role:'status'},binding?uiText('已准备 · 待接入'):({'requires-configuration':uiText('需要配置'),'binding-failed':uiText('绑定待处理'),failed:uiText('准备失败'),'outcome-unknown':uiText('状态待核对')})[job.status] || labels[job.phase] || job.status),
@@ -2429,7 +2429,7 @@ button.qnc-creator-record { cursor:pointer; }
       }
       const currentContinuations=Object.values(configurationContinuations).filter(item=>item.ownerSessionId===connected?.reference.sessionId && !['sent','sending'].includes(item.status)).map(item=>{
         const job=componentRows.find(row=>row.operationId===item.jobId && row.ownerSessionId===item.ownerSessionId)
-        return {...item,blocked:authorizationBlocks.current.has(item.requestId),ready:item.kind==='authorization' || item.configurationReady===true || job?.status==='completed' && !!(job.result?.mcpBinding||job.result?.skillBinding)}
+        return {...item,blocked:authorizationBlocks.current.has(item.requestId),ready:item.kind==='authorization' || item.configurationReady===true || job?.status==='completed' && !!(job.result?.mcpBinding||job.result?.cliBinding||job.result?.skillBinding)}
       })
       const continueConfiguration=async item=>{
         const connection=connectedRef.current, state=sessionStatesRef.current[item.ownerSessionId]
@@ -2465,7 +2465,7 @@ button.qnc-creator-record { cursor:pointer; }
       }
       const bindComponent = job => {
         if(!currentSessionId||job.ownerSessionId!==currentSessionId||job.sourceOwnerSessionId&&job.sourceOwnerSessionId!==currentSessionId||recordsScopeRef.current?.key!==recordsContextKey||connectedRef.current?.reference.sessionId!==currentSessionId)return
-        const binding=job.result?.mcpBinding?{mcps:[job.result.mcpBinding]}:{skills:[job.result.skillBinding]}
+        const binding=job.result?.mcpBinding?{mcps:[job.result.mcpBinding]}:job.result?.cliBinding?{clis:[job.result.cliBinding]}:{skills:[job.result.skillBinding]}
         const text=(uiText("将这个已准备的组件接入当前医学智能体，保留完整配置并生成新版本、安装和启动预检。组件绑定为 ") + (JSON.stringify(binding)) + uiText("，Entry 为 ") + (job.entryId) + "。")
         if(connected?.target.kind==='creator') seedMessage(text);else showCreator(text)
       }

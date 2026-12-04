@@ -256,6 +256,18 @@ export class CreatorService {
     this.nativeContinuations.reserveDispatch({context,scopeId})
     return {allowed:true,deadlineAt:Date.parse(permission.expiresAt)}
   }
+  beforeCliDispatch(exec, binding) {
+    ensure(exec.agent && get(this.ctx,'agents')?.get?.(exec.agent.id)===exec.agent, 'CLI dispatch requires a live native execution')
+    const version = this.nativeVersion(exec.agent)
+    const alias = version?.bindings.aliases[exec.name]
+    ensure(exec.name === binding.publicTool && alias?.startsWith('cli-call:'), 'CLI dispatch has no trusted component binding')
+    const parent = this.runtime.parentForAgent?.(exec.agent) ?? exec.agent
+    const admitted = Object.values(this.store.state.taskAuthorizations?.grants ?? {}).some(grant =>
+      grant.ownerSessionId === parent.session.id && grant.experimentId === version.experimentId &&
+      grant.calls?.[exec.callId]?.toolName === alias && grant.expiresAt > Date.now())
+    ensure(admitted, 'Confirm this CLI service for the current task before running it')
+    return {allowed:true}
+  }
   beforeMcpConnect(exec,component){
     const parent=this.runtime.parentForAgent?.(exec.agent)??exec.agent
     ensure(get(this.ctx,'agents')?.get?.(exec.agent?.id)===exec.agent,'MCP connection requires a live native execution')
@@ -750,6 +762,7 @@ export class CreatorService {
       expected.push(...(v.bundle.spec.externalServices??[]).flatMap(binding=>binding.tools))
       expected.push(...(v.bundle.spec.artifactChecks ?? []).map(check => check.tool))
       const evidence = JSON.parse(fs.readFileSync(path.join(v.bundle.directory, 'creator-evidence.json'), 'utf8'))
+      expected.push(...(evidence.clis ?? []).flatMap(binding => binding.publicTool ? [binding.publicTool] : []))
       expected.push(...(evidence.mcps ?? []).flatMap(binding => binding.activation==='lazy-native-discovery'?[binding.connectionTool]:binding.publicTools))
       const missing = expected.filter(name => !schemas.some(tool => tool.name === name))
       result = {status: run.status === 'preflight-completed' && schemaChecks.every(check => check.valid) && sampleValidation.status !== 'failed' && !missing.length && documentDigest === await this.document(v) ? 'passed' : 'failed',

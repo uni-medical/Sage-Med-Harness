@@ -81,6 +81,8 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot) {
     service.ecosystem=ecosystem
     instance={service,ecosystem,rootKey:ownedKey,claim,signal:lifecycle.signal,closing:false};instances.set(key,instance);claim.status='ready'
     if(typeof ctx.provide==='function'){
+      const offCli=ctx.provide('medicalCliPolicy',{beforeDispatch:(exec,binding)=>service.beforeCliDispatch(exec,binding)})
+      if(typeof offCli==='function')disposers.push(offCli)
       const off=ctx.provide('medicalMcpPolicy',{beforeConnect:(exec,component)=>service.beforeMcpConnect(exec,component),configurationRequired:(exec,component,result)=>service.recordConfigurationRequired(exec,component,result)})
       if(typeof off==='function')disposers.push(off)
     }

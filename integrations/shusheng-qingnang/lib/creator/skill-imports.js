@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 export const componentHome = (root, entryId, {platform=process.platform, home=homedir()}={}) =>
-  platform === 'win32' && entryId.startsWith('mcp:')
+  platform === 'win32' && /^(?:mcp|cli):/.test(entryId)
     ? join(home, '.dsh-med-creator', 'c', hash(resolve(root)).slice(0,16), hash(entryId).slice(0,24))
     : join(resolve(root), 'ecosystem-state', 'component-homes', hash(entryId))
 

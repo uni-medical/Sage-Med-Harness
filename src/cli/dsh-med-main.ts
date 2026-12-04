@@ -50,7 +50,7 @@ function usage(): string {
     '  sagemed-cli compose --candidate <composition-id> [--candidate <next-id>] [--json]',
     '  sagemed-cli compose --from <entry-id> --to <entry-id> [--max-hops 4] [--max-paths 5] [--json]',
     '  sagemed-cli compose --dependencies <entry-id> [--max-depth 1] [--max-entries 12] [--max-edges 64] [--json]',
-    '  sagemed-cli install <entry-id|source-locator> [--type <type>] [--profile <name>] [--skill <name>] [--bin <name>] [--asset <id|name>] [--entrypoint <path>] [--version <version>] [--sha256 <hex>] [--strip-components <n>] [--server-name <name>] [--header-env <Header=ENV>] [--header-prefix <Header=prefix>] [--install-only] [--dry-run] [--allow-unreviewed] [--json]',
+    '  sagemed-cli install <entry-id|source-locator> [--type <type>] [--profile <name>] [--skill <name>] [--bin <name>] [--asset <id|name>] [--entrypoint <path>] [--version <version>] [--sha256 <hex>] [--strip-components <n>] [--server-name <name>] [--header-env <Header=ENV>] [--header-prefix <Header=prefix>] [--no-user-path] [--install-only] [--dry-run] [--allow-unreviewed] [--json]',
     '  sagemed-cli uninstall <installation-id> [--dry-run] [--json]',
     '  sagemed-cli install --list [--json] | install --status INSTALLATION_ID [--json]',
     '  sagemed-cli plan <scientific question> [--contract <task-contract.json>] [--mode <all|native|ecosystem|hybrid|tooluniverse>] [--limit <n>] [--out <path>] [--json]',
@@ -100,6 +100,7 @@ async function verifyEvidence(args: string[]): Promise<void> {
 }
 
 interface ParsedOptions {
+  noUserPath?: boolean
   list?: boolean
   status?: string
   types: ComponentType[]
@@ -127,6 +128,7 @@ function parseOptions(args: string[]): ParsedOptions {
     if (option === '--json') options.json = true
     else if (option === '--dry-run') options.dryRun = true
     else if (option === '--install-only') options.installOnly = true
+    else if (option === '--no-user-path') options.noUserPath = true
     else if (option === '--allow-unreviewed') options.allowUnreviewed = true
     else if (option === '--list') options.list = true
     else if (option === '--status') { if (args[index + 1] === undefined || args[index + 1]!.startsWith('--')) throw new Error('--status requires an installation id'); options.status = args[++index]! }
@@ -198,7 +200,7 @@ async function install(source: string, args: string[]): Promise<void> {
     if (options.list && source !== '') throw new Error('install --list does not take a component id; use --status ID for one installation')
     if (options.status === undefined && options.types.length > 0) throw new Error('install --list does not take --type')
     for (const k of ['profile', 'skill', 'bin', 'asset', 'entrypoint', 'version', 'sha256', 'stripComponents', 'serverName'] as const) if (options[k] !== undefined) throw new Error(`install ${options.list ? '--list' : '--status'} does not take --${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`)
-    if (options.headerEnvs.length || options.headerPrefixes.length || options.dryRun || options.installOnly || options.allowUnreviewed) throw new Error(`install ${options.list ? '--list' : '--status'} only accepts --json`)
+    if (options.headerEnvs.length || options.headerPrefixes.length || options.dryRun || options.installOnly || options.noUserPath || options.allowUnreviewed) throw new Error(`install ${options.list ? '--list' : '--status'} only accepts --json`)
     const report = await listInstalledComponents(options.status === undefined ? {} : { id: target })
     if (options.json) { process.stdout.write(`${JSON.stringify(report, null, 2)}\n`); return }
     process.stdout.write(`dsh home: ${report.dshHome}\n`)
@@ -244,12 +246,14 @@ async function install(source: string, args: string[]): Promise<void> {
     ...(options.stripComponents === undefined ? {} : { stripComponents: options.stripComponents }),
     ...(serverName === undefined ? {} : { serverName }),
     ...(entryRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: entryRequest.mcpToolSelection }),
+    ...(entry?.type === 'mcp' && typeof entry.sourceName === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) ? { catalogMcpTool: entry.sourceName } : {}),
     ...(headerBindings === undefined ? {} : { headerBindings }),
     dryRun: options.dryRun,
     verificationMode: options.installOnly ? 'installation' : 'startup',
     allowUnreviewed: options.allowUnreviewed,
     ...(entry === undefined ? {} : { entryTrust: entry.trust }),
-    configureUserPath: true,
+    ...(options.noUserPath && process.env.DSH_HOME ? { dshHome: process.env.DSH_HOME } : {}),
+    configureUserPath: !options.noUserPath,
   })
   const support = entry === undefined ? undefined : loadEntrySupport(entry)
   if (options.json) process.stdout.write(`${JSON.stringify(entry === undefined ? outcome : { ...outcome,

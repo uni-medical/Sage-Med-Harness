@@ -47,7 +47,7 @@ import { GITHUB_NAME, GIT_LOCK_NAMES, MCP_REMOTE, SOURCE_PYTHON_DEPENDENCY_CONTR
 import { cloneEnvGroupVenv, completeSourcePythonCliPackage, ensureVenvPip, legacyFastMcpResolutionRequirements, mergedPythonRequirements, preferredPythonRetry, providerVenvEnvironment, pyprojectDependencySpecs, pythonCommand, pythonProxyRequirements, sourcePythonContractEnvironment, sourcePythonContractLedgers, venvPipCommand, venvPython } from './python.js'
 import { githubNodeSourceLaunch, githubSourcePackagePlan, inspectPlugin, locateGithubNpmDirectory, materializePinnedGithubPaths, parseGithubLocator, parseGithubReleaseLocator, pinnedGithubSourcePaths, pinnedGithubSourcePlan, pipInstallGithubPython, resolveGithub, safeGithubArchivePath, safeGithubSubpath, sourcePythonComponentDirectory, sourcePythonWorkdir } from './github.js'
 import { containsComposedMcp, ensureLegacyFastMcp, existingMcpIdentities, locateManagedMcpBlock, mayReplaceOwnedMcpBlock, mcpArgs, mcpManagedBlock, mcpProviderEnvironment, mergeGlobalMcpPatch, prepareGithubPythonMcp, prepareMcpToolSelection, probeGithubNpmMcp, probeStdioMcpToolsPinned, removeMcpConfiguration, removeMcpToolSelection, resolveMcp, restoreMcpToolSelection, validateMcpEnvironmentValue, validateRemoteMcpHost } from './mcp.js'
-import { activateCli, deactivateCli, inferType, inspectCliOwnedFiles, inspectGithubMcpSourcePlan, locateCargoBin, parseNpmLocator, persistSourceCliLaunch, pnpmBlockedBuildKeys, prepareFixedCli, prepareNpmCli, prepareNpmMcp, preparePypiCli, preparePypiMcp, removeCliOwnedFiles, resolveFixedUrlCli, resolveGithubNpmEntrypoint, resolveGithubReleaseCli, resolveNpm, resolvePypi, smokeSourceCli, sourceCliPackageRollbackPending, sourceCliPackageRolledBack, sourceNpmWorkdir, sourcePythonLaunch, writePnpmAllowBuilds } from './cli.js'
+import { activateCli, deactivateCli, inferType, inspectCliOwnedFiles, inspectGithubMcpSourcePlan, locateCargoBin, parseNpmLocator, persistSourceCliLaunch, planIsolatedCliRuntime, pnpmBlockedBuildKeys, prepareFixedCli, prepareNpmCli, prepareNpmMcp, preparePypiCli, preparePypiMcp, removeCliOwnedFiles, resolveFixedUrlCli, resolveGithubNpmEntrypoint, resolveGithubReleaseCli, resolveNpm, resolvePypi, smokeSourceCli, sourceCliPackageRollbackPending, sourceCliPackageRolledBack, sourceNpmWorkdir, sourcePythonLaunch, writePnpmAllowBuilds } from './cli.js'
 import { assertRegularSkillGitExport, collectSkillFiles, findSkill, materializeGitTreeOverHttp, materializeGithubSkill, skillDirectoryName, sourceTreeHasInstallManifest } from './skill.js'
 
 function catalogLockPath(file: string, catalogDirectory?: string): string {
@@ -77,6 +77,7 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
   const plan = await resolveInstallPlan(input, options)
   // 数据：已审原CLI的必需联系字段；算法：保留名称引用及缺项诊断，协议检查仅继承显式运行配置。
   if (plan.type === 'cli') {
+    await planIsolatedCliRuntime(plan, options)
     const refs = reviewedPubmedCliEnvironment(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.entrypoint ?? plan.details.bin ?? '')
     if (refs.length > 0) plan.details = { ...plan.details,
       envRefs: [...new Set([...(plan.details.envRefs ?? []), ...refs])],
@@ -1599,6 +1600,10 @@ export async function installComponent(input: string, options: InstallOptions = 
 /** Install a previously resolved plan. Dry-run never mutates the DSH home. */
 async function installComponentPrepared(input: string, options: InstallOptions = {}): Promise<InstallOutcome> {
   let plan = await planInstall(input, options)
+  if (plan.type === 'mcp' && options.catalogMcpTool !== undefined) {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(options.catalogMcpTool)) throw new Error('Invalid catalog MCP tool identity')
+    plan.details.catalogMcpTool = options.catalogMcpTool
+  }
   // 数据：调用方选择的正式 Entry；算法：重新核对三层证据及固定来源，不能仅凭传入的 trust 绕过审阅。
   if (options.entryTrust === 'formal' && /^user-(?:skill|plugin|mcp):/.test(input)) {
     const {loadUserInventory}=await import('../inventory/user-inventory.js')

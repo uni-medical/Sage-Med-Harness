@@ -12,6 +12,18 @@
 - 旧实验保留冻结合同，仍可保存其中已安装但未评测的版本；不追溯改分或迁移合同。付费执行授权不因保存而获得，审批失败不阻塞请求保存。
 - 设计对标：Biomni的自然语言任务入口（https://github.com/snap-stanford/Biomni）；LangSmith分开任务记录、数据集与比较实验（https://docs.langchain.com/langsmith/evaluation-types）；Anthropic强调真实结果、评分器校准与人工查看轨迹（https://www.anthropic.com/research/demystifying-evals-for-ai-agents）。这些资料支持产品分层；build/optimize与保存解耦是本项目设计，不宣称参考产品使用了相同实现。
 
+## 装配生态组件
+
+已有能力足够时可以直接创建或试用。选中生态组件后，创造者通过 `med_cli` 调用 `sagemed-cli metaharness install <entryId> --dry-run --json`。检查该 Entry 的适配范围、本机运行时和配置要求，支持时去掉 `--dry-run` 准备文件。后台任务完成后，从结果中取原始绑定写入 preset，并把 Entry 记入 `spec.entries`。
+
+| 组件 | 准备回执 → preset 字段 | 在当前对话试用时如何验证 |
+| --- | --- | --- |
+| Skill | `skillBinding` → `spec.skills` | 调用原生 `skill` 加载选中的方法。方法需要的业务服务单独验证。 |
+| CLI | `cliBinding` → `spec.clis` | 调用预设内实际注册的 `cli_<name>_<hash>` 工具，公开查询只传 `argv` 字符串数组。默认只读工作区，写结果文件时才加 `workspaceAccess: "write"`，仍受当前会话权限约束。核对实际输出。 |
+| MCP | `mcpBinding` → `spec.mcps` | 在任务内用 `medical_mcp_connect` 连接受管服务，发现并调用选中的工具，核对业务结果。 |
+
+CLI 需有已审核的固定来源、可结构化启动的入口以及对应运行时。受管 MCP 支持固定包和已选工具的 npm/PyPI stdio 配方，具体以本版本 dry-run 回执为准。需要凭据且适配器支持配置时，用户在插件表单填写；业务费用另行授权。旧 preset 要采用新绑定时需显式创建并安装新版本。换电脑后须在新机器准备本地 CLI/MCP 依赖。DSH 插件 bundle 仍由原生插件管理器安装。
+
 ## 当前对话运行、确认保存与历史
 
 - `medical_creator run_task` 调用已安装的真实 preset，普通任务结果返回当前调度者对话。未保存版本可由其拥有者试用，其他会话只能调用用户已保存版本。普通任务不改变评测合同、接受指针或候选轮次。

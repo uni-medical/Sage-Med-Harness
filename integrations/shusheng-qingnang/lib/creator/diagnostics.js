@@ -22,6 +22,21 @@ export function taskDiagnostics(spec, run, bundled = {}) {
       const binding = (spec.bindings ?? []).find(b => b.entryId === entryId)
       const skill = (spec.skills ?? []).find(s => s.entryId === entryId)
       const mcp=(bundled.mcps??[]).find(m=>m.entryId===entryId)
+      const cli=(bundled.clis??[]).find(c=>c.entryId===entryId)
+      if(!binding&&cli) {
+        if (cli.publicTool) {
+          const invocations = calls.filter(call => call.name === cli.publicTool);
+          const successful = invocations.filter(call => call.status === 'completed' && call.observation?.reportedOutcome === 'success');
+          const failed = invocations.filter(call => call.status === 'failed' || call.observation?.reportedOutcome === 'failure');
+          const status = !visible.has(cli.publicTool) ? 'cli-tool-missing' : failed.length ? 'cli-call-failed'
+            : successful.length ? 'cli-call-succeeded' : invocations.length ? 'cli-outcome-unverified' : 'cli-tool-available';
+          return {entryId, status, tool:cli.publicTool, completed:successful.length, failed:failed.length,
+            portable:false, businessVerified:false};
+        }
+        return {entryId,status:visible.has(cli.nativeShell)?'cli-launcher-prepared':'cli-shell-missing',
+          nativeShell:cli.nativeShell,commandName:cli.commandName,portable:false,businessVerified:false,
+          note:'Native Shell availability and the prepared launcher are separate from a successful CLI invocation.'}
+      }
       if(!binding&&mcp) {
         const observations=mcp.publicTools.map(name=>({name,available:visible.has(name),completed:calls.filter(c=>c.name===name&&c.status==='completed').length,failed:calls.filter(c=>c.name===name&&c.status==='failed').length}))
         const connection=calls.filter(c=>c.name==='medical_mcp_connect'&&c.observation?.mcpEntryId===entryId&&c.observation.connectionStatus!=='unverified').at(-1)?.observation?.connectionStatus

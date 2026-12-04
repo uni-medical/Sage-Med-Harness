@@ -2,7 +2,7 @@
 
 import { GithubHttpError } from '../shared/github-request-budget.js'
 import { createHash } from 'node:crypto'
-import { createWriteStream } from 'node:fs'
+import { createReadStream, createWriteStream } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -12,7 +12,7 @@ import { relocatePythonVenv } from '../runtime/python-venv-relocation.js'
 import { intakeHash, readIntakeFile } from '../entry/entry-intake-state.js'
 import { ConfigureRequiredError, githubIdentity, isExactPythonVersion, type SourceFallbackPin } from './source-fallback.js'
 import type { CatalogEntry, ComponentType } from '../catalog/marketplace-types.js'
-import { npmArgv, run } from '../shared/process.js'
+import { npmArgv, resolveStandaloneNode, run } from '../shared/process.js'
 import { extractCliZip, inspectCliZip } from './cli-zip.js'
 import { reviewedPythonMcpExtras, reviewedPythonMcpModule, reviewedPythonMcpPreloads, reviewedPythonSetupIdentity, reviewedInventoryMcpArguments, reviewedInventoryMcpCommand } from './mcp-source-entrypoints.js'
 import { reviewedRwaResultStore, rwaResultStoreLaunch } from '../adapters/rwa-result-store-runtime.js'
@@ -738,7 +738,7 @@ async function readReviewedNpmLock(plan: InstallPlan): Promise<string | undefine
 function npmStdioLaunch(entrypoint: string, extraArgs: readonly string[] = [], plan?: InstallPlan): { command: string; args: string[] } {
   const configured = plan?.type === 'mcp' ? langcareMcpLaunch(plan.details, entrypoint, extraArgs) : undefined
   if (configured !== undefined) return configured
-  if (/\.(?:js|mjs|cjs|ts)$/i.test(entrypoint)) return { command: process.execPath, args: [entrypoint, ...extraArgs] }
+  if (/\.(?:js|mjs|cjs|ts)$/i.test(entrypoint)) return { command: (plan && directNodes.get(plan)) ?? process.execPath, args: [entrypoint, ...extraArgs] }
   return { command: entrypoint, args: [...extraArgs] }
 }
 
@@ -1264,10 +1264,8 @@ function cliShimOwnedBy(content: string, owner: string): boolean {
   return content.split(/\r?\n/).slice(0, 3).some(line => line.trim().toLowerCase() === `${process.platform === 'win32' ? 'rem' : '#'} dsh-med owner: ${owner}`.toLowerCase())
 }
 
-async function writeCliShim(path: string, owner: string, target: string, launch: { command: string; args: string[] } | undefined, disablePythonBytecode: boolean): Promise<string> {
-  const command = launch?.command ?? target
-  const args = launch?.args ?? []
-  if ([target, command, ...args].some(value => /[\r\n"]/.test(value))) throw new Error('CLI launch path or argument contains unsupported characters')
+async function writeCliShim(path: string, owner: string, {command,args}: { command: string; args: string[] }, disablePythonBytecode: boolean): Promise<string> {
+  if ([command, ...args].some(value => /[\r\n"]/.test(value))) throw new Error('CLI launch path or argument contains unsupported characters')
   const previous = (await readIntakeFile(path,true,1024*1024))?.toString()
   if (previous !== undefined && !cliShimOwnedBy(previous, owner)) throw new Error(`CLI command '${basename(path)}' is already managed by another installation`)
   const windowsArgs = args.map(arg => ` "${arg.replace(/\^/g, '^^').replace(/%/g, '%%')}"`).join('')
@@ -1284,6 +1282,62 @@ async function writeCliShim(path: string, owner: string, target: string, launch:
 
 function sameCliPath(left: string, right: string): boolean {
   return process.platform === 'win32' ? resolve(left).toLowerCase() === resolve(right).toLowerCase() : resolve(left) === resolve(right)
+}
+
+const directNodes = new WeakMap<InstallPlan,string>()
+function needsDirectNode(plan: InstallPlan): boolean {
+  const d = plan.details
+  return plan.type === 'cli' && plan.verification === 'catalog-reviewed' && !plan.requiresAllowUnreviewed &&
+    (d.providerKind === 'npm' && /\.(?:js|cjs|mjs)$/i.test(d.binEntrypoint ?? '') && medplumInitializerRecipe(d) === undefined ||
+     d.providerKind === 'github-npm' && d.sourceEntrypointKind === 'cli' && d.nodeRuntime === 'node')
+}
+
+/** Resolve the local Node executable before installing the reviewed provider. The
+ * serialized path is evidence; only the backend's selection can execute. */
+export async function planIsolatedCliRuntime(plan: InstallPlan, options: InstallOptions): Promise<void> {
+  if (options.configureUserPath !== false || !options.dshHome || !isAbsolute(options.dshHome) || !needsDirectNode(plan)) return
+  const executable = await resolveStandaloneNode()
+  plan.details.runtimeRequirements = ['node']
+  plan.details.runtimeExecutablePresent = executable !== undefined
+  if (executable) {
+    directNodes.set(plan, executable)
+    plan.details.directNodeExecutable = executable
+  } else {
+    plan.installability = 'configure'
+    plan.warnings.push('A standalone Node.js executable is required for this isolated CLI. Install Node.js and repeat preparation.')
+  }
+}
+
+/** Only attest recipes that can be passed unchanged to spawn without a shell.
+ * Other installed commands remain available through their ordinary CLI launcher. */
+async function attestCliInvocation(plan: InstallPlan, launch: {command: string; args: string[]}) {
+  const details = plan.details
+  const entry = launch.args[0]
+  if (plan.verification !== 'catalog-reviewed' || plan.requiresAllowUnreviewed || !details.providerPath ||
+      launch.args.length !== 1 || !entry || !isAbsolute(entry) || !isAbsolute(launch.command)) return undefined
+  let runtime: string
+  let expectedHash: string | undefined
+  if (details.providerKind === 'github-npm' && /^[a-f0-9]{40}$/i.test(plan.revision ?? '')) {
+    const policy = reviewedNodeSourceEntrypoint(details.repository ?? '', plan.revision!, details.packageName ?? '', details.version ?? '')
+    if (policy?.kind !== 'cli' || !['node','bun'].includes(policy.runtime) ||
+        !sameCliPath(entry, resolve(details.providerPath, details.subpath ?? '.', policy.entrypoint))) return undefined
+    runtime = policy.runtime
+    const key = relative(details.providerPath, entry).split(sep).join('/')
+    expectedHash = policy.sourceEvidence[key]
+    if (!expectedHash || expectedHash !== details.sourceEvidence?.[key]) return undefined
+  } else if (details.providerKind === 'npm' && /^sha512-[A-Za-z0-9+/]+={0,2}$/.test(details.integrity ?? '') &&
+      details.packageName && details.binEntrypoint && /\.(?:js|mjs|cjs)$/i.test(details.binEntrypoint) &&
+      sameCliPath(entry, resolve(details.providerPath, 'node_modules', details.packageName, details.binEntrypoint))) {
+    runtime = 'node'
+  } else return undefined
+  const canonical = await realpath(launch.command)
+  if (basename(canonical).toLowerCase() !== (process.platform === 'win32' ? runtime + '.exe' : runtime)) return undefined
+  if (runtime === 'node' && canonical !== directNodes.get(plan)) return undefined
+  const entrySha256 = createHash('sha256').update(await readFile(entry)).digest('hex')
+  if (expectedHash && expectedHash !== entrySha256) throw new Error('Reviewed CLI entrypoint changed during activation')
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(canonical)) hash.update(chunk)
+  return { command: canonical, args: [...launch.args], executableSha256: hash.digest('hex'), entrySha256 }
 }
 
 async function rejectForeignCliCommand(name: string, plannedShim: string): Promise<void> {
@@ -1377,6 +1431,7 @@ export async function activateCli(plan: InstallPlan, target: string, options: In
     const previous = await readIntakeFile(shim, true, 1024*1024)
     plan.details.commandName = name
     plan.details.targetPath = target
+    delete plan.details.cliInvocation
     let digest: string | undefined
     let previousMode: number | undefined
     try {
@@ -1385,7 +1440,21 @@ export async function activateCli(plan: InstallPlan, target: string, options: In
         plan.details.activationScope = 'provider-only'
       } else {
         previousMode = previous && process.platform !== 'win32' ? (await lstat(shim)).mode & 0o777 : undefined
-        digest = await writeCliShim(shim, owner, target, launch, disablePythonBytecode)
+        // A plain npm JS bin normally has a second installer-generated shell shim.
+        // Both launchers can use the original verified argv when no setup wrapper is needed.
+        let invocation = launch ?? { command: target, args: [] }
+        if (isolated && needsDirectNode(plan) && !directNodes.has(plan)) await planIsolatedCliRuntime(plan,options)
+        const standalone = directNodes.get(plan)
+        if (isolated && needsDirectNode(plan) && !standalone) throw new Error('Standalone Node.js is required for isolated CLI activation')
+        if (standalone && launch?.command === process.execPath && plan.details.providerKind === 'github-npm') invocation = {...launch,command:standalone}
+        if (isolated && !launch && plan.verification === 'catalog-reviewed' && !plan.requiresAllowUnreviewed &&
+            plan.details.providerKind === 'npm' && /\.(?:js|cjs|mjs)$/i.test(plan.details.binEntrypoint ?? '') &&
+            medplumInitializerRecipe(plan.details) === undefined) {
+          invocation = npmStdioLaunch(await inspectNpmProvider(plan.details.providerPath!, plan), [], plan)
+        }
+        const direct = isolated && !disablePythonBytecode ? await attestCliInvocation(plan, invocation) : undefined
+        if (direct) plan.details.cliInvocation = direct
+        digest = await writeCliShim(shim, owner, invocation, disablePythonBytecode)
         try {
           await configureCliPath(binDirectory, options)
         } catch (error) {
@@ -1441,7 +1510,7 @@ export async function deactivateCli(plan: InstallPlan, options: InstallOptions):
 }
 
 async function writeNpmCliShim(path: string, entrypoint: string, plan?: InstallPlan): Promise<void> {
-  const launch = npmStdioLaunch(entrypoint)
+  const launch = npmStdioLaunch(entrypoint, [], plan)
   const npmRuntime = plan === undefined || medplumInitializerRecipe(plan.details) === undefined ? undefined : join(plan.details.providerPath!, 'node_modules', '.bin')
   const runtimePath = npmRuntime === undefined ? '' : process.platform === 'win32'
     ? `set "PATH=${npmRuntime.replace(/%/g, '%%')};${dirname(process.execPath).replace(/%/g, '%%')};%PATH%"\r\n`
@@ -1525,7 +1594,7 @@ export async function prepareNpmCli(plan: InstallPlan, options: InstallOptions):
     const entrypoint = await inspectNpmProvider(provider, plan)
     await prepareMedplumInitializer(provider, plan.details, true)
     if ((await lstat(target).catch(() => undefined))?.isFile() !== true) throw new Error('npm CLI activation target is missing')
-    if (startupRequested()) await smokeNpmCli(provider,plan,npmStdioLaunch(entrypoint,['--help']),runner,false)
+    if (startupRequested()) await smokeNpmCli(provider,plan,npmStdioLaunch(entrypoint,['--help'],plan),runner,false)
     return target
   }
   const stagingRoot = join(dshHome(options), 'dsh-med', 'staging')
@@ -1546,7 +1615,7 @@ export async function prepareNpmCli(plan: InstallPlan, options: InstallOptions):
     const finalEntrypoint = resolve(provider, 'node_modules', ...plan.details.packageName!.split('/'), plan.details.binEntrypoint!)
     await writeNpmCliShim(join(prepared, 'bin', process.platform === 'win32' ? `${plan.details.bin}.cmd` : plan.details.bin!), finalEntrypoint, plan)
     const preparedEntrypoint = resolve(prepared, 'node_modules', ...plan.details.packageName!.split('/'), plan.details.binEntrypoint!)
-    const launch = npmStdioLaunch(preparedEntrypoint, ['--help'])
+    const launch = npmStdioLaunch(preparedEntrypoint, ['--help'], plan)
     if (startupRequested()) await smokeNpmCli(prepared, plan, launch, runner)
     await mkdir(resolve(provider, '..'), { recursive: true })
     await publishPreparedDirectory(prepared, provider)

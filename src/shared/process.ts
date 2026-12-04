@@ -2,8 +2,8 @@
 import { spawn } from 'node:child_process'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { access } from 'node:fs/promises'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { access, realpath } from 'node:fs/promises'
+import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
 
 /** Result of one shell-free child process call made by the Forge. */
 export interface ProcessResult {
@@ -192,6 +192,43 @@ function npmCliBeside(nodePath: string): string {
   return join(dirname(nodePath), 'node_modules', 'npm', 'bin', 'npm-cli.js')
 }
 
+/** Use the same host-controlled Node locations as the npm entry resolver. */
+function installedNodeCandidates(): string[] {
+  const windows = process.platform === 'win32'
+  return [process.execPath, ...(process.env.PATH ?? '').split(delimiter).flatMap(dir => {
+    const base = dir.trim().replace(/^"|"$/g, '')
+    if (!isAbsolute(base)) return []
+    return windows ? [join(base, 'node.exe'), join(base, 'node')] : [join(base, 'node')]
+  }), ...(windows ? [
+    join(process.env.ProgramFiles ?? 'C:\\Program Files', 'nodejs', 'node.exe'),
+    join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'nodejs', 'node.exe'),
+  ] : [])]
+}
+
+/** Identify standalone Node independently of an Electron/Bun installer process.
+ * No provider or task arguments, shell, preload options or credentials reach the probe. */
+export async function resolveStandaloneNode(): Promise<string | undefined> {
+  const runtimeName = process.platform === 'win32' ? 'node.exe' : 'node'
+  const seen = new Set<string>()
+  for (const candidate of installedNodeCandidates()) {
+    if (!isAbsolute(candidate) || basename(candidate).toLowerCase() !== runtimeName || /^[/\\]{2}/.test(candidate)) continue
+    const canonical = await realpath(candidate).catch(() => undefined)
+    if (!canonical || basename(canonical).toLowerCase() !== runtimeName || seen.has(canonical) || !isFile(canonical)) continue
+    seen.add(canonical)
+    if (candidate === process.execPath && process.release.name === 'node' && !process.versions.electron && !process.versions.bun) return canonical
+    const probe = await run([canonical, '-p', 'JSON.stringify([process.release.name,!!(process.versions.electron||process.versions.bun),process.execPath])'], {
+      cwd: dirname(canonical), env: process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot } : {},
+      timeoutMs: 5000, maxOutputBytes: 4096,
+    }).catch(() => undefined)
+    if (probe?.exitCode !== 0) continue
+    let identity: unknown
+    try { identity = JSON.parse(probe.stdout) } catch { continue }
+    if (Array.isArray(identity) && identity[0] === 'node' && identity[1] === false &&
+        typeof identity[2] === 'string' && canonical === await realpath(identity[2]).catch(() => undefined)) return canonical
+  }
+  return undefined
+}
+
 /** Resolve a real npm-cli.js. Cursor Agent's node.exe does not bundle npm. */
 export function resolveNpmCli(): string {
   const override = process.env.DSH_MED_NPM_CLI
@@ -202,17 +239,7 @@ export function resolveNpmCli(): string {
   const bundled = npmCliBeside(process.execPath)
   if (existsSync(bundled) && !/[\\/]cursor-agent[\\/]/i.test(process.execPath)) return bundled
   const seen = new Set<string>()
-  const nodeCandidates = [
-    process.execPath,
-    ...(process.env.PATH ?? '').split(';').flatMap(dir => {
-      const trimmed = dir.trim()
-      if (trimmed === '') return []
-      return [join(trimmed, 'node.exe'), join(trimmed, 'node')]
-    }),
-    join(process.env.ProgramFiles ?? 'C:\\Program Files', 'nodejs', 'node.exe'),
-    join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'nodejs', 'node.exe'),
-  ]
-  for (const nodePath of nodeCandidates) {
+  for (const nodePath of installedNodeCandidates()) {
     if (!isAbsolute(nodePath) || seen.has(nodePath.toLowerCase()) || !existsSync(nodePath)) continue
     seen.add(nodePath.toLowerCase())
     const cli = npmCliBeside(nodePath)

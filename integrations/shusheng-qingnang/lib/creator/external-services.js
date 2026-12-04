@@ -35,10 +35,16 @@ export function externalServiceBindings(spec, evidence = {}, paidServices = []) 
     const service=services.find(row=>row.id===id)
     if(service){service.toolNames.push(connection);connections[mcp.entryId]=connection}
   }
+  for (const cli of evidence.clis ?? []) {
+    if (!cli.publicTool) continue; // Older bundles exposed only a generic shell.
+    const identity = hash({entryId:cli.entryId, source:cli.resolvedSource, artifacts:cli.artifacts, invocation:cli.invocation}).slice(0,32);
+    add({id:'cli-service:'+identity, label:cli.entryId.slice(0,180)+'（CLI 调用）', billing:'unknown'},
+      {[cli.publicTool]:'cli-call:'+identity});
+  }
   const explicit=normalizeExternalServices(spec.externalServices??[])
   const source={files:spec.files??{},dependencies:spec.dependencies??{},customPlugins:spec.customPlugins??[],composition:spec.composition??null}
   for(const binding of explicit){
-    assert(binding.tools.every(name=>!Object.hasOwn(aliases,name)),'External service tool conflicts with a native web/MCP binding')
+    assert(binding.tools.every(name=>!Object.hasOwn(aliases,name)),'External service tool conflicts with a managed component or native web binding')
     const stable=hash({binding,source}).slice(0,32)
     add({id:'custom-service:'+stable,label:binding.label,billing:'unknown'},Object.fromEntries(binding.tools.map(name=>[name,`custom-call:${stable}:${name}`])))
   }
@@ -47,7 +53,7 @@ export function externalServiceBindings(spec, evidence = {}, paidServices = []) 
   // dispatch scope instead of silently treating their tools as free. New
   // bundles bind exact names so local tools do not trigger this fallback.
   const unresolved=paidServices.filter(label=>!explicit.some(row=>row.label===label)&&!services.some(row=>row.label===label))
-  const custom=(spec.customPlugins??[]).length>0||!!spec.composition||(spec.tools??[]).some(name=>['@deepseek-ai/dsh-tool-pwsh','@deepseek-ai/dsh-tool-bash'].includes(name))
+  const custom=(spec.customPlugins??[]).length>0||(spec.clis??[]).length>0||!!spec.composition||(spec.tools??[]).some(name=>['@deepseek-ai/dsh-tool-pwsh','@deepseek-ai/dsh-tool-bash'].includes(name))
   let fallback=null
   if(unresolved.length&&custom){
     const stable=hash({unresolved,source}).slice(0,32),name='declared-dispatch:'+stable

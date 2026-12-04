@@ -10,6 +10,7 @@ import { planCli } from './cli-policy.js';
 import { ecosystemCliArgs } from './ecosystem-node.js';
 import { componentHome, snapshotSkill, resolveSkillImports } from './skill-imports.js';
 import { installationSupport, prepareMcpHome, snapshotMcp, resolveMcpImports } from './mcp-imports.js';
+import {snapshotCli, resolveCliImports} from './cli-imports.js';
 import { createInstallationJobs } from './installation-jobs.js';
 import {createComponentConfiguration,configurationIdentity} from './component-configuration.js';
 import {loadEntryProtocol, entryEffects} from './entry-workflow.js';
@@ -203,11 +204,20 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         const paperWorkspace = join(state, 'paper-workspace');
         const operationId = hash(JSON.stringify(request.argv));
         const receiptPath = join(state, operationId + '.json');
+        const componentType = request.install?.entryId.split(':', 1)[0];
+        const installFlags = [];
+        if (componentType === 'mcp' || componentType === 'cli') installFlags.push('--install-only');
+        if (componentType === 'cli') installFlags.push('--no-user-path');
         const previous = request.mutation ? await readOptional(receiptPath) : null;
+        if (request.install && previous?.status === 'completed' && previous.cliSnapshot) {
+          const cliBinding={entryId:request.install.entryId,operationId};
+          await resolveCliImports(absoluteRoot,[cliBinding]);
+          return {...previous,reused:true,cliBinding,next:'Add cliBinding to spec.clis and the Entry to spec.entries. After bundle installation call the registered cli_<name>_<hash> tool with argv as a string array and verify its task result.'};
+        }
         if (request.install && previous?.status === 'completed' && previous.mcpSnapshot) {
           await resolveMcpImports(absoluteRoot, [{entryId:request.install.entryId,operationId}],parseYaml);
           return {status:'completed',reused:true,operationId,data:previous.data,mcpBinding:{entryId:request.install.entryId,operationId},
-            executable:false,runtimeVerified:false,next:'Add mcpBinding to spec.mcps and record its Entry. Preparation is isolated; the generated preset mounts its native client in the Agent scope, but this Host can activate it during bundle installation or Host startup, before task dispatch. Review configured services before installing. It is a local runtime dependency, not a portable embedded environment.'};
+            executable:false,runtimeVerified:false,next:'Add mcpBinding to spec.mcps and the Entry to spec.entries. In a task, use medical_mcp_connect to discover the selected tools, then verify a relevant business call. Prepare the local provider again on another machine. Preparation does not grant paid calls.'};
         }
         if (request.install && previous?.status === 'completed' && previous.skillSnapshot) {
           await resolveSkillImports(absoluteRoot, [{ entryId: request.install.entryId, operationId }]);
@@ -287,13 +297,13 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           env.GIT_CONFIG_COUNT = '1'; env.GIT_CONFIG_KEY_0 = 'credential.helper'; env.GIT_CONFIG_VALUE_0 = '';
         }
         if (request.install) {
-          env.DSH_HOME = request.install.entryId.startsWith('mcp:')
+          env.DSH_HOME = /^(?:mcp|cli):/.test(request.install.entryId)
             ? await prepareMcpHome(absoluteRoot,request.install.entryId) : componentHome(absoluteRoot, request.install.entryId);
           if(!request.install.entryId.startsWith('mcp:')) {await directory(env.DSH_HOME); await scanLinks(env.DSH_HOME);}
           if (!request.install.dryRun) {
             exec.signal?.throwIfAborted();
             exec.onPhase?.('preflight');
-            const planned = await runner(process.execPath, ecosystemCliArgs(cli, ['metaharness', 'install', request.install.entryId, '--dry-run', '--json', ...(request.install.entryId.startsWith('mcp:')?['--install-only']:[])]),
+            const planned = await runner(process.execPath, ecosystemCliArgs(cli, ['metaharness', 'install', request.install.entryId, '--dry-run', '--json', ...installFlags]),
               {cwd: absoluteRoot, env, timeout, maxBuffer: MAX_OUTPUT, windowsHide: true, shell: false, signal: exec.signal, encoding: 'utf8', onOutput: exec.onOutput, onChild: exec.onChild});
             const parsed = parseOutput(String(planned.stdout ?? ''), String(planned.stderr ?? ''));
             assert(parsed.parsed && parsed.data.status === 'planned', 'Installer preflight did not return a plan');
@@ -316,15 +326,14 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
               // Electron's ASAR-backed CLI is a supported read-only entry too.
               assert((await stat(entry)).isFile(),'Configured Harness CLI is missing');
               env.DSH_FORGE_DSH_ENTRY=entry;
-            } else {
+            } else if(plan.type==='skill') {
               assert(/^[a-f0-9]{40}$/i.test(plan.revision), 'Skill preflight requires a pinned revision');
               assert(typeof plan.destination === 'string' && within(join(env.DSH_HOME, 'skills'), resolve(plan.destination)), 'Skill preflight destination escaped the isolated home');
             }
             plannedComponent = plan;
           }
         }
-        const effectiveArgv = [...request.argv];
-        if(preparingMcp || request.install?.dryRun && request.install.entryId.startsWith('mcp:'))effectiveArgv.push('--install-only'); // Never pass secrets to dependency preparation.
+        const effectiveArgv = [...request.argv, ...installFlags];
         const inputs = [];
         if (preparedInputs.length) {
           const inputsDir = join(state, 'inputs', randomUUID()); await directory(inputsDir);
@@ -352,17 +361,22 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         let status = unknown ? 'outcome-unknown' : !parsed.parsed ? 'invalid-response' : exitCode === 2 ? 'pending' : exitCode === 0 ? 'completed' : 'failed';
         if (request.draft && !unknown && [0,2].includes(exitCode) && typeof parsed.data.status === 'string') status = parsed.data.status;
         if (request.draft && !unknown && exitCode === 1 && parsed.data.status === 'recovery-required') status = 'recovery-required';
-        let skillSnapshot, mcpSnapshot, bindingError;
+        let skillSnapshot, mcpSnapshot, cliSnapshot, bindingError;
         if (request.install && status === 'completed') {
           status = parsed.data.status === 'configure' ? 'requires-configuration'
             : parsed.data.status === (request.install.dryRun ? 'planned' : 'installed') ? 'completed' : 'invalid-response';
           if (!request.install.dryRun && status === 'completed') {
-            assert(parsed.data.plan?.revision === plannedComponent.revision && parsed.data.plan?.resolvedSource === plannedComponent.resolvedSource && parsed.data.installedPath === plannedComponent.destination, 'Installed component differs from the preflight plan; reconcile its receipt');
+            assert(parsed.data.plan?.revision === plannedComponent.revision && parsed.data.plan?.resolvedSource === plannedComponent.resolvedSource &&
+              (plannedComponent.type==='cli' ? parsed.data.plan?.destination===plannedComponent.destination : parsed.data.installedPath===plannedComponent.destination) &&
+              parsed.data.plan?.details?.catalogMcpTool===plannedComponent.details?.catalogMcpTool, 'Installed component differs from the preflight plan; reconcile its receipt');
             if(preparingMcp) {
               try {exec.onPhase?.('binding');mcpSnapshot=await snapshotMcp(absoluteRoot,request.install.entryId,parsed.data,parseYaml);}
               catch(error) {status='binding-failed';bindingError={phase:'binding',message:String(error.message).slice(0,1000),nativeInstallationCompleted:true};}
             }
-            else {const {contents,...snapshot}=await snapshotSkill(absoluteRoot,request.install.entryId,parsed.data);skillSnapshot=snapshot;}
+            else if(plannedComponent.type==='cli'){
+              try {exec.onPhase?.('binding');cliSnapshot=await snapshotCli(absoluteRoot,request.install.entryId,parsed.data);}
+              catch(error) {status='binding-failed';bindingError={phase:'binding',message:String(error.message).slice(0,1000),nativeInstallationCompleted:true};}
+            } else {const {contents,...snapshot}=await snapshotSkill(absoluteRoot,request.install.entryId,parsed.data);skillSnapshot=snapshot;}
           }
         }
         const output = {exitCode, status, data: parsed.data, ...(stderr ? {diagnostic: stderr.slice(-4000)} : {}), operationId,
@@ -372,13 +386,15 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
             adapter:installationSupport(parsed.data.plan??plannedComponent??{type:request.install.entryId.split(':')[0]}, {allowCredentialReferences:!!mcpSnapshot?.credentials}),
             ...(skillSnapshot ? {skillBinding: {entryId: request.install.entryId, operationId}, skillSnapshot} : {}),
             ...(mcpSnapshot?{mcpBinding:{entryId:request.install.entryId,operationId},mcpSnapshot}:{}),
-            next: bindingError ? 'Native isolated installation completed, but Creator binding verification failed. No binding or loaded capability was issued. Inspect bindingError and the native receipt before any explicit retry; do not re-download or claim a business result automatically.' : mcpSnapshot ? 'Add mcpBinding to spec.mcps and record its Entry. The bundle binds the prepared local environment through the native MCP client in the Agent scope. This Host can activate the preset during bundle installation or Host startup, so protocol discovery may precede task dispatch. Review configured services before installing; local preparation is not a business validation or approval of paid calls.' : skillSnapshot ? 'Add skillBinding to spec.skills and its Entry to spec.entries. Creator copies the verified files into the bundle and mounts native DSH Skill discovery/loading. Scripts and business dependencies are not executed or validated by file installation.' : 'This is an installation plan or configuration result, not a loaded Agent capability. The adapter field states supported scope and the concrete next action; do not offer unsupported installation as a user choice.'} : {}),
+            ...(cliSnapshot?{cliBinding:{entryId:request.install.entryId,operationId},cliSnapshot}:{}),
+            next: bindingError ? 'Native isolated installation completed, but Creator binding verification failed. No binding or loaded capability was issued. Inspect bindingError and the native receipt before any explicit retry; do not re-download or claim a business result automatically.' : mcpSnapshot ? 'Add mcpBinding to spec.mcps and the Entry to spec.entries. In a task, use medical_mcp_connect to discover the selected tools, then verify a relevant business call. Prepare the local provider again on another machine. Preparation does not grant paid calls.' : skillSnapshot ? 'Add skillBinding to spec.skills and its Entry to spec.entries. Creator copies the verified files into the bundle and mounts native DSH Skill discovery/loading. Scripts and business dependencies are not executed or validated by file installation.' : 'This is an installation plan or configuration result, not a loaded Agent capability. The adapter field states supported scope and the concrete next action; do not offer unsupported installation as a user choice.'} : {}),
           ...(request.searchRecord ? {searchRecords: join(source, 'runs', 'search', 'queries')} : {}),
           ...(request.draft ? {inventory, paperWorkspace, entryEffect:request.entryEffect,
             ...(typeof parsed.data.status === 'string' ? {nativeStatus:parsed.data.status} : {}),
             ...(typeof parsed.data.ready === 'boolean' ? {entryReady:parsed.data.ready} : {}),
             next: unknown ? 'Inspect native history and reconcile the interrupted operation; do not replay automatically.' : parsed.data.next ?? 'Follow the native review.phase, current review.digest and nextActions. Component admission is separate from DSH Preset activation and the human Save decision. Only add history is read-only; resume can research or retry admission.'} : {})};
-        if (request.mutation) await atomic(receiptPath, {...observation, status, completedAt: new Date().toISOString(), exitCode, data: parsed.data, ...(bindingError?{bindingError}:{}), ...(skillSnapshot ? {skillSnapshot} : {}), ...(mcpSnapshot?{mcpSnapshot}:{}), automaticRetryAllowed: false});
+        if(cliSnapshot)output.next='Add cliBinding to spec.clis and the Entry to spec.entries. After bundle installation call the registered cli_<name>_<hash> tool with argv as a string array and verify its task result.';
+        if (request.mutation) await atomic(receiptPath, {...observation, status, completedAt: new Date().toISOString(), exitCode, data: parsed.data, ...(bindingError?{bindingError}:{}), ...(skillSnapshot ? {skillSnapshot} : {}), ...(mcpSnapshot?{mcpSnapshot}:{}), ...(cliSnapshot?{cliSnapshot}:{}), automaticRetryAllowed: false});
         return output;
       } finally {
         if(request.mutation) busy = false;
