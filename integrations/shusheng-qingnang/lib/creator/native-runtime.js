@@ -493,18 +493,18 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       }));
       controller.signal.throwIfAborted();
       const config = modelSnapshot.config;
-      // alpha.2 uses a nested request; rc.5 flattened these fields. Keep this
-      // version seam explicit instead of probing by attempting a live spawn.
-      activation = await subagents.startActivation({
-        provider: providerName, childId, label,
-        request: {
-          parent: parentAgent, agentPreset: presetId,
-          prompt: [{ type: 'text', text: prompt }], cwd,
-          agentOptions: { provider: config.provider, model: config.model, reasoningEffort: config.reasoningEffort, maxTokens: config.maxTokens },
-          maxDepth: runtime.maxDepth ?? subagents.resolveMaxDepth(),
-        },
-        signal: controller.signal, delivery: 'caller',
-      });
+      const taskSpec = {
+        parent: parentAgent, agentPreset: presetId,
+        prompt: [{ type: 'text', text: prompt }], cwd,
+        agentOptions: { provider: config.provider, model: config.model, reasoningEffort: config.reasoningEffort, maxTokens: config.maxTokens },
+        maxDepth: runtime.maxDepth ?? subagents.resolveMaxDepth(),
+      };
+      // alpha.2 expects a nested request; rc.5 flattened SubagentActivationSpec
+      // and added tree-inspection methods (rootOf / namesOf) on SubagentRuntime.
+      const flatActivation = typeof subagents.rootOf === 'function' || typeof subagents.namesOf === 'function';
+      activation = await subagents.startActivation(flatActivation
+        ? { provider: providerName, childId, label, ...taskSpec, signal: controller.signal, delivery: 'caller' }
+        : { provider: providerName, childId, label, request: taskSpec, signal: controller.signal, delivery: 'caller' });
       if (activation.childId !== childId) throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'The Host did not honor the reserved local child identity.');
       if (controller.signal.aborted) void dispose();
       result = await activation.result;
