@@ -17,6 +17,7 @@ const toolName = (entry, bin) => 'cli_' + bin.toLowerCase().replace(/[^a-z0-9_-]
 export function supportsDirectCliPlan(plan) {
   const d = plan?.details
   if (plan?.type !== 'cli' || plan.verification !== 'catalog-reviewed' || plan.requiresAllowUnreviewed !== false ||
+      (d?.cliProtocol !== undefined && !['argv','unverified'].includes(d.cliProtocol)) || d?.sourceEntrypointKind === 'stdio-server' ||
       !d?.providerPath || !pkgName(d.packageName) || !commandName(d.bin) || d.unsupportedReason ||
       !/^\d+\.\d+\.\d+(?:[-+][a-z\d.+-]+)?$/i.test(d.version ?? '') ||
       d.browserLogin || d.npmRuntimePolicy || (d.requiredArgs ?? []).length) return false

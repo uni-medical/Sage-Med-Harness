@@ -118,6 +118,31 @@ test('nonzero, lost output, signal, cancellation and uncertain cleanup stay visi
   assert.equal(state.spawns.length,4)
 })
 
+test('a clean exit with no stdout leaves the CLI result unverified', async t => {
+  const {state,call} = await fixture(t)
+  state.out = ' \r\n'
+  state.err = 'Fixture process started'
+  const query = await call({argv:['search','fixture']})
+  assert.equal(query.exitCode,0)
+  assert.equal(query.ok,null)
+  assert.equal(query.outputStatus,'not-returned')
+  const write = await call({argv:['export'],workspaceAccess:'write'})
+  assert.equal(write.ok,null)
+  assert.equal(write.sandbox.mode,'workspace-write')
+  state.out = JSON.stringify({jsonrpc:'2.0',id:1,result:{protocolVersion:'2024-11-05',serverInfo:{name:'unknown-fixture'}}})
+  const protocol = await call({argv:['search','fixture']})
+  assert.equal(protocol.ok,null)
+  assert.equal(protocol.outputStatus,'protocol-output')
+  state.out = 'Article: Integrating MCP servers with command-line tools'
+  assert.equal((await call({argv:['search','fixture']})).ok,true)
+  state.out = '{"error":"Required dependency unavailable"}'
+  const error = await call({argv:['search','fixture']})
+  assert.equal(error.ok,false)
+  assert.equal(error.outputStatus,'reported-error')
+  state.out = '{"estimatedError":0.01,"result":0,"ok":true}'
+  assert.equal((await call({argv:['search','fixture']})).ok,true)
+})
+
 // Opt in against a specific installed DSH Host. Uses synthetic local JS only.
 test('native DSH sandbox and subprocess execute the literal argv and prevent outside writes', {skip:!process.env.SAGEMED_TEST_DSH_PACKAGES}, async t => {
   const base = process.env.SAGEMED_TEST_DSH_PACKAGES
@@ -147,7 +172,8 @@ test('native DSH sandbox and subprocess execute the literal argv and prevent out
   assert.equal(readonly.ok,false)
   await assert.rejects(readFile(inside),{code:'ENOENT'})
   const wrote = await f.call({argv:['write',inside],workspaceAccess:'write'})
-  assert.equal(wrote.ok,true,wrote.stderr)
+  assert.equal(wrote.exitCode,0,wrote.stderr)
+  assert.equal(wrote.ok,null)
   assert.equal(await readFile(inside,'utf8'),'fixture')
   const outside = join(f.root,'must-not-exist.txt')
   const denied = await f.call({argv:['write',outside],workspaceAccess:'write'})

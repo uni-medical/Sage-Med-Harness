@@ -41,7 +41,7 @@ export async function connectSelectedMcp(ctx, config, allowed, connect) {
   }})
   await connect(scoped, config)
   const missing = [...selected].filter(name => !registered.has(name))
-  if (missing.length) throw new Error('Prepared MCP did not register selected tools in the preset scope: ' + missing.join(', '))
+  if (missing.length) throw Object.assign(new Error('Prepared MCP did not register selected tools in the preset scope: ' + missing.join(', ')), {code:'MCP_SELECTION_MISSING'})
   ready = true
   return {available:()=>ctx.fiber?.uid===null?[]:[...selected].filter(name=>registered.has(name)),isReady:()=>ready && ctx.fiber?.uid!==null && [...selected].every(name=>registered.has(name))}
 }

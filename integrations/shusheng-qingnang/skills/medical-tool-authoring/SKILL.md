@@ -1,0 +1,39 @@
+---
+name: medical-tool-authoring
+description: Use when an existing runtime or catalog capability cannot cover a task and a new Agent-scoped tool is needed.
+---
+
+Start from the working pattern below for a file-backed tool. Query the current Host for the exact tool or service contract if a needed interface is unclear. Check the executing preset's visibility separately from the Host's plugin registry. Use the installed-version `cordis-plugin-development` reference for unresolved questions. Read only the exact package and symbol that still blocks the implementation.
+
+Use this minimal file-backed tool pattern where it fits the inspected Host. Replace its operation and schema with those of the task. The bundle supplies `creator-context.mjs`.
+
+```js
+import {taskContext} from './creator-context.mjs'
+
+export const name = 'task-file-metrics'
+export const inject = ['tools', 'fs', 'workingDirectory']
+
+export function apply(ctx) {
+  ctx.tools.register({
+    name: 'task_file_metrics',
+    description: 'Return the byte count of a supplied task file.',
+    parameters: {type: 'object', properties: {path: {type: 'string'}}, required: ['path'], additionalProperties: false},
+    output: {
+      schema: {type: 'object', properties: {bytes: {type: 'integer'}}, required: ['bytes'], additionalProperties: false},
+      render: (_args, result) => [{type: 'text', text: JSON.stringify(result)}],
+    },
+    async execute({path}, exec) {
+      const task = await taskContext(ctx, exec)
+      const target = await task.target(path)
+      const maxBytes = 1024 * 1024
+      const bytes = await ctx.fs.readBytes(target, exec.signal, maxBytes + 1)
+      if (bytes.byteLength > maxBytes) throw new Error('Task file exceeds 1 MiB')
+      return {bytes: bytes.byteLength}
+    },
+  })
+}
+```
+
+Use native FS and `task.writeText` for task outputs. Keep numeric and boolean values typed through execution and rendering. Cover a normal file, an empty file, and a missing or invalid file. Use the current Host validator when checking schemas, and verify the installed tool with `preflight` samples. Run it on a real task file and check the artifact or business value independently of the completed event.
+
+For a separate deliverable checker, declare `{tool:"check_report",pathField:"path",passField:"ok"}` and register an input `{path:string}`. Inside execute, use `const {bytes,artifactSha256}=await task.readArtifact(path)` and apply the actual checks to those bytes. Render JSON `{ok,artifactSha256,checks}` and add `artifactSha256` to the native output schema as a string. Leave the file payload out of the tool result. Run positive and negative cases on real task files to establish what the checker can detect.

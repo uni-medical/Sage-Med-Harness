@@ -16,9 +16,16 @@ import {normalizeExternalServices} from './external-services.js';
 
 // Source baseline: installed alpha.2 dsh-web-app/presets/cordis.patch.yml.
 // These are scoped contributions, not replacements for Host services.
+const builtinTools = Object.freeze({
+  files: '@deepseek-ai/dsh-tool-fs',
+  'file-search': '@deepseek-ai/dsh-tool-fs-search',
+  shell: process.platform === 'win32' ? '@deepseek-ai/dsh-tool-pwsh' : '@deepseek-ai/dsh-tool-bash',
+  todo: '@deepseek-ai/dsh-tool-todo',
+});
+export const DEFAULT_BUILD_TOOLS = Object.freeze([builtinTools.files, builtinTools['file-search']]);
 export const ALLOWED_NATIVE_PLUGINS = Object.freeze([
   '@deepseek-ai/dsh-agent-instructions', '@deepseek-ai/dsh-time-context',
-  '@deepseek-ai/dsh-tool-fs', '@deepseek-ai/dsh-tool-fs-search',
+  ...DEFAULT_BUILD_TOOLS,
   '@deepseek-ai/dsh-tool-bash', '@deepseek-ai/dsh-tool-pwsh',
   '@deepseek-ai/dsh-tool-web', '@deepseek-ai/dsh-tool-todo',
   '@deepseek-ai/dsh-tool-ask-user', '@deepseek-ai/dsh-tool-present',
@@ -104,19 +111,26 @@ export function unmanagedMcpDeclarations(spec) {
   return result
 }
 
+function nativeToolName(value) {
+  return typeof value === 'string' && Object.hasOwn(builtinTools, value) ? builtinTools[value] : value;
+}
+
 export function normalizeSpec(input, selfName = 'sagemed-harness') {
   plain(input, 'spec', ['name', 'instructions', 'tools', 'toolConfigs', 'entries', 'bindings', 'skills', 'mcps', 'clis', 'files', 'dependencies', 'customPlugins', 'artifactChecks', 'composition', 'runtime', 'externalServices']);
   safeJson(input, 'spec');
   assert(Buffer.byteLength(JSON.stringify(input)) <= MAX_BYTES, 'spec exceeds 16 MiB');
   const name = text(input.name, 'name', 160), instructions = text(input.instructions, 'instructions', 64000);
-  const tools = input.tools ?? ['@deepseek-ai/dsh-tool-fs', '@deepseek-ai/dsh-tool-fs-search'];
-  assert(Array.isArray(tools) && tools.length <= 150, 'invalid tools');
+  const selectedTools = input.tools ?? DEFAULT_BUILD_TOOLS;
+  assert(Array.isArray(selectedTools) && selectedTools.length <= 150, 'invalid tools');
+  const tools = selectedTools.map(nativeToolName);
   assert(new Set(tools).size === tools.length && tools.every(tool => typeof tool === 'string' && /^@deepseek-ai\/dsh-[a-z0-9-]+(?:\/[a-z0-9_-]+)*$/.test(tool)), 'tools must name unique native DSH plugin modules; use composition for isolate groups and Host services');
-  const toolConfigs = input.toolConfigs ?? {};
-  plain(toolConfigs, 'toolConfigs');
-  for (const [name, config] of Object.entries(toolConfigs)) {
+  const toolConfigs = {};
+  for (const [key, config] of Object.entries(plain(input.toolConfigs ?? {}, 'toolConfigs'))) {
+    const name = nativeToolName(key);
     assert(tools.includes(name), 'toolConfigs must refer to a selected native plugin');
+    assert(!Object.hasOwn(toolConfigs, name), 'toolConfigs must configure each native plugin once');
     plain(config, 'native tool config'); safeJson(config, 'native tool config');
+    toolConfigs[name] = config;
   }
   for (const [name, field] of [['@deepseek-ai/dsh-tool-fs-search', 'sampleOverCapGlobResults'], ['@deepseek-ai/dsh-tool-todo', 'allowParallelInProgress']]) {
     if (toolConfigs[name]?.[field] !== undefined) assert(typeof toolConfigs[name][field] === 'boolean', `${name}.${field} must be boolean`);
@@ -196,12 +210,14 @@ export function normalizeSpec(input, selfName = 'sagemed-harness') {
     assert(Array.isArray(input.artifactChecks) && input.artifactChecks.length <= 20, 'At most 20 artifact checkers');
     const names = new Set();
     for (const check of input.artifactChecks) {
-      plain(check, 'artifact checker', ['tool', 'inputField', 'passField', 'requiredCriteria']);
+      plain(check, 'artifact checker', ['tool', 'pathField', 'inputField', 'passField', 'requiredCriteria']);
+      assert(Object.hasOwn(check, 'pathField') !== Object.hasOwn(check, 'inputField'), 'Declare exactly one artifact checker pathField or legacy inputField');
       if (check.requiredCriteria !== undefined) {
         assert(Array.isArray(check.requiredCriteria) && check.requiredCriteria.length > 0 && check.requiredCriteria.length <= 50 && new Set(check.requiredCriteria).size === check.requiredCriteria.length, 'requiredCriteria must contain unique criterion ids');
         check.requiredCriteria.forEach(id => assert(typeof id === 'string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,99}$/.test(id), 'Invalid criterion id'));
       }
-      for (const key of ['tool', 'inputField', 'passField']) assert(typeof check[key] === 'string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,199}$/.test(check[key]) && !forbiddenKeys.has(check[key]), 'Invalid artifact checker field');
+      for (const key of ['tool', Object.hasOwn(check, 'pathField') ? 'pathField' : 'inputField', 'passField']) assert(typeof check[key] === 'string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,199}$/.test(check[key]) && !forbiddenKeys.has(check[key]), 'Invalid artifact checker field');
+      if (check.pathField) assert(check.passField !== 'artifactSha256', 'The checker pass field cannot also hold the file hash');
       assert(!names.has(check.tool), 'Duplicate artifact checker'); names.add(check.tool);
     }
   }

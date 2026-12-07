@@ -557,7 +557,7 @@ button.qnc-creator-record { cursor:pointer; }
                   h('span', { className: 'qnc-state' }, (uiText("推荐 ") + (q.judge.recommendation) + "")),
                   h('span', { className: 'qnc-muted', style: { marginLeft: 8 } }, (uiText("评级范围 ") + (q.judge.ratingScope || '—') + ""))))
               : h('div', { className: 'qnc-muted' }, uiText('无 LLM Judge 评级（不补零）'))),
-          h('div', { className: 'qnc-section' }, h('h4', null, uiText('安装观察')),
+          h('div', { className: 'qnc-section' }, h('h4', null, uiText('历史安装观察')),
             q.installObservation
               ? h('dl', { className: 'qnc-kv' },
                 h('dt', null, uiText('安装')), h('dd', null, q.installObservation.installation || '—'),
@@ -1809,16 +1809,17 @@ button.qnc-creator-record { cursor:pointer; }
           h('small', null, fmtWhen(row.updatedAt)))) : !loading && !error ? h('p', { className: 'qnc-muted' }, query ? uiText('没有匹配的对话') : uiText('还没有对话记录')) : null,
         h('p', { className: 'qnc-muted' }, uiText('对话自动保存在 DSH，随时可以继续。')))
     }
+    const trialStatusLabels={completed:'已完成',failed:'试用失败',cancelled:'已取消','attention-required':'需要检查','outcome-unknown':'结果待核对',running:'执行中'}
     function StudioAgentInspector({actual,version,task,onClose,onRecheck}) {
       return h('aside', {className:'qnc-studio-side-panel','aria-label':uiText('当前智能体详情')},
         h('header', {className:'qnc-studio-panel-head'}, h('div',null,h('strong',null,uiText('智能体详情')),h('small',null,actual.name)),h('button',{'aria-label':uiText('关闭智能体详情'),onClick:onClose},h(CreatorIcon,{name:'close',size:16}))),
         h('div',{className:'qnc-studio-panel-body'},
           h('section',null,h('h3',null,uiText('当前版本')),h('p',null,version.id,' · ',version.preflight?.status==='failed'?uiText('启动检查未通过'):version.preflight?.status==='passed'?uiText('启动预检通过'):version.preflight?.status==='deferred'?uiText('API 待任务启动验证'):uiText('已安装')),h('code',null,version.presetId || version.bundle?.presetId || ''),version.compatibility?.issues?.includes('startup-recheck-needed') || version.preflight?.status==='failed' ? h('button',{onClick:onRecheck},uiText('复检启动配置')) : null),
           version.preflight?.status==='failed' || version.preflight?.warnings?.length ? h('section',null,h('h3',null,uiText('检查详情')),h('p',null,version.preflight.error || version.preflight.runtimeError?.message || version.preflight.missing?.join('、') || ''),...(version.preflight.schemaChecks ?? []).filter(c=>!c.valid || c.warnings?.length).map(c=>h('p',{key:c.name},c.name,' · ',[...c.errors,...c.warnings].join('；')))) : null,
-          task ? h('section',null,h('h3',null,uiText('最近一次试用')),h('p',{role:'status'},({completed:uiText('已完成'),failed:uiText('试用失败'),cancelled:uiText('已取消'),'attention-required':uiText('需要检查'),'outcome-unknown':uiText('结果待核对'),running:uiText('执行中')})[task.status] || task.status),task.execution ? h('p',null,(uiText("工具调用完成 ") + (task.execution.completed) + "/" + (task.execution.toolCalls) + "")) : null,task.execution?.reportedFailures ? h('p',{role:'status'},uiText('工具报告失败 '),task.execution.reportedFailures) : null,task.externalEvidence?.blockedResponses ? h('p',null,(uiText("资料受阻 ") + (task.externalEvidence.blockedResponses) + "")) : null,h('small',null,uiText('任务质量未评测'))) : null,
+          task ? h('section',null,h('h3',null,uiText('最近一次试用')),h('p',{role:'status'},uiText(trialStatusLabels[task.status] || task.status)),task.execution ? h('p',null,(uiText("工具调用完成 ") + (task.execution.completed) + "/" + (task.execution.toolCalls) + "")) : null,task.execution?.reportedFailures ? h('p',{role:'status'},uiText('工具报告失败 '),task.execution.reportedFailures) : null,task.externalEvidence?.blockedResponses ? h('p',null,(uiText("资料受阻 ") + (task.externalEvidence.blockedResponses) + "")) : null,h('small',null,uiText('任务质量未评测'))) : null,
           version.componentReview?.entries?.length ? h('section',null,h('h3',null,uiText('组件接入')),version.componentReview.entries.map(c=>h('div',{className:'qnc-studio-inspector-item',key:c.entryId},h('strong',null,c.entryId.split('/').at(-1)),h('small',null,({'bound-in-spec':uiText('已声明绑定'),'prepared-but-unbound':uiText('准备完成 · 未接入'),'source-only':uiText('仅作来源')})[c.status]),c.reason?h('p',null,c.reason):null,h('code',null,c.entryId)))) : null,
           task?.artifacts?.length ? h('section',null,h('h3',null,uiText('交付检查 · 任务结束时')),task.artifacts.map(a=>h('div',{className:'qnc-studio-inspector-item',key:a.path},h('code',null,a.path),h('p',null,({'checker-passed':uiText('检查器通过'),'checker-failed':uiText('检查未通过'),'required-checkers-missing':uiText('必要检查未完成'),'no-check-for-final-bytes':uiText('最终文件待复检'),'not-checked':uiText('未检查'),'checker-outcome-unverified':uiText('检查结果未核实'),'checker-error':uiText('检查调用失败'),'unavailable':uiText('文件不可核对'),'input-modified':uiText('输入文件被修改'),'not-inspected':uiText('未检查')})[a.status] || a.status)))) : null,
-          task?.capabilities?.length ? h('section',null,h('h3',null,uiText('本次能力记录')),task.capabilities.map((binding,index)=>h('div',{className:'qnc-studio-inspector-item',key:index},h('strong',null,binding.skillName || binding.entryId),h('small',null,({'source-only':uiText('方法来源'),'skill-loaded':uiText('Skill 已加载'),'mcp-tools-available':uiText('工具可用 · 本次未调用'),'mcp-calls-completed':uiText('本次调用完成'),'calls-completed':uiText('本次调用完成'),'available-untried':uiText('工具可用 · 本次未调用'),'missing-tools':uiText('缺少工具'),'tool-failure':uiText('调用失败')})[binding.status] || binding.status)))) : null))
+          task?.capabilities?.length ? h('section',null,h('h3',null,uiText('本次能力记录')),task.capabilities.map((binding,index)=>h('div',{className:'qnc-studio-inspector-item',key:index},h('strong',null,binding.skillName || binding.entryId),h('small',null,({'source-only':uiText('方法来源'),'skill-loaded':uiText('Skill 已加载'),'mcp-tools-available':uiText('工具可用 · 本次未调用'),'mcp-calls-completed':uiText('本次调用完成'),'cli-outcome-unverified':uiText('CLI 调用结果未核实'),'cli-call-failed':uiText('CLI 调用失败'),'mcp-tool-failure':uiText('MCP 工具调用失败'),'calls-completed':uiText('本次调用完成'),'available-untried':uiText('工具可用 · 本次未调用'),'missing-tools':uiText('缺少工具'),'tool-failure':uiText('调用失败')})[binding.status] || binding.status)))) : null))
     }
     function StudioNativeConversation(props) {
       const session = props.useSession(value => value)
@@ -2050,12 +2051,14 @@ button.qnc-creator-record { cursor:pointer; }
     }
 
     function StudioComponentJobs({rows, busyId, onAction, onBind, sessionId, onConfigured}) {
-      const labels = {queued:uiText('排队中'),preflight:uiText('检查安装计划'),installing:uiText('安装依赖'),binding:uiText('核对组件绑定'),finished:uiText('准备结束'),recovered:uiText('已恢复'),interrupted:uiText('准备中断'),cancelling:uiText('正在取消'),'cancelled-checking':uiText('已请求取消')}
+      const labels = {queued:uiText('排队中'),preflight:uiText('检查安装计划'),resolving:uiText('解析组件来源'),downloading:uiText('下载组件文件'),installing:uiText('安装依赖'),verifying:uiText('核验安装结果'),binding:uiText('核对组件绑定'),finished:uiText('准备结束'),recovered:uiText('已恢复'),interrupted:uiText('准备中断'),cancelling:uiText('正在取消'),'cancelled-checking':uiText('已请求取消')}
       return h('section', {className:'qnc-component-jobs', 'aria-label':uiText('组件准备')}, rows.map(job => {
         const binding = job.status==='completed' && (job.result?.mcpBinding || job.result?.cliBinding || job.result?.skillBinding)
         const canManage=!!sessionId&&job.ownerSessionId===sessionId&&(!job.sourceOwnerSessionId||job.sourceOwnerSessionId===sessionId)
+        const preflightFailed=job.status==='failed'&&job.result?.stage==='preflight'&&job.result.operationPerformed===false
+        const diagnostic=job.result?.bindingError?.message||job.error
         return h('article', {key:job.operationId,className:'qnc-component-job'},
-          h('div',null,h('strong',null,job.entryId?.split('/').at(-1) || uiText('组件')),h('span',{role:'status'},binding?uiText('已准备 · 待接入'):({'requires-configuration':uiText('需要配置'),'binding-failed':uiText('绑定待处理'),failed:uiText('准备失败'),'outcome-unknown':uiText('状态待核对')})[job.status] || labels[job.phase] || job.status),
+          h('div',null,h('strong',null,job.entryId?.split('/').at(-1) || uiText('组件')),h('span',{role:'status'},binding?uiText('已准备 · 待接入'):({'requires-configuration':uiText('需配置'),'requires-native-adapter':uiText('不支持当前接入'),'binding-failed':uiText('绑定待处理'),failed:preflightFailed?uiText('预检失败 · 未安装'):uiText('准备失败'),'outcome-unknown':uiText('状态待核对')})[job.status] || labels[job.phase] || job.status),
             h('small',null,(uiText("已用 ") + (Math.round((job.elapsedMs || 0)/1000)) + uiText(" 秒")))),
           h('div',{className:'qnc-studio-actions'},
             binding && canManage ? h('button',{onClick:()=>onBind(job)},uiText('接入当前智能体')) : null,
@@ -2063,7 +2066,9 @@ button.qnc-creator-record { cursor:pointer; }
             canManage && job.status === 'running' ? h('button',{disabled:busyId===job.operationId,onClick:()=>onAction(job,'cancel')},uiText('取消')) : null,
             canManage && ['outcome-unknown','binding-failed','failed'].includes(job.status) ? h('button',{disabled:busyId===job.operationId,onClick:()=>onAction(job,'recover')},uiText('检查并恢复')) : null,
             job.retryAllowed && canManage ? h('button',{disabled:busyId===job.operationId,onClick:()=>onAction(job,'retry')},uiText('继续准备')) : null,
-            h('details',null,h('summary',null,uiText('详情')),h('pre',null,job.log || job.error || job.result?.bindingError?.message || JSON.stringify(job.result?.required || job.result?.data?.requiredArgs || uiText('暂无日志'))),job.recovery ? h('small',null,job.recovery==='accepted-snapshot-changed'?uiText('原准备文件已变化，未重新接受'):job.recovery==='incomplete'?uiText('安装尚未完成，可继续准备'):job.recovery==='receipt-verified'?uiText('已核对原生回执'):uiText('仍有运行进程或状态尚待确认')) : null)))
+            h('details',null,h('summary',null,uiText('详情')),h('pre',null,diagnostic || job.log || JSON.stringify(job.result?.required || job.result?.data?.requiredArgs || uiText('暂无日志'))),
+              diagnostic&&job.log ? h('details',null,h('summary',null,uiText('运行日志')),h('pre',null,job.log)) : null,
+              job.recovery ? h('small',null,job.recovery==='accepted-snapshot-changed'?uiText('原准备文件已变化，未重新接受'):job.recovery==='incomplete'?uiText('安装尚未完成，可继续准备'):job.recovery==='receipt-verified'?uiText('已核对原生回执'):uiText('仍有运行进程或状态尚待确认')) : null)))
       }))
     }
 
@@ -2504,7 +2509,7 @@ button.qnc-creator-record { cursor:pointer; }
           target.kind==='creator' && currentVersion ? h('section',{className:'qnc-current-agent','aria-label':uiText('当前智能体')},
             h('span',{className:'qnc-studio-avatar','aria-hidden':true},h(CreatorIcon,{name:'workflow',size:17})),
             h('div',{className:'qnc-current-agent-copy'},h('strong',{title:actual.name},actual.name),
-              h('small',null,currentVersion.id,' · ',actual.mode==='optimize'?uiText('当前接受版本'):currentVersion.preflight?.status==='failed'?uiText('启动待检查'):currentVersion.preflight?.status==='deferred'?uiText('API 待验证'):currentVersionTried?uiText('已试用 · 未评测'):uiText('已安装'),currentSaved?uiText(' · 已保存'):currentSavePending?uiText(' · 待保存'):uiText(' · 未保存'))),
+              h('small',null,currentVersion.id,' · ',actual.mode==='optimize'?uiText('当前接受版本'):currentVersion.preflight?.status==='failed'?uiText('启动待检查'):currentVersion.preflight?.status==='deferred'?uiText('API 待验证'):currentVersionTried?uiText('已试用 · 未评测'):latestTask?uiText(trialStatusLabels[latestTask.status] || '结果待核对'):uiText('已安装 · 待试用'),currentSaved?uiText(' · 已保存'):currentSavePending?uiText(' · 待保存'):uiText(' · 未保存'))),
             h('div',{className:'qnc-current-agent-actions'},
               h('button',{'aria-expanded':agentInspectorOpen,onClick:()=>{setComponentsOpen(false);setRecords(false);setConversationsOpen(false);setAgentInspectorOpen(value=>!value)}},uiText('详情')),
               h('button',{disabled:busy,onClick:()=>seedMessage((uiText("使用 ") + (actual.id) + " " + (currentVersion.id) + uiText(" 执行我接下来提供的任务，材料使用我上传的文件。")))},uiText('试用')),

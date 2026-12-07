@@ -7,6 +7,11 @@
 ## 创建、使用与优化
 
 - create默认mode=build，可只给spec，不需要测试任务或评价器；安装后可run_task试用，也可直接publish请求保存。build模式拒绝evaluate，不会偷开基线。
+- 本地计算、聚合和报表直接用 `spec.tools: ["files", "shell"]` 装配原生文件工具和当前平台的 PowerShell 或 Bash，在试用的任务目录执行脚本并核对结果。也支持 `file-search`、`todo` 和完整原生模块 ID。遇到具体缺口时先查安装或预检回执，再用 `cordis_inspect_list` / `cordis_inspect_query` 核对当前 Host，必要时定点读源码。自定义工具继续通过原生 Schema 预检和真实文件试跑。
+- 试用子会话负责执行和核对最终文件。普通文本和表格可从脚本标准输出取计算值，再用原生文件工具落盘。创造者通过 `run_task` 回执交付结果，证据缺失、相互矛盾、文件变化或用户要求独立复核时定点补查。
+- 交付回执的 `no-checker-declared` 表示观察到文件、预设未声明正式检查器。已声明且待完成的检查列在 `needs-review`；任务实际执行的自检由工具轨迹记录。
+- 普通文件试用可从 Shell 返回 `task-file-self-check`，包含所查文件的相对路径、SHA-256 和逐项布尔结果。`run_task` 的 `handoff` 提供 Host 核对过的文件版本和自检范围。与落盘字节一致的自检可直接交接。证据冲突、文件变更、缺项或需要独立复核时补查具体项。正式 `artifactChecks` 继续独立报告。
+- 新交付检查器声明 {tool,pathField,passField,requiredCriteria?}，只收任务相对路径。用 task.readArtifact 读原字节并计算 artifactSha256，与布尔结果、必需判据一并返回。Host 按路径及落盘字节核对，旧文本检查器的 inputField 继续可读。文件校验结论随文件变化失效，不代表任务整体质量。
 - 保存资格是版本已安装且实际配置可核验，不是通过基线。证据独立显示：已安装·未评测、已试用·未评测、基线检查通过、同批任务对比通过。保存仍必须用户点击确认。
 - 用户要求修改时build可stage新版本，不覆盖已保存版本、不宣称已证明提升。明确要求比较或迭代时，start_optimization从版本复制独立实验并保留费用声明；任务与原版本不就地改写。从零优化须显式create(mode=optimize)。
 - 旧实验保留冻结合同，仍可保存其中已安装但未评测的版本；不追溯改分或迁移合同。付费执行授权不因保存而获得，审批失败不阻塞请求保存。
@@ -21,6 +26,8 @@
 | Skill | `skillBinding` → `spec.skills` | 调用原生 `skill` 加载选中的方法。方法需要的业务服务单独验证。 |
 | CLI | `cliBinding` → `spec.clis` | 调用预设内实际注册的 `cli_<name>_<hash>` 工具，公开查询只传 `argv` 字符串数组。默认只读工作区，写结果文件时才加 `workspaceAccess: "write"`，仍受当前会话权限约束。核对实际输出。 |
 | MCP | `mcpBinding` → `spec.mcps` | 在任务内用 `medical_mcp_connect` 连接受管服务，发现并调用选中的工具，核对业务结果。 |
+
+组件准备、启动和任务结果分别有回执。普通 npm 入口在没有协议证据时保留「待验证」，隔离准备仍可继续。CLI 空输出、协议消息或结构化错误会显示对应结果状态。MCP 就绪要求发现本次选择的工具。Skill 先检查安装后的 `SKILL.md` 有名称和简介，调用原生加载器读取实际内容后才记为已加载。
 
 CLI 需有已审核的固定来源、可结构化启动的入口以及对应运行时。受管 MCP 支持固定包和已选工具的 npm/PyPI stdio 配方，具体以本版本 dry-run 回执为准。需要凭据且适配器支持配置时，用户在插件表单填写；业务费用另行授权。旧 preset 要采用新绑定时需显式创建并安装新版本。换电脑后须在新机器准备本地 CLI/MCP 依赖。DSH 插件 bundle 仍由原生插件管理器安装。
 
@@ -136,9 +143,23 @@ CLI 需有已审核的固定来源、可结构化启动的入口以及对应运�
 
 新增工具：为 spec.files 提供 `index.js` 或 `index.mjs`，导出 `inject=['tools']` 和 `apply(ctx)`，注册真实 ToolDefinition；customPlugins 使用 `{name:'$bundle',phase:'agent',config:{}}`，依赖固定精确版本。新增界面：增加符合 DSH 懒加载工厂的 client.js、Host 插件声明。Host/UI 包可在 build 模式通过原生安装审批；共享 Host 配对评测仍不允许修改 Host，独立 Host/Profile 比较后端尚未实现。
 
-医学组件发现使用唯一模型入口 `med_cli({args:[...]})`，直接调用原 `search`、`inspect`、`neighbors`。search 在所选包的 runs/search/queries 写查询记录，回执给出位置。缺能力时使用 `metaharness edit add QUERY`，默认只建本地草稿；`research:true` 允许在原生批准后调用已配置的调研服务，来源可以是论文、固定完整提交的仓库与文档。`--paper` 必须提供实际本地 PDF/文本，先通过原生文件/网络工具获取网页或论文正文；单个网页链接不算实现材料。当前 Agent 编写的代码与测试可用 `add QUERY --paper FILE --module FILE --tests FILE` 导入，不另调模型、不执行代码。省略代码/测试，或对论文草稿 `--feedback`，会使用单独配置的模型，需要相应配置及原生批准。
+先查会话已挂载的工具、服务和 Skill，再用 `med_cli` 搜索缺失能力。每页最多十条候选和 10 KiB 搜索数据，包含命中能力的输入输出、关系来源和选型提示。目录配置或环境提示可以和审计提示同时出现。审计快照在宿主首次需要时读取并复用。`auditCoverage: unavailable` 表示本页未查到审计数据，某条没有提示也可能是缺少当前卡片。明确要求组件类型时用 `--type`。用 `search --cursor TOKEN` 继续同一会话和 Host 内的同一排序。`candidateCount` 表示该查询保留的候选数。
 
-`metaharness edit add history [ID]` 是只读历史；`--draft ID` 可以继续调研或重试已批准的准入检查，不能当作查询。宿主按原生 `review.phase`、当前 `review.digest` 与 `nextActions` 审阅后再 `--accept`：`produce` 确认冻结的生产材料；`add` 确认实际 Entry 并登记、检查安装。阶段数由实际回执决定。`completed:true` 只是登记，`ready:true` 才是本次组件准入通过；检查失败保留 `verification-required` 和原生 installationChecks，不重复生成。原生生成插件的准入可要求单独的 rc.2 验证运行时；它与 Desktop alpha.2 的 preset 装配和当前 Agent 循环分离。组件审阅、Host 激活、真实任务验证以及用户点击保存是不同动作。
+选中后用 `metaharness install ENTRY --dry-run --json` 查看适配、可配置字段状态和审计覆盖。`current` 配合 `coverage: planned-git-source` 表示所选 Git 来源与审计提交一致。`source-only` 表示源码有卡，发行产物对应关系未核实。`source-mismatch` 表示源或版本不一致。预检结果仍需通过真实安装、挂载和试用分别验证。
+
+有调用疑问时查 `inspect ENTRY --section interfaces`，有审计疑问时查 `inspect ENTRY --section audit`。普通 `neighbors` 返回紧凑分页，把 `next` 序列化为 JSON 后随同一查询传给 `--next`。需要完整关系证据时再用 `--mode relations`。
+
+搜索明确写出输入和交付物时，按目录端口补充排序依据。例如，关键词检索后返回摘要会优先考虑能接收查询词的条目，具有 PDF 输入与表格输出的条目会优先于只提取文本的条目。需要 CSV 时继续核对输出格式。缺失审计快照时回执为 `unavailable`。已读取快照但单个条目缺卡时，定向查看为 `missing`。
+
+旧 CLI 返回默认接口分片时，`med_cli` 在一次工具调用中继续读取，并校验快照、偏移和完整记录摘要。校验或读取失败时返回接口不可用和下一步提示。需要原始来源或原生分页时，可以显式指定 `view:"full"`。
+
+普通文件任务可直接用 `medical_creator` 的 `create` 提交 `spec: {name, instructions}`。生成器默认装配文件读写和文件检索，返回的版本 ID 可直接用于 `install` 和 `run_task`。只处理对话文本时显式传 `tools: []`。遇到能力缺口时再打开对应的组件或 Cordis 指引。
+
+指定 Entry 的默认接口查询返回 `no-static-contract` 时，可以根据回执决定是否需要查实时接口或具体来源。等价查询在同一会话和目录文件状态下复用结果。存在可变用户目录、目录发布事务，或显式请求原始视图、分页和预算时，直接交给 CLI 验证。
+
+未找到现成能力且需要可复用组件时，用 `med_cli` 的 `create QUERY`，默认只建本地草稿。`research:true` 允许在原生批准后调用已配置的调研服务，来源包括论文、固定完整提交的仓库与文档。`--paper` 接收实际本地 PDF 或文本。已有实现可用 `create QUERY --paper FILE --role environment --module FILE --tests FILE` 导入；首次导入无需额外调用模型。省略代码与测试，或对论文草稿用 `--feedback`，需要对应的模型配置和原生审批。
+
+`create history [ID]` 读取历史，`--draft ID` 可以继续调研或重试已批准的准入检查。宿主审阅原生 `review.phase`、当前 `review.digest` 与 `nextActions` 后再传 `--accept`。`produce` 确认冻结的生产材料，`add` 确认实际 Entry 并登记、检查安装。阶段数由实际回执决定。`completed:true` 记录登记，`ready:true` 记录准入。检查失败保留 `verification-required` 和原生 `installationChecks`，可复用同一草稿续接。原生生成插件的准入可要求单独的 rc.2 验证运行时。组件准入、Host 激活、业务验证和用户保存分别核对。
 
 适配版本要求所选 DSH-Med 的编译 `dist` 已包含新版 `metaharness edit add --accept DIGEST`（已对照 integrate `41779e1`）。若仍是旧编译代码，返回 `requires-cli-update`，不会回退到移除的命令或修改活动 CLI。更新 CLI 需要在没有活动任务时编译并核对；本插件归档不附带整个 DSH-Med 仓库、独立模型配置或验证运行时。缺能力也可继续通过 DSH 原生插件源码通道创建 bundle。
 

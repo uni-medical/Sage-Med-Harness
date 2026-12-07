@@ -33,10 +33,11 @@ function nativeId(plan) {
 
 const materializePlan = plan => ({...plan, details: {...plan.details,
   ...(plan.details?.launchEntrypoint ? {entrypoint: plan.details.launchEntrypoint} : {})}})
-function planIdentity(plan) {
+export function planIdentity(plan) {
   const d = plan.details ?? {}
   return {installationId: nativeId(materializePlan(plan)), revision: plan.revision ?? null,
     selectedTool: d.expectedTool ?? d.selectedTool ?? d.catalogMcpTool ?? null, envRefs: [...(d.envRefs ?? [])].sort(),
+    requiredEnvRefs: [...(d.requiredEnvRefs ?? [])].sort(),
     requiredArgs: d.requiredArgs ?? [], headerBindings: d.headerBindings ?? [],
     verification: plan.verification ?? null, requiresAllowUnreviewed: !!plan.requiresAllowUnreviewed}
 }
@@ -125,7 +126,7 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
       next: record.status === 'running' ? 'Preparation continues in the background. Poll med_cli job status, or cancel it. Continue the conversation while waiting.'
         : record.status === 'completed' ? 'Use result.skillBinding, result.mcpBinding or result.cliBinding in spec.skills, spec.mcps or spec.clis. Install the bundle, then try it in this conversation.'
           : record.status === 'binding-failed' ? 'The original preparation is not verified. Restore its original files or explicitly prepare a reviewed revision; recovery cannot accept changed source bytes. No automatic retry is allowed.'
-          : 'Recover this operation to inspect native receipts/processes before an explicit retry.'}
+          : record.result?.next ?? 'Recover this operation to inspect native receipts/processes before an explicit retry.'}
   }
   function unavailable(record, error) {
     const {skillBinding, mcpBinding, cliBinding, ...rest} = record
@@ -234,11 +235,17 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
       try {
         assertOpen(); job.controller.signal.throwIfAborted()
         const result = await run({args: argv}, {...exec, signal: job.controller.signal,
-          onPhase: phase => {if (!closing && !job.controller.signal.aborted) {job.record.phase = phase; void persist(job).catch(() => {})}},
+          onPhase: phase => {if (!closing && !job.controller.signal.aborted && job.record.phase !== phase) {job.record.phase = phase; void persist(job).catch(() => {})}},
           onChild: child => {job.child = child; job.record.pid = child.pid ?? null},
           onOutput: text => {job.record.log = safeLog(job.record.log + text)}})
         job.record.result = result; job.record.status = result.status
-      } catch (error) {job.record.status = 'outcome-unknown'; job.record.error = safeLog(error.message)}
+      } catch (error) {
+        const beforeDispatch = job.record.phase === 'preflight'
+        job.record.status = beforeDispatch ? 'failed' : 'outcome-unknown'
+        job.record.error = safeLog(error.message)
+        if (beforeDispatch) job.record.result = {status:'failed', stage:'preflight', operationPerformed:false,
+          executable:false, runtimeVerified:false, next:'Preparation stopped before install. Review the preflight diagnostic and retry when the prerequisite is available.'}
+      }
       finally {
         job.record.phase = job.controller.signal.aborted ? 'cancelled-checking' : 'finished'
         job.record.completedAt = stamp()

@@ -38,7 +38,7 @@ export function mountCreatorTools(ctx, key) {
     if(instance.closing||instances.get(key)!==instance||hostOwners().get(instance.rootKey)!==instance.claim||instance.claim.status!=='ready')throw closedHost()
   }})
 }
-export async function mountCreatorHost(ctx, cfg, selfName, storeRoot) {
+export async function mountCreatorHost(ctx, cfg, selfName, storeRoot, {market} = {}) {
   const key = randomUUID()
   const lifecycle = new AbortController()
   const ownedRoot=path.join(storeRoot,'medical-creator'),ownedKey=rootKey(ownedRoot),owners=hostOwners(),claim={key,status:'initializing'}
@@ -77,7 +77,7 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot) {
   try {
     service=new CreatorService(ctx,{root:ownedRoot,selfName,runtime:createNativeRuntime(ctx)})
     service.store.recoverInterrupted()
-    ecosystem=createEcosystem(cfg,{root:service.store.root,signal:lifecycle.signal,credentials:()=>ctx.get('credentials'),approve:(exec,reason)=>service.approval(exec,reason),configurationAccess:(job,sessionId)=>service.configurationAccess(job,sessionId),configurationResolved:(job,sessionId,access)=>service.configurationResolved(job,sessionId,access)})
+    ecosystem=createEcosystem(cfg,{root:service.store.root,signal:lifecycle.signal,market,credentials:()=>ctx.get('credentials'),approve:(exec,reason)=>service.approval(exec,reason),configurationAccess:(job,sessionId)=>service.configurationAccess(job,sessionId),configurationResolved:(job,sessionId,access)=>service.configurationResolved(job,sessionId,access)})
     service.ecosystem=ecosystem
     instance={service,ecosystem,rootKey:ownedKey,claim,signal:lifecycle.signal,closing:false};instances.set(key,instance);claim.status='ready'
     if(typeof ctx.provide==='function'){

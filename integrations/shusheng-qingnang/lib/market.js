@@ -62,7 +62,7 @@ function createLegacyMarket(catalog) {
   const search=new Map(entries.map(r=>[r.id,[r.id,r.name,name(r),purpose(r),r.desc,r.repo,...caps(r).map(c=>[c.domain,c.subdomain,c.task,...(c.database??[]),...(c.inputs??[]).map(x=>x.type),...(c.outputs??[]).map(x=>x.type)].join(' '))].join(' ').toLowerCase()]))
   const summary=r=>{const {displayDescription,...visibleFacts}=facts.get(r.id);return {...pick(r,['id','name','type','provider','repo','revision','sourceOnly']),...visibleFacts,materialScore:scores.get(r.id),desc:Array.from(purpose(r)).slice(0,360).join(''),capabilities:[...new Set(caps(r).map(c=>c.subdomain).filter(Boolean))].map(subdomain=>({subdomain}))}}
   return {
-    status:{catalogEntries:entries.length,nativeCatalogEntries:catalog.entries.length,sourceOnlyEntries:entries.length-catalog.entries.length,mapped:userCards.size,unmapped:entries.length-userCards.size,source:cardData.provenance?.source??'alignment-audit-v3'},
+    status:{catalogEntries:entries.length,nativeCatalogEntries:catalog.entries.length,sourceOnlyEntries:entries.length-catalog.entries.length,mapped:userCards.size,unmapped:entries.length-userCards.size,source:cardData.provenance?.source??'alignment-audit-v3',auditDataAvailable:Array.isArray(cardData.entries)},
     list(params) {
       const q=(params.get('q')??'').trim().toLowerCase(),type=params.get('type')??'all',domain=params.get('domain')??'all',subdomain=params.get('subdomain')??'all',theme=params.get('theme')??'all'
       const rawPage=params.get('page')??'0';if(!/^\d{1,6}$/.test(rawPage))throw Object.assign(new Error('Invalid page'),{status:400})

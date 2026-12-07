@@ -26,7 +26,9 @@ export function createLazyMcpRuntime(ctx, clients, options) {
     state.status=state.bridge?.isReady()?'ready':status
     // Upstream errors may contain transport config or an unconfigured secret;
     // public receipts expose stable stages/codes, never arbitrary error text.
-    state.lastError={code,message:status==='requires-configuration'?'Configure this component in the plugin and connect again.':status==='requires-approval'?'This connection requires the task owner\'s approval.':status==='cancelled'?'The connection was cancelled.':'The component could not connect or discover its selected tools. Other components remain available.',
+    const hints={MCP_SELECTION_MISSING:'The service did not expose the selected tools. Check the Entry and installed version before reconnecting.',
+      MCP_CONNECTION_TIMEOUT:'The service did not finish starting within the connection limit. Check the local runtime and provider before retrying.'}
+    state.lastError={code,message:status==='requires-configuration'?'Configure this component in the plugin and connect again.':status==='requires-approval'?'This connection requires the task owner\'s approval.':status==='cancelled'?'The connection was cancelled.':hints[code]??'The component could not connect or discover its selected tools. Other components remain available.',
       ...(Array.isArray(error?.missingFields)?{missingFields:error.missingFields.filter(v=>typeof v==='string'&&/^[A-Z][A-Z0-9_]{1,79}$/.test(v))}:{})}
     return {...summary(state),status:state.quarantined?'cleanup-incomplete':status}
   }

@@ -57,26 +57,42 @@ export function installationSupport(plan, {allowCredentialReferences=false} = {}
   if(plan.type==='skill')return {supported:true,activation:'bundle-skill',scope:'isolated-preparation-then-agent-preset',businessVerified:false}
   const d=plan.details??{}
   const unsupported = reason => ({supported:false,status:'requires-native-adapter',scope:'plan-only',reason})
-  const configured = reason => ({supported:false,status:'requires-configuration',scope:'isolated-preparation',required:d.requiredEnvRefs??d.envRefs??[],reason})
+  const configured = reason => ({supported:false,status:'requires-configuration',scope:'isolated-preparation',required:d.requiredEnvRefs??[],reason})
   if(plan.type==='cli'){
+    if(d.cliProtocol==='stdio-mcp'||d.cliProtocol==='http-mcp'||d.sourceEntrypointKind==='stdio-server'){
+      const protocol=d.cliProtocol==='http-mcp'?'http-mcp':'stdio-mcp'
+      const transport=protocol==='http-mcp'?'HTTP':'stdio'
+      const alternatives=(Array.isArray(d.mcpEntryAlternatives)?d.mcpEntryAlternatives:[])
+        .filter(id=>typeof id==='string'&&/^mcp:[A-Za-z0-9_.@/-]+$/.test(id))
+      const reason=`This entrypoint starts an MCP server over ${transport}. `+(alternatives.length
+        ? 'Choose a specific tool from mcpEntryAlternatives and prepare its MCP Entry.'
+        : [d.unsupportedReason, 'Creator has no matching pinned MCP preparation recipe for a selected tool.'].filter(Boolean).join(' '))
+      return {...unsupported(reason),protocol,...(alternatives.length?{mcpEntryAlternatives:alternatives}:{})}
+    }
     const pinned = /^[a-f0-9]{40}$/i.test(plan.revision??'') || /^sha(?:256|512)[-:]/.test(d.integrity??'') || /^[a-f0-9]{64}$/i.test(d.sha256??'')
     if(plan.verification!=='catalog-reviewed'||plan.requiresAllowUnreviewed||!pinned||!d.providerPath)return unsupported('CLI preparation requires an immutable reviewed source with a native launcher.')
     if(!supportsDirectCliPlan(plan))return unsupported('No reviewed direct argument-vector launcher is available for this CLI recipe.')
-    if(d.runtimeExecutablePresent===false)return configured('Install the runtime declared by this CLI, then try again.')
-    if((d.requiredEnvRefs??d.envRefs??[]).length)return configured('This CLI needs explicit runtime configuration before it can be bound.')
-    return {supported:true,activation:'bound-cli-in-agent-preset',scope:'isolated-preparation-then-agent-preset',portable:false,businessVerified:false}
+    if(d.runtimeExecutablePresent===false){
+      const runtime = d.runtimeRequirements?.includes('bun') ? 'Bun' : d.runtimeRequirements?.includes('node') ? 'standalone Node.js' : undefined
+      return {...configured(runtime ? `Install ${runtime}, then try preparation again.` : 'Install the runtime declared by this CLI, then try again.'),required:d.runtimeRequirements??[]}
+    }
+    if(d.requiredEnvRefs?.length)return configured('This CLI needs explicit runtime configuration before it can be bound.')
+    return {supported:true,activation:'bound-cli-in-agent-preset',scope:'isolated-preparation-then-agent-preset',
+      protocolStatus:d.cliProtocol==='argv'?'reviewed-argv':'unverified',portable:false,businessVerified:false}
   }
   if(plan.type!=='mcp')return unsupported('This Creator version has no current-runtime activation adapter for '+plan.type)
+  if(plan.installability==='configure'&&!d.transport&&d.requiredEnvRefs?.length)
+    return configured('The native installer requires these fields before it can resolve a launch recipe.')
   const npm=d.providerKind==='npm'
   if(d.transport!=='stdio'||(!npm&&d.providerKind!=='pypi'))return unsupported('MCP preparation supports reviewed PyPI stdio and lockfile-pinned npm stdio distributions.')
   if(!npm&&(d.envRefs??[]).some(name=>pythonProxyNames.includes(name)))return unsupported('Python MCP proxy defaults cannot be supplied as service credentials.')
-  if((d.headerBindings??[]).length||(d.requiredArgs??[]).length)return {supported:false,status:'requires-configuration',scope:'isolated-preparation',required:[...(d.envRefs??[]),...(d.requiredArgs??[])],reason:'This launch recipe requires header/argument adaptation; entering an API key alone cannot activate it.'}
+  if((d.headerBindings??[]).length||(d.requiredArgs??[]).length)return {...configured('This launch recipe requires header/argument adaptation; entering an API key alone cannot activate it.'),required:[...(d.requiredEnvRefs??[]),...(d.requiredArgs??[])]}
   const pinned = npm ? plan.verification==='catalog-reviewed' && !plan.requiresAllowUnreviewed && /^sha512-[A-Za-z0-9+/=]+$/.test(d.integrity??'') &&
     !!digestHex(d.lockFileSha256) && /^sha256:[a-f0-9]{64}$/.test(d.lockIntegrity??'') && !(d.npmRuntimePolicy||d.browserLogin)
     : /^sha256:[a-f0-9]{64}$/.test(d.integrity??'')
   if(!/^\d+\.\d+\.\d+(?:[a-zA-Z0-9.+-]*)$/.test(d.version??'')||!pinned||!d.providerPath||!/^[A-Za-z0-9_-]{1,80}$/.test(d.expectedTool??d.selectedTool??d.catalogMcpTool??''))return unsupported('The MCP plan must pin the reviewed package and a concrete selected tool name.')
-  try {configurationFields(plan)} catch {return {supported:false,status:'requires-native-adapter',scope:'plan-only',reason:'Unsupported service environment references; this form cannot configure launcher controls.'}}
-  if((d.envRefs??[]).length&&!allowCredentialReferences)return {supported:false,status:'requires-configuration',scope:'isolated-preparation',configurable:true,required:d.envRefs,reason:'Configure this component in the plugin API form. Never paste credentials into the conversation.'}
+  try {configurationFields(plan)} catch {return unsupported('Unsupported service environment references; this form cannot configure launcher controls.')}
+  if(d.requiredEnvRefs?.length&&!allowCredentialReferences)return {...configured('Configure the required fields in the plugin API form. Never paste credentials into the conversation.'),configurable:true}
   return {supported:true,activation:'native-mcp-in-agent-preset',scope:'isolated-preparation-then-agent-preset',...(d.envRefs?.length?{configurable:true}:{}),portable:false,businessVerified:false}
 }
 
@@ -183,7 +199,12 @@ export async function resolveMcpImports(root,selections=[],parseYaml) {
     const record=await json(join(resolve(root),'ecosystem-state',selected.operationId+'.json'))
     assert(record.status==='completed'&&record.mcpSnapshot?.entryId===selected.entryId,'MCP has no completed preparation receipt')
     const snapshot=await snapshotMcp(root,selected.entryId,record.data,parseYaml)
-    assert(JSON.stringify(snapshot)===JSON.stringify(record.mcpSnapshot),'MCP preparation changed; reconcile before assembling or running it')
+    const previous = record.mcpSnapshot
+    const legacy = record.data.plan.details?.requiredEnvRefs === undefined && snapshot.credentials
+      ? {...snapshot,credentials:{...snapshot.credentials,fields:snapshot.credentials.fields.map(field=>({...field,required:true}))}}
+      : null
+    assert(JSON.stringify(snapshot)===JSON.stringify(previous) || legacy && JSON.stringify(legacy)===JSON.stringify(previous),
+      'MCP preparation changed; reconcile before assembling or running it')
     results.push({...snapshot,operationId:selected.operationId})
   }
   return results

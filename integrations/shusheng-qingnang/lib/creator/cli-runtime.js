@@ -25,22 +25,19 @@ function bindingIdentity(binding) {
   return files
 }
 
-// Check again when invoked from a previously saved native preset. Reuse a
-// digest only while this exact open file retains its physical identity.
-async function verifyFiles(files, cache, signal) {
+// Verify the attested bytes on each invocation rather than inferring content
+// from filesystem metadata.
+async function verifyFiles(files, signal) {
   for (const {path, sha256} of files) {
     signal.throwIfAborted()
     if (!samePath(await realpath(path), path)) throw failure('CLI_BINDING_CHANGED', 'A CLI preparation path has changed.')
     const file = await open(path, 'r')
     try {
-      const st = await file.stat({bigint:true})
+      const st = await file.stat()
       if (!st.isFile()) throw failure('CLI_BINDING_CHANGED', 'A CLI preparation file is unavailable.')
-      const stamp = [st.dev, st.ino, st.size, st.ctimeNs, st.mtimeNs, sha256].join('/')
-      if (cache.get(path) === stamp) continue
       const hash = createHash('sha256')
       for await (const chunk of file.createReadStream({autoClose:false, signal})) hash.update(chunk)
       if (hash.digest('hex') !== sha256) throw failure('CLI_BINDING_CHANGED', 'A verified CLI file changed. Prepare this component again.')
-      cache.set(path, stamp)
     } finally {
       await file.close()
     }
@@ -108,12 +105,31 @@ function checkedArgs(input) {
   return input
 }
 
+function cliOutputStatus(stdout) {
+  const text = stdout.trim()
+  if (!text) return 'not-returned'
+  try {
+    const result = JSON.parse(text)
+    if (result?.ok === false || typeof result?.error === 'string' && result.error.trim() &&
+      (result.status === 'failed' || Object.keys(result).length === 1)) return 'reported-error'
+  } catch { /* Plain text is also a valid command output. */ }
+  // A negotiated MCP protocol frame is not output from the requested argv command.
+  // Require structured evidence so ordinary text mentioning MCP stays usable.
+  try {
+    const frames = text.split(/\r?\n/).map(line => JSON.parse(line))
+    if (frames.every(frame => frame?.jsonrpc === '2.0' && (
+      typeof frame.result?.protocolVersion === 'string' && typeof frame.result?.serverInfo?.name === 'string' ||
+      ['notifications/initialized','notifications/tools/list_changed'].includes(frame.method)
+    ))) return 'protocol-output'
+  } catch { /* Plain text and multiline JSON are valid command outputs. */ }
+  return 'returned'
+}
+
 export function registerBoundClis(ctx, bindings, parentEnv = nativeParentEnv) {
-  const cache = new Map()
   const admitted = bindings.map(binding => ({binding, files:bindingIdentity(binding)}))
   const unregister = admitted.map(({binding, files}) => ctx.tools.register({
     name:binding.publicTool,
-    description:`Run the selected ${binding.commandName} CLI. Supply literal arguments separately; use --help for its interface. Queries return stdout with read-only filesystem access. Request workspaceAccess "write" when the task needs the CLI to create or change files.`,
+    description:`Run the selected ${binding.commandName} CLI. Supply literal arguments separately; use --help for its interface. Queries return stdout with read-only filesystem access. A clean exit with no stdout leaves the result unverified. Request workspaceAccess "write" for file output and verify the file in the task workspace.`,
     parameters:{type:'object',additionalProperties:false,required:['argv'],properties:{
       argv:{type:'array',items:{type:'string'}},
       workspaceAccess:{type:'string',enum:['read-only','write'],description:'Optional. Defaults to read-only. Write is limited to the task workspace and requires native session permission.'},
@@ -129,7 +145,7 @@ export function registerBoundClis(ctx, bindings, parentEnv = nativeParentEnv) {
         throw failure('CLI_AUTHORIZATION_REQUIRED', 'The selected CLI requires an authorized dispatch for this session and tool call.')
       }
       const {cwd, policy} = await taskPolicy(ctx, exec, workspaceAccess)
-      await verifyFiles(files, cache, exec.signal)
+      await verifyFiles(files, exec.signal)
       const env = childEnvironment(await parentEnv())
       const argv = [normalize(binding.invocation.command), ...binding.invocation.args, ...args]
       const confined = await ctx.sandbox.confine(argv, policy, exec.signal)
@@ -144,7 +160,10 @@ export function registerBoundClis(ctx, bindings, parentEnv = nativeParentEnv) {
         const outcome = await handle.done
         exec.signal.throwIfAborted()
         const stdout = handle.collected.stdout.readFrom(0), stderr = handle.collected.stderr.readFrom(0)
-        return {ok:outcome.exitCode === 0 && outcome.signal === null && !stdout.lossy && !stderr.lossy,
+        const processCompleted = outcome.exitCode === 0 && outcome.signal === null && !stdout.lossy && !stderr.lossy
+        const outputStatus = cliOutputStatus(stdout.text)
+        return {ok:processCompleted && outputStatus !== 'reported-error' ? (outputStatus === 'returned' ? true : null) : false,
+          outputStatus,
           entryId:binding.entryId, exitCode:outcome.exitCode, signal:outcome.signal,
           stdout:stdout.text, stderr:stderr.text, stdoutTruncated:stdout.lossy, stderrTruncated:stderr.lossy,
           sandbox:{mode:policy.mode,enforcement:confined.enforcement}}

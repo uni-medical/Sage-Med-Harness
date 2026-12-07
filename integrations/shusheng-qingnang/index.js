@@ -8,6 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Catalog, defaultDataDir } from './lib/catalog.js'
 import { registerServer } from './lib/server.js'
+import { createMarket } from './lib/market.js'
 import { ProfileStore } from './lib/profiles.js'
 import { Rsi } from './lib/rsi.js'
 import { legacyStateUnavailable } from './lib/legacy-state.js'
@@ -76,17 +77,19 @@ export async function apply(ctx, config = {}) {
   }
 
   const catalog = new Catalog(cfg.dataDir)
+  let marketService
+  const market = () => (marketService ??= createMarket(catalog))
   const dir = storeDir(ctx)
   fs.mkdirSync(dir, { recursive: true })
   const profiles = mountLegacyStore(() => new ProfileStore(dir, SELF_NAME), 'profile')
   const rsi = mountLegacyStore(() => new Rsi(dir), 'RSI')
-  const creator = await mountCreatorHost(ctx, cfg, SELF_NAME, dir)
+  const creator = await mountCreatorHost(ctx, cfg, SELF_NAME, dir, {market})
 
   // Discovery belongs to the Creator preset's med_cli. The UI catalog does
   // not contribute global Agent tools or guidance to generated task presets.
   let server = { disposer: null, setPromptRefresh: () => {} }
   try {
-    server = registerServer(ctx, cfg, catalog, profiles, rsi, { creator: creator.service })
+    server = registerServer(ctx, cfg, catalog, profiles, rsi, { creator: creator.service, getMarket: market })
   } catch (err) {
     // duplicate route from a previous live instance: that instance keeps serving
     console.warn(`[qingnang] web route not re-registered (older live instance may serve it): ${err?.message ?? err}`)
