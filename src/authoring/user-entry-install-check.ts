@@ -7,7 +7,7 @@ import {join, resolve, basename} from 'node:path'
 import {installComponent, planInstall, type InstallOptions, type InstallOutcome} from '../install/index.js'
 import {entryInstallRequest} from '../entry/entry-index.js'
 import {generatedSkillArtifact, generatedSkillSource} from './generated-skill-install.js'
-import {generatedPluginArtifact, generatedPluginSource} from './generated-plugin-install.js'
+import {GeneratedPluginVerificationError, generatedPluginArtifact, generatedPluginSource} from './generated-plugin-install.js'
 import {generatedMcpArtifact, generatedMcpSource} from './generated-mcp-install.js'
 import {assertIntakePath, readIntakeFile, withIntakeFileLock, maximumLockWaitMs, entryWriterWaitMs} from '../entry/entry-intake-state.js'
 import {defaultUserInventoryRoot, saveUserInstallationCheck, type UserInstallationCheck} from '../inventory/user-inventory.js'
@@ -21,6 +21,7 @@ import {atomicWrite} from '../metaharness/store.js'
 
 // 长任务可能缓存旧模块，后加载的检查器保留完整公开读取作为兼容路径。
 const loadUserInventoryContents = userInventory.loadUserInventoryContents ?? userInventory.loadUserInventory
+export type PluginRepairStage = 'plugin-verification' | 'independent-behavior' | 'independent-integration'
 
 /** 数据：实际错误；算法：只持久化去掉当前进程凭据和控制字符的诊断，不保存密钥。 */
 export function installationDiagnostic(error: unknown): string {
@@ -116,7 +117,7 @@ async function recoverEntryCheckLock(root: string, parent: string, id: string, r
 export async function checkUserEntryInstallations(
   ids: string[], root = defaultUserInventoryRoot(),
   services: {plan: typeof planInstall; install: typeof installComponent} = {plan: planInstall, install: installComponent},
-  verification: {force?: boolean; checks?: Buffer; diagnostic?: boolean; reuseFailed?: boolean; recoverLock?: {sha256: string; pidNamespace: string; waiter?: string}} = {},
+  verification: {force?: boolean; checks?: Buffer; checksSubjectEntryId?: string; diagnostic?: boolean; reuseFailed?: boolean; recoverLock?: {sha256: string; pidNamespace: string; waiter?: string}} = {},
 ): Promise<Array<{entryId: string; trust: 'formal' | 'candidate'; check: UserInstallationCheck; recoveredLock?: string; diagnostic?: true}>> {
   if (verification.diagnostic) {
     assert(verification.checks && !verification.recoverLock, 'diagnostic checks require explicit independent checks and cannot recover shared locks')
@@ -141,13 +142,14 @@ export async function checkUserEntryInstallations(
       const row = inventory.entries.find(row => row.id === id)
       assert(row, 'user Entry disappeared before installation')
       await materializeUserPlugin(row, root)
-      let inheritedChecks: Buffer | undefined
+      let inheritedChecks: Buffer | undefined, inheritedSubject: string | undefined
       if (!verification.checks && isFormalAdmission(row) && !(await readIntakeFile(join(parent,'independent-policy.json'),true))) {
         const formal=formalInventoryRoot(root)
         const report=JSON.parse((await readIntakeFile(join(formal,row.installationCheck!.report),false,16*1024*1024))!.toString())
         inheritedChecks=(await readIntakeFile(join(formal,'checks',id.split('/').at(-1)!,report.independentCheck.policy.file),false,2*1024*1024))!
+        inheritedSubject = report.independentCheck.policy.subjectEntryId
       }
-      const policy = await independentCheckPolicy(parent, row, verification.checks ?? inheritedChecks)
+      const policy = await independentCheckPolicy(parent, row, verification.checks ?? inheritedChecks, verification.checksSubjectEntryId ?? inheritedSubject)
       const strict = row.entry.type === 'skill' || row.entry.type === 'mcp' && row.materials.some(m=>m.source==='mcp.json') || row.entry.type === 'dsh-plugin' && row.materials.some(m => m.source === 'index.mjs')
       const missingIndependent = missingIndependentCheckReason(id)
       if (row.installationCheck?.status === 'passed' && (!strict || row.installationCheck.admissionVersion === 2) && !verification.force && !verification.checks) return {entryId: id, trust: row.entry.trust, check: row.installationCheck}
@@ -164,6 +166,7 @@ export async function checkUserEntryInstallations(
       const check: UserInstallationCheck = {schemaVersion: 1, ...(strict ? {admissionVersion: 2 as const} : {}), entryVersion: row.version, status: 'failed', checkedAt: new Date().toISOString(), source: null, reason: '', report, reportSha256: '', installationId: null, installedPath: null}
       let outcome: InstallOutcome | null = null, receiptPath: string | null = null, receiptSha256: string | null = null
       let independentCheck: IndependentObservation | undefined
+      let repairStage: PluginRepairStage | undefined
       let preconditionOnly = false
       try {
         const artifact = row.entry.type === 'skill' && (!row.entry.install || row.entry.install.source.startsWith('user-skill:')) ? generatedSkillArtifact(row) : undefined
@@ -192,12 +195,17 @@ export async function checkUserEntryInstallations(
         if (policy) {
           independentCheck = await runIndependentCheck(parent, row, outcome.installedPath, policy)
           const result = independentCheck.integration?.passed === false ? independentCheck.integration.result : independentCheck.result
+          if (plugin && !independentCheck.passed) repairStage = independentCheck.integration ? 'independent-integration' : 'independent-behavior'
           assert(independentCheck.passed, 'independent DSH behavior/integration check failed (exit ' + result.exitCode + '): ' + (result.stderr ? result.stderr.slice(0, 1600) : result.stdout.slice(-1600)) + '; see ' + join(root, report))
         }
         check.status = 'passed'; check.installationId = outcome.installationId; check.installedPath = outcome.installedPath
         check.reason = policy ? '原生安装、独立行为与最小集成任务通过，集成使用确定性模型适配器；真实模型与科学效果另行验证' : '实际安装检查通过；不代表业务运行或科学验证通过'
-      } catch (error) {if (error instanceof ConfigureRequiredError) check.status = 'configure'; check.reason = installationDiagnostic(error)}
-      const document = {_locked: false, kind: verification.diagnostic ? 'dsh-med-user-entry-diagnostic' : 'dsh-med-user-entry-install-check', ...(strict ? {admissionVersion: 2, receiptFile:'receipt.json'} : {}), entryId: id, entryVersion: row.version, status: check.status, preconditionOnly, source: check.source, checkedAt: check.checkedAt, reason: check.reason, outcome, receiptPath, receiptSha256, ...(independentCheck ? {independentCheck} : {})}
+      } catch (error) {
+        if (error instanceof ConfigureRequiredError) check.status = 'configure'
+        if (error instanceof GeneratedPluginVerificationError) repairStage = 'plugin-verification'
+        check.reason = installationDiagnostic(error)
+      }
+      const document = {_locked: false, kind: verification.diagnostic ? 'dsh-med-user-entry-diagnostic' : 'dsh-med-user-entry-install-check', ...(strict ? {admissionVersion: 2, receiptFile:'receipt.json'} : {}), entryId: id, entryVersion: row.version, status: check.status, preconditionOnly, source: check.source, checkedAt: check.checkedAt, reason: check.reason, outcome, receiptPath, receiptSha256, ...(policy ? {independentPolicy: policy} : {}), ...(independentCheck ? {independentCheck} : {}), ...(repairStage ? {repairStage} : {})}
       let bytes = JSON.stringify(document, null, 2) + '\n'
       for (const [name, secret] of Object.entries(process.env)) if (/(?:KEY|TOKEN|SECRET|PASSWORD)$/.test(name) && secret && secret.length >= 8) bytes = bytes.split(JSON.stringify(secret).slice(1, -1)).join('[redacted]')
       check.reportSha256 = createHash('sha256').update(bytes).digest('hex')

@@ -109,13 +109,12 @@ function plan(args) {
   if (args.action === 'draft') {
     assert(Object.keys(args).every(key => ['action', 'id'].includes(key)), 'draft accepts only an optional id');
     if (args.id !== undefined) assert(/^a-[a-f0-9]{20}$/.test(args.id), 'invalid add draft id');
-    return planCli({args: ['metaharness', 'edit', 'add', 'history', ...(args.id ? [args.id] : [])]});
+    return planCli({args: ['create', 'history', ...(args.id ? [args.id] : [])]});
   }
   if (mutation) {
     assert(Object.keys(args).every(key => ['action', 'query', 'research'].includes(key)), 'entryedit_add accepts query and research only; apply and resume are not exposed');
     const query = bounded(args.query, 'query');
-    assert(query !== 'history', 'history is a reserved add command; use the draft action');
-    return planCli({args: ['metaharness', 'edit', 'add', query], ...(args.research === undefined ? {} : {research:args.research})});
+    return planCli({args: ['create', 'draft', query], ...(args.research === undefined ? {} : {research:args.research})});
   }
   assert(args.limit === undefined || Number.isSafeInteger(args.limit) && args.limit >= 1 && args.limit <= 30, 'limit must be 1..30');
   const action = {kind: args.action === 'inspect' ? 'inspect-entry' : args.action, limit: args.limit ?? 10, maxBytes: 32768};
@@ -220,14 +219,13 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           return {exitCode: null, status: 'outcome-unknown', automaticRetryAllowed: false, operationId, data: previous,
             next: request.install ? 'Inspect the native receipt and files in the isolated component home before reconciling this interrupted preparation. Do not delete files or blindly retry.' : 'Inspect draft history and reconcile the previous operation before any manual retry.', executable: false, runtimeVerified: false};
         }
-        if (request.entryEdit) {
-          const protocolFile = cliDistFile(source, 'entry-edit-cli.js');
+        if (request.create) {
+          const protocolFile = join(source, 'dist', 'authoring', 'create-cli.js');
           await noLinks(protocolFile, true);
-          const info = await lstat(protocolFile).catch(error => {if (error.code !== 'ENOENT') throw error;});
-          const supports = info?.isFile() && info.size <= 256 * 1024 && (await readFile(protocolFile, 'utf8')).includes('--accept DIGEST');
-          if (!supports) return {status:'requires-cli-update', exitCode:null, operationPerformed:false, source,
-            next:'The selected DSH-Med dist does not expose metaharness edit add --accept DIGEST. Build the updated integrate checkout before using Entry edits. Discovery and native DSH bundle authoring remain available; no retired command or alternate runtime was invoked.', executable:false, runtimeVerified:false};
-          if (request.entry) {
+          const info = await lstat(protocolFile).catch(error => {if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;});
+          if (!info?.isFile()) return {status:'requires-cli-update', exitCode:null, operationPerformed:false, source,
+            next:'Build or select a DSH-Med distribution with the current create subcommands.', executable:false, runtimeVerified:false};
+          if (request.entry || request.modelGeneration) {
             for (const file of [cliDistFile(source, 'entry-add-draft.js'), join(source,'dist','metaharness','settings.js')]) await noLinks(file);
             const native = await entryProtocol(source);
             const blocked = await entryEffects(request, {inventory, native});
@@ -238,7 +236,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
               catch (error) {if (!(error instanceof SyntaxError) && error.code !== 'ERR_ASSERTION' && !(error instanceof TypeError)) throw error;}
               if (!configured) return {status:'requires-configuration', exitCode:null, operationPerformed:false, paperWorkspace,
                 required:['valid DSH-Med model settings (_settings.json)'], executable:false, runtimeVerified:false,
-                next:'Paper generation/feedback uses the separately configured DSH-Med model. Configure it outside this conversation, or let the current Agent author code/tests and add QUERY --paper FILE --module FILE --tests FILE. No settings or credentials were copied, no approval was requested and no model call occurred. Admission may separately require the native rc.2 verification runtime.'};
+                next:'Configure the Creator DSH-Med model for paper generation, revision or repair. To import local code and tests, use create draft --paper FILE --module FILE --tests FILE.'};
             }
           }
         }
@@ -255,7 +253,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         let grant = null;
         if (request.research || request.approvalReason) {
           assert(typeof approve === 'function' && exec.agent && typeof exec.callId === 'string', 'remote Entry research requires native approval');
-          grant = await approve(exec, request.approvalReason ?? ('Run one DSH-Med edit add research request for: ' + (args.query ?? request.argv.slice(3).join(' ')) + '. This may use the configured research/production service, model credentials, network material downloads and paid services. It creates an isolated draft only; adding/installing the resulting Entry is a separate review.'));
+          grant = await approve(exec, request.approvalReason ?? ('Research an Entry draft using the configured service for ' + (args.query ?? request.argv.slice(2).join(' ')) + '. This may use model credentials, download materials and incur cost.'));
           exec.signal?.throwIfAborted();
           assert(grant?.outcome === 'allowed-once', 'remote Entry research was not approved');
           exec.signal?.throwIfAborted();
@@ -324,6 +322,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           }
         }
         const effectiveArgv = [...request.argv];
+        if (request.profileInstall) effectiveArgv.push('--home', join(state, 'paper-profile-home'));
         if(preparingMcp || request.install?.dryRun && request.install.entryId.startsWith('mcp:'))effectiveArgv.push('--install-only'); // Never pass secrets to dependency preparation.
         const inputs = [];
         if (preparedInputs.length) {

@@ -1,23 +1,24 @@
 <!-- LOCKED: false -->
+# 论文插件生成与修复
 
-# Paper2Plugin
+论文插件使用 `sagemed-cli create` 创建和验收。该目录负责 Europe PMC 全文、冻结论文材料、生成提示与失败实现的自动修复。统一 CLI 在 `src/authoring/create-cli.ts`，使用同一草稿、独立准入、Formal 库存和 DSH 安装器。
 
-本模块将明确能力缺口和实际论文材料转换为可复用 DSH Plugin，借鉴 Paper2Agent 的提取、测试、失败反馈与复用流程。生成过程使用已配置模型，扫描与检索阶段不安装或执行上游代码。
+可按仓库的示例从方法笔记生成插件、完成独立准入，并在装配后的命名 Profile 中执行一个实际任务。 [中文流程](../../README.zh.md#创造新组件) · [English walkthrough](../../README.md#create-new-components)
 
-```mermaid
-flowchart LR
-  Q[能力缺口] --> S[Europe PMC 检索]
-  S --> P[明确的 PDF 或文本材料]
-  P --> H[固定原字节摘要]
-  H --> G[模型生成代码与测试]
-  G --> C[内容固定的候选]
-  C --> T[实际执行测试]
-  T -->|通过| I[允许接入 Harness]
-  T -->|失败| F[反馈后生成新版本]
-  I --> V[独立任务评价]
-  V -->|发现错误| F
+```bash
+sagemed-cli create search "context compression" --limit 5
+sagemed-cli create draft "实现证据上下文机制" --paper ./method.md --role contextMemory --new-plugin
+sagemed-cli create review --draft DRAFT_ID
+sagemed-cli create build --draft DRAFT_ID --accept DIGEST --checks ./independent.mjs --repair
+sagemed-cli create install --id FORMAL_ENTRY_ID --profile paper-method
 ```
 
-`index.ts` 提供检索、正文提取、生成、固定引用、验证和复用读取。材料、生成代码、模型用量和测试观察分开保存。当前生成器面向无第三方依赖的确定性 Node.js 能力工具，不能据此宣称复现原论文全部方法。
+自动从检索结果读取开放全文，用 `create draft QUERY --search-papers`。已知文献用 `--pmcid PMC_ID`。独立验收由真实 DSH Profile 执行。已通过的插件进入本地 Formal 库存，可按返回的 Entry ID 接入 MetaHarness。
 
-测试进程不继承模型密钥。单元测试通过不等于原生运行或医学有效性通过。任务反馈可以隔离失败版本，后续检索和装配会排除该版本。完整命令见 [从零指南](../../README.metaharness.zh.md)。
+## 插件入口与修改
+
+- `apply(ctx, config)` 由 DSH 装载插件时调用，负责注册工具或机制。上下文示例在此注册 `medical-evidence` 段落。
+- `create repair --id CANDIDATE_ID` 修复准入失败的实现。 `create build --repair` 在采纳时启用同样的流程。默认最多五轮。模型提交实现源码和修复说明，宿主保留原论文、自测和独立验收文件，以新 Entry ID 登记并复查通过的版本。
+- `create revise --draft ID --feedback TEXT` 从原草稿生成可重新审阅的子草稿。反馈可以要求修改实现或自测。采纳时使用新草稿 ID 和审阅摘要。
+
+[上下文插件实现](../../examples/metaharness/context/index.mjs) · [真实修复 Demo](../../examples/metaharness/README.md#create-自动修复-demo)

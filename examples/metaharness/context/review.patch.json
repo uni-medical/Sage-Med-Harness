@@ -1,0 +1,36 @@
+{
+  "review": {
+    "mechanisms": {
+      "orchestration": {
+        "action": "keep",
+        "reason": "Summarizing one evidence record uses the native Agent loop.",
+        "check": "The Agent completes the task."
+      },
+      "contextMemory": {
+        "action": "configure",
+        "reason": "The selected Entry adds evidence-reporting instructions.",
+        "check": "The Entry's independent admission check observes the instructions in the model request."
+      },
+      "permissions": {
+        "action": "keep",
+        "reason": "The prompt supplies the complete synthetic record.",
+        "check": "The task has no tool calls."
+      },
+      "evaluationFeedback": {
+        "action": "keep",
+        "reason": "The source, date and open issue are available for manual verification.",
+        "check": "The final response preserves all three facts from the supplied text."
+      }
+    },
+    "checks": [
+      "The response preserves source E-01, date 2026-01-15 and the pending denominator review."
+    ],
+    "limits": {
+      "maxReportedTokens": null,
+      "maxElapsedMs": null,
+      "maxFailedCompactions": 0,
+      "maxRepeatedToolCalls": 1
+    },
+    "maxRevisions": 0
+  }
+}

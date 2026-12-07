@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {pathToFileURL} from 'node:url'
-assert(process.env.DSH_MED_PLUGIN_PATH,'run through metaharness edit add --paper FILE --checks FILE')
+assert(process.env.DSH_MED_PLUGIN_PATH,'run through create draft --paper FILE --role ROLE --self-checks FILE, then create build')
 const m=await import(pathToFileURL(process.env.DSH_MED_PLUGIN_PATH).href),tools=[]
 await m.apply({tools:{register(t){tools.push(t)}}},{})
 assert.equal(tools.length,1)

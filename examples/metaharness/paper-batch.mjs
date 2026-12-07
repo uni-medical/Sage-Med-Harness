@@ -78,13 +78,13 @@ async function processDocument(item) {
     assert.equal(pages, item.artifact.pages, 'source page count changed')
     await writeFile(join(directory, 'fulltext.txt'), material.text)
     await save(join(directory, 'source.json'), {number: item.number, name: item.name, title: item.title, kind: item.kind, pdf, pdfSha256: material.sha256, pages, textCharacters: material.text.length, textBytes: Buffer.byteLength(material.text), textSha256: sha(material.text), inputMode: 'complete-pdf-extracted-text', truncated: false, imageUnderstanding: false})
-    args = ['metaharness', 'edit', 'add', '通读完整文档，提取有具体方法依据、可独立复用的四类运行机制。清楚注明适配局限，不为凑类别生成。来源：' + item.name, '--paper', pdf]
+    args = ['create', 'draft', '通读完整文档，提取有具体方法依据、可独立复用的四类运行机制。清楚注明适配局限，不为凑类别生成。来源：' + item.name, '--paper', pdf]
   } else {
     const approval = approvals.find(row => row.number === item.number)
     if (!approval) {logger.info('awaiting_review', {number: item.number}); return}
     const generated = await readJson(join(directory, 'generate.output.json'))
     assert(generated?.draft?.draftId === approval.draftId && generated.review?.digest === approval.digest, 'approval does not match frozen generated draft')
-    args = ['metaharness', 'edit', 'add', '--draft', approval.draftId, '--accept', approval.digest]
+    args = ['create', 'build', '--draft', approval.draftId, '--accept', approval.digest]
   }
   const startedAt = new Date().toISOString()
   await save(path, {number: item.number, stage, attempt, args, startedAt})

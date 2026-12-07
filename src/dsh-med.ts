@@ -43,6 +43,7 @@ async function main(args: string[]): Promise<void> {
   if (route.kind === 'api') return (await import('./cli/api-config-cli.js')).apiCommand(route.args)
   if (route.kind === 'search') return (await import('./search/search-cli.js')).searchCommand(route.args)
   if (route.kind === 'entry-edit') return (await import('./authoring/entry-edit-cli.js')).entryEditCommand(route.args)
+  if (route.kind === 'create') return (await import('./authoring/create-cli.js')).createCommand(route.args)
   if (route.kind === 'graph') {
     return (await import('./cli/organized-directory-cli.js')).organizedDirectoryCommand(route.args)
   }
@@ -72,12 +73,7 @@ async function main(args: string[]): Promise<void> {
 main(process.argv.slice(2)).catch(async (error: unknown) => {
   const {DirectoryReferenceError} = await import('./directory/directory-reference.js')
   const message = error instanceof Error ? error.message : String(error)
-  const adding = process.argv[2] === 'create' || ['metaharness', 'meta_harness', 'meta-harness'].includes(process.argv[2] ?? '') && process.argv[3] === 'edit' && process.argv[4] === 'add'
-  let addContext: Record<string, unknown> = adding ? {completed: false} : {}
-  if (adding) {
-    const {EntryAddDraftOperationError} = await import('./authoring/entry-add-draft.js')
-    if (error instanceof EntryAddDraftOperationError) addContext = {...addContext, draftId: error.draftId, resumeCommand: 'sagemed-cli create --draft ' + error.draftId}
-  }
+  const addContext = process.argv[2] === 'create' ? {completed: false} : {}
   if (process.argv.includes('--json') || ['query', 'neighbors', 'inspect', 'read', 'create', 'entryedit', 'entry_edit', 'entry-edit', 'metaharness', 'meta_harness', 'meta-harness', 'check'].includes(process.argv[2] ?? '')) process.stderr.write(JSON.stringify({...addContext, error: {message, ...(error instanceof DirectoryReferenceError ? {code: error.code, requestedId: error.requestedId, automaticResolution: error.automaticResolution, suggestions: error.suggestions} : {})}}) + '\n')
   else process.stderr.write('sagemed-cli: ' + message + '\n')
   process.exitCode = 1

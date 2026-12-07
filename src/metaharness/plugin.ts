@@ -10,7 +10,6 @@ import {effectiveHarnessTimeout, loadSettings} from './settings.js'
 import {assertIntakePath, maximumLockWaitMs} from '../entry/entry-intake-state.js'
 import {mechanismNames} from '../authoring/entry-harness.js'
 import {normalizeHarnessArgs} from './arguments.js'
-import {resolveCliRoute} from '../cli/cli-routing.js'
 
 interface ToolContext {tools: {register(definition: object): unknown}}
 export const name = 'dsh-med-metaharness'
@@ -22,22 +21,30 @@ export function toolOutputSummary(value: unknown) {
   if (o.repair?.workspace) return {repair: o.repair, directory: o.directory, finishReason: o.finishReason}
   if (o.scope === 'entry' && Array.isArray(o.checks)) return {scope: 'entry', ready: o.ready, ...(o.diagnostic ? {diagnostic: true, inventoryUpdated: false} : {}), total: o.checks.length + (o.interrupted?.length ?? 0), passed: o.checks.filter((r: any) => r.check.status === 'passed').length,
     inventoryRoot: o.inventoryRoot,
+    ...(o.plugins?.length ? {plugins: o.plugins.slice(0, 4)} : {}),
     interrupted: o.interrupted?.slice(0, 10), retryEntryIds: o.retryEntryIds?.slice(0, 10),
     checks: o.checks.slice(0, 10).map((r: any) => ({entryId: r.entryId, trust: r.trust, status: r.check.status, reason: r.check.reason, report: r.check.report, reportPath: (r.evidenceRoot ?? o.inventoryRoot) && r.check.report ? join(r.evidenceRoot ?? o.inventoryRoot, r.check.report) : undefined})), nextStep: o.diagnostic ? '仅诊断，索引、已绑定检查和准入状态未更新。passed 不是 Formal。冻结检查后省略 --diagnostic 重新执行 check，才可晋级。失败先读取 reportPath。' : '已完成项保留回执。retryEntryIds 仅列中断项，稍后只重试这些 ID。真实行为失败先读取 reportPath，完整结果见 fullOutputPath，勿删除共享锁。'}
   if (o.draft) return {
     completed: o.completed, ready: o.ready, status: o.status,
+    ...(o.plugins ? {plugins: o.plugins} : {}),
+    ...(Array.isArray(o.repairs) ? {repairs: o.repairs.map(({initialEntryId, entryId, status, reportPath, reason}) => ({initialEntryId, entryId, status, reportPath, reason})), interruptedRepairs: o.interruptedRepairs} : {}),
     error: o.error ?? o.draft.error,
     draft: {draftId: o.draft.draftId, revision: o.draft.revision, status: o.draft.status},
     review: {phase: o.review?.phase, digest: o.review?.digest},
     inventoryRoot: o.inventoryRoot,
-    entryIds: o.draft.localInventory?.entryIds ?? o.review?.entries?.map((e: any) => e.id).filter((id: unknown) => typeof id === 'string'),
+    entryIds: o.entryIds ?? o.draft.localInventory?.entryIds ?? o.review?.entries?.map((e: any) => e.id).filter((id: unknown) => typeof id === 'string'),
     installationChecks: o.draft.localInventory?.installationChecks?.map((r: any) => ({entryId: r.entryId, trust: r.trust, status: r.check.status, reason: r.check.reason, report: r.check.report, reportPath: o.inventoryRoot && r.check.report ? join(o.inventoryRoot, r.check.report) : undefined})),
     verificationError: o.draft.localInventory?.verificationError,
     ...(o.mechanisms ? {mechanisms: o.mechanisms.mechanisms.map((m: Record<string, unknown>) => ({role: m.role, status: m.status, outcome: m.outcome, entryId: m.entryId}))} : {}),
     nextActions: o.nextActions, materialFileCount: o.materialFiles?.length ?? 0,
-    nextStep: o.completed ? '已登记。失败时读取 installationChecks.reportPath，修复源码后重新导入。仅需复查时使用 check --scope entry --id ID。' : o.status === 'review-required' ? 'review-required 的退出码 2 表示等待采纳，不是请求失败，不要重复生成。读取 fullOutputPath 中的 review.entries 和 materialFiles，审阅后按 nextActions 使用 --draft ID --accept DIGEST。' : '尚未完成。先读取 error 和 fullOutputPath，按实际状态及 nextActions 处理。没有实际 Entry 时不能采纳，结果未知时停止重发。'
+    nextStep: Array.isArray(o.repairs) ? o.next : o.completed ? '已登记。失败时读取 installationChecks.reportPath，使用 create check 或 create repair 继续。' : o.status === 'review-required' ? '等待采纳。读取 fullOutputPath 中的 review.entries 和 materialFiles，审阅后按 nextActions 调用 create build。' : '读取 error 和 fullOutputPath，按实际状态及 nextActions 处理。'
   }
   const summary: Record<string, unknown> = {}
+  if (typeof o.kind === 'string' && o.kind.startsWith('create-')) Object.assign(summary, {
+    kind: o.kind, status: o.status, ready: o.ready, plugins: o.plugins, unavailable: o.unavailable?.slice(0, 10),
+    ...(o.kind === 'create-repair' ? {entryId: o.entryId, initialEntryId: o.initialEntryId, reportPath: o.reportPath, reason: o.reason} : {}),
+    ...(o.kind === 'create-install' ? {entryId: o.entryId, installation: {status: o.installation?.status, profile: o.installation?.plan?.profile, installedPath: o.installation?.installedPath}} : {}),
+  })
   const errorMessage = typeof o.error === 'string' ? o.error : o.error?.message
   if (typeof errorMessage === 'string') {
     summary.error = {message: errorMessage.slice(0,1200), ...(typeof o.error?.code === 'string' ? {code:o.error.code.slice(0,100)} : {})}
@@ -114,20 +121,20 @@ export function toolOutputSummary(value: unknown) {
 export function apply(ctx: ToolContext, config: {root?: string}): void {
   const root = harnessStoreRoot(config.root)
   const hostStartedAtMs = performance.now()
-  ctx.tools.register({name: 'med_cli', description: '医学能力与 Meta Harness 工具，args 是 dsh-med 后的 argv。先调用 ["metaharness","guidance"]。支持 search、inspect、neighbors、metaharness 和 check --scope entry。独立检查用 --id ENTRY_ID --checks FILE，复查可省略 --checks 复用冻结检查。独立审阅可加 --diagnostic 测试检查代码，不绑定策略或改变准入；正式晋级须省略 --diagnostic 重新检查。执行前在 YAML review 评估执行编排、上下文与记忆、权限治理、评价反馈。可改参数或替换兼容 Plugin，包括 ReAct 控制实现。执行后必须反馈质量与效率，并明确 revise 或 stop，最多一轮修订。主 Agent 的压缩问题由主 Profile 处理。超长结果保存在 fullOutputPath，读取该文件或用 show --section 定向查看。通过本工具执行 run，保留部署环境。edit add --paper 默认按四维生成独立机制 Plugin，审阅 fullOutputPath 中的证据和源码后使用 --accept 或 --feedback。completed 只表示登记完成，ready 才表示准入通过。', parameters: {type: 'object', properties: {args: {type: 'array', items: {type: 'string'}, minItems: 1, maxItems: 40}}, required: ['args'], additionalProperties: false}, output: {schema: {}, render: (_args: unknown, value: unknown) => [{type: 'text', text: JSON.stringify(value)}]}, execute: async (value: unknown) => {
+  ctx.tools.register({name: 'med_cli', description: '医学能力与 Meta Harness 工具，args 是 dsh-med 后的 argv。先调用 ["metaharness","guidance"]。支持 search、inspect、neighbors、create、metaharness 和 check --scope entry。独立检查用 create check --id ENTRY_ID --checks FILE，复查可省略 --checks 复用冻结检查。独立审阅可加 --diagnostic 测试检查代码，不绑定策略或改变准入；正式晋级须省略 --diagnostic 重新检查。执行前在 YAML review 评估执行编排、上下文与记忆、权限治理、评价反馈。可改参数或替换兼容 Plugin，包括 ReAct 控制实现。执行后必须反馈质量与效率，并明确 revise 或 stop，最多一轮修订。主 Agent 的压缩问题由主 Profile 处理。超长结果保存在 fullOutputPath，读取该文件或用 show --section 定向查看。通过本工具执行 run，保留部署环境。create draft --paper 默认按四维生成独立机制 Plugin，审阅 fullOutputPath 中的证据和源码后调用 create build 或 create revise。completed 只表示登记完成，ready 才表示准入通过。', parameters: {type: 'object', properties: {args: {type: 'array', items: {type: 'string'}, minItems: 1, maxItems: 40}}, required: ['args'], additionalProperties: false}, output: {schema: {}, render: (_args: unknown, value: unknown) => [{type: 'text', text: JSON.stringify(value)}]}, execute: async (value: unknown) => {
     const input = (value as {args?: unknown})?.args
     assert(Array.isArray(input) && input.length >= 1 && input.length <= 40 && input.every(s => typeof s === 'string' && s.length <= 24000), 'invalid med_cli args')
-    const route = input[0] === 'create' ? resolveCliRoute(input) : undefined
-    // Use the public alias before command permissions, time budgets and child argv are classified.
-    const args: string[] = route?.kind === 'entry-edit' ? ['metaharness', 'edit', ...route.args]
-      : input[0] === 'metaharness' ? ['metaharness', ...normalizeHarnessArgs(input.slice(1))] : input
-    assert(['search', 'inspect', 'neighbors', 'metaharness'].includes(args[0] ?? '') || args[0] === 'check' && args[1] === '--scope' && args[2] === 'entry', 'command is not part of med_cli')
+    assert(!(input[0] === 'metaharness' && input[1] === 'paper2plugin'), 'publication and literature operations use create')
+    const args: string[] = input[0] === 'metaharness' ? ['metaharness', ...normalizeHarnessArgs(input.slice(1))] : input
+    assert(['search', 'inspect', 'neighbors', 'metaharness', 'create'].includes(args[0] ?? '') || args[0] === 'check' && args[1] === '--scope' && args[2] === 'entry', 'command is not part of med_cli')
     assert(!(args[0] === 'metaharness' && args[1] === 'setup'), 'deployment setup belongs to the operator')
     const executesSession = args[0] === 'metaharness' && ['run', 'agent'].includes(args[1] ?? '')
     // 每个 Entry 的检查可等待一次库存提交，恢复旧检查锁还会额外等待一次。
     // 外层预算覆盖这些串行步骤，避免在持有 Entry 检查锁时提前终止子进程。
-    const addsEntry = args[0] === 'metaharness' && args[1] === 'edit' && args[2] === 'add'
-    const entryChecks = args[0] === 'check' ? Math.max(1, args.filter(arg => arg === '--id').length) : 0
+    const creates = args[0] === 'create'
+    const builds = creates && args[1] === 'build'
+    const repairsPaper = creates && (args[1] === 'repair' || builds && args.some(arg => arg === '--repair' || arg === '--repair-rounds' || arg.startsWith('--repair-rounds=')))
+    const entryChecks = args[0] === 'check' || creates && args[1] === 'check' ? Math.max(1, args.filter(arg => arg === '--id' || arg.startsWith('--id=')).length) : 0
     const sessionSettings = executesSession ? await loadSettings(root) : null
     const sessionTimeout = sessionSettings ? effectiveHarnessTimeout(sessionSettings.timeoutMs) : null
     const reserveMs = sessionTimeout === null ? 0 : sessionTimeout >= 900000 ? 180000 : Math.floor(sessionTimeout * 0.1)
@@ -136,13 +143,19 @@ export function apply(ctx: ToolContext, config: {root?: string}): void {
     if (remainingBudgetMs !== null && remainingBudgetMs <= 0) {
       return {exitCode:124,output:{status:'time-budget'},diagnostic:'med_cli host session budget is exhausted'}
     }
-    const timeoutMs = entryChecks ? entryChecks * (maximumLockWaitMs + 900000) + (args.includes('--recover-lock') ? maximumLockWaitMs : 0)
-      : addsEntry ? maximumLockWaitMs * (mechanismNames.length + 1) + 3600000
+    let timeoutMs = entryChecks ? entryChecks * (maximumLockWaitMs + 900000) + (args.includes('--recover-lock') ? maximumLockWaitMs : 0)
+      : builds ? maximumLockWaitMs * (mechanismNames.length + 1) + 3600000
       : sessionTimeout === 0 ? 0
       : remainingBudgetMs !== null ? remainingBudgetMs + 30000 : 3600000
+    if (repairsPaper) {
+      const {maxPaperRepairRounds} = await import('../paper2plugin/repair.js')
+      const modelTimeoutMs = await loadSettings(root).then(settings => effectiveHarnessTimeout(settings.timeoutMs), () => 2400000)
+      const rounds = maxPaperRepairRounds * (builds ? mechanismNames.length : 1)
+      timeoutMs = modelTimeoutMs === 0 ? 0 : Math.min(2_147_483_647, timeoutMs + rounds * (modelTimeoutMs + 2 * maximumLockWaitMs + 900000))
+    }
     const childEnv: Record<string, string | undefined> = {...process.env, DSH_MED_METAHARNESS_HOME: root, DSH_MED_ENTRY_WAIT_MS: String(maximumLockWaitMs)}
     if (remainingBudgetMs !== null) childEnv.DSH_MED_REMAINING_TIMEOUT_MS = String(remainingBudgetMs)
-    const result = await run([process.execPath, fileURLToPath(new URL('../dsh-med.js', import.meta.url)), ...args], {cwd: process.cwd(), env: childEnv, timeoutMs, maxOutputBytes: (addsEntry ? 32 : 3) * 1024 * 1024})
+    const result = await run([process.execPath, fileURLToPath(new URL('../dsh-med.js', import.meta.url)), ...args], {cwd: process.cwd(), env: childEnv, timeoutMs, maxOutputBytes: (creates ? 32 : 3) * 1024 * 1024})
     let output: unknown = result.stdout
     try {output = JSON.parse(result.stdout)} catch { /* 原有 CLI 可返回文本，保留原文。 */ }
     // 操作指引必须直接交给宿主，不能被通用长结果摘要省略。

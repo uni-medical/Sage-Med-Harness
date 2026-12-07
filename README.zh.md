@@ -33,7 +33,7 @@
 | **理解组件** | `inspect` | 查看接口、配置、来源与质量信息。 |
 | **探索关系** | `neighbors` | 查找依赖、上下游、替代与配套组件。 |
 | **任务驱动执行** | `metaharness` | Agent 按任务检索、组合、安装并运行能力，依据反馈迭代。 |
-| **创造组件** | `create` | 从需求或论文创造可复用组件，扩展生态能力。 |
+| **创造组件** | `create` | 从需求创造组件，或从公开文献和本地论文生成、验收 DSH 插件。 |
 | **评估质量** | `evaluate` | 对组件进行六维评估，生成包含理由与证据的质量卡。 |
 
 ## 快速开始
@@ -97,14 +97,48 @@ sagemed-cli uninstall "<installation-id>"
 
 ### 创造新组件
 
-从需求或论文方法扩充生态：
+Paper2Plugin 通过 `create` 将论文方法转成可审阅、可验收、可装配的 DSH 插件。以下用仓库自带的合成证据示例跑完整流程。在仓库根目录使用 [本分支构建的 CLI](docs/metaharness-reference.zh.md#2-安装-cli)，并完成 [DSH 与模型配置](docs/metaharness-reference.zh.md#4-配置模型与永久插件)。
+
+**1. 生成草稿。** 示例从本地方法笔记生成单个上下文机制。也可用 `create draft "寻找可复用的上下文压缩机制" --search-papers` 检索开放全文后起草。
 
 ```bash
-sagemed-cli create "整理文献中的研究设计、样本量与主要结论"
-sagemed-cli create --paper paper.pdf
+SAMPLE=examples/metaharness/context
+OUT=runs/paper-evidence-demo
+mkdir -p "$OUT"
+sagemed-cli create draft '按方法笔记实现证据上下文，严格保留提示段落名和默认文本。' \
+  --paper "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
 ```
 
-[生成配置与用法](README.metaharness.zh.md#创造组件)
+`review-required` 和退出码 2 表示等待审阅。读取草稿的 `draft.draftId` 并打开实际制品。
+
+**2. 审阅与验收。** 将 `DRAFT_ID` 和 `DIGEST` 替换为实际草稿 ID 和本次 `review` 返回的摘要。采纳前检查 `review.entries` 和 `materialFiles`。其中 `index.mjs` 的 `apply(ctx, config)` 是 DSH 装载插件时注册机制的入口。
+
+```bash
+sagemed-cli create review --draft DRAFT_ID > "$OUT/review.json"
+sagemed-cli create build --draft DRAFT_ID --accept DIGEST \
+  --checks "$SAMPLE/independent.mjs" --repair > "$OUT/build.json"
+```
+
+准入执行原生安装和自测、独立宿主行为检查，以及真实 DSH 测试 Agent 回合。示例验收核对新增要求是否进入模型实际收到的请求。通过后得到 `ready=true`，从 `plugins[0].entryId` 取 Formal ID。
+
+失败版本保留为 Candidate。 `--repair` 沿用冻结的自测和验收文件修复实现，默认最多 5 轮。自测或设计需要调整时，用 `sagemed-cli create revise --draft DRAFT_ID --feedback "说明要修改的自测或设计"` 生成子草稿，然后用新 ID 和摘要重做第 2 步。
+
+**3. 选入、装配并运行。** 将 `ENTRY_ID` 替换为上一步返回的 Formal ID。首次用下列 Harness ID，重复试用时换一个新 ID。
+
+```bash
+sagemed-cli search ENTRY_ID
+sagemed-cli metaharness generate --id paper-evidence-demo \
+  --query '汇总合成证据记录' --entry ENTRY_ID
+sagemed-cli metaharness edit --id paper-evidence-demo --revision 1 \
+  --patch "$SAMPLE/review.patch.json" --reason '审阅合成证据任务'
+sagemed-cli metaharness assemble --id paper-evidence-demo > "$OUT/assembly.json"
+sagemed-cli metaharness run --id paper-evidence-demo \
+  --prompt-file "$SAMPLE/task.md" --cwd "$OUT" > "$OUT/run.json"
+```
+
+`assembly.json` 记录实际安装的插件和命名 Profile。回合完成时 `run.json` 记录 `status=completed`、`finalResponse` 和 `usage`。核对来源 E-01、日期 2026-01-15 和仍待复核的分母。直接装入指定 Profile 用 `sagemed-cli create install --id ENTRY_ID --profile NAME`。
+
+[完整 CLI 参数](docs/cli-reference.zh.md#create-从需求或论文创造组件) · [论文插件实现与修复](src/paper2plugin/README.md)
 
 ### 评估组件质量
 

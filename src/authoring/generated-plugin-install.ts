@@ -18,6 +18,7 @@ export interface GeneratedPluginArtifact {
   schemaVersion: 1; entryId: string; entryVersion: string; digest: string
   files: Array<{path: string; content: string}>
 }
+export class GeneratedPluginVerificationError extends Error {}
 /** 数据：已冻结 Entry 材料；算法：只接受固定文件集合，按源码、测试和论文依据生成制品摘要。 */
 export function generatedPluginArtifact(row: Pick<UserEntry, 'id' | 'version' | 'entry' | 'materials'>): GeneratedPluginArtifact {
   assert(row.entry.type === 'dsh-plugin' && /^dsh-plugin:user\/added\/[a-f0-9]{24}$/.test(row.id) && /^[a-f0-9]{64}$/.test(row.version), 'invalid generated Plugin identity')
@@ -80,7 +81,7 @@ export async function verifyGeneratedPlugin(directory: string, harness?: EntryHa
   const failure = contract.exitCode !== 0 ? 'native contract (exit ' + contract.exitCode + '): ' + (contract.stderr ? contract.stderr.slice(0, 1600) : contract.stdout.slice(-1600))
     : !passed(tests) ? 'tests: ' + (tests.stderr || tests.stdout.split('\n').filter(line => /not ok|error:|expected:|actual:|# fail/.test(line)).slice(0, 12).join('\n')).slice(0, 1600)
     : checks && !passed(checks) ? 'checks: ' + (checks.stderr || checks.stdout).slice(0, 1600) : ''
-  assert(report.passed, 'generated Plugin verification failed; ' + failure + '; see ' + join(directory, 'verification.json'))
+  if (!report.passed) throw new GeneratedPluginVerificationError('generated Plugin verification failed; ' + failure + '; see ' + join(directory, 'verification.json'))
   const observed = mechanism ? contract.stdout.split('\n').find(line => line.startsWith('DSH_MED_PROBE:'))?.slice('DSH_MED_PROBE:'.length) : contract.stdout
   assert(observed, 'missing actual Plugin observation: ' + contract.stderr.slice(-1600))
   return JSON.parse(observed).toolNames as string[]

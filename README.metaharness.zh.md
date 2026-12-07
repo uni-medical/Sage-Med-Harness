@@ -28,7 +28,7 @@ sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的�
 sagemed-cli metaharness agent --prompt-file task.md
 ```
 
-Agent 通过同一套 `med_cli` 工具完成检索、组合和执行；所选组件需要外部服务时，再补齐对应配置。
+Agent 通过同一套 `med_cli` 工具完成检索、组合和执行，按任务调用所需能力。所选组件需要外部服务时，再补齐对应配置。
 
 ## 从执行到改进
 
@@ -40,12 +40,9 @@ CLI 的关联修订当前最多一轮；工作台提供多轮对比优化。组�
 
 ## 创造组件
 
-```bash
-sagemed-cli create "提取文献中的研究设计、样本量与主要结论"
-sagemed-cli create --paper paper.pdf
-```
+普通需求用 `sagemed-cli create draft "提取文献中的研究设计和主要结论"`，由已配置的 [Entry 服务](CLI.zh.md#配置-skill-所需的-api) 复用、组合或调研生成组件。
 
-需求生成需配置 [Entry 服务](CLI.zh.md#配置-skill-所需的-api)；论文输入使用[已配置的模型与 PDF 读取工具](docs/metaharness-reference.zh.md#8-从论文或其他-pdf-扩充生态)。审阅生成结果后，再完成安装检查并接入目录。
+论文插件可从本地文件或开放全文生成。审阅后用 `create build --checks` 跑独立验收，拿到 Formal Entry ID 后由 `metaharness` 选入、装配并运行。任务规划发现能力缺口时，可复用同一套 Entry 草稿流程。 [从生成到装配并运行的完整示例](README.zh.md#创造新组件)
 
 ## 进一步使用
 

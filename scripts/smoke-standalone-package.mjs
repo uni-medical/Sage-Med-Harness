@@ -28,7 +28,7 @@ try {
   await tar.x({ file: archive, cwd: extracted, strict: true })
   const runtime = path.join(extracted, 'package', 'runtime', 'dsh-med')
   const required = [
-    'dist/dsh-med.js', 'dist/install/index.js', 'dist/install/types.js', 'dist/install/shared.js',
+    'dist/dsh-med.js', 'dist/authoring/create-cli.js', 'dist/install/index.js', 'dist/install/types.js', 'dist/install/shared.js',
     'dist/install/python.js', 'dist/install/github.js', 'dist/install/mcp.js', 'dist/install/cli.js',
     'dist/install/skill.js', 'dist/install/orchestrate.js', 'data/catalog-index.json',
     'data/entry-index.json', 'data/search-index.json',
@@ -38,7 +38,7 @@ try {
   assert((await fs.lstat(receipt)).isFile(), 'Missing immutable generated Creator example')
 
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:DSH_|SAGEMED|QINGNANG|MED_ECO|NODE_OPTIONS|NODE_PATH)/i.test(name)))
-  Object.assign(env, { DSH_HOME: home, DSH_TEST_OFFLINE: '1', NO_COLOR: '1', CI: 'true' })
+  Object.assign(env, { DSH_HOME: home, DSH_MED_USER_INVENTORY: path.join(home, 'inventory'), DSH_TEST_OFFLINE: '1', NO_COLOR: '1', CI: 'true' })
   const execute = args => {
     const result = spawnSync(process.execPath, [path.join(runtime, 'dist/dsh-med.js'), ...args], {
       cwd: runtime, env, encoding: 'utf8', timeout: 120_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true,
@@ -52,6 +52,8 @@ try {
   assert.deepEqual(installed.components, [])
   assert.deepEqual(installed.unreadable, [])
   assert.equal(installed.dshHome, home)
+  const history = execute(['create', 'history'])
+  assert.deepEqual(history.sessions, [])
 
   const search = execute(['search', 'PubMed', '--limit', '5'])
   assert(search.queryId && Number.isInteger(search.total) && search.total > 0 && search.total <= 5)
@@ -63,7 +65,7 @@ try {
   process.stdout.write(`${JSON.stringify({
     result: 'PASS', archive: path.basename(archive),
     sha256: createHash('sha256').update(await fs.readFile(archive)).digest('hex'),
-    runtimeFiles: required.length, emptyInstallList: true, pubmedHits: search.total,
+    runtimeFiles: required.length, emptyInstallList: true, emptyCreateHistory: true, pubmedHits: search.total,
     hostRequired: false, configSupplied: false,
   }, null, 2)}\n`)
 } finally {

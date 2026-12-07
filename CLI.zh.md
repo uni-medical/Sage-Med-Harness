@@ -8,7 +8,7 @@
 | 看接口、来源和配置 | `sagemed-cli inspect "<entry-id>"` |
 | 找依赖、上下游和替代组件 | `sagemed-cli neighbors "<entry-id>"` |
 | 让 Agent 完成任务 | `sagemed-cli metaharness "任务"` |
-| 从需求或论文创造组件 | `sagemed-cli create "需求"` / `create --paper paper.pdf` |
+| 从需求或论文创造组件 | `sagemed-cli create draft "需求"` / `create draft --paper paper.pdf` |
 | 评估组件质量 | `sagemed-cli evaluate run --config run.yaml --live --fetch-sources` |
 
 自然语言任务入口已随 [sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) 发布到 npm；旧版 0.1.0 用户可按[安装指南](docs/ecosystem-release.zh.md#安装-cli)升级，或继续使用 `sagemed-cli metaharness agent --prompt-file task.md`。运行任务前完成[模型配置](docs/metaharness-reference.zh.md#3-安装固定版本的-dsh)；评估前准备[匹配的评估引擎](docs/ecosystem-qc.zh.md#环境与使用)。
@@ -88,11 +88,12 @@ Agent 按任务检索、选择组件，组织装配与执行，并记录结果�
 <a id="从-query-调研并新增首选"></a>
 
 ```bash
-sagemed-cli create "提取论文的研究设计、样本量与主要结论"
-sagemed-cli create --paper paper.pdf
+sagemed-cli create draft "提取论文的研究设计、样本量与主要结论"
+sagemed-cli create draft --paper paper.pdf
+sagemed-cli create draft "从开放论文中提取可执行方法" --search-papers
 ```
 
-需求生成优先检索并复用已有能力，存在缺口时再生成组件。终端展示结果后，回复 `y` 采纳、`n` 提出修改意见、`q` 结束；草稿可稍后继续。
+需求生成优先检索并复用已有能力，存在缺口时再生成组件。加 `--interactive` 后，终端展示结果，可回复 `y` 采纳、`n` 提出修改意见、`q` 结束；草稿可稍后继续。
 
 论文输入使用已配置的模型与 PDF 读取工具。生成结果保留原文依据，经过审阅与安装检查后接入目录。[论文输入配置](docs/metaharness-reference.zh.md#8-从论文或其他-pdf-扩充生态)
 
@@ -101,11 +102,12 @@ sagemed-cli create --paper paper.pdf
 
 ```bash
 sagemed-cli create history
-sagemed-cli create --draft "<draft-id>"
-sagemed-cli create --draft "<draft-id>" --feedback "补充来源页码与缺失字段检查"
+sagemed-cli create review --draft "<draft-id>"
+sagemed-cli create build --draft "<draft-id>" --accept "<review-digest>"
+sagemed-cli create revise --draft "<draft-id>" --feedback "补充来源页码与缺失字段检查"
 ```
 
-使用返回的草稿 ID 继续；修改会保留历史。
+用当前草稿 ID 和摘要继续。论文插件可在 `build` 加 `--checks independent.mjs --repair`，通过后用返回的 Formal Entry ID 安装到指定 Profile。 [完整命令](docs/cli-reference.zh.md#create-从需求或论文创造组件)
 
 </details>
 
@@ -123,7 +125,7 @@ sagemed-cli metaharness edit api configure entry-service --base-url http://127.0
 sagemed-cli metaharness edit api configure example --base-url https://api.example.org/v1 --key-env EXAMPLE_API_KEY
 ```
 
-`example` 与 URL 是占位值。配置只记录变量名，密钥由调用进程的环境提供。`create --paper` 使用 Meta Harness 的模型配置，无需 Entry 服务。
+`example` 与 URL 是占位值。配置只记录变量名，密钥由调用进程的环境提供。`create draft --paper` 使用 Meta Harness 的模型配置，无需 Entry 服务。
 
 ## 组件评估
 

@@ -11,7 +11,7 @@ flowchart LR
   C -->|search / inspect / neighbors| U[用户或 Agent]
   C -->|install / uninstall| P[DSH Profile<br/>Plugin、Skill、MCP、隔离 CLI]
   C -->|metaharness| H[Harness 声明 → 装配 → 运行 → 反馈]
-  C -->|create| E[Entry 服务<br/>services/entry-production]
+  C -->|create draft 需求| E[Entry 服务<br/>services/entry-production]
   W[工作台插件] -->|med_cli / 直接读取 dist 模块| C
   K[质检引擎包<br/>integrations/qc-kit] -->|evaluate| C
 ```
@@ -49,7 +49,7 @@ flowchart LR
 
 **安装。** `install` 先按组件类型生成不可变安装计划，再执行实际安装并写入回执。安装报告分别记录 `installation`、`activation`、`startup` 与 `business` 四个阶段；未执行的阶段报告为未验证。`uninstall` 只依据回执推导要移除的内容，不重新解析远端来源。
 
-**创造组件。** `create` 与 `metaharness edit add` 共用同一草稿、审阅、登记与准入流程。用需求生成组件时调用 Entry 服务：用 `pnpm run entry:serve` 启动，用 `metaharness edit api configure entry-service` 配置地址。从论文生成时使用 `metaharness setup` 配置的模型。新 Entry 先作为 Candidate 登记。只有实际安装、独立宿主行为检查与完整 Agent 集成检查全部通过后，Entry 才晋级为 Formal。
+**创造组件。** `create` 统一承接需求调研、本地文档与 Europe PMC 开放全文，共用草稿、审阅、登记与准入。用需求生成组件时调用 Entry 服务：用 `pnpm run entry:serve` 启动，用 `metaharness edit api configure entry-service` 配置地址。从论文生成时使用 `metaharness setup` 配置的模型。新 Entry 先作为 Candidate 登记。只有实际安装、独立宿主行为检查与完整 Agent 集成检查全部通过后，Entry 才晋级为 Formal。
 
 **Meta Harness。** `metaharness` 以单个声明描述任务所需的环境与机制组件。装配时安装全部选项，并生成 Bundle 与命名 Profile。运行记录真实事件并独立评分。反馈可修订声明或排除失败版本。声明、配置与证据按摘要固定。
 

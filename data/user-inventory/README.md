@@ -14,7 +14,7 @@
 
 ```mermaid
 flowchart LR
-  A[metaharness edit add] --> C[用户最终确认]
+  A[create draft] --> C[用户最终确认]
   C --> B[data/user-inventory/index.json]
   C --> P[data/user-inventory/plugins 固定版本源码]
   N[data/entry-index.json 与原生关系] --> V[CLI 联合读取]

@@ -19,7 +19,7 @@ export async function entryEffects(request, {inventory, native}) {
   const draft = entry.id ? await native.loadEntryAddDraft(entry.id, join(inventory, 'drafts')) : null;
   if (draft && ['submitting', 'submission-unknown'].includes(draft.status)) return {
     status: 'recovery-required', operationPerformed: false, draftId: entry.id,
-    next: 'Production outcome is unknown. Inspect metaharness edit add history ID and reconcile the service receipt before resuming, accepting or revising. No automatic replay was performed.',
+    next: 'Inspect create history ID and reconcile the service receipt before resuming, building or revising this draft.',
     executable: false, runtimeVerified: false,
   };
   if (entry.accept) {
@@ -32,7 +32,7 @@ export async function entryEffects(request, {inventory, native}) {
   // A feedback revision always calls the configured model, even when the parent
   // originally imported module/tests. A plain submitted resume does not generate.
   const imported = entry.paper ? entry.suppliedImplementation : typeof draft?.paper?.module === 'string';
-  const model = paper && !admission && !entry.accept && (!submitted || entry.feedback) &&
+  const model = entry.searchModel || paper && !admission && !entry.accept && (!submitted || entry.feedback) &&
     (entry.feedback || !!draft?.feedback?.length || !imported);
   request.entryEffect = admission ? 'admit' : model ? 'generate' : entry.accept && draft?.status === 'awaiting-confirmation' ? 'produce' : 'draft';
   if (admission) {
@@ -42,12 +42,17 @@ export async function entryEffects(request, {inventory, native}) {
     const checks = draft.localInventory?.installationChecks ?? [];
     const alreadyChecked = draft.localInventory?.status === 'added' &&
       checks.every(row => row.check.status === 'passed') && (checks.length > 0 || draft.localInventory.reusedEntryIds?.length > 0);
-    if (executable && !reused.length && !alreadyChecked) request.approvalReason = 'Admit the reviewed DSH-Med Entries and run their isolated installation/startup checks, which may download dependencies and execute the imported plugin or its tests. This is component admission, not saving an Agent or validating a medical task. Read the native installationChecks for the actual result.';
+    if (entry.repair) {
+      request.modelGeneration = true;
+      request.approvalReason = 'Admit the reviewed Entries, execute their independent checks and use the configured model to repair failing paper Plugins within the requested round limit.';
+    } else if (entry.independentChecks || executable && !reused.length && !alreadyChecked) {
+      request.approvalReason = 'Admit the reviewed Entries and run their isolated DSH installation and verification, which can execute their code and tests.';
+    }
     request.research = false;
   } else if (model) {
     request.modelGeneration = true;
     request.research = false;
-    request.approvalReason = 'Generate or revise one paper-derived Entry with the separately configured DSH-Med model service. This uses model credentials and may incur cost. No model settings are copied from the current session; component admission and saving an Agent are separate actions.';
+    request.approvalReason = (entry.externalPapers ? 'Fetch open literature from Europe PMC and generate' : 'Generate or revise') + ' paper-derived Entries with the configured DSH-Med model service. This can incur cost.';
   } else if (request.entryEffect === 'produce') {
     request.research = true;
     request.approvalReason = 'Submit exactly the reviewed frozen Entry production materials to the configured research/production service. This may incur cost. The returned Entries require a new component review before admission; it does not save an Agent.';
@@ -56,9 +61,10 @@ export async function entryEffects(request, {inventory, native}) {
     // An empty API config/environment cannot make those operations offline.
     request.entryEffect = 'research';
     request.research = true;
-    request.approvalReason = 'Continue DSH-Med Entry research using the service URL already frozen in this draft. Resume or feedback can issue research/model requests and use its configured credential reference even without research:true. This may incur cost. Use add history ID for a read-only view; no Entry is admitted or Agent saved by this research step.';
+    request.approvalReason = 'Continue research using the service frozen in the draft. Resume or feedback can use its configured credential reference and incur cost. Use create history ID for a read-only view.';
   } else if (paper) {
     // Supplying reviewed code/tests captures bytes locally; it is not a paid build.
     request.research = false;
+    if (entry.externalPapers) request.approvalReason = 'Fetch the specified open literature from Europe PMC to pair with supplied local implementation files.';
   }
 }

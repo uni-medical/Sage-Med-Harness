@@ -212,22 +212,22 @@ YAML 的 `status` 当前保持 `draft`，表示这是一份声明。是否已装
 
 ## 8. 从论文或其他 PDF 扩充生态
 
-组件创造统一使用 `create`；旧命令 `metaharness edit add` 仍可操作相同草稿。
+组件创造统一使用 `create`，按草稿、审阅和验收入库推进。
 
 **本节可选。** 仅在已有生态不能覆盖实际需求时扩充组件。先生成、审阅和验证 Entry，再决定是否接入某个 Harness。`create` 不会自动修改已经存在的 `cohort-audit`。
 
 完成前面的安装与模型配置后，可直接提交一个 PDF。论文、报告和产品说明均可，必须有可提取的正文：
 
 ```bash
-sagemed-cli create --paper /absolute/path/document.pdf > document-draft.json
+sagemed-cli create draft --paper /absolute/path/document.pdf > document-draft.json
 ```
 
-QUERY 可省略，也可以限定提取目标，例如 `add '提取可复用的记忆与评价机制' --paper document.pdf`。首次生成只保存草稿，未登记的退出码为 2。读取返回的 `mechanisms`、`review.entries` 和 `materialFiles`，然后用本次 `draft.draftId`、`review.digest` 继续：
+QUERY 可省略，也可以限定提取目标，例如 `create draft '提取可复用的记忆与评价机制' --paper document.pdf`。首次生成只保存草稿，未登记的退出码为 2。读取返回的 `mechanisms`、`review.entries` 和 `materialFiles`，然后用本次 `draft.draftId`、`review.digest` 继续：
 
 ```bash
-sagemed-cli create --draft ID --accept DIGEST
+sagemed-cli create build --draft ID --accept DIGEST
 # 需要修订时改用
-sagemed-cli create --draft ID --feedback '保留有证据的机制，修正具体实现与测试'
+sagemed-cli create revise --draft ID --feedback '保留有证据的机制，修正具体实现与测试'
 ```
 
 | 维度 | 可提取内容 |
@@ -262,11 +262,11 @@ DSH_MED_TEST_RUNTIME="$MED_RUNTIME" node --import tsx --test \
 如需单个环境工具，显式使用 `--role environment`。仓库自带方法笔记示例：
 
 ```bash
-sagemed-cli create '按所附规格实现 EHR 队列时间窗、去重和缺失值计算工具' \
+sagemed-cli create draft '按所附规格实现 EHR 队列时间窗、去重和缺失值计算工具' \
   --paper "$MED_REPO/examples/metaharness/cohort/method-note.md" \
   --paper "$MED_REPO/examples/metaharness/cohort/plugin-spec.md" \
   --role environment \
-  --checks "$MED_REPO/examples/metaharness/cohort/conformance.test.mjs" \
+  --self-checks "$MED_REPO/examples/metaharness/cohort/conformance.test.mjs" \
   --interactive > entry-added.json
 export MED_ENTRY_ID="$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("entry-added.json","utf8")).draft.localInventory.entryIds[0])')"
 dsh-med check --scope entry --id "$MED_ENTRY_ID" \
@@ -297,7 +297,7 @@ sagemed-cli metaharness agent --prompt-file review-context.txt --cwd "$PWD"
 
 常驻 `med_cli` 的 guidance 已包含审阅提示，主 Agent 按以下步骤继续，无需模拟终端输入：
 
-1. 调用 `edit add [QUERY] --paper FILE`，按四维提取。只需单个角色时加 `--role ROLE`，不传 `--interactive`。
+1. 调用 `create draft [QUERY] --paper FILE`，按四维提取。只需单个角色时加 `--role ROLE`，不传 `--interactive`。
 2. 读取返回的 `review.entries`、来源、限制和 `materialFiles` 中的代码、测试，判断是否适合任务。
 3. 选择 `nextActions` 中的动作，将 `args` 直接传给 `med_cli`。`revise` 需要在数组末尾追加具体意见。
 4. 采纳后检查 `ready` 和实际 `installationChecks`。失败时修复配置并重试检查，或提出代码修改生成子草稿。
@@ -306,8 +306,8 @@ sagemed-cli metaharness agent --prompt-file review-context.txt --cwd "$PWD"
 同样的操作也可以直接从终端执行。下列 ID 和 DIGEST 使用本次返回值替换：
 
 ```bash
-sagemed-cli create --draft ID --accept DIGEST
-sagemed-cli create --draft ID --feedback '修正时间窗边界，并增加对应测试'
+sagemed-cli create build --draft ID --accept DIGEST
+sagemed-cli create revise --draft ID --feedback '修正时间窗边界，并增加对应测试'
 ```
 
 `--accept` 绑定当前 `review.digest`。普通服务若先返回 `phase=produce`，该次确认仅生成组件，随后需审阅实际结果，再确认 `phase=add`。`--feedback` 保留父草稿，继承论文、角色和替换声明，使用上一轮源码生成子草稿。
@@ -337,7 +337,7 @@ sagemed-cli create --draft ID --feedback '修正时间窗边界，并增加对�
 仓库提供一个可直接验证的上下文机制示例。它实际向 DSH 提示中加入证据要求：
 
 ```bash
-sagemed-cli create '为医学分析添加证据来源要求' \
+sagemed-cli create draft '为医学分析添加证据来源要求' \
   --paper "$MED_REPO/examples/metaharness/context/method-note.md" \
   --role contextMemory \
   --module "$MED_REPO/examples/metaharness/context/index.mjs" \
@@ -355,7 +355,7 @@ sagemed-cli search "$MED_CONTEXT_ID"
 
 ### 8.2、导入已有组件到统一生态
 
-先完成构建和 setup，再运行仓库提供的固定示例导入。脚本通过原 add 草稿及摘要采纳登记两个已审实现，再分别绑定独立检查并完成三层准入，无模型生成调用。
+先完成构建和 setup，再运行仓库提供的固定示例导入。脚本通过共用草稿及摘要采纳流程登记两个已审阅的实现，再分别绑定独立检查并完成三层准入。导入使用已有代码和测试。
 
 ```bash
 cd "$MED_REPO"
@@ -410,7 +410,7 @@ sagemed-cli metaharness assemble --id native-context-demo
 2. 先准备独立检查。使用原安装器核对固定材料，完成安装、启动和原生接口检查。生成测试只作为第一层证据。
 3. 在全新 DSH Profile 中运行 `runtimeCheck`，验证真实服务的输出或状态变化。再在另一个全新 Profile 中运行 `integrationCheck`，验证完整 Agent 回合中的组件作用。
 4. 查看回执。三层全部通过才进入 Formal。复查失败会退回 Candidate，退出普通搜索和后续 Harness 选择。
-5. 修改实现时通过原 `edit add --draft ID --feedback TEXT` 形成新稿。仅修正检查本身时显式提交新的检查文件，并保留理由和历史结果。
+5. 修改实现时通过原 `create revise --draft ID --feedback TEXT` 形成新稿。仅修正检查本身时显式提交新的检查文件，并保留理由和历史结果。
 
 固定版本检查 Profile 默认关闭热更新，保留原生 Agent 和组件服务，回执中的 `hotReload` 记录实际状态。
 
@@ -538,7 +538,7 @@ sagemed-cli metaharness edit --id cohort-audit --revision CURRENT_REVISION \
 
 同一实现的参数变化只需 `edit`。替换 ReAct 等算法需要先得到兼容且经过验证的新 Plugin，生成时声明 `--role orchestration --replaces @deepseek-ai/dsh-agent-loop`，再通过 `--add-entry` 选入。装配器会停用旧的 `agent-loop`，不会同时挂载两个 AgentFactory。普通计算工具不等于控制逻辑实现。
 
-论文提出的策略由主 Agent 判断：已有组件能表达时改组合或参数，缺实现时用 `create --paper --role` 生成机制 Plugin。生成测试和原生自检不代替真实任务评价。
+论文提出的策略由主 Agent 判断：已有组件能表达时改组合或参数，缺实现时用 `create draft --paper --role` 生成机制 Plugin。生成测试和原生自检不代替真实任务评价。
 
 单插件的 `config` 直接传给插件。多插件的 `config` 以完整插件名为键。`plugins` 数组整体替换。改完必须重新 `assemble`，旧回执不会悄悄执行新声明。
 
@@ -652,7 +652,7 @@ sagemed-cli metaharness run --id cohort-audit --prompt-file task.md --cwd "$PWD"
 
 新开终端时重新定义 `sagemed-cli` 函数，导出相同的两个存储目录变量和模型密钥，再进入新的任务工作目录。只需操作已有 Harness 时无需重复 setup。更新 CLI 源码后重新 build，保留相同存储路径，已有选集发生来源变化时按检查结果重新选择和装配。
 
-Harness 的生成、查看、列表、修改、装配、运行和反馈统一使用 `metaharness`。生态能力检索使用顶层 `search`，Entry、材料和 API 查看使用顶层 `inspect`。能力接入用 `metaharness edit --add-entry`，从论文创造组件使用 `sagemed-cli create --paper FILE`。原顶层 `entryedit` 已合并至 `metaharness edit`。历史插件引用保留只读核验，历史声明和实验记录不改写。
+Harness 的生成、查看、列表、修改、装配、运行和反馈统一使用 `metaharness`。生态能力检索使用顶层 `search`，Entry、材料和 API 查看使用顶层 `inspect`。能力接入用 `metaharness edit --add-entry`，从论文创造组件使用 `sagemed-cli create draft --paper FILE`。原顶层 `entryedit` 已合并至 `metaharness edit`。历史插件引用保留只读核验，历史声明和实验记录不改写。
 
 需要原生与增强 DSH 的配对时，按 [示例中的对照命令](../examples/metaharness/README.md) 运行。已有真实结果和失败修复证据见 实验记录。
 
@@ -667,14 +667,14 @@ Harness 的生成、查看、列表、修改、装配、运行和反馈统一使
 | Profile 已存在 | 使用新的专用 Profile 名，不覆盖已有用户 Profile |
 | `Harness changed` | `metaharness show --id ID` 读取当前 revision，重新编辑或装配 |
 | Entry 需要配置 | 按原安装器诊断补齐服务/认证配置后重试，不将 configure 当作成功 |
-| 插件测试失败或已隔离 | 查看 add 安装检查和 Entry 排除原因，修复后生成新版本 |
+| 插件测试失败或已隔离 | 查看 create 的准入报告与 Entry 排除原因，修复后生成新版本 |
 | `writer is busy` / `lock ownership changed` | 保留原草稿与命令，稍后重试。共享锁和事务日志由 CLI 管理，勿手动删除、覆盖或终止其他写入进程 |
 | PDF 提取失败 | 安装 `pdftotext`，或提供真实文本材料，保留其来源说明 |
 | `review` 缺失或失效 | 对四类机制、质量检查和效率阈值提交完整评估，再 assemble |
 | 改了 YAML 但运行拒绝 | 用 edit 保存新修订并重新 assemble，避免手工覆盖声明或原生配置 |
 | `Entry is not searchable Formal` | 核对版本、准入和排除状态，以及终端与主 Agent 是否使用同一用户 Inventory |
 | `add` 返回退出码 2 | 通常是等待草稿审阅，读取状态和 nextActions，不能直接当作组件已就绪 |
-| 普通 add 缺少 `entry-service` | 按服务说明部署并配置。已有组件复用和 `add --paper` 不依赖该服务 |
+| 需求草稿缺少 `entry-service` | 按服务说明部署并配置。已有组件复用和 `create draft --paper` 不依赖该服务 |
 | Skill 可见但未使用 | 在 task.instructions 指定实际 Skill 名和适用步骤，再核对 skill 调用事件 |
 | 长输出只看到摘要 | 读取返回的 fullOutputPath，或 show --section 定向读取 |
 | 已有答案但主 Agent 超时 | 分开检查子会话完成状态、主会话收尾和反馈，不能把答案通过当作全流程通过 |

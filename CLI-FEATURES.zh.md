@@ -15,8 +15,8 @@
 - `QUERY`、`ID`、`NAME`、`FILE`、`DIR`、`STATE` 是需要替换的值；不是新命令。
 - 表格分“位置参数”“带值参数”“开关”。开关不接值；其他选项后面必须跟值。
 - “完整参数”不是“每次全填”。必填、互斥和成组要求见对应说明。
-- `--json` **不是全局参数**。只在列出的命令上可用；search 和 create 不接受它，非交互时自动输出 JSON。
-- 根 `--help`/`-h` 展示日常概览，根 `--help-all` 展示完整索引；子命令帮助按各入口实现处理。`create --help` 展示常用流程，`create --help-all` 展示完整导入与审阅参数。
+- `--json` **不是全局参数**。各子命令的结构化输出和选项见相应帮助。search 和 create 的脚本调用直接输出 JSON。
+- 根 `--help`/`-h` 展示日常概览，根 `--help-all` 展示完整索引；子命令帮助按各入口实现处理。`create --help` 展示草稿、审阅、验收、修复和安装参数。
 
 ### search：类型、来源和匹配集合上限
 
@@ -84,7 +84,7 @@ limit 限制本次返回的结果总数，不是每页条数。程序自动处�
 
 | 命令 | 用途 | 参数 |
 |---|---|---|
-| `create "需求"` | 检索、组合或调研后添加 | 可选 `--draft ID` 恢复，`--accept/--feedback` 供 Agent 审阅，`--interactive` 供终端交互 |
+| `create draft "需求"` | 检索、组合或调研组件，也可由文档或开放全文起草 | `review` 审阅，`build --accept DIGEST` 采纳，`revise --feedback TEXT` 修改 |
 | `metaharness edit update ID` | 查看或修改展示字段 | 无参数查看当前值；修改用 `--name TEXT`、`--description TEXT`、`--tags A,B` |
 | `metaharness edit exclude ID` | 取消参与搜索 | 无 |
 | `metaharness edit restore ID` | 恢复参与搜索 | 无 |
@@ -93,13 +93,13 @@ update 只带 ID 时只读显示与搜索一致的当前 name、description、ta
 
 `create history [ID]` 只读查看会话：不带 ID 列表，带 ID 显示已保存的各轮概述、候选、反馈及当前状态，并给出继续命令。拒绝或失败后的重试与上一轮关联。
 
-add 在终端自动交互；用户最终确认后才添加。`--draft ID` 只用于恢复已有会话，不能混入新需求；`--interactive` 允许脚本或管道取得最终决定。非交互返回草稿与 nextActions，宿主 Agent 审阅后用 --accept/--feedback 继续。未登记退出码 2，completed 不等于准入通过，需核对 ready 和 installationChecks。
+`create draft --draft ID` 续接会话，`--interactive` 开启终端交互。脚本按草稿的 `nextActions` 继续。 `completed` 表示登记或复用，`ready` 与验收记录反映是否通过。论文路线从检索、导入到五轮修复由同一个入口完成。 [create 参数](docs/cli-reference.zh.md#create-从需求或论文创造组件)
 
 ```bash
-sagemed-cli create "需求"
+sagemed-cli create draft "需求"
 sagemed-cli create history
 sagemed-cli create history '<会话ID>'
-sagemed-cli create --draft '<会话ID>'
+sagemed-cli create review --draft '<会话ID>'
 sagemed-cli metaharness edit update '<Entry ID>'
 sagemed-cli metaharness edit update '<Entry ID>' --description '补充用途说明'
 sagemed-cli metaharness edit exclude '<Entry ID>'

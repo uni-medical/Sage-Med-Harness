@@ -8,7 +8,7 @@ import {snapshotDigest} from '../shared/snapshot-digest.js'
 import {userEntryId} from '../inventory/user-inventory.js'
 import {my_logger} from '../shared/my-logger.js'
 import type {EntryAddDraft} from './entry-add-draft.js'
-import type {PaperInput} from './entry-add-paper.js'
+import {paperMaterialSource, type PaperInput} from './entry-add-paper.js'
 
 interface MechanismAssessment {
   role: MechanismName; status: 'supported' | 'unsupported'; reason: string; description: string
@@ -106,7 +106,7 @@ export async function researchDocumentMechanisms(draft: EntryAddDraft, input: Pa
       const description = text(result.description, 'generated description', 2000)
       const plugin = text(result.plugin, 'generated plugin', 300000), tests = text(result.tests, 'generated tests', 300000)
       assert(Array.isArray(result.limitations) && result.limitations.length <= 30 && result.limitations.every(s => typeof s === 'string' && s.length <= 2000), 'invalid generated limitations')
-      const evidence = {materials, documentType: analysis.documentType, mechanism: assessment, limitations: result.limitations, harness}
+      const evidence = {materials, documentType: analysis.documentType, mechanism: assessment, limitations: result.limitations, harness, ...(input.literatureQuery ? {literatureQuery: input.literatureQuery} : {})}
       const files: PluginFiles[] = [{filename: 'index.mjs', content: '// LOCKED: false\n' + plugin}, {filename: 'tests.mjs', content: '// LOCKED: false\n' + tests}, {filename: 'paper.json', content: JSON.stringify(evidence, null, 2)}]
       const stableId = 'paper-plugin:' + snapshotDigest({query: draft.query, files})
       // 每条 Entry 自带材料，审阅副本用维度前缀避免同名文件互相覆盖。
@@ -123,6 +123,6 @@ export async function researchDocumentMechanisms(draft: EntryAddDraft, input: Pa
   const missing = entries.length ? [] : ['没有可添加的机制 Plugin。查看 mechanisms.json 中的证据缺口或生成错误，再用 --feedback 修订。']
   preview.unshift({filename: 'mechanisms.json', content: JSON.stringify(report, null, 2)})
   return {route: 'paper', summary: analysis.summary + '。已生成 ' + entries.length + ' 个机制 Plugin 草稿，准入与任务效果尚待验证。',
-    sources: materials.map(m => ({kind: analysis.documentType === 'paper' ? 'paper' : 'documentation', title: m.name, url: 'urn:sha256:' + m.sha256})),
+    sources: materials.map(m => ({kind: analysis.documentType === 'paper' ? 'paper' : 'documentation', title: m.name, url: paperMaterialSource(m)})),
     missing, input: preview, usage, receipt: {entries, missing, mechanisms: report}}
 }

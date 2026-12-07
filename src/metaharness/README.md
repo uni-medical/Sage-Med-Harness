@@ -4,14 +4,14 @@
 
 本模块把宿主 Agent 的选择落实为可版本管理的声明，再装配真实 DSH Bundle/Profile。完整使用路径见 [从零指南](../../README.metaharness.zh.md)。
 
-Harness 操作统一放在 `metaharness` 下，列表用 `list`，查看用 `show --id ID`，能力接入用 `edit --add-entry ID`，可与机制补丁一次提交。生态能力检索复用顶层 `search`，Entry、材料和 API 查看仍用顶层 `inspect`。论文生成使用 `create --paper FILE`。旧入口 `metaharness edit add` 保留兼容，共用同一草稿与审阅流程。
+Harness 操作统一放在 `metaharness` 下，列表用 `list`，查看用 `show --id ID`，能力接入用 `edit --add-entry ID`，可与机制补丁一次提交。生态能力检索复用顶层 `search`，Entry、材料和 API 查看仍用顶层 `inspect`。论文生成使用 `create draft --paper FILE`。旧入口 `metaharness edit add` 保留兼容，共用同一草稿与审阅流程。
 
 ```mermaid
 flowchart LR
   CLI[cli 与常驻 plugin] --> G[generate 与 guidance]
   G --> M[manifest 校验]
   M --> S[store 版本管理]
-  CLI -->|create --paper| P[CLI 模型分析四维证据并逐维生成]
+  CLI -->|create draft --paper| P[CLI 模型分析四维证据并逐维生成]
   P --> D[冻结草稿与 nextActions]
   D --> A[DSH 主 Agent 审阅]
   A -->|--feedback| D

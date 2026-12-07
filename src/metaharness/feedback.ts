@@ -146,7 +146,7 @@ export async function recordHarnessFeedback(id: string, options: {runId: string;
     const complete = {...feedback, publication: 'complete'}, contents = JSON.stringify(complete, null, 2) + '\n'
     await atomicWrite(join(shared, filename), contents, assertOwned)
     await atomicWrite(join(local, filename), contents, assertOwned)
-    return {...feedback, nextActions: {ecosystem: 'metaharness edit add QUERY --paper FILE --role ROLE', composition: 'metaharness edit --id ' + id + ' --revision CURRENT --reason TEXT --add-entry ID | --remove-entry ID | --patch FILE',
+    return {...feedback, nextActions: {ecosystem: 'create draft QUERY --paper FILE --role ROLE', composition: 'metaharness edit --id ' + id + ' --revision CURRENT --reason TEXT --add-entry ID | --remove-entry ID | --patch FILE',
       continuation: !decision ? '提交 --decision-file，明确 revise 或 stop，不把反馈记录当作闭环完成。' : decision.action === 'stop' ? '交付结果、证据与未解决项，结束本轮。' : '修改实际配置和 review，重新 assemble，再使用以下 after-run 关联验证。',
       ...(decision?.action === 'revise' ? {run: ['metaharness', 'run', '--id', id, '--after-run', run.runId]} : {})}}
   })

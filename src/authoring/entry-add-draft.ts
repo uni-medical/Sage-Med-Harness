@@ -176,21 +176,20 @@ function view(draft: EntryAddDraft) {
   const status = ready ? 'ready' : completed ? 'verification-required' : local?.status === 'registration-blocked' ? 'registration-blocked'
     : draft.status === 'produced' ? 'review-required' : draft.status === 'awaiting-confirmation' ? 'production-review-required'
     : ['submitting', 'submission-unknown'].includes(draft.status) ? 'recovery-required' : draft.status
-  const args = ['create', '--draft', draft.draftId]
   const nextActions: Array<{action: string; args: string[]; description: string; input?: string}> = []
   for (const row of inventory?.installationChecks ?? []) {
     if (row.check.status === 'failed' && row.check.reason === missingIndependentCheckReason(row.entryId)) {
-      nextActions.push({action: 'bind-independent-check', args: ['check', '--scope', 'entry', '--id', row.entryId, '--checks'],
+      nextActions.push({action: 'bind-independent-check', args: ['create', 'check', '--id', row.entryId, '--checks'],
         input: '追加独立宿主检查文件路径。', description: '绑定外部验收标准，执行安装、真实行为及完整回合检查。'})
     }
   }
   if (!ready && (draft.status === 'produced' || draft.status === 'awaiting-confirmation' && !!draft.apiUrl)) nextActions.push({
-    action: completed ? 'retry-checks' : draft.status === 'produced' ? 'accept' : 'produce', args: [...args, '--accept', digest],
+    action: completed ? 'retry-checks' : draft.status === 'produced' ? 'accept' : 'produce', args: ['create', 'build', '--draft', draft.draftId, '--accept', digest],
     description: completed ? '排除检查失败原因后重试准入，不重复生成。' : draft.status === 'produced' ? '确认本次 Entry，登记并执行准入检查。' : '确认生产材料，返回实际 Entry 后重新审阅。'
   })
-  if (!ready && status !== 'recovery-required') nextActions.push({action: 'revise', args: [...args, '--feedback'], input: '在 args 末尾追加具体修改意见字符串。', description: '继承冻结材料和角色，保留原稿并生成子草稿。'})
+  if (!ready && status !== 'recovery-required') nextActions.push({action: 'revise', args: ['create', 'revise', '--draft', draft.draftId, '--feedback'], input: '在 args 末尾追加具体修改意见字符串。', description: '继承冻结材料和角色，保留原稿并生成子草稿。'})
   if (ready) for (const id of inventory!.entryIds ?? []) nextActions.push({action: 'inspect-entry', args: ['inspect', id], description: '读取当前 Entry，确认仍为可检索 Formal 后接入 Harness。'})
-  return {completed, ready, status, inventoryRoot: defaultUserInventoryRoot(), nextActions, ...(mechanisms ? {mechanisms} : {}), materialFiles: draft.materialFiles ?? [], resumeCommand: 'sagemed-cli create --draft ' + draft.draftId, draft,
+  return {completed, ready, status, inventoryRoot: defaultUserInventoryRoot(), nextActions, ...(mechanisms ? {mechanisms} : {}), materialFiles: draft.materialFiles ?? [], resumeCommand: 'sagemed-cli create draft --draft ' + draft.draftId, draft,
     review: {revision: draft.revision, digest, phase: draft.status === 'produced' ? 'add' : 'produce', guidance: entryAddReviewGuidance, entries: draft.status === 'produced' ? (draft.receipt as {entries?: unknown[]})?.entries ?? [] : [], request: draft.status !== 'produced' && draft.apiUrl ? {method: 'POST', url: new URL('/entries/produce', draft.apiUrl).href, body: {input: draft.input}} : null},
     next: ready ? '本次准入通过。读取当前 Formal Entry 后可接入 Harness，任务效果需另行验证。' : completed ? 'Entry 已登记，但准入尚未通过。检查 installationChecks/verificationError，修复后重试检查或生成新稿。' : draft.status === 'produced' ? '审阅实际 Entry 后使用 --accept 确认当前摘要，或 --feedback 提出修改。登记失败时先排除原因，复用原稿重试。' : draft.status === 'awaiting-confirmation' ? '审阅来源、材料和 API 请求，使用 --accept 仅确认生产。返回实际 Entry 后重新审阅并采纳。缺少服务配置时先配置。' : status === 'recovery-required' ? '生产结果未知，停止并报告，核查服务回执前禁止重复生产。' : '查看研究记录、错误与缺项，使用 --feedback 提出具体改进并生成新稿。'}
 }
@@ -204,7 +203,7 @@ export async function reviseEntryAddDraft(id: string, feedback: string): Promise
   return entryAddQueryCommand([parent.query], options, false)
 }
 /** 数据：add 的 query、草稿、多轮反馈及确认；算法：调研和审阅先落盘，只有确认当前摘要才调用生产 API。 */
-export async function entryAddDraftCommand(queries: string[], options: Map<string, string>, apply: boolean, root = defaultEntryAddDirectory(), researcher?: (draft: EntryAddDraft) => Promise<unknown>) {
+export async function entryAddDraftCommand(queries: string[], options: Map<string, string>, apply: boolean, root = defaultEntryAddDirectory(), researcher?: (draft: EntryAddDraft) => Promise<unknown>, admissionChecks?: Buffer) {
   assert(options.has('--draft') ? !queries.length : queries.length === 1, 'provide one quoted query or --draft ID')
   assert(apply ? options.has('--draft') && options.has('--confirm') && !['--feedback', '--research', '--input', '--api-url'].some(key => options.has(key)) : !options.has('--confirm'), 'confirmation requires --draft ID --confirm DIGEST --apply without edits')
   const id = options.has('--draft') ? draftId(options.get('--draft')!) : 'a-' + randomUUID().replaceAll('-', '').slice(0, 20)
@@ -225,10 +224,10 @@ export async function entryAddDraftCommand(queries: string[], options: Map<strin
         if (draft.status === 'production-incomplete') {assert(confirmation === draft.approvedDigest, 'confirmation differs from the submitted draft'); return view(draft)}
         assert(confirmation === entryAddAcceptanceDigest(draft), 'review the actual produced Entries and confirm their current digest before adding')
         const previousChecks = draft.localInventory && 'installationChecks' in draft.localInventory ? draft.localInventory.installationChecks : undefined
-        if (draft.localInventory?.status !== 'added' || (!previousChecks?.length && !('reusedEntryIds' in draft.localInventory && draft.localInventory.reusedEntryIds.length)) || previousChecks?.some(row => row.check.status !== 'passed')) {
+        if (admissionChecks || draft.localInventory?.status !== 'added' || (!previousChecks?.length && !('reusedEntryIds' in draft.localInventory && draft.localInventory.reusedEntryIds.length)) || previousChecks?.some(row => row.check.status !== 'passed')) {
           await (await import('./entry-compose.js')).assertAutomaticCompositionCurrent(draft.query, draft.receipt)
           for (const file of draft.materialFiles ?? []) assert(sha((await readIntakeFile(file.path, false, 8 * 1024 * 1024))!) === file.sha256, 'material preview changed; review the frozen draft before adding')
-          assert(draft._locked === false, 'add draft is LOCKED; cannot retry registration'); draft.additionApprovedDigest = confirmation; draft.localInventory = await registerProducedEntries(draft.receipt, draft.input, draft.paper ? 'paper' : 'production-api'); await saveDraft(directory, draft)}
+          assert(draft._locked === false, 'add draft is LOCKED; cannot retry registration'); draft.additionApprovedDigest = confirmation; draft.localInventory = await registerProducedEntries(draft.receipt, draft.input, draft.paper ? 'paper' : 'production-api', admissionChecks); await saveDraft(directory, draft)}
         return view(draft)
       }
       assert(draft._locked === false && draft.status === 'awaiting-confirmation' && !draft.missing.length && draft.input && draft.apiUrl, 'draft is not ready for submission')
@@ -291,15 +290,15 @@ export async function entryAddDraftCommand(queries: string[], options: Map<strin
 }
 
 /** 数据：query/续接参数及个人服务配置；算法：终端和 JSON 共用自动研究，仅明确提交才登记，已生成草稿只读续接。 */
-export async function entryAddQueryCommand(queries: string[], options: Map<string, string>, apply: boolean): Promise<EntryAddDraftView> {
-  if (!queries.length && options.has('--paper') && !options.has('--draft')) queries = [defaultPaperQuery]
+export async function entryAddQueryCommand(queries: string[], options: Map<string, string>, apply: boolean, admissionChecks?: Buffer): Promise<EntryAddDraftView> {
+  if (!queries.length && (options.has('--paper') || options.has('--paper-input')) && !options.has('--draft')) queries = [defaultPaperQuery]
   const effective = new Map(options)
   const saved = options.has('--draft') ? await loadEntryAddDraft(options.get('--draft')!) : undefined
   const submitted = saved && ['produced', 'submitting', 'submission-unknown', 'production-incomplete'].includes(saved.status)
   const parent = options.has('--parent-draft') ? await loadEntryAddDraft(options.get('--parent-draft')!) : undefined
-  if (options.has('--paper') || saved?.paper || parent?.paper) {
+  if (options.has('--paper') || options.has('--paper-input') || saved?.paper || parent?.paper) {
     if (options.has('--paper')) effective.set('--paper-input', JSON.stringify(await capturePaperInput(options)))
-    if (apply) return entryAddDraftCommand(queries, effective, true)
+    if (apply) return entryAddDraftCommand(queries, effective, true, undefined, undefined, admissionChecks)
     if (saved?.status === 'produced' && saved.additionApprovedDigest && saved.localInventory?.status === 'added' && !options.has('--feedback')) return entryAddDraftCommand([], new Map([['--draft', saved.draftId], ['--confirm', entryAddAcceptanceDigest(saved)]]), true)
     return entryAddDraftCommand(queries, effective, false, undefined, submitted ? undefined : researchPaperEntry)
   }
@@ -312,7 +311,7 @@ export async function entryAddQueryCommand(queries: string[], options: Map<strin
       if (api && originalEntryApiUrl(api).origin === originalEntryApiUrl(profile.baseUrl).origin && profile.keyEnv && !effective.has('--token-env') && !process.env.DSH_MED_ENTRY_API_TOKEN_ENV) effective.set('--token-env', profile.keyEnv)
     } catch (error) {if (!(error instanceof Error && error.message.startsWith('API 未配置'))) throw error}
   }
-  if (apply) return entryAddDraftCommand(queries, effective, true)
+  if (apply) return entryAddDraftCommand(queries, effective, true, undefined, undefined, admissionChecks)
   if (saved?.status === 'produced' && saved.additionApprovedDigest && saved.localInventory?.status === 'added' && !options.has('--feedback')) {
     return entryAddDraftCommand([], new Map([['--draft', saved.draftId], ['--confirm', entryAddAcceptanceDigest(saved)]]), true)
   }

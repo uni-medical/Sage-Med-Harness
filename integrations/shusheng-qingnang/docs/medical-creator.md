@@ -60,7 +60,7 @@
     0/                             # 旧版本工作目录，保留原记录
     0.events.jsonl                 # 原生会话事件
     0.result.json                  # 输出、用量、检查、评审与证据
-  user-inventory/                  # metaharness edit add独立草案与Entry库存
+  user-inventory/                  # create 独立草稿与 Entry 库存
   ecosystem-state/                 # CLI回执、未知结果防重放
 ```
 
@@ -122,11 +122,11 @@
 
 新增工具：为 spec.files 提供 `index.js` 或 `index.mjs`，导出 `inject=['tools']` 和 `apply(ctx)`，注册真实 ToolDefinition；customPlugins 使用 `{name:'$bundle',phase:'agent',config:{}}`，依赖固定精确版本。新增界面：增加符合 DSH 懒加载工厂的 client.js、Host 插件声明。Host/UI 包可在 build 模式通过原生安装审批；共享 Host 配对评测仍不允许修改 Host，独立 Host/Profile 比较后端尚未实现。
 
-医学组件发现使用唯一模型入口 `med_cli({args:[...]})`，直接调用原 `search`、`inspect`、`neighbors`。search 在所选包的 runs/search/queries 写查询记录，回执给出位置。缺能力时使用 `metaharness edit add QUERY`，默认只建本地草稿；`research:true` 允许在原生批准后调用已配置的调研服务，来源可以是论文、固定完整提交的仓库与文档。`--paper` 必须提供实际本地 PDF/文本，先通过原生文件/网络工具获取网页或论文正文；单个网页链接不算实现材料。当前 Agent 编写的代码与测试可用 `add QUERY --paper FILE --module FILE --tests FILE` 导入，不另调模型、不执行代码。省略代码/测试，或对论文草稿 `--feedback`，会使用单独配置的模型，需要相应配置及原生批准。
+`med_cli({args:[...]})` 复用原 `search`、`inspect`、`neighbors` 和 `create`。缺能力时使用 `create draft QUERY`。 `research:true` 在原生批准后调用已配置的调研服务。本地论文和已有实现可用 `create draft --paper FILE --module FILE --tests FILE` 导入。文献检索与开放全文下载由 `create search` 和 `create draft --search-papers` 提供。论文生成、修订与修复使用 Creator 单独配置的模型。
 
-`metaharness edit add history [ID]` 是只读历史；`--draft ID` 可以继续调研或重试已批准的准入检查，不能当作查询。宿主按原生 `review.phase`、当前 `review.digest` 与 `nextActions` 审阅后再 `--accept`：`produce` 确认冻结的生产材料；`add` 确认实际 Entry 并登记、检查安装。阶段数由实际回执决定。`completed:true` 只是登记，`ready:true` 才是本次组件准入通过；检查失败保留 `verification-required` 和原生 installationChecks，不重复生成。原生生成插件的准入可要求单独的 rc.2 验证运行时；它与 Desktop alpha.2 的 preset 装配和当前 Agent 循环分离。组件审阅、Host 激活、真实任务验证以及用户点击保存是不同动作。
+`create review --draft ID` 和 `create history [ID]` 读取草稿记录。 `create draft --draft ID` 续接调研。按当前 `review.phase`、`review.digest` 与 `nextActions` 调用 `create build`。传入 `--checks FILE` 可绑定独立验收。 `create check` 复查，`create repair` 复用已绑定的验收修复论文插件。 `create install --id ENTRY_ID --profile NAME` 写入 Creator 独立 DSH 根目录中的命名 Profile，回执记录实际目标。
 
-适配版本要求所选 DSH-Med 的编译 `dist` 已包含新版 `metaharness edit add --accept DIGEST`（已对照 integrate `41779e1`）。若仍是旧编译代码，返回 `requires-cli-update`，不会回退到移除的命令或修改活动 CLI。更新 CLI 需要在没有活动任务时编译并核对；本插件归档不附带整个 DSH-Med 仓库、独立模型配置或验证运行时。缺能力也可继续通过 DSH 原生插件源码通道创建 bundle。
+Creator 调用所选 CLI 的 `dist/authoring/create-cli.js`。缺少该模块时返回 `requires-cli-update`。安装与验收所需的 DSH 运行时由部署配置提供。 [create 命令说明](../../../docs/cli-reference.zh.md#create-从需求或论文创造组件)
 
 ## 安装、恢复和卸载
 

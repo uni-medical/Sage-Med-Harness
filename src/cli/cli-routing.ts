@@ -5,13 +5,13 @@ export const organizedHelp = `sagemed-cli：发现、使用、创造与评估
   1. sagemed-cli search QUERY                  搜索组件
   2. sagemed-cli inspect ID                    查看详情
   3. sagemed-cli neighbors ID                  探索关系
-  4. sagemed-cli create [QUERY] --paper FILE    从需求或论文创造组件（--paper 可选）
+  4. sagemed-cli create draft QUERY           从需求或论文创造组件
   5. sagemed-cli metaharness "任务"            按任务检索、组合并执行
   6. sagemed-cli evaluate                      评估组件质量
 
 子命令帮助：sagemed-cli <命令> --help
 高级功能与完整参数：sagemed-cli --help-all（run、check，以及维护开发入口）。
-create 生成后审阅并确认，继续修改使用 create --draft ID --feedback TEXT。
+create 生成后使用 review、revise 或 build。文献检索、独立验收和修复见 create --help。
 `
 
 const detailedHelp = `sagemed-cli：完整帮助（日常、高级及维护功能）
@@ -32,10 +32,13 @@ const detailedHelp = `sagemed-cli：完整帮助（日常、高级及维护功�
   sagemed-cli neighbors ID --mode relations
 
 4. create：创造组件
-  sagemed-cli create [QUERY] --paper FILE [--paper FILE]
-  sagemed-cli create QUERY [--interactive]
+  sagemed-cli create draft QUERY [--interactive]
+  sagemed-cli create draft [QUERY] --paper FILE [--paper FILE]
+  sagemed-cli create draft QUERY --search-papers [--role ROLE]
+  sagemed-cli create review --draft ID
+  sagemed-cli create build --draft ID --accept DIGEST [--checks FILE] [--repair]
   sagemed-cli create history [ID]
-  sagemed-cli create --draft ID [--accept DIGEST | --feedback TEXT]
+  文献检索、修订、独立验收、自动修复与 Profile 安装见 create --help
 
 5. metaharness：组件编辑与智能体组合
   sagemed-cli metaharness "任务"
@@ -66,13 +69,13 @@ inspect 完整读取方式
 
 search 返回 queryId，记录在 runs/search/queries/；metaharness build 用编号复用候选集。
 组件安装、查看已安装与卸载：sagemed-cli install --help（install --list 列出回执与安装路径）。
-metaharness plan 缺 Entry 时自动调用 add，由 AI 判断采纳，最多三轮；输出目录内 profile.json，不自动执行任务。
+metaharness plan 缺 Entry 时复用 create 的调研与草稿流程，由 AI 判断采纳，最多三轮；输出目录内 profile.json。
 search 统一检索原生与用户 Formal Entry，包含准入后的论文生成组件。
 queryId/total/entries 对应同一 Entry 集合，能力用 metaharness edit --add-entry 接入。
 用户目录默认 ~/.dsh-med/user-inventory/，可用 DSH_MED_USER_INVENTORY 指定。
 search 的 --source 仅为 native/added，指定时只检索对应 Entry。--type 也过滤论文插件，--limit 分别限制两类结果。
 neighbors 默认 dependencies，支持 --depth 1..3（默认 1）；relations 含配套建议。
-create 先查现有能力；成功登记新 Entry 才完成。终端生成后用 y/N 决定添加；非交互未完成返回 2。
+create draft 可检索并复用现有能力。使用 --interactive 时在终端审阅与确认。build 返回 ready 表示准入状态。
 metaharness edit update 只带 ID 查看字段，带 name/description/tags 修改；修改、exclude/restore 直接生效并记录操作。子命令帮助：sagemed-cli <命令> --help。
 完整帮助：sagemed-cli --help-all（维护、开发、独立安装与兼容入口）。
 `
@@ -103,7 +106,6 @@ export const organizedFullHelp = `${detailedHelp}
   sagemed-cli forge github|build|verify|ecosystem [原 biomed-forge 参数]
 
 兼容映射（保留已有脚本调用）：
-  metaharness edit add → create（相同参数与草稿）
   api configure/remove → metaharness edit api configure/remove
   api status → inspect --api；api request → run api
   check catalog validate → catalog validate
@@ -223,7 +225,7 @@ context/result 读取已有记录；assessment 接入外部评价；trajectory �
 执行、程序检查和科学评价分别记录。execute 和 runs 的旧调用继续兼容。
 `
 
-export type CliRoute = { kind: 'help' | 'legacy' | 'graph' | 'entry-edit' | 'forge' | 'meta' | 'execute' | 'check' | 'search' | 'api' | 'evaluate'; args: string[] }
+export type CliRoute = { kind: 'help' | 'legacy' | 'graph' | 'entry-edit' | 'create' | 'forge' | 'meta' | 'execute' | 'check' | 'search' | 'api' | 'evaluate'; args: string[] }
 
 /** 数据：run 或旧 runs 的参数；算法：识别记录子命令，保留原执行参数和各读取服务的协议。 */
 function runRoute(args: string[], recordsOnly = false): CliRoute {
@@ -245,16 +247,18 @@ export function resolveCliRoute(argv: string[]): CliRoute {
   if (command === '--help-all') {if (args.length) throw Error('--help-all does not accept arguments'); return {kind: 'help', args: ['all']}}
   if (command === 'api') return {kind: 'api', args}
   if (command === 'evaluate') return {kind: 'evaluate', args}
-  if (command === 'create') return {kind: 'entry-edit', args: ['add', ...args]}
+  if (command === 'create') return {kind: 'create', args}
+  if (command === 'paper2plugin') throw Error('论文组件操作使用 sagemed-cli create --help')
   if (command === 'legacy') return {kind: 'legacy', args}
-  if (['entryedit', 'entry_edit', 'entry-edit'].includes(command)) throw Error('entryedit 已合并至 metaharness edit；请使用 metaharness edit add/update/exclude/restore/api')
+  if (['entryedit', 'entry_edit', 'entry-edit'].includes(command)) throw Error('创造组件使用 create，编辑已有 Entry 使用 metaharness edit')
   if (['metaharness', 'meta_harness', 'meta-harness'].includes(command)) {
     if (args[0] === 'edit' && args[1] === 'api') {
       if (args[2] && !['configure', 'remove', '--help', '-h'].includes(args[2])) throw Error('API 状态使用 inspect --api，调用使用 run api')
       return {kind: 'api', args: args.slice(2)}
     }
     if (args[0] === 'edit' && (args.length === 1 || args.length === 2 && ['--help', '-h', '--help-all'].includes(args[1]!))) return {kind: 'entry-edit', args: args.slice(1)}
-    if (args[0] === 'edit' && ['add', 'update', 'exclude', 'restore'].includes(args[1] ?? '')) return {kind: 'entry-edit', args: args.slice(1)}
+    if (args[0] === 'paper2plugin' || args[0] === 'edit' && args[1] === 'add') throw Error('组件创造和验收使用 sagemed-cli create --help')
+    if (args[0] === 'edit' && ['update', 'exclude', 'restore'].includes(args[1] ?? '')) return {kind: 'entry-edit', args: args.slice(1)}
     if (['install', 'uninstall'].includes(args[0] ?? '')) {
       if (args.length === 1 || args.length === 2 && ['--help', '-h'].includes(args[1]!)) return {kind: 'help', args: ['installation']}
       return {kind: 'legacy', args}

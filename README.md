@@ -33,7 +33,7 @@ SageMed Harness brings together **Skills, MCP servers, CLI tools, and DSH plugin
 | **Understand** | `inspect` | Explore interfaces, configuration, sources, and quality information. |
 | **Connect** | `neighbors` | Find dependencies, upstream/downstream components, alternatives, and complements. |
 | **Task-driven execution** | `metaharness` | Let an agent discover, assemble, install, and run capabilities, then iterate with feedback. |
-| **Create components** | `create` | Turn requirements or papers into reusable components that extend the ecosystem. |
+| **Create components** | `create` | Turn requirements into reusable components, or generate and verify DSH plugins from literature and local papers. |
 | **Evaluate quality** | `evaluate` | Assess components across six dimensions and produce quality cards with reasons and evidence. |
 
 ## Quick start
@@ -97,14 +97,48 @@ sagemed-cli uninstall "<installation-id>"
 
 ### Create new components
 
-Extend the ecosystem from requirements or methods in papers:
+Paper2Plugin uses `create` to turn a method in a paper into a DSH plugin you can review, verify, and run. This walkthrough uses the repository's synthetic evidence example. Run it from the repository root with a [CLI built from this checkout (Chinese)](docs/metaharness-reference.zh.md#2-安装-cli) and a [configured DSH runtime and model (Chinese)](docs/metaharness-reference.zh.md#4-配置模型与永久插件).
+
+**1. Generate a draft.** Start with the local method note below. To retrieve open literature before drafting, use `create draft "Find a reusable context compression method" --search-papers`.
 
 ```bash
-sagemed-cli create "Extract study design, sample size, and main findings from papers"
-sagemed-cli create --paper paper.pdf
+SAMPLE=examples/metaharness/context
+OUT=runs/paper-evidence-demo
+mkdir -p "$OUT"
+sagemed-cli create draft 'Implement the evidence context in the method note. Preserve its exact section name and default text.' \
+  --paper "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
 ```
 
-[Generation setup and usage (中文)](README.metaharness.zh.md#创造组件)
+`review-required` and exit code 2 mean the draft is ready for review. Read `draft.draftId` from the output.
+
+**2. Review and verify.** Replace `DRAFT_ID` with the draft ID and `DIGEST` with the digest from the review. Read `review.entries` and `materialFiles` before accepting. DSH calls `apply(ctx, config)` from `index.mjs` when it loads the plugin and registers the mechanism.
+
+```bash
+sagemed-cli create review --draft DRAFT_ID > "$OUT/review.json"
+sagemed-cli create build --draft DRAFT_ID --accept DIGEST \
+  --checks "$SAMPLE/independent.mjs" --repair > "$OUT/build.json"
+```
+
+Admission runs native installation and self-tests, independent host checks, and a real DSH test agent turn. This example verifies that the new instructions reach the model request. With `ready=true`, take the Formal ID from `plugins[0].entryId`.
+
+Failed versions stay Candidate. `--repair` changes the implementation against the same frozen checks and self-tests for up to five repair rounds by default. If the self-tests or design need changes, run `sagemed-cli create revise --draft DRAFT_ID --feedback "Describe the test or design changes"`, then repeat step 2 with the new draft ID and digest.
+
+**3. Assemble and run.** Replace `ENTRY_ID` with the Formal ID. Use a fresh Harness ID on subsequent runs.
+
+```bash
+sagemed-cli search ENTRY_ID
+sagemed-cli metaharness generate --id paper-evidence-demo \
+  --query 'Summarize the synthetic evidence record.' --entry ENTRY_ID
+sagemed-cli metaharness edit --id paper-evidence-demo --revision 1 \
+  --patch "$SAMPLE/review.patch.json" --reason 'Review the synthetic evidence task'
+sagemed-cli metaharness assemble --id paper-evidence-demo > "$OUT/assembly.json"
+sagemed-cli metaharness run --id paper-evidence-demo \
+  --prompt-file "$SAMPLE/task.md" --cwd "$OUT" > "$OUT/run.json"
+```
+
+`assembly.json` records the installed plugin and named Profile. When the turn finishes, `run.json` records `status=completed`, `finalResponse`, and `usage`. Verify that the response preserves source E-01, the date 2026-01-15, and the pending denominator review. To install directly into a named Profile, use `sagemed-cli create install --id ENTRY_ID --profile NAME`.
+
+[CLI reference (Chinese)](docs/cli-reference.zh.md#create-从需求或论文创造组件) · [Repair demo (Chinese)](examples/metaharness/README.md#create-自动修复-demo)
 
 ### Evaluate component quality
 

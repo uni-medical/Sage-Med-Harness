@@ -23,8 +23,8 @@ export const newHarnessHelp = `
   metaharness generate --id ID --query TEXT [--entry ID] [--gap TEXT] [--instructions-file FILE] [--plan FILE]
   metaharness show --id ID [--section mechanisms|review|task|environment] [--json]
   metaharness list [--json]
-  create QUERY
-  create [QUERY] --paper FILE [--paper FILE] [--role ROLE --replaces PACKAGE]
+  create draft QUERY
+  create draft [QUERY] --paper FILE [--paper FILE] [--role ROLE --replaces PACKAGE]
   metaharness edit update ENTRY_ID [--name TEXT --description TEXT --tags A,B]
   metaharness edit exclude|restore ENTRY_ID
   metaharness edit --id ID --revision N --reason TEXT [--patch FILE | --patch-json JSON] [--add-entry ID] [--remove-entry ID]

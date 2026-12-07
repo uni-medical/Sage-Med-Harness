@@ -44,7 +44,7 @@ export async function readEntryAddHistory(id?: string, root = defaultEntryAddDir
   if (id === undefined) return {sessions:[...groups.values()].map(rounds=>{const draft=latest(rounds);return {draftId:draft.draftId,query:draft.query,rounds:rounds.length,status:roundView(draft).status,updatedAt:draft.updatedAt}}).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}
   const selected=byId.get(id);assert(selected,'unknown add draft: '+id)
   const rounds=groups.get(lineage(selected).at(-1)!.draftId)!,draft=latest(rounds)
-  return {draftId:draft.draftId,query:draft.query,rounds:[...rounds].sort((a,b)=>lineage(a).length-lineage(b).length || a.updatedAt.localeCompare(b.updatedAt)).map(round=>roundView(round,rounds.some(child=>child.parentDraftId===round.draftId))),resumeCommand:'sagemed-cli create --draft '+draft.draftId}
+  return {draftId:draft.draftId,query:draft.query,rounds:[...rounds].sort((a,b)=>lineage(a).length-lineage(b).length || a.updatedAt.localeCompare(b.updatedAt)).map(round=>roundView(round,rounds.some(child=>child.parentDraftId===round.draftId))),resumeCommand:'sagemed-cli create draft --draft '+draft.draftId}
 }
 
 /** 数据：history 可选 ID；算法：严格拒绝额外参数，终端展示记录，程序调用返回结构化数据，全程不修改会话。 */

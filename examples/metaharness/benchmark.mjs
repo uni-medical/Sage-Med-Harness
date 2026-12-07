@@ -49,6 +49,6 @@ for(const arm of ['native','enhanced']){
  }
  console.log(JSON.stringify({stage:'complete',arm,usage:result.usage,passed:score.passed,total:score.total}))
 }
-const build=null // Generation cost is recorded in metaharness edit add draft research and _model-calls, not inferred from Entry reuse.
+const build=null // Generation cost is recorded in create draft research and _model-calls, not inferred from Entry reuse.
 await save(join(out,'summary.json'),{schemaVersion:1,results,buildUsage:build,enhancedColdTotalTokens:build?build.totalTokens+results.enhanced.usage.totalTokens:null,enhancedReuseTotalTokens:results.enhanced.usage.totalTokens,limits:['One synthetic task and one run per arm','Operator supplied specification and selected paper','Generated unit tests are supplemented by independent task scoring','Generation usage must be collected separately from Entry add history; cold total is unavailable here','Build preflight/debugging runs are outside this paired protocol','No clinical, statistical-significance or broad benchmark claim']})
 console.log(JSON.stringify({stage:'done',directory:out}))
