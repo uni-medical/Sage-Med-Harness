@@ -8,6 +8,7 @@ import {workflowHttpGet} from '../workflow/workflow-http.js'
 import type {PaperMaterial} from './index.js'
 
 const api = 'https://www.ebi.ac.uk/europepmc/webservices/rest/'
+const ncbiEfetchApi = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
 const pmcidPattern = /^PMC[1-9][0-9]{0,11}$/
 const blockTags = new Set(['title', 'p', 'caption', 'list-item', 'tr', 'ref', 'disp-formula', 'sec', 'body', 'back', 'abstract'])
 
@@ -61,15 +62,18 @@ function sectionText(root: Element | undefined): string {
   return chunks.join('').replace(/[^\S\r\n]+/g, ' ').replace(/ *[\r\n][\r\n ]*/g, '\n').trim()
 }
 
-/** 只提取 JATS 原文中的文本。DOM 解析不加载外部 DTD。 */
+/** 只提取 JATS 原文中的文本。支持 Europe PMC (<article>) 与 NCBI PMC (<pmc-articleset><article>)，DOM 解析不加载外部 DTD。 */
 export function extractArticle(xml: string) {
-  const article = new DOMParser({onError: (_level, message) => {throw Error(message)}}).parseFromString(xml, 'application/xml').documentElement
-  assert(article?.localName === 'article', 'Europe PMC full text must be a JATS article')
+  const root = new DOMParser({onError: (_level, message) => {throw Error(message)}}).parseFromString(xml, 'application/xml').documentElement
   const children = (parent: Element | undefined, name: string) => Array.from(parent?.childNodes ?? []).filter((node): node is Element => node.nodeType === 1 && (node as Element).localName === name)
+  const article = root?.localName === 'article' ? root
+    : root?.localName === 'pmc-articleset' ? children(root, 'article')[0]
+    : undefined
+  assert(article?.localName === 'article', 'Open full text must be a JATS article')
   const meta = children(children(article, 'front')[0], 'article-meta')[0]
   const title = sectionText(children(children(meta, 'title-group')[0], 'article-title')[0])
   const body = sectionText(children(article, 'body')[0])
-  assert(body, 'Europe PMC article has no extractable full-text body')
+  assert(body, 'Open article has no extractable full-text body')
   const abstract = children(meta, 'abstract').map(sectionText)
   const back = sectionText(children(article, 'back')[0])
   return {title, plainText: [title, ...abstract, body, back].filter(Boolean).join('\n\n')}
@@ -77,10 +81,22 @@ export function extractArticle(xml: string) {
 
 export async function captureOpenPaper(pmcid: string, get = workflowHttpGet): Promise<PaperMaterial> {
   assert(isPmcid(pmcid), 'expected a PMCID such as PMC1234567')
-  const response = await get(new URL(pmcid + '/fullTextXML', api).href)
-  assert(/^(application|text)\/xml\b/i.test(response.contentType), 'Europe PMC full text returned an unexpected content type')
-  const article = extractArticle(new TextDecoder('utf-8', {fatal: true}).decode(response.bytes))
-  return {name: text(article.title || pmcid, 'paper title', 1000), sha256: intakeHash(response.bytes), text: text(article.plainText, 'paper text', 4 * 1024 * 1024), source: response.url}
+  const sources = [
+    {label: 'Europe PMC', url: new URL(pmcid + '/fullTextXML', api).href, timeoutMs: 12_000},
+    {label: 'NCBI PMC', url: `${ncbiEfetchApi}?db=pmc&id=${encodeURIComponent(pmcid)}&retmode=xml`, timeoutMs: 25_000},
+  ]
+  const errors: string[] = []
+  for (const source of sources) {
+    try {
+      const response = await get(source.url, AbortSignal.timeout(source.timeoutMs))
+      assert(/^(application|text)\/xml\b/i.test(response.contentType), `${source.label} full text returned an unexpected content type`)
+      const article = extractArticle(new TextDecoder('utf-8', {fatal: true}).decode(response.bytes))
+      return {name: text(article.title || pmcid, 'paper title', 1000), sha256: intakeHash(response.bytes), text: text(article.plainText, 'paper text', 4 * 1024 * 1024), source: response.url}
+    } catch (error) {
+      errors.push(`${source.label}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  throw new Error(`Failed to fetch open full text for ${pmcid} (${errors.join('; ')})`)
 }
 
 export async function literatureQuery(task: string): Promise<string> {

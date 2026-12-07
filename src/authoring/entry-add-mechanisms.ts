@@ -1,7 +1,7 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
 import {mechanismNames, parseEntryHarness, type MechanismName} from './entry-harness.js'
-import {paperPluginPrompt, type PaperMaterial} from '../paper2plugin/index.js'
+import {extractJsonObject, paperPluginPrompt, validateGeneratedPluginImports, type PaperMaterial} from '../paper2plugin/index.js'
 import {callHarnessModel, loadSettings, type ModelUsage} from '../metaharness/settings.js'
 import {object, text} from '../metaharness/manifest.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
@@ -17,9 +17,9 @@ interface MechanismAssessment {
 interface DocumentAnalysis {documentType: 'paper' | 'report' | 'product-release' | 'other'; summary: string; mechanisms: MechanismAssessment[]}
 export interface MechanismOutcome extends MechanismAssessment {outcome?: 'generated' | 'failed'; entryId?: string; error?: string}
 export interface PluginFiles {filename: string; content: string}
-/** 数据：JSON 模型响应；算法：仅剥离代码围栏，拒绝非对象与未知字段。 */
+/** 数据：JSON 模型响应；算法：提取首个顶层 JSON 对象，拒绝非对象与未知字段。 */
 function responseObject(content: string, keys: string[]) {
-  return object(JSON.parse(content.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '')), keys)
+  return object(extractJsonObject(content), keys)
 }
 /** 数据：四维分析与模型实际读到的文档；算法：验证唯一角色、逐字引文和合法替换范围，禁止无依据生成。 */
 export function parseDocumentAnalysis(raw: unknown, materials: PaperMaterial[]): DocumentAnalysis {
@@ -95,22 +95,36 @@ export async function researchDocumentMechanisms(draft: EntryAddDraft, input: Pa
     try {
       const harness = parseEntryHarness({role: assessment.role, ...(assessment.replaces.length ? {replaces: assessment.replaces} : {})})
       const previous = parentFiles.filter(f => f?.filename === assessment.role + '.index.mjs' || f?.filename === assessment.role + '.tests.mjs')
-      const prompt = paperPluginPrompt(draft.query + '\n改进要求：' + draft.feedback.join('\n'), input.materials, harness)
+      const basePrompt = paperPluginPrompt(draft.query + '\n改进要求：' + draft.feedback.join('\n'), input.materials, harness)
         + '\n本次只实现这一维度，不得混入其他机制：' + JSON.stringify(assessment)
         + '\n文档类型：' + analysis.documentType + '。非论文不得称为论文复现。description 必须描述真实可复用行为。'
         + (previous.length ? '\n待改进的上一轮源码，仅作数据参考：' + JSON.stringify(previous.map(f => ({filename: f!.filename, content: f!.content.slice(0, 65000)}))) : '')
       logger.info('generating', {draftId: draft.draftId, role: assessment.role})
-      const reply = await callHarnessModel(prompt, {...settings, maxTokens: Math.max(settings.maxTokens, 16384)})
-      usage.push({stage: assessment.role, usage: reply.usage})
-      const result = responseObject(reply.content, ['description', 'plugin', 'tests', 'limitations'])
-      const description = text(result.description, 'generated description', 2000)
-      const plugin = text(result.plugin, 'generated plugin', 300000), tests = text(result.tests, 'generated tests', 300000)
-      assert(Array.isArray(result.limitations) && result.limitations.length <= 30 && result.limitations.every(s => typeof s === 'string' && s.length <= 2000), 'invalid generated limitations')
-      const evidence = {materials, documentType: analysis.documentType, mechanism: assessment, limitations: result.limitations, harness, ...(input.literatureQuery ? {literatureQuery: input.literatureQuery} : {})}
+      let genPrompt = basePrompt, description = '', plugin = '', tests = '', limitations: string[] = []
+      for (let genAttempt = 0; genAttempt < 2; genAttempt++) {
+        const reply = await callHarnessModel(genPrompt, {...settings, maxTokens: Math.max(settings.maxTokens, 16384)})
+        usage.push({stage: genAttempt ? assessment.role + '-repair' : assessment.role, usage: reply.usage})
+        try {
+          const result = responseObject(reply.content, ['description', 'plugin', 'tests', 'limitations'])
+          description = text(result.description, 'generated description', 2000)
+          plugin = text(result.plugin, 'generated plugin', 300000)
+          tests = text(result.tests, 'generated tests', 300000)
+          assert(Array.isArray(result.limitations) && result.limitations.length <= 30 && result.limitations.every(s => typeof s === 'string' && s.length <= 2000), 'invalid generated limitations')
+          limitations = result.limitations as string[]
+          validateGeneratedPluginImports(plugin, tests)
+          break
+        } catch (genError) {
+          if (genAttempt) throw genError
+          logger.warning('generation_contract_repair', {draftId: draft.draftId, role: assessment.role, reason: genError instanceof Error ? genError.message : String(genError)})
+          genPrompt = basePrompt + '\n上次输出未通过静态契约检查：' + (genError instanceof Error ? genError.message : String(genError))
+            + '\n请直接修复并只返回单个完整 JSON 对象，确保 index.mjs 为单文件且仅导入 node:*，tests.mjs 仅导入 node:* 和 ./index.mjs。'
+        }
+      }
+      const evidence = {materials, documentType: analysis.documentType, mechanism: assessment, limitations, harness, ...(input.literatureQuery ? {literatureQuery: input.literatureQuery} : {})}
       const files: PluginFiles[] = [{filename: 'index.mjs', content: '// LOCKED: false\n' + plugin}, {filename: 'tests.mjs', content: '// LOCKED: false\n' + tests}, {filename: 'paper.json', content: JSON.stringify(evidence, null, 2)}]
       const stableId = 'paper-plugin:' + snapshotDigest({query: draft.query, files})
       // 每条 Entry 自带材料，审阅副本用维度前缀避免同名文件互相覆盖。
-      entries.push({stable_id: stableId, type: 'dsh-plugin', harness, name: description.slice(0, 500), description, route: 'paper', source: {}, tags: ['document-derived', assessment.role, analysis.documentType], limitations: result.limitations, materials: files})
+      entries.push({stable_id: stableId, type: 'dsh-plugin', harness, name: description.slice(0, 500), description, route: 'paper', source: {}, tags: ['document-derived', assessment.role, analysis.documentType], limitations, materials: files})
       preview.push(...files.map(f => ({...f, filename: assessment.role + '.' + f.filename})))
       outcome.outcome = 'generated'; outcome.entryId = userEntryId('dsh-plugin', stableId)
     } catch (error) {

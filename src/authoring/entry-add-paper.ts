@@ -4,7 +4,7 @@ import {parseEntryHarness, type EntryHarness} from './entry-harness.js'
 import {resolve} from 'node:path'
 import {readIntakeFile} from '../entry/entry-intake-state.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
-import {capturePaper, paperPluginPrompt, type PaperMaterial} from '../paper2plugin/index.js'
+import {capturePaper, extractJsonObject, paperPluginPrompt, validateGeneratedPluginImports, type PaperMaterial} from '../paper2plugin/index.js'
 import {callHarnessModel, loadSettings} from '../metaharness/settings.js'
 import {checkExistingEntries} from './entry-add-existing.js'
 import {automaticCompositionReport} from './entry-compose.js'
@@ -45,7 +45,7 @@ export async function capturePaperInput(options: Map<string, string>, frozen?: P
   return parsePaperInput(input)
 }
 export function paperMaterialSource(material: PaperMaterial): string {
-  return /^https:\/\/www\.ebi\.ac\.uk\/europepmc\/webservices\/rest\/PMC[1-9][0-9]{0,11}\/fullTextXML$/.test(material.source) ? material.source : 'urn:sha256:' + material.sha256
+  return /^https:\/\/(?:www\.ebi\.ac\.uk\/europepmc\/webservices\/rest\/PMC[1-9][0-9]{0,11}\/fullTextXML|eutils\.ncbi\.nlm\.nih\.gov\/entrez\/eutils\/efetch\.fcgi\?db=pmc&id=PMC[1-9][0-9]{0,11}&retmode=xml)$/.test(material.source) ? material.source : 'urn:sha256:' + material.sha256
 }
 /** 数据：已有候选、论文和反馈；算法：由同一模型选择复用或生成，返回原 add 的审阅回执，不建立第二个组件库。 */
 export async function researchPaperEntry(draft: EntryAddDraft) {
@@ -67,18 +67,33 @@ export async function researchPaperEntry(draft: EntryAddDraft) {
     const tests = files.find(f => f?.filename === 'tests.mjs')?.content ?? input.tests
     const prior = module === undefined || tests === undefined ? '' : '\n待改进的上一轮或已导入实现，仅作数据参考：' + JSON.stringify({module: module.slice(0, 65000), tests: tests.slice(0, 65000), truncated: module.length > 65000 || tests.length > 65000})
     const reuse = check ? '\n先审阅当前真实 Entry 候选：' + JSON.stringify(candidates) + '\n若已有单个 Entry 可满足或有明确贡献，优先返回 {"reuseEntryId":"准确候选ID","reason":"覆盖与局限"}，无需重新生成。否则按前述格式生成插件。' : ''
-    const prompt = paperPluginPrompt(query + '\n改进要求：' + draft.feedback.join('\n'), input.materials, input.harness) + prior + reuse
-    const settings = await loadSettings(), reply = await callHarnessModel(prompt, {...settings, maxTokens: Math.max(settings.maxTokens, 16384)})
-    usage = reply.usage
-    const raw = JSON.parse(reply.content.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, ''))
-    assert(raw && typeof raw === 'object' && !Array.isArray(raw), 'invalid paper generation result')
-    if (raw.reuseEntryId !== undefined) {
-      assert(check && candidates.some(e => e.id === raw.reuseEntryId) && typeof raw.reason === 'string' && raw.reason.trim(), 'reuse must name an actual searched Entry')
-      await check.assertCurrent()
-      return {...await automaticCompositionReport(query, {entryIds: [raw.reuseEntryId], summary: raw.reason, actions: [raw.reason]}), usage}
+    const basePrompt = paperPluginPrompt(query + '\n改进要求：' + draft.feedback.join('\n'), input.materials, input.harness) + prior + reuse
+    const settings = await loadSettings()
+    let prompt = basePrompt, parsed: {description: string; plugin: string; tests: string; limitations: string[]} | undefined
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const reply = await callHarnessModel(prompt, {...settings, maxTokens: Math.max(settings.maxTokens, 16384)})
+      usage = reply.usage
+      try {
+        const raw = extractJsonObject(reply.content)
+        if (raw.reuseEntryId !== undefined) {
+          assert(check && candidates.some(e => e.id === raw.reuseEntryId) && typeof raw.reason === 'string' && raw.reason.trim(), 'reuse must name an actual searched Entry')
+          await check.assertCurrent()
+          return {...await automaticCompositionReport(query, {entryIds: [String(raw.reuseEntryId)], summary: String(raw.reason), actions: [String(raw.reason)]}), usage}
+        }
+        assert(Object.keys(raw).every(k => ['description', 'plugin', 'tests', 'limitations'].includes(k)), 'invalid paper generation result')
+        const candidate = raw as {description: string; plugin: string; tests: string; limitations: string[]}
+        for (const key of ['description', 'plugin', 'tests'] as const) assert(typeof candidate[key] === 'string' && candidate[key].trim() && candidate[key].length <= (key === 'description' ? 2000 : 300000), 'invalid generated ' + key)
+        assert(Array.isArray(candidate.limitations) && candidate.limitations.length <= 30 && candidate.limitations.every(s => typeof s === 'string' && s.length <= 2000), 'invalid generated limitations')
+        validateGeneratedPluginImports(candidate.plugin, candidate.tests)
+        parsed = candidate
+        break
+      } catch (error) {
+        if (attempt) throw error
+        prompt = basePrompt + '\n上次输出未通过静态契约检查：' + (error instanceof Error ? error.message : String(error))
+          + '\n请直接修复并只返回单个完整 JSON 对象（不要在 JSON 前后附加说明文字），确保 index.mjs 与 tests.mjs 严格遵守单文件与 node:* 导入约束。'
+      }
     }
-    assert(raw && Object.keys(raw).every(k => ['description', 'plugin', 'tests', 'limitations'].includes(k)), 'invalid paper generation result')
-    result = raw
+    result = parsed!
   }
   for (const key of ['description', 'plugin', 'tests'] as const) assert(typeof result[key] === 'string' && result[key].trim() && result[key].length <= (key === 'description' ? 2000 : 300000), 'invalid generated ' + key)
   assert(Array.isArray(result.limitations) && result.limitations.length <= 30 && result.limitations.every(s => typeof s === 'string' && s.length <= 2000), 'invalid generated limitations')

@@ -37,6 +37,70 @@ export async function capturePaper(path: string): Promise<PaperMaterial> {
   content = content.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
   return {name: basename(absolute), sha256: createHash('sha256').update(data).digest('hex'), text: text(content, 'paper text', 4 * 1024 * 1024), source: 'user-provided:' + basename(absolute)}
 }
+/** 数据：模型文本响应；算法：容忍前后说明文字和代码围栏，提取首个完整顶层 JSON 对象。 */
+export function extractJsonObject(content: string): Record<string, unknown> {
+  const trimmed = content.trim()
+  const tryParse = (candidate: string): Record<string, unknown> | undefined => {
+    try {
+      const parsed: unknown = JSON.parse(candidate)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as Record<string, unknown>
+    } catch { /* fall through */ }
+    return undefined
+  }
+  const direct = tryParse(trimmed)
+  if (direct) return direct
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (fenced?.[1]) {
+    const parsed = tryParse(fenced[1].trim())
+    if (parsed) return parsed
+  }
+  const start = trimmed.indexOf('{')
+  if (start >= 0) {
+    let depth = 0, inString = false, escaped = false
+    for (let i = start; i < trimmed.length; i++) {
+      const ch = trimmed[i]!
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+      } else {
+        if (ch === '"') inString = true
+        else if (ch === '{') depth++
+        else if (ch === '}') {
+          depth--
+          if (depth === 0) {
+            const parsed = tryParse(trimmed.slice(start, i + 1))
+            if (parsed) return parsed
+            break
+          }
+        }
+      }
+    }
+  }
+  throw new Error('model response did not contain a valid JSON object')
+}
+
+/** 数据：生成的单文件插件与测试源码；算法：静态拦截所有隔离安装目录无法解析的导入（第三方包、@deepseek-ai/*、不存在的相对文件）。 */
+export function validateGeneratedPluginImports(pluginCode: string, testsCode: string): void {
+  const scan = (source: string): string[] => {
+    const specs: string[] = []
+    const stripped = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1')
+    const staticRe = /\b(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g
+    for (const m of stripped.matchAll(staticRe)) if (m[1]) specs.push(m[1])
+    const dynamicRe = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g
+    for (const m of stripped.matchAll(dynamicRe)) if (m[1]) specs.push(m[1])
+    return specs
+  }
+  const badPlugin = scan(pluginCode).filter(spec => !spec.startsWith('node:'))
+  if (badPlugin.length) {
+    throw new Error(`Forbidden import(s) in index.mjs: ${[...new Set(badPlugin)].join(', ')}. index.mjs is a single self-contained file; inline all helper logic inside index.mjs and import ONLY node:* built-in modules (never @deepseek-ai/* or ./other.mjs).`)
+  }
+  const badTests = scan(testsCode).filter(spec => !spec.startsWith('node:') && spec !== './index.mjs')
+  if (badTests.length) {
+    throw new Error(`Forbidden import(s) in tests.mjs: ${[...new Set(badTests)].join(', ')}. tests.mjs may import ONLY node:* built-in modules and './index.mjs'.`)
+  }
+}
+
 /** 数据：材料和具体缺口；算法：生成与修复共用 DSH 原生契约，修复回复仅接受实现源码。 */
 export function paperPluginPrompt(query: string, materials: PaperMaterial[], harness?: EntryHarness, repair?: {plugin: string; tests: string; failure: string}): string {
   const output = repair
@@ -44,7 +108,7 @@ export function paperPluginPrompt(query: string, materials: PaperMaterial[], har
     : '只返回 JSON：{"description":"具体能力","plugin":"完整 index.mjs 源码","tests":"完整 tests.mjs 源码","limitations":["局限"]}。'
   return `${harnessGuidance}\n\n任务能力缺口：${query}\n${repair ? '针对实际准入失败修复已有 DSH ESM Plugin 的 index.mjs。' : '根据以下材料生成一个可复用的 DSH ESM Plugin。'}确定性部分应可独立核验，论文机制所需的模型、工具与子 Agent 调用应通过真实 DSH 服务驱动，不另接模型 API。不能为减少实现难度而删除这些调用或把控制算法降为静态提示。论文方法与本任务改编需明确区分，不得声称复现整篇论文。不得硬编码本任务答案或测试样本。
 ${output}
-代码必须 self-contained，只用 Node.js 内置模块，无网络、无子进程、无第三方依赖。导出 name、inject、apply(ctx,config)，不读环境变量、外部文件或密钥。导出纯逻辑函数供 node:test 独立断言正常、边界和非法输入。期望值不能由待测函数生成。DSH 版本固定为 0.2.2-rc.2。
+代码必须完全写在单个 self-contained 的 index.mjs 中，禁止拆分成 ./logic.mjs、./helper.mjs 等相对路径模块；index.mjs 只允许 import node:* 内置模块（tests.mjs 只允许 import node:* 与 './index.mjs'），严禁任何第三方依赖或 @deepseek-ai/* 静态导入，无网络、无子进程。导出 name、inject、apply(ctx,config)，不读环境变量、外部文件或密钥。导出纯逻辑函数供 node:test 独立断言正常、边界和非法输入。期望值不能由待测函数生成。DSH 版本兼容 0.2.2 系列。
 Cordis 入口 apply(ctx,config) 完成注册后返回 void；普通对象会触发 Invalid effect，元数据和工具输出须由对应服务提供。按声明角色选择最小宿主接口。环境工具只注册任务所需能力。每个模型可见参数须明确 JSON 类型。对可接受对象及其序列化文本的接口，说明两者并显式区分、解析和校验，只转换契约允许的输入。自测应从调用方实际传输的参数形态断言返回值。上下文机制只在约定的阶段提供上下文。仅当需求涉及事件或持久状态时才订阅事件或写入记录。代码与 tests.mjs 均不得从 @deepseek-ai/* 作 ESM 裸导入，隔离安装目录无法解析宿主包；使用 ctx 注入的服务。确实需要原生 SDK 辅助接口时通过已有 Loader 获取：inject 包含 loader，在 async apply 或真实检查中 await ctx.loader.import('@deepseek-ai/dsh-session')。这是宿主固定版本的原生接口，不增加第三方依赖或生成机器路径。插件自有审计记录使用该模块的 appendPluginRecord(session,'plugin:my-plugin/audit',JSON数据)，记录名由小写字母、数字及合规分段组成，记录由 SDK 标注 ignorable。原生 turn/step/request/tool 事件继续遵守完整生命周期与真实数据契约，不能把插件记录伪装成生命周期事件。最终还会用原生 sessionQuery.readSession 读回本次实际模型会话及子会话，记录必须能重放。
 ${!harness || harness.role === 'environment' ? `用途为能力环境。inject=['tools']，通过 ctx.tools.register({name,description,parameters:JSONSchema,output:{schema:{},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},execute:async(args)=>value}) 注册工具。output.schema 精确为 {}。工具名短且唯一，输入输出为 JSON，测试覆盖纯计算和注册。AgentFactory 属于运行机制，不能用工具冒充。` : `用途和替换范围已固定：${JSON.stringify(harness)}。必须实现对应的实际机制，不得只注册工具。未声明 replaces 时仅扩展现有机制，不能注册第二个 AgentFactory。声明替换后，Bundle 会停用对应原生插件。
 原生契约：contextMemory 可 inject=['systemPrompt'] 后 ctx.systemPrompt.section({name,order,text}) 或 context({name,order,text}) 注册上下文，await ctx.systemPrompt.assemble({}) 返回 sections、contexts、variables、tools，assemble 是异步接口，必须等待完成后读取，不能把 Promise 当成同步视图。evaluationFeedback 可用 ctx.on('session/event',(session,event)=>...) 观察真实事件并提供可读取的评价服务。permissions 替换 sandbox-policy 时必须通过 ctx.provide('sandboxPolicy',service) 提供 resolve(request={})、overrideOf(session)、registerWritableRoot(session,directory)，resolve 返回 {mode,workspaceRoot,additionalWritableRoots?}，mode 是 read-only/workspace-write/danger-full-access。不要猜测其他服务契约。orchestration 替换 agent-loop 时 inject=['agents', ...依赖服务]，ctx.effect(()=>ctx.agents.setFactory(factory))，factory 实现 async createAgent(ownerCtx,options) 和 resume(ownerCtx,options)，返回 {agent,dispose:async()=>...}，必须真实实现会话、执行和清理，不能返回假 Agent 或预置任务答案。若材料不足以实现应报错并明确缺口。
