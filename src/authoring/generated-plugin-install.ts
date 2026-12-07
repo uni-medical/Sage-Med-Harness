@@ -70,7 +70,8 @@ export async function verifyGeneratedPlugin(directory: string, harness?: EntryHa
   const {loadSettings} = await import('../metaharness/settings.js'), {runtimePaths} = await import('../metaharness/runtime.js')
   const runtime = await runtimePaths(await loadSettings()), validator = pathToFileURL(join(runtime.modules, '@deepseek-ai/dsh-tools/lib/index.js')).href
   const probe = `const m=await import('./index.mjs');const names=[];if(!m.inject?.includes('tools')||typeof m.apply!=='function')throw Error('environment Plugin must register tools; declare --role for a mechanism Plugin');const {assertSupportedJsonSchema}=await import(${JSON.stringify(validator)});await m.apply({tools:{register(t){assertSupportedJsonSchema(t.output.schema);if(typeof t.execute!=='function'||typeof t.output.render!=='function'||typeof t.name!=='string'||!t.name||names.includes(t.name))throw Error('invalid tool registration');names.push(t.name)}}},{});if(!names.length)throw Error('no registered tools');console.log(JSON.stringify({toolNames:names}))`
-  const env = {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_MED_PLUGIN_PATH: join(directory, 'index.mjs')}
+  const electronNode = process.env.ELECTRON_RUN_AS_NODE === '1' || 'electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {}
+  const env = {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_MED_PLUGIN_PATH: join(directory, 'index.mjs'), ...electronNode}
   const mechanism = harness && harness.role !== 'environment'
   const contract = mechanism ? await probeGeneratedMechanism(directory, runtime.modules, undefined, harness) : await run([process.execPath, '--input-type=module', '-e', probe], {cwd: directory, env, timeoutMs: 15000, maxOutputBytes: 1024 * 1024})
   const tests = await run([process.execPath, '--test', '--test-reporter=tap', 'tests.mjs'], {cwd: directory, env, timeoutMs: 60000, maxOutputBytes: 1024 * 1024})
@@ -142,7 +143,8 @@ export async function installGeneratedPlugin(plan: InstallPlan, options: Install
     try {
       const {runtimePaths} = await import('../metaharness/runtime.js'), {loadSettings} = await import('../metaharness/settings.js')
       const runtime = await runtimePaths(await loadSettings())
-      const result = await run([process.execPath, runtime.bin, '--profile', plan.profile!, '--dump-config'], {cwd: profile, env: {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_HOME: resolve(profile, '../..')}, timeoutMs: 60000, maxOutputBytes: 4 * 1024 * 1024})
+      const electronNode = process.env.ELECTRON_RUN_AS_NODE === '1' || 'electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {}
+      const result = await run([process.execPath, runtime.bin, '--profile', plan.profile!, '--dump-config'], {cwd: profile, env: {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_HOME: resolve(profile, '../..'), ...electronNode}, timeoutMs: 60000, maxOutputBytes: 4 * 1024 * 1024})
       assert(result.exitCode === 0 && result.stdout.includes(pathToFileURL(join(directory, 'index.mjs')).href), 'generated Plugin native composition failed: ' + result.stderr.slice(-2000))
     } catch (e) {if (before) await atomicWrite(path, before.toString()); else await rm(path); throw e}
     return directory

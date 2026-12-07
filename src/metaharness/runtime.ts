@@ -24,6 +24,10 @@ import {decisionConflict, componentParticipation, installedMcpTool, hasRequiredR
 import {checkFieldRules, prepareFieldRules, type FieldRules} from './field-rules.js'
 
 const DSH_VERSION = '0.2.2-rc.2'
+const SUPPORTED_DSH_VERSION = /^0\.2\.2(?:-(?:alpha|rc)\.\d+)?$/
+export function isSupportedDshVersion(version: unknown): version is string {
+  return typeof version === 'string' && SUPPORTED_DSH_VERSION.test(version)
+}
 const DEFAULT_CONTEXT_WINDOW = 131072
 const SDK_STARTUP_TIMEOUT_MS = 60_000
 export const hostCompactionConfig = {thresholdRatio: 0.75, headroomTokens: 16384, maxTokens: 8192, retainTokens: 8192, compactionRetries: 1, maxOverflowRetries: 1}
@@ -77,9 +81,12 @@ export async function runtimePaths(settings: HarnessSettings) {
   const [major, minor] = process.versions.node.split('.').map(Number)
   assert(major! > 24 || major === 24 && minor! >= 9, 'DSH requires Node.js >=24.9.0')
   const modules = join(settings.runtime, 'node_modules')
+  let pinnedVersion: string | undefined
   for (const name of ['dsh', 'dsh-sdk-client']) {
     const p = JSON.parse((await readIntakeFile(join(modules, '@deepseek-ai', name, 'package.json'), false, 100000))!.toString('utf8'))
-    assert(p.version === DSH_VERSION, 'runtime must pin @deepseek-ai/' + name + '@' + DSH_VERSION)
+    assert(isSupportedDshVersion(p.version), 'runtime must pin @deepseek-ai/' + name + '@0.2.2 (e.g. ' + DSH_VERSION + ' or 0.2.2-rc.5)')
+    if (pinnedVersion === undefined) pinnedVersion = p.version
+    else assert(p.version === pinnedVersion, 'runtime @deepseek-ai/dsh and @deepseek-ai/dsh-sdk-client versions must match')
   }
   return {modules, bin: join(modules, '@deepseek-ai/dsh/lib/bin.js'), sdk: join(modules, '@deepseek-ai/dsh-sdk-client/lib/index.js')}
 }
@@ -243,7 +250,7 @@ export async function setupHarness(value: HarnessSettings, root?: string) {
 export async function assembleHarness(id: string, root?: string) {
   const h = await loadStoredHarness(id, root), settings = await loadSettings(root), runtime = await runtimePaths(settings)
   assert(h.launch.mode === 'subprocess' && h.dsh.preset === null, 'only SDK subprocess assembly is implemented')
-  assert(h.compatibility.dshVersion === DSH_VERSION, 'DSH compatibility version mismatch')
+  assert(isSupportedDshVersion(h.compatibility.dshVersion), 'DSH compatibility version mismatch')
   const directory = harnessDirectory(id, root), home = h.launch.deployment?.dshHome ?? join(directory, 'dsh-home')
   assert(resolve(home) === home, 'DSH home must be absolute')
   return withHarnessLock(join(directory, '.assemble.lock'), async (assertAssemblyOwned) => {

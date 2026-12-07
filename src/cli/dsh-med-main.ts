@@ -216,6 +216,8 @@ async function install(source: string, args: string[]): Promise<void> {
   let entry: CatalogUnitEntry | undefined
   let resolvedSource = source
   let entryRequest: ReturnType<typeof entryInstallRequest> | undefined
+  let generatedOptions: Record<string, unknown> = {}
+  let generatedEntry = false
   if (isEntryId(source)) {
     const {loadCliEntryIndex} = await import('../catalog/cli-inventory.js')
     const index = await loadCliEntryIndex()
@@ -226,8 +228,35 @@ async function install(source: string, args: string[]): Promise<void> {
       throw new Error(reason === undefined ? `Entry not found: ${source}` : `Entry excluded from active catalog: ${source}. ${reason}`)
     }
     if (options.types[0] !== undefined && options.types[0] !== entry.type) throw new Error(`Entry ${source} is ${entry.type}, not ${options.types[0]}`)
-    entryRequest = entryInstallRequest(entry)
-    resolvedSource = entryRequest.source
+    if (entry.install === undefined && /^(?:dsh-plugin|skill|mcp):user\/added\/[a-f0-9]{24}$/.test(entry.id)) {
+      const {loadUserInventory} = await import('../inventory/user-inventory.js')
+      const row = (await loadUserInventory()).entries.find(item => item.id === entry!.id)
+      if (row !== undefined) {
+        if (entry.type === 'dsh-plugin') {
+          const {generatedPluginArtifact, generatedPluginSource} = await import('../authoring/generated-plugin-install.js')
+          const artifact = generatedPluginArtifact(row)
+          resolvedSource = generatedPluginSource(artifact)
+          generatedOptions = {type: 'dsh-plugin', generatedPluginArtifact: artifact}
+          generatedEntry = true
+        } else if (entry.type === 'skill') {
+          const {generatedSkillArtifact, generatedSkillSource} = await import('../authoring/generated-skill-install.js')
+          const artifact = generatedSkillArtifact(row)
+          resolvedSource = generatedSkillSource(artifact)
+          generatedOptions = {type: 'skill', generatedSkillArtifact: artifact}
+          generatedEntry = true
+        } else if (entry.type === 'mcp') {
+          const {generatedMcpArtifact, generatedMcpSource} = await import('../authoring/generated-mcp-install.js')
+          const artifact = generatedMcpArtifact(row)
+          resolvedSource = generatedMcpSource(artifact)
+          generatedOptions = {type: 'mcp', generatedMcpArtifact: artifact}
+          generatedEntry = true
+        }
+      }
+    }
+    if (!generatedEntry) {
+      entryRequest = entryInstallRequest(entry)
+      resolvedSource = entryRequest.source
+    }
     if (entry.trust === 'candidate' && !options.allowUnreviewed && !options.dryRun) {
       throw new Error('this component is not in the reviewed catalog; inspect the dry-run plan, then repeat with --allow-unreviewed to install it')
     }
@@ -236,6 +265,7 @@ async function install(source: string, args: string[]): Promise<void> {
   const headerBindings = remoteHeaderBindings(options)
   const catalogMcpTool = entry?.type === 'mcp' && typeof entry.sourceName === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) ? entry.sourceName : undefined
   const outcome = await installComponent(resolvedSource, {
+    ...generatedOptions,
     ...(options.types[0] === undefined && entryRequest === undefined ? {} : { type: options.types[0] ?? entryRequest!.type }),
     ...(options.profile === undefined && entryRequest?.profile === undefined ? {} : { profile: options.profile ?? entryRequest!.profile }),
     ...(options.skill === undefined ? {} : { skill: options.skill }),
@@ -255,7 +285,7 @@ async function install(source: string, args: string[]): Promise<void> {
       progress: ({ phase }) => { process.stderr.write(`${JSON.stringify({ installProgress: phase })}\n`) },
     }),
     verificationMode: options.installOnly ? 'installation' : 'startup',
-    allowUnreviewed: options.allowUnreviewed,
+    allowUnreviewed: options.allowUnreviewed || (generatedEntry && entry?.trust === 'formal'),
     ...(entry === undefined ? {} : { entryTrust: entry.trust }),
     ...(options.noUserPath && process.env.DSH_HOME ? { dshHome: process.env.DSH_HOME } : {}),
     configureUserPath: !options.noUserPath,

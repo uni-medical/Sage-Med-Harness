@@ -179,7 +179,7 @@ function view(draft: EntryAddDraft) {
   const nextActions: Array<{action: string; args: string[]; description: string; input?: string}> = []
   for (const row of inventory?.installationChecks ?? []) {
     if (row.check.status === 'failed' && row.check.reason === missingIndependentCheckReason(row.entryId)) {
-      nextActions.push({action: 'bind-independent-check', args: ['create', 'check', '--id', row.entryId, '--checks'],
+      nextActions.push({action: 'bind-independent-check', args: ['check', '--scope', 'entry', '--id', row.entryId, '--checks'],
         input: '追加独立宿主检查文件路径。', description: '绑定外部验收标准，执行安装、真实行为及完整回合检查。'})
     }
   }
