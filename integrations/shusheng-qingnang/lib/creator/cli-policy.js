@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {SEARCH_CURSOR} from './discovery-view.js'
 
-const createActions = ['search', 'draft', 'review', 'revise', 'build', 'check', 'repair', 'install', 'history']
+const createActions = ['draft', 'review', 'revise', 'build', 'history']
 
 /** Select native commands; DSH-Med owns Entry generation, digests and admission. */
 export function planCli(input) {
@@ -35,7 +35,7 @@ export function planCli(input) {
       }
     }
     if (positionalCount === 'draft') {
-      const material = ['--paper', '--pmcid', '--search-papers'].some(flag => found.has(flag))
+      const material = ['--paper', '--pmcid'].some(flag => found.has(flag))
       assert(found.has('--draft') ? !positional.length && !material : material ? positional.length <= 1 : positional.length === 1, 'Provide a task, document material or --draft ID')
     } else assert(positional.length === positionalCount, 'Unexpected CLI positional arguments')
     return found
@@ -82,29 +82,13 @@ export function planCli(input) {
       [...found.keys()].every(key => key === '--section' || key === '--json')
     if (request.defaultInterfaceInspection && !found.has('--json')) argv.push('--json')
   } else if (create) {
-    assert(createActions.includes(sub), 'Use create --help for the supported subcommands')
+    assert(createActions.includes(sub), 'create supports draft, review, revise, build, history; use metaharness install for installation')
     if (sub === 'history') {
       assert(argv.length === 2 || argv.length === 3 && /^a-[a-f0-9]{20}$/.test(argv[2]), 'Invalid create history request')
-    } else if (sub === 'search') {
-      options(2, {'--limit': 'value', '--json': 'flag'}, 1)
-      request.approvalReason = 'Search Europe PMC over the network for the supplied literature query.'
-    } else if (['check', 'repair', 'install'].includes(sub)) {
-      const allowed = sub === 'check' ? {'--checks': 'file'}
-        : sub === 'repair' ? {'--rounds': 'value'} : {'--profile': 'value'}
-      const found = options(2, {'--id': 'value', '--json': 'flag', ...allowed}, 0, sub === 'check' ? ['--id'] : [])
-      assert(found.has('--id'), 'Provide an Entry ID')
-      request.mutation = true
-      request.entryEffect = 'admit'
-      request.modelGeneration = sub === 'repair'
-      request.profileInstall = sub === 'install'
-      request.approvalReason = sub === 'repair' ? 'Repair the Candidate with the configured model and re-run its frozen DSH admission checks.'
-        : sub === 'check' ? 'Run the independent DSH admission checks for the selected Entries.'
-        : 'Install the verified paper Plugin into the named isolated Creator DSH Profile.'
     } else {
       const flags = sub === 'draft' ? {'--paper': 'file', '--module': 'file', '--tests': 'file', '--self-checks': 'file',
-        '--role': 'value', '--replaces': 'value', '--pmcid': 'value', '--search-papers': 'flag', '--search-query': 'value',
-        '--limit': 'value', '--new-plugin': 'flag'}
-        : sub === 'build' ? {'--accept': 'value', '--checks': 'file', '--repair': 'flag', '--repair-rounds': 'value'}
+        '--role': 'value', '--replaces': 'value', '--pmcid': 'value', '--new-plugin': 'flag'}
+        : sub === 'build' ? {'--accept': 'value', '--checks': 'file'}
         : sub === 'revise' ? {'--feedback': 'value'} : {}
       const found = options(2, {'--draft': 'value', '--json': 'flag', ...flags}, sub === 'draft' ? 'draft' : 0, ['--paper', '--pmcid'])
       const id = found.get('--draft'), accept = found.get('--accept')
@@ -112,13 +96,12 @@ export function planCli(input) {
       assert(sub !== 'build' || /^[a-f0-9]{64}$/.test(accept), 'Use the current review.digest for --accept')
       assert(sub !== 'revise' || found.has('--feedback'), 'Provide revision feedback')
       if (sub !== 'review') {
-        const externalPapers = found.has('--pmcid') || found.has('--search-papers')
+        const externalPapers = found.has('--pmcid')
         request.mutation = true
         request.draft = true
         request.research = input.research === true
         request.entry = {id, accept, feedback: sub === 'revise', paper: found.has('--paper') || externalPapers, externalPapers,
-          searchModel: found.has('--search-papers') && !found.has('--search-query'), suppliedImplementation: found.has('--module'),
-          independentChecks: found.has('--checks'), repair: found.has('--repair') || found.has('--repair-rounds')}
+          suppliedImplementation: found.has('--module'), independentChecks: found.has('--checks')}
       }
     }
   } else if (edit) {

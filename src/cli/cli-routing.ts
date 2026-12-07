@@ -11,7 +11,7 @@ export const organizedHelp = `sagemed-cli：发现、使用、创造与评估
 
 子命令帮助：sagemed-cli <命令> --help
 高级功能与完整参数：sagemed-cli --help-all（run、check，以及维护开发入口）。
-create 生成后使用 review、revise 或 build。文献检索、独立验收和修复见 create --help。
+create 生成后使用 review、revise 或 build，完整参数见 create --help。
 `
 
 const detailedHelp = `sagemed-cli：完整帮助（日常、高级及维护功能）
@@ -34,11 +34,11 @@ const detailedHelp = `sagemed-cli：完整帮助（日常、高级及维护功�
 4. create：创造组件
   sagemed-cli create draft QUERY [--interactive]
   sagemed-cli create draft [QUERY] --paper FILE [--paper FILE]
-  sagemed-cli create draft QUERY --search-papers [--role ROLE]
+  sagemed-cli create draft [QUERY] --pmcid PMC_ID [--pmcid PMC_ID]
   sagemed-cli create review --draft ID
-  sagemed-cli create build --draft ID --accept DIGEST [--checks FILE] [--repair]
+  sagemed-cli create revise --draft ID --feedback TEXT
+  sagemed-cli create build --draft ID --accept DIGEST [--checks FILE]
   sagemed-cli create history [ID]
-  文献检索、修订、独立验收、自动修复与 Profile 安装见 create --help
 
 5. metaharness：组件编辑与智能体组合
   sagemed-cli metaharness "任务"

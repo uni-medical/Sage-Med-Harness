@@ -157,9 +157,9 @@ CLI 需有已审核的固定来源、可结构化启动的入口以及对应运�
 
 指定 Entry 的默认接口查询返回 `no-static-contract` 时，可以根据回执决定是否需要查实时接口或具体来源。等价查询在同一会话和目录文件状态下复用结果。存在可变用户目录、目录发布事务，或显式请求原始视图、分页和预算时，直接交给 CLI 验证。
 
-缺能力时使用 `create draft QUERY`。`research:true` 在原生批准后调用已配置的调研服务。本地论文和已有实现可用 `create draft --paper FILE --module FILE --tests FILE` 导入。文献检索与开放全文下载由 `create search` 和 `create draft --search-papers` 提供。论文生成、修订与修复使用 Creator 单独配置的模型。
+缺能力时使用 `create draft QUERY`。`research:true` 在原生批准后调用已配置的调研服务。本地论文和已有实现可用 `create draft --paper FILE --module FILE --tests FILE` 导入，也可通过 `--pmcid` 指定开放论文全文。论文生成与修订使用 Creator 单独配置的模型。
 
-`create review --draft ID` 和 `create history [ID]` 读取草稿记录。`create draft --draft ID` 续接调研。按当前 `review.phase`、`review.digest` 与 `nextActions` 调用 `create build`。传入 `--checks FILE` 可绑定独立验收。`create check` 复查，`create repair` 复用已绑定的验收修复论文插件。`create install --id ENTRY_ID --profile NAME` 写入 Creator 独立 DSH 根目录中的命名 Profile，回执记录实际目标。
+`create review --draft ID` 和 `create history [ID]` 读取草稿记录。`create draft --draft ID` 续接调研，`create revise --draft ID --feedback TEXT` 修订草稿。按当前 `review.phase`、`review.digest` 与 `nextActions` 调用 `create build`。传入 `--checks FILE` 可绑定独立验收；复查与安装分别走主命令 `check --scope entry` 与 `metaharness install`。
 
 Creator 调用所选 CLI 的 `dist/authoring/create-cli.js`。缺少该模块时返回 `requires-cli-update`。安装与验收所需的 DSH 运行时由部署配置提供。 [create 命令说明](../../../docs/cli-reference.zh.md#create-从需求或论文创造组件)
 
