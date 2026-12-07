@@ -234,6 +234,7 @@ async function install(source: string, args: string[]): Promise<void> {
   }
   const serverName = options.serverName ?? entryRequest?.serverName
   const headerBindings = remoteHeaderBindings(options)
+  const catalogMcpTool = entry?.type === 'mcp' && typeof entry.sourceName === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) ? entry.sourceName : undefined
   const outcome = await installComponent(resolvedSource, {
     ...(options.types[0] === undefined && entryRequest === undefined ? {} : { type: options.types[0] ?? entryRequest!.type }),
     ...(options.profile === undefined && entryRequest?.profile === undefined ? {} : { profile: options.profile ?? entryRequest!.profile }),
@@ -246,9 +247,13 @@ async function install(source: string, args: string[]): Promise<void> {
     ...(options.stripComponents === undefined ? {} : { stripComponents: options.stripComponents }),
     ...(serverName === undefined ? {} : { serverName }),
     ...(entryRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: entryRequest.mcpToolSelection }),
-    ...(entry?.type === 'mcp' && typeof entry.sourceName === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) ? { catalogMcpTool: entry.sourceName } : {}),
+    ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
     ...(headerBindings === undefined ? {} : { headerBindings }),
     dryRun: options.dryRun,
+    ...(process.env.SAGEMED_INSTALL_BUDGET_MS === undefined ? {} : { budgetMs: Number(process.env.SAGEMED_INSTALL_BUDGET_MS) }),
+    ...(process.env.SAGEMED_INSTALL_PROGRESS !== '1' ? {} : {
+      progress: ({ phase }) => { process.stderr.write(`${JSON.stringify({ installProgress: phase })}\n`) },
+    }),
     verificationMode: options.installOnly ? 'installation' : 'startup',
     allowUnreviewed: options.allowUnreviewed,
     ...(entry === undefined ? {} : { entryTrust: entry.trust }),
@@ -258,7 +263,10 @@ async function install(source: string, args: string[]): Promise<void> {
   const support = entry === undefined ? undefined : loadEntrySupport(entry)
   if (options.json) process.stdout.write(`${JSON.stringify(entry === undefined ? outcome : { ...outcome,
     ...(support === undefined ? {} : { configuration: support.configuration, configurationGuidance: configurationGuidance(support.configuration) }),
-    entry: { id: entry.id, provider: entry.provider, ...(support === undefined ? {} : { installationObservation: support.installationObservation }) },
+    entry: { id: entry.id, provider: entry.provider, installSource: entryRequest!.source,
+      ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
+      ...(options.dryRun ? { source: { repository: entry.source.repository, revision: entry.source.revision } } : {}),
+      ...(support === undefined ? {} : { installationObservation: support.installationObservation }) },
   }, null, 2)}\n`)
   else {
     if (entry !== undefined) process.stdout.write(`entry: ${entry.id}\nprovider: ${entry.provider}\n`)

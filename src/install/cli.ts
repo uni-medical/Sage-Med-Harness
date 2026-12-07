@@ -12,7 +12,7 @@ import { relocatePythonVenv } from '../runtime/python-venv-relocation.js'
 import { intakeHash, readIntakeFile } from '../entry/entry-intake-state.js'
 import { ConfigureRequiredError, githubIdentity, isExactPythonVersion, type SourceFallbackPin } from './source-fallback.js'
 import type { CatalogEntry, ComponentType } from '../catalog/marketplace-types.js'
-import { npmArgv, resolveStandaloneNode, run } from '../shared/process.js'
+import { npmArgv, remainingProcessTimeout, resolveStandaloneNode, run } from '../shared/process.js'
 import { extractCliZip, inspectCliZip } from './cli-zip.js'
 import { reviewedPythonMcpExtras, reviewedPythonMcpModule, reviewedPythonMcpPreloads, reviewedPythonSetupIdentity, reviewedInventoryMcpArguments, reviewedInventoryMcpCommand } from './mcp-source-entrypoints.js'
 import { reviewedRwaResultStore, rwaResultStoreLaunch } from '../adapters/rwa-result-store-runtime.js'
@@ -20,7 +20,7 @@ import { dedaNativeLaunch, reviewedDedaNativeObject } from '../adapters/deda-mcp
 import { medicalMcpsNativeLaunch, reviewedPythonMcpNativeObject } from '../runtime/python-mcp-native-object.js'
 import { reviewedNodeSourceEntrypoint, verifyReviewedNodeSourceEntrypoint } from '../runtime/node-source-entrypoints.js'
 import { inspectReviewedNodeBuild } from '../runtime/node-source-builds.js'
-import { reviewedCliAlias, reviewedPypiCliRequirements, reviewedCargoPolicy, reviewedCliPythonLauncher, reviewedCliBuildKind, reviewedCliUsesStdioMcp, reviewedRegistryCliUsesStdioMcp } from './cli-source-adapters.js'
+import { reviewedCliAlias, reviewedPypiCliRequirements, reviewedCargoPolicy, reviewedCliPythonLauncher, reviewedCliBuildKind, reviewedCliUsesStdioMcp, reviewedRegistryBinStartsStdioMcp, reviewedRegistryCliUsesStdioMcp } from './cli-source-adapters.js'
 import { togoHttpSourceRecipe, verifyTogoHttpInstalledSource } from '../runtime/python-togo-http.js'
 import { reviewedPythonPackagingModule } from '../runtime/python-source-packaging.js'
 import { pythonVersionsEquivalent } from '../runtime/python-version-equivalence.js'
@@ -36,13 +36,24 @@ import { reviewedPypiCliArtifactRequirements, reviewedPypiCliUsesStdioMcp } from
 import { probePythonHttpCli, reviewedPythonHttpCli, reviewedPythonHttpCliPath, pythonHttpCliLaunch } from '../runtime/python-http-cli.js'
 import { applyPythonCliLookupRepair } from '../runtime/python-cli-lookup-repair.js'
 import { CliActivationRollbackError, CliSelectionRequired, GithubLocator, GithubReleaseLocator, InstallOptions, InstallPlan, InstallationReceipt, NpmResolution, PreparedMcp, PypiResolution, RemoteMcpLookup, ResolvedCliArtifact, ResolvedGithub } from './types.js'
-import { CLI_FETCH_ATTEMPTS, CLI_RETRY_DELAYS_MS, COMPONENT_TYPES, FRAMEWORK_CONSOLE_SCRIPTS, NPM_PACKAGE, SAFE_COMMAND, USER_AGENT, VERSION, assertOwnedPath, beginStartupCheck, boundedBody, boundedJson, clearIncompleteProvider, completeStartupCheck, defaultFetch, describeFetchError, dshHome, exactCatalogMatch, installExecution, isSafeRegularFile, missingNativeBinding, missingNodePackageName, packageJsonSourceIdentity, parseAllowBuildKey, parsePypiLocator, platformAssetMatch, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, replaceTextFile, runtimePlatform, sha256Bytes, slug, startupRequested, stripCollisionHint, toolUniverseDependencyRequirements, verifyProviderReceipt, withInstallStateLock } from './shared.js'
+import { CLI_FETCH_ATTEMPTS, CLI_RETRY_DELAYS_MS, COMPONENT_TYPES, FRAMEWORK_CONSOLE_SCRIPTS, NPM_PACKAGE, SAFE_COMMAND, USER_AGENT, VERSION, assertOwnedPath, beginStartupCheck, boundedBody, boundedJson, clearIncompleteProvider, completeStartupCheck, defaultFetch, describeFetchError, dshHome, exactCatalogMatch, installExecution, isSafeRegularFile, missingNativeBinding, missingNodePackageName, packageJsonSourceIdentity, parseAllowBuildKey, parsePypiLocator, platformAssetMatch, providerEnvironment, npmDependencyEnvironment, providerTreeIntegrity, publishPreparedDirectory, replaceTextFile, runtimePlatform, sha256Bytes, slug, sourceNodeInterpreter, startupRequested, stripCollisionHint, toolUniverseDependencyRequirements, verifyProviderReceipt, withInstallStateLock } from './shared.js'
 import { cloneEnvGroupVenv, currentPythonWheelTags, ensureVenvPip, groupingPythonRequirements, inspectPythonWheelRequirements, inspectWheelConsoleScripts, installPythonDependencyWheels, legacyFastMcpResolutionRequirements, listPackageConsoleScripts, listVenvConsoleScripts, probeStdioMcpToolsOrConfigure, providerVenvEnvironment, pyprojectConsoleScripts, pyprojectProjectIdentity, pythonCommand, pythonConsoleLaunch, pythonModuleLaunch, pythonProxyRequirements, selectPypiCliWheel, validateResolvedPythonWheels, venvEntrypoint, venvPipCommand, venvPython, verifyProxyWheel, wheelMatchesTags } from './python.js'
 import { catalogMatch, compileGithubNpmTypescript, detectGithubType, fetchJson, githubGitTreeEntries, githubLocalUnitTreePaths, githubRaw, githubSourcePackagePlan, githubTree, inspectGithubLocalUnits, isRetryableGithubFetchError, parseGithubLocator, parseGithubReleaseLocator, recoverGithubNpmEntrypoint, resolveGithub, resolvePackageEntrypoint, safeGithubSubpath, tryGithubRaw, verifyGithubSourceCliReceipt } from './github.js'
 import { ensureLegacyFastMcp, mcpArgs, mcpProviderEnvironment, prepareMcpRuntimeDirectory, probeNpmMcpOrInstallMissing, probeStdioMcpToolsPinned, smitheryName, validateRemoteMcpHost } from './mcp.js'
 
 function normalizeCommand(value: string): string {
   return stripCollisionHint(value).toLowerCase().replaceAll('_', '-').replace(/^@[^/]+\//, '')
+}
+
+export function cliProtocol(plan: InstallPlan): NonNullable<InstallPlan['details']['cliProtocol']> {
+  const { providerKind, packageName = '', version = '', integrity = '', bin = '', entrypoint = bin, repository = '' } = plan.details
+  const revision = plan.revision ?? ''
+  if (reviewedPythonHttpCli({ ...plan.details, revision: plan.revision }) !== undefined) return 'http-mcp'
+  if (providerKind === 'npm' && reviewedRegistryBinStartsStdioMcp(packageName, version, integrity, bin)
+    || providerKind === 'pypi-cli' && reviewedPypiCliUsesStdioMcp({ type: plan.type, packageName, version, integrity, entrypoint })
+    || ['github-pypi', 'github-npm'].includes(providerKind ?? '') && reviewedCliUsesStdioMcp(repository, revision, packageName, entrypoint)
+    || providerKind === 'github-npm' && reviewedNodeSourceEntrypoint(repository, revision, packageName, version)?.kind === 'stdio-server') return 'stdio-mcp'
+  return plan.details.sourceEntrypointKind === 'cli' ? 'argv' : 'unverified'
 }
 
 function isMeaningfulCommandFuzzy(token: string, hint: string): boolean {
@@ -794,17 +805,15 @@ export async function prepareNpmMcp(plan: InstallPlan, options: InstallOptions):
   await mkdir(stagingRoot, { recursive: true })
   const staging = await mkdtemp(join(stagingRoot, 'npm-mcp-'))
   const prepared = join(staging, 'provider')
-  const npmCache = join(staging, 'npm-cache')
   const runner = options.run ?? run
   try {
     await mkdir(prepared)
-    await mkdir(npmCache)
     await writeFile(join(prepared, 'package.json'), `${JSON.stringify(reviewedLock === undefined ? { private: true } : { name: 'dsh-med-reviewed-npm-provider', private: true, dependencies: { [plan.details.packageName!]: plan.details.version!, ...biomcpAnalysisRootPeers(plan.details, plan.details.npmRuntimeRequirements ?? []) } }, null, 2)}\n`, 'utf8')
     if (reviewedLock !== undefined) await writeFile(join(prepared, 'package-lock.json'), reviewedLock, 'utf8')
     const installArgs = reviewedLock === undefined
       ? npmArgv('install', '--save-exact', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--no-input', `${plan.details.packageName}@${plan.details.version}`, ...(plan.details.npmRuntimeRequirements ?? []))
       : npmArgv('ci', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--no-input')
-    const install = await runner(installArgs, { cwd: prepared, env: { ...providerEnvironment(), npm_config_cache: npmCache }, timeoutMs: 600_000 })
+    const install = await runner(installArgs, { cwd: prepared, env: await npmDependencyEnvironment(options), timeoutMs: remainingProcessTimeout() || 600_000 })
     if (install.exitCode !== 0) throw new Error(`npm MCP installation failed: ${install.stderr.trim() || install.stdout.trim()}`)
     await rejectNpmLifecycleScripts(prepared, plan.details.packageName!, false)
     await prepareBiomcpBedRuntime(prepared, plan.details, plan.details.npmRuntimePolicy, 'install')
@@ -1166,7 +1175,8 @@ async function checkPypiCliStartup(root: string, plan: InstallPlan, command: str
   }
   const check = await runner([command, '--help'], { cwd: root, env: providerEnvironment(), timeoutMs: 120_000 })
   if (check.exitCode !== 0) throw new Error(`Python CLI smoke check failed: ${check.stderr.trim() || check.stdout.trim()}`)
-  completeStartupCheck(`cli-help:${command}`)
+  const help = assertCliHelpOutput(plan.details.packageName ?? '', `${check.stdout}\n${check.stderr}`)
+  completeStartupCheck(help ? `cli-help:${command}` : undefined)
 }
 
 export async function preparePypiCli(plan: InstallPlan, options: InstallOptions): Promise<string> {
@@ -1285,26 +1295,35 @@ function sameCliPath(left: string, right: string): boolean {
 }
 
 const directNodes = new WeakMap<InstallPlan,string>()
+function canAttestArgv(plan: InstallPlan): boolean {
+  if (plan.verification !== 'catalog-reviewed' || plan.requiresAllowUnreviewed) return false
+  const protocol = cliProtocol(plan)
+  return protocol === 'argv' || protocol === 'unverified'
+}
+
 function needsDirectNode(plan: InstallPlan): boolean {
   const d = plan.details
-  return plan.type === 'cli' && plan.verification === 'catalog-reviewed' && !plan.requiresAllowUnreviewed &&
+  return plan.type === 'cli' && canAttestArgv(plan) &&
     (d.providerKind === 'npm' && /\.(?:js|cjs|mjs)$/i.test(d.binEntrypoint ?? '') && medplumInitializerRecipe(d) === undefined ||
      d.providerKind === 'github-npm' && d.sourceEntrypointKind === 'cli' && d.nodeRuntime === 'node')
 }
 
-/** Resolve the local Node executable before installing the reviewed provider. The
- * serialized path is evidence; only the backend's selection can execute. */
+/** Check the reviewed interpreter before preparing an isolated CLI. */
 export async function planIsolatedCliRuntime(plan: InstallPlan, options: InstallOptions): Promise<void> {
-  if (options.configureUserPath !== false || !options.dshHome || !isAbsolute(options.dshHome) || !needsDirectNode(plan)) return
-  const executable = await resolveStandaloneNode()
-  plan.details.runtimeRequirements = ['node']
+  if (options.configureUserPath !== false || !options.dshHome || !isAbsolute(options.dshHome)) return
+  const d = plan.details
+  const needsBun = plan.type === 'cli' && canAttestArgv(plan)
+    && d.providerKind === 'github-npm' && d.sourceEntrypointKind === 'cli' && d.nodeRuntime === 'bun'
+  if (!needsBun && !needsDirectNode(plan)) return
+  const executable = needsBun ? await sourceNodeInterpreter('bun') : await resolveStandaloneNode()
+  plan.details.runtimeRequirements = [needsBun ? 'bun' : 'node']
   plan.details.runtimeExecutablePresent = executable !== undefined
-  if (executable) {
+  if (executable && !needsBun) {
     directNodes.set(plan, executable)
     plan.details.directNodeExecutable = executable
-  } else {
+  } else if (!executable) {
     plan.installability = 'configure'
-    plan.warnings.push('A standalone Node.js executable is required for this isolated CLI. Install Node.js and repeat preparation.')
+    plan.warnings.push(`This isolated CLI requires ${needsBun ? 'Bun' : 'a standalone Node.js executable'}. Install the runtime and repeat preparation.`)
   }
 }
 
@@ -1313,7 +1332,7 @@ export async function planIsolatedCliRuntime(plan: InstallPlan, options: Install
 async function attestCliInvocation(plan: InstallPlan, launch: {command: string; args: string[]}) {
   const details = plan.details
   const entry = launch.args[0]
-  if (plan.verification !== 'catalog-reviewed' || plan.requiresAllowUnreviewed || !details.providerPath ||
+  if (!canAttestArgv(plan) || !details.providerPath ||
       launch.args.length !== 1 || !entry || !isAbsolute(entry) || !isAbsolute(launch.command)) return undefined
   let runtime: string
   let expectedHash: string | undefined
@@ -1558,8 +1577,8 @@ async function smokeNpmCli(root: string, plan: InstallPlan, launch: { command: s
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const result = await runner([launch.command, ...launch.args], { cwd: root, env: providerEnvironment(), timeoutMs: 120_000 })
     if (result.exitCode === 0) {
-      assertCliHelpOutput(plan.details.packageName!, `${result.stdout}\n${result.stderr}`)
-      completeStartupCheck(`cli-help:${launch.command}`)
+      const help = assertCliHelpOutput(plan.details.packageName!, `${result.stdout}\n${result.stderr}`)
+      completeStartupCheck(help ? `cli-help:${launch.command}` : undefined)
       return
     }
     const message = `${result.stderr.trim()}\n${result.stdout.trim()}`.trim()
@@ -1601,13 +1620,11 @@ export async function prepareNpmCli(plan: InstallPlan, options: InstallOptions):
   await mkdir(stagingRoot, { recursive: true })
   const staging = await mkdtemp(join(stagingRoot, 'npm-cli-'))
   const prepared = join(staging, 'provider')
-  const npmCache = join(staging, 'npm-cache')
   try {
     await mkdir(prepared)
-    await mkdir(npmCache)
     await writeFile(join(prepared, 'package.json'), `${JSON.stringify({ private: true }, null, 2)}\n`, 'utf8')
     const runtimePackages = medplumInitializerRecipe(plan.details) === undefined ? [] : [`npm@${MEDPLUM_INITIALIZER_NPM.version}`]
-    const installed = await runner(npmArgv('install', '--save-exact', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--no-input', `${plan.details.packageName}@${plan.details.version}`, ...runtimePackages), { cwd: prepared, env: { ...providerEnvironment(), npm_config_cache: npmCache }, timeoutMs: 600_000 })
+    const installed = await runner(npmArgv('install', '--save-exact', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--no-input', `${plan.details.packageName}@${plan.details.version}`, ...runtimePackages), { cwd: prepared, env: await npmDependencyEnvironment(options), timeoutMs: remainingProcessTimeout() || 600_000 })
     if (installed.exitCode !== 0) throw new Error(`npm CLI installation failed: ${installed.stderr.trim() || installed.stdout.trim()}`)
     await rejectNpmLifecycleScripts(prepared, plan.details.packageName!, false)
     await inspectNpmProvider(prepared, plan)
@@ -1755,7 +1772,8 @@ async function smokeFixedCli(target: string, cwd: string, options: InstallOption
   beginStartupCheck()
   const smoke = await (options.run ?? run)([target,'--help'],{cwd,env:providerEnvironment(),timeoutMs:120_000})
   if (smoke.exitCode !== 0) throw new Error(`CLI smoke check failed: ${smoke.stderr.trim() || smoke.stdout.trim()}`)
-  completeStartupCheck(`cli-help:${target}`)
+  const help = assertCliHelpOutput('', `${smoke.stdout}\n${smoke.stderr}`)
+  completeStartupCheck(help ? `cli-help:${target}` : undefined)
 }
 
 export async function prepareFixedCli(plan: InstallPlan, options: InstallOptions): Promise<string> {
@@ -1852,7 +1870,8 @@ export async function smokeSourceCli(plan: InstallPlan, command: string, args: s
       cwd: plan.details.providerPath!, env: providerEnvironment(), timeoutMs: 120_000,
     })
     if (checked.exitCode !== 0) throw new Error(`source CLI smoke check failed: ${checked.stderr.trim() || checked.stdout.trim()}`)
-    completeStartupCheck(`source-cli-smoke:${command}`)
+    const verified = probe !== undefined || assertCliHelpOutput(plan.details.packageName ?? '', `${checked.stdout}\n${checked.stderr}`)
+    completeStartupCheck(verified ? `source-cli-smoke:${command}` : undefined)
   } finally {
     if (temporary !== undefined) await rm(temporary, { recursive: true, force: true })
   }

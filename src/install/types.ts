@@ -56,6 +56,8 @@ export interface InstallOptions {
   fetch?: typeof globalThis.fetch
   lookup?: RemoteMcpLookup
   run?: typeof run
+  /** Subprocess budget shared by this install. Independent calls have independent deadlines. */
+  budgetMs?: number
   /** Optional user-facing progress callback. It must not mutate installation state. */
   progress?: (event: InstallProgressEvent) => void
   /** Override persistent PATH configuration. Custom test homes default to false. */
@@ -163,6 +165,8 @@ export interface InstallPlanDetails {
   pythonModule?: string
   pythonObject?: string
   commandName?: string
+  cliProtocol?: 'argv' | 'stdio-mcp' | 'http-mcp' | 'unverified'
+  mcpEntryAlternatives?: string[]
   cliInvocation?: DirectCliInvocation
   directNodeExecutable?: string
   shimPath?: string

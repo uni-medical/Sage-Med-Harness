@@ -25,9 +25,12 @@ export function startupRequested(): boolean { return installExecution.getStore()
 
 export function beginStartupCheck(): void { const context = installExecution.getStore(); if (context !== undefined) context.failureStage = 'startup' }
 
-export function completeStartupCheck(evidence: string): void {
+export function completeStartupCheck(evidence?: string): void {
   const context = installExecution.getStore()
-  if (context !== undefined) { context.startupEvidence.push(evidence); context.failureStage = 'installation' }
+  if (context !== undefined) {
+    if (evidence !== undefined) context.startupEvidence.push(evidence)
+    context.failureStage = 'installation'
+  }
 }
 
 export async function emitInstallStages(report: InstallStageReport, plan: InstallPlan, options: InstallOptions): Promise<void> {
@@ -119,11 +122,22 @@ export function safeProfile(value: string | undefined): string {
 }
 
 export function dshEnvironment(options: InstallOptions): NodeJS.ProcessEnv {
-  return { ...providerEnvironment(), DSH_HOME: dshHome(options) }
+  // dshArgv invokes the trusted Harness CLI with process.execPath, including under Electron.
+  return { ...providerEnvironment(), DSH_HOME: dshHome(options),
+    ...(process.versions.electron === undefined ? {} : { ELECTRON_RUN_AS_NODE: '1' }) }
 }
 
 export function providerEnvironment(): NodeJS.ProcessEnv {
   return providerProcessEnvironment()
+}
+
+/** Reuse npm's download cache in the managed home; providers still stage independently. */
+export async function npmDependencyEnvironment(options: InstallOptions): Promise<NodeJS.ProcessEnv> {
+  const home = dshHome(options)
+  const cache = join(home, 'dsh-med', 'npm-cache')
+  await ensureManagedDirectory(home, cache, 'npm dependency cache')
+  reportProgress(options, 'install', 'install npm dependencies')
+  return { ...providerEnvironment(), npm_config_cache: cache, npm_config_prefer_offline: 'true' }
 }
 
 export function slug(value: string): string {

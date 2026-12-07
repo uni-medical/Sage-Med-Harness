@@ -58,6 +58,38 @@ type DependencyRoot = Root & {dependencyArchive?: ReturnType<typeof composeDepen
 type Options = Parameters<typeof createDirectoryQueryServices>[0] & {
   interfacePath?: string
   serviceFactory?: (registry: CapabilityRegistry) => Promise<DirectoryQueryServices>
+  view?: 'compact'
+}
+
+function compactText(value: unknown, limit = 240) {
+  if (typeof value !== 'string') return value
+  const characters = Array.from(value)
+  return characters.length > limit ? characters.slice(0, limit).join('') + '…' : value
+}
+
+function compactNeighbor(value: unknown) {
+  if (!record(value)) return value
+  const {evidence, componentRelation, retrievalHints, ...row} = value
+  if (record(componentRelation)) {
+    const {id, from, to, type, kind, condition, necessity, evidenceStatus, sourceRelationId, origin, reason, limitations} = componentRelation
+    return {...row, componentRelation: {id, from, to, type, kind, condition: compactText(condition), necessity, evidenceStatus, sourceRelationId, origin,
+      reason: compactText(reason), limitations: Array.isArray(limitations) ? limitations.slice(0, 2).map(item => compactText(item)) : undefined}}
+  }
+  if (row.kind === 'dependency-node' && record(row.entry)) {
+    const {id, name, type, source} = row.entry
+    row.entry = {id, name, type, source}
+  }
+  if ('condition' in row) row.condition = compactText(row.condition)
+  return record(evidence) && typeof evidence.id === 'string' ? {...row, evidenceId: evidence.id} : row
+}
+
+type InterfaceContract = NonNullable<Awaited<ReturnType<typeof loadInterfaceContractStore>>>['interfaces'][number]
+function compactInterface(contract: InterfaceContract) {
+  const {inputs, outputs, outputEnvelope, ...summary} = contract
+  return {...summary,
+    inputs: inputs.map(({evidence, ...field}) => field),
+    outputs: outputs.map(({evidence, fields, ...variant}) => ({...variant, fields: fields.map(({evidence, ...field}) => field)})),
+    ...(outputEnvelope ? {outputEnvelope: {kind: outputEnvelope.kind, path: outputEnvelope.path}} : {})}
 }
 
 /** 数据：有界依赖档案、证据与搜索排除；算法：保留图结构，只有明确且证据通过的连续路径进入依赖与检索缓存。 */
@@ -230,7 +262,7 @@ export async function createDirectoryAgentTools(options: Options = {}) {
           const contract = store?.interfaces.find(c => c.entryId === e.id)
           context.availability = contract ? 'captured-static-contract' : 'unavailable'
           context.runtimeSchema = 'not-assessed-in-profile'
-          if (contract && section === 'interfaces') rows = [contract]
+          if (contract && section === 'interfaces') rows = [options.view === 'compact' ? compactInterface(contract) : contract]
           else if (contract && store) {
             const ids = new Set([...contract.inputs.flatMap(f => f.evidence), ...contract.outputs.flatMap(o => [...o.evidence, ...o.fields.flatMap(f => f.evidence)]), ...(contract.outputEnvelope?.evidence ?? [])].map(v => v.snapshotId))
             rows = store.snapshots.filter(s => ids.has(s.id))
@@ -255,7 +287,13 @@ export async function createDirectoryAgentTools(options: Options = {}) {
       if (backingSnapshot && backend) await (await backend).checkSnapshot()
       if (actionComponentReader) await actionComponentReader.checkSnapshot()
       assertCurrentEdits()
-      const snapshotId = snapshotDigest({protocol: 'dsh-med-directory-action-v1', catalog: index.catalogDigest, task, action: semanticAction, backingSnapshot, interfaceDigest})
+      const compact = options.view === 'compact' && (action.kind === 'neighbors' || action.kind === 'inspect-entry' && action.section === 'interfaces')
+      if (compact) {
+        context.view = options.view
+        if (action.kind === 'neighbors') rows = rows.map(compactNeighbor)
+      }
+      const snapshotId = snapshotDigest({protocol: 'dsh-med-directory-action-v1', catalog: index.catalogDigest, task, action: semanticAction, backingSnapshot, interfaceDigest,
+        ...(compact ? {view: options.view} : {})})
       const page = directoryActionPage(rows, snapshotId, context, action)
       for (const [id, edge] of observedEdges) edges.set(id, edge)
       return page

@@ -13,6 +13,28 @@ export interface ProcessResult {
 }
 
 const inheritedLocks = new AsyncLocalStorage<readonly number[]>()
+const processDeadline = new AsyncLocalStorage<number>()
+
+/** Bound subprocesses for one operation without changing other concurrent callers. */
+export function withProcessDeadline<T>(budgetMs: number, operation: () => T): T {
+  if (!Number.isSafeInteger(budgetMs) || budgetMs < 1 || budgetMs > 3_600_000) throw new Error('invalid installation budget')
+  const deadline = performance.now() + budgetMs
+  return processDeadline.run(Math.min(deadline, processDeadline.getStore() ?? Infinity), operation)
+}
+
+/** Compensating actions keep their own cleanup allowance after forward work expires. */
+export function withProcessRecovery<T>(operation: () => T): T {
+  return processDeadline.run(performance.now() + 120_000, operation)
+}
+
+/** Long installs can use the remaining budget. Short probes retain their own cap. */
+export function remainingProcessTimeout(limitMs = 0): number {
+  const deadline = processDeadline.getStore()
+  if (deadline === undefined) return limitMs
+  const remaining = Math.ceil(deadline - performance.now())
+  if (remaining <= 0) throw new Error('installation process timed out before launch: budget exhausted')
+  return limitMs === 0 ? remaining : Math.min(limitMs, remaining)
+}
 
 /** 数据：当前操作持有的本地锁描述符；算法：子进程保留它，防止主 CLI 先退出时并发写入。 */
 export function withProcessLock<T>(descriptor: number, operation: () => T): T {
@@ -75,10 +97,11 @@ function windowsNodeShim(argv: readonly string[], cwd: string, env: NodeJS.Proce
 /** Execute argv without a shell and collect UTF-8 output. timeoutMs=0 disables the deadline. */
 export async function run(argv: readonly string[], options: { cwd: string; env?: NodeJS.ProcessEnv; timeoutMs?: number; maxOutputBytes?: number; stream?: boolean; signal?: AbortSignal }): Promise<ProcessResult> {
   if (argv.length === 0) throw new Error('process argv must not be empty')
-  const timeoutMs = options.timeoutMs ?? 120_000, maxOutputBytes = options.maxOutputBytes ?? 8 * 1024 * 1024
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 0 || timeoutMs > 2_147_483_647) throw new Error('invalid process timeout')
+  const requestedTimeout = options.timeoutMs ?? 120_000, maxOutputBytes = options.maxOutputBytes ?? 8 * 1024 * 1024
+  if (!Number.isSafeInteger(requestedTimeout) || requestedTimeout < 0 || requestedTimeout > 2_147_483_647) throw new Error('invalid process timeout')
   if (!Number.isSafeInteger(maxOutputBytes) || maxOutputBytes <= 0) throw new Error('invalid process output limit')
   if (options.signal?.aborted) return {exitCode: 130, stdout: '', stderr: 'process cancelled before launch'}
+  const timeoutMs = remainingProcessTimeout(requestedTimeout)
   const env = options.env ?? process.env
   const executableArgv = process.platform === 'win32' ? windowsNodeShim(argv, options.cwd, env) : argv
   return await new Promise((resolve, reject) => {
@@ -181,7 +204,7 @@ export async function run(argv: readonly string[], options: { cwd: string; env?:
       await termination
       if (forceTimer !== undefined) clearTimeout(forceTimer)
       removeStreamHandlers()
-      const outputError = outputExceeded ? `process output exceeded ${maxOutputBytes} bytes` : timedOut ? `process timed out after ${options.timeoutMs ?? 120_000} ms` : ''
+      const outputError = outputExceeded ? `process output exceeded ${maxOutputBytes} bytes` : timedOut ? `process timed out after ${timeoutMs} ms` : ''
       const stderrText = Buffer.concat(stderr).toString('utf8')
       resolve({ exitCode: cancelled ? 130 : outputExceeded || timedOut || streamError ? 1 : code ?? 1, stdout: Buffer.concat(stdout).toString('utf8'), stderr: [stderrText, outputError, terminationError, streamError].filter(Boolean).join('\n') })
     })

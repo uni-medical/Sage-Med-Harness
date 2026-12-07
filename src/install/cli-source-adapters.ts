@@ -117,11 +117,30 @@ export function reviewedPubmedCliEnvironment(repository: string, revision: strin
 
 /** 数据：固定 npm 制品及其 bin；算法：只有已核验的 stdio 服务才以 MCP 协议取代无效的 --help。 */
 export function reviewedRegistryCliUsesStdioMcp(packageName: string, version: string, integrity: string, command: string): boolean {
+  if (packageName === '@pharmatools/pubcrawl' && version === '2.5.1' && command === 'pubcrawl'
+    && integrity === 'sha512-3PGx0v3ebrPD62U1Uiw9lsZZ5uVMdo52hNbgtBTuS2SrA1tJnQC5d4My4qaaPXU/838SevlVa/CifGgpZx9DjA==') return true
   if (version !== '0.2.1') return false
   return packageName === 'openevidence-mcp' && command === 'openevidence-mcp'
     && integrity === 'sha512-egEKE/oCgezN1rh6lk2RjcU3dZRdr0DNkaJR1uRi2VYO5dX/me9vTdDOYKO82DQ7VVKBIFvIbMYtQRzQfO6vrQ=='
     || packageName === '@oath-md/oath-mcp' && command === 'oath-mcp'
     && integrity === 'sha512-LDg1bs+G45oxsko5Kk7OnNbosnHd4kF3wL7yyjVaAhyirvKBytLR+Wor986awyXSoUFFaYSpf5mauGJ+p8kHCw=='
+}
+
+// Reviewed entrypoints that start MCP but do not share the standalone CLI smoke recipe.
+const registryMcpLaunchers = new Map([
+  ['@neiltron/apple-health-mcp@1.4.5:apple-health-mcp', 'sha512-ekjcVHM3XQUJcsCU1NaLd2uypaGUGUsauw1WYIhSlPmSp7uv/zHk8/W29+X6iESCkqPiYeDwqVZPZ0HWHn/wpQ=='],
+  ['healthcare-mcp@2.1.1:healthcare-mcp', 'sha512-9TExoEfriyd05bH5ottLc4eCP0pBtbBa12osxYT8a8wS51QPfnuX0Wlkfq2UwywLhidYl8o/iF87wu8EjgYffg=='],
+  ['clinicaltrialsgov-mcp-server@2.9.8:clinicaltrialsgov-mcp-server', 'sha512-1vCUqCvQkQGY/c6sY4fMmokKEr13U+N/NtWN11uJldTp/fhgMTM2Z3k9Nbc6PjZEr7/Tb6sGP4cOGaN4CdsHRA=='],
+  ['@cyanheads/pubmed-mcp-server@2.10.14:pubmed-mcp-server', 'sha512-WJ+2V+Pwmnw6cOr2TsRS64GzfgcxItdlYHtNj2U/kYCCu8k8qgGjnNhDngniH+WUZ1kJmBUcjZVysWgzOKNMFg=='],
+  ['firecrawl-mcp@3.25.2:firecrawl-mcp', 'sha512-Z0PWA9UD757p8w1ahAh6Fyqm28uDc8ng7OkTE3NE0x1F85vAeU4/MMmx1l+xtmDm8OSpybriMjNJZavca4ijfA=='],
+  ['@jmrp.io/libgen-mcp@1.7.3:libgen-mcp', 'sha512-kMMwYjCavp27xFt3h1DC9hzRYTq74OhxHItkA1SASzA+/G+x8uyt4IxwmwZv2yM0xQmNJfI0Cb+vmYYKl93NxA=='],
+  ['mcp-pubmed-llm-server@3.0.0:mcp-pubmed-llm-server', 'sha512-CB/UuDJMuv16kN96ugVDJ6KYzG08RpCLji54GYR4iCFMovyhHZuvCcWIAwf3uvX0GZeA0Gtu9IFFzIzTaazjTw=='],
+  ['medical-terminologies-mcp@1.12.1:medical-terminologies-mcp', 'sha512-QExfb1nO+CLlkkfFrScotr8SopKC6bDdjyPuZtDqsfMWxiCrY8w3QqqR4PjOwAKqt67sp17+Vd5RRu/+VV50uA=='],
+])
+
+export function reviewedRegistryBinStartsStdioMcp(packageName: string, version: string, integrity: string, command: string): boolean {
+  return reviewedRegistryCliUsesStdioMcp(packageName, version, integrity, command)
+    || registryMcpLaunchers.get(`${packageName}@${version}:${command}`) === integrity
 }
 
 /** 数据：固定来源原 manifest；算法：去除重复包含同一路径的构建声明，保留包内全部文件。 */

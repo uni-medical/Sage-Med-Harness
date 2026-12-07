@@ -3,7 +3,7 @@ import type {CapabilityRegistry, CapabilityRecord} from '../relations/capability
 import {applyRegistryEdits, type EntryEditPolicy} from '../entry/entry-edit-policy.js'
 import type {ComponentType, SearchReport, SearchResult} from '../catalog/marketplace-types.js'
 import {rankSearchResults} from './search.js'
-import {expandSearchQuery} from './search-query.js'
+import {directionTerms, expandSearchQuery, queryDirection} from './search-query.js'
 import {snapshotDigest, freezeDigestSnapshot} from '../shared/snapshot-digest.js'
 import {copyBoundRetrievalQuality, RETRIEVAL_QUALITY_MAX_BOOST, type RetrievalQualityState, type RetrievalQualityDiagnostics} from './retrieval-quality.js'
 export {loadRetrievalQuality, defaultRetrievalQualityPath} from './retrieval-quality.js'
@@ -203,6 +203,7 @@ export function retrieveCapabilities(index: CapabilityRetrievalIndex, query: str
     }
   }
   const developmentTask = /harness|develop|testing|maintenance|开发|测试|维护/i.test(query)
+  const direction = queryDirection(query)
   let normalizedQuery: string | undefined
   for (const hit of hits.values()) {
     if (hit.channels.some(c => c.channel === 'exact-identity')) continue
@@ -213,6 +214,22 @@ export function retrieveCapabilities(index: CapabilityRetrievalIndex, query: str
     hit.rrfScore = hit.score
     hit.taskFit = {coverage, roleMismatch, exactName}
     hit.score *= (0.25 + 0.75 * coverage) * (roleMismatch ? 0.55 : 1) * (exactName ? 1.25 : 1)
+    if (direction) {
+      let bestFactor = 0
+      for (const capability of index.capabilitiesByEntry.get(hit.entryId) ?? []) {
+        if (!capabilityIds.has(capability.id)) continue
+        const terms = (ports: typeof capability.inputs) => new Set(ports.flatMap(port => directionTerms([port.type,port.format].filter(Boolean).join(' '))))
+        const inputs = terms(capability.inputs), outputs = terms(capability.outputs)
+        const outputFit = direction.outputTerms.filter(term => outputs.has(term)).length / direction.outputTerms.length
+        const queryFit = direction.queryInput && ['query','keyword','term','search'].some(term => inputs.has(term))
+        const sourceFit = direction.inputFormats.length > 0 && direction.inputFormats.every(term => inputs.has(term))
+        const tableFit = direction.table && outputs.has('table')
+        const inputPenalty = direction.queryInput && inputs.size > 0 && !queryFit ? 0.75 : 1
+        const factor = 1 + 0.4 * outputFit + (queryFit ? 0.45 : 0) + (sourceFit ? 0.25 : 0) + (tableFit ? 0.2 : 0)
+        bestFactor = Math.max(bestFactor, factor * inputPenalty)
+      }
+      hit.score *= bestFactor || 1
+    }
     hit.relevanceScore = hit.score
     const prior = index.quality.entries.get(hit.entryId)
     if (prior) {hit.qualityBoost = Number.isFinite(prior.boost) ? Math.max(0, Math.min(RETRIEVAL_QUALITY_MAX_BOOST, prior.boost)) : 0; hit.score *= 1 + hit.qualityBoost}

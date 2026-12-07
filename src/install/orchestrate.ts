@@ -12,11 +12,12 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { x as extractTar } from 'tar'
 import { defaultCatalogDirectory, loadCatalog } from '../catalog/catalog.js'
+import { loadEntryIndex } from '../entry/entry-index.js'
 import { requiresReviewedPluginManifest, reviewedPluginManifest } from '../catalog/dsh-plugin-compatibility.js'
 import { inspectRemoteMcpAccess, probeRemoteMcpTools } from '../runtime/mcp.js'
 import { readIntakeFile } from '../entry/entry-intake-state.js'
 import { ConfigureRequiredError, configureEnvNames, githubIdentity, isConfigureFailure, isRegistryMiss, isSkillSizeLimitError, missingRequiredArgs } from './source-fallback.js'
-import { dshArgv, npmArgv, run } from '../shared/process.js'
+import { dshArgv, npmArgv, remainingProcessTimeout, run, withProcessDeadline, withProcessRecovery } from '../shared/process.js'
 import { SKILL_IGNORED_DIRECTORIES, SKILL_TREE_MAX_RESPONSE_BYTES } from './skill-limits.js'
 import { isPlaceholderVersion, isUsableEnvName, isLocalMcpEnvReference } from '../ecosystem/pipeline-fields.js'
 import { reviewedPythonMcpExtras } from './mcp-source-entrypoints.js'
@@ -43,11 +44,11 @@ import type { RuntimeEvidenceRecord } from './runtime-evidence.js'
 import { createInstallStageReport } from './install-stage-tracker.js'
 import { configuredSourcePackagePolicy } from './configured-source-packages.js'
 import { CliActivationRollbackError, CliSelectionRequired, InstallOptions, InstallOutcome, InstallPlan, InstallationReceipt, McpToolSelectionState, NpmResolution, PreparedMcp, PypiResolution, ResolvedCliArtifact, ResolvedGithub, UninstallOutcome } from './types.js'
-import { GITHUB_NAME, GIT_LOCK_NAMES, MCP_REMOTE, SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, assertOwnedPath, beginStartupCheck, completeStartupCheck, composedDshRows, defaultFetch, dshEnvironment, dshHome, emitInstallStages, ensureManagedDirectory, installExecution, installationId, installationStatePath, isSafeRegularFile, isTransientGitFetchError, materializeReviewedBuildLfs, omitExportedSourceLinks, parsePypiLocator, pinnedSourceTreeCache, pluginStagingRoot, profileDependencyValue, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, remoteProbeHeaders, removeProfilePackage, replaceTextFile, reportProgress, runtimePlatform, safeProfile, sha256Bytes, slug, sourceFallbackPin, sourcePinWithIdentity, startupRequested, toolUniverseSelectionPlan, validateTypeOptions, verifyProviderReceipt, withInstallStateLock, writeReceipt } from './shared.js'
+import { GITHUB_NAME, GIT_LOCK_NAMES, MCP_REMOTE, SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, assertOwnedPath, beginStartupCheck, completeStartupCheck, composedDshRows, defaultFetch, dshEnvironment, dshHome, emitInstallStages, ensureManagedDirectory, installExecution, installationId, installationStatePath, isSafeRegularFile, isTransientGitFetchError, materializeReviewedBuildLfs, omitExportedSourceLinks, parsePypiLocator, pinnedSourceTreeCache, pluginStagingRoot, profileDependencyValue, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, remoteProbeHeaders, removeProfilePackage, replaceTextFile, reportProgress, runtimePlatform, safeProfile, npmDependencyEnvironment, sha256Bytes, slug, sourceFallbackPin, sourcePinWithIdentity, startupRequested, toolUniverseSelectionPlan, validateTypeOptions, verifyProviderReceipt, withInstallStateLock, writeReceipt } from './shared.js'
 import { cloneEnvGroupVenv, completeSourcePythonCliPackage, ensureVenvPip, legacyFastMcpResolutionRequirements, mergedPythonRequirements, preferredPythonRetry, providerVenvEnvironment, pyprojectDependencySpecs, pythonCommand, pythonProxyRequirements, sourcePythonContractEnvironment, sourcePythonContractLedgers, venvPipCommand, venvPython } from './python.js'
 import { githubNodeSourceLaunch, githubSourcePackagePlan, inspectPlugin, locateGithubNpmDirectory, materializePinnedGithubPaths, parseGithubLocator, parseGithubReleaseLocator, pinnedGithubSourcePaths, pinnedGithubSourcePlan, pipInstallGithubPython, resolveGithub, safeGithubArchivePath, safeGithubSubpath, sourcePythonComponentDirectory, sourcePythonWorkdir } from './github.js'
 import { containsComposedMcp, ensureLegacyFastMcp, existingMcpIdentities, locateManagedMcpBlock, mayReplaceOwnedMcpBlock, mcpArgs, mcpManagedBlock, mcpProviderEnvironment, mergeGlobalMcpPatch, prepareGithubPythonMcp, prepareMcpToolSelection, probeGithubNpmMcp, probeStdioMcpToolsPinned, removeMcpConfiguration, removeMcpToolSelection, resolveMcp, restoreMcpToolSelection, validateMcpEnvironmentValue, validateRemoteMcpHost } from './mcp.js'
-import { activateCli, deactivateCli, inferType, inspectCliOwnedFiles, inspectGithubMcpSourcePlan, locateCargoBin, parseNpmLocator, persistSourceCliLaunch, planIsolatedCliRuntime, pnpmBlockedBuildKeys, prepareFixedCli, prepareNpmCli, prepareNpmMcp, preparePypiCli, preparePypiMcp, removeCliOwnedFiles, resolveFixedUrlCli, resolveGithubNpmEntrypoint, resolveGithubReleaseCli, resolveNpm, resolvePypi, smokeSourceCli, sourceCliPackageRollbackPending, sourceCliPackageRolledBack, sourceNpmWorkdir, sourcePythonLaunch, writePnpmAllowBuilds } from './cli.js'
+import { activateCli, cliProtocol, deactivateCli, inferType, inspectCliOwnedFiles, inspectGithubMcpSourcePlan, locateCargoBin, parseNpmLocator, persistSourceCliLaunch, planIsolatedCliRuntime, pnpmBlockedBuildKeys, prepareFixedCli, prepareNpmCli, prepareNpmMcp, preparePypiCli, preparePypiMcp, removeCliOwnedFiles, resolveFixedUrlCli, resolveGithubNpmEntrypoint, resolveGithubReleaseCli, resolveNpm, resolvePypi, smokeSourceCli, sourceCliPackageRollbackPending, sourceCliPackageRolledBack, sourceNpmWorkdir, sourcePythonLaunch, writePnpmAllowBuilds } from './cli.js'
 import { assertRegularSkillGitExport, collectSkillFiles, findSkill, materializeGitTreeOverHttp, materializeGithubSkill, skillDirectoryName, sourceTreeHasInstallManifest } from './skill.js'
 
 function catalogLockPath(file: string, catalogDirectory?: string): string {
@@ -55,6 +56,33 @@ function catalogLockPath(file: string, catalogDirectory?: string): string {
   const path = resolve(root, file)
   if (!path.startsWith(`${root}${sep}`)) throw new Error('reviewed npm lock path escapes data/locks')
   return path
+}
+
+/** Suggest concrete tools from the same pinned artifact and console entrypoint. */
+async function alternateMcpEntries(plan: InstallPlan, options: InstallOptions): Promise<string[]> {
+  const d = plan.details
+  if (d.cliProtocol !== 'stdio-mcp' || plan.verification !== 'catalog-reviewed' || !d.integrity
+    || !['npm', 'pypi-cli'].includes(d.providerKind ?? '')
+    || resolve(options.catalogDirectory ?? defaultCatalogDirectory()) !== defaultCatalogDirectory()) return []
+  const matching = (await loadCatalog()).filter(entry => {
+    if (entry.type !== 'mcp' || (entry.install.args?.length ?? 0) > 0) return false
+    const install = entry.install
+    if (d.providerKind === 'npm') return install.specifier === plan.resolvedSource && install.integrity === d.integrity
+      && !!install.lockFile && !!install.lockIntegrity && !!install.lockSha256
+    const pypi = parsePypiLocator(install.specifier)
+    return pypi?.packageName === d.packageName && pypi?.requestedVersion === d.version && pypi?.entrypoint === d.entrypoint
+      && !pypi?.args.length && (install.integrity === d.integrity || Object.values(install.integrities ?? {}).includes(d.integrity!))
+  })
+  if (matching.length === 0) return []
+  const distributions = new Map(matching.map(entry => [entry.id, entry]))
+  return (await loadEntryIndex()).entries.filter(entry => {
+    const target = entry.install
+    const distribution = target && distributions.get(target.source)
+    return entry.type === 'mcp' && entry.trust === 'formal' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName ?? '')
+      && !!distribution && distribution.source.revision === entry.source.revision
+      && distribution.source.repository.toLowerCase() === entry.source.repository.toLowerCase()
+      && !target.requiresAllowUnreviewed && ['ready', 'configure'].includes(target.installability)
+  }).map(entry => entry.id).sort()
 }
 
 /** Resolve an immutable, reviewable installation plan without changing local state. */
@@ -77,6 +105,14 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
   const plan = await resolveInstallPlan(input, options)
   // 数据：已审原CLI的必需联系字段；算法：保留名称引用及缺项诊断，协议检查仅继承显式运行配置。
   if (plan.type === 'cli') {
+    plan.details.cliProtocol = cliProtocol(plan)
+    if (options.dryRun) {
+      const alternatives = await alternateMcpEntries(plan, options)
+      if (alternatives.length > 0) plan.details.mcpEntryAlternatives = alternatives
+    }
+    if (plan.details.cliProtocol === 'stdio-mcp' && plan.resolvedSource === 'npm:healthcare-mcp@2.1.1?bin=healthcare-mcp') {
+      plan.details.unsupportedReason = 'The published package is missing its dicom-parser runtime dependency.'
+    }
     await planIsolatedCliRuntime(plan, options)
     const refs = reviewedPubmedCliEnvironment(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.entrypoint ?? plan.details.bin ?? '')
     if (refs.length > 0) plan.details = { ...plan.details,
@@ -619,7 +655,7 @@ async function installPlugin(plan: InstallPlan, options: InstallOptions, previou
       if (installedDependency !== undefined) {
         try {
           if (await profileDependencyValue(options, profile, packageName) !== installedDependency) throw new Error('Profile dependency changed during Plugin verification')
-          const removed = await runner([...dsh,'plugin','--profile',profile,'remove',packageName],{cwd,env,timeoutMs:120_000})
+          const removed = await withProcessRecovery(() => runner([...dsh,'plugin','--profile',profile,'remove',packageName],{cwd,env,timeoutMs:120_000}))
           if (removed.exitCode !== 0 || await profileDependencyValue(options, profile, packageName) !== undefined) {
             throw new Error('DSH did not remove the new dependency: '+(removed.stderr.trim() || removed.stdout.trim()))
           }
@@ -929,6 +965,7 @@ async function prepareGithubNpmMcp(plan: InstallPlan, options: InstallOptions): 
       const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')
       plan.details.sourcePaths = [...new Set([located, ...(policy?.sourcePaths ?? [])])]
     }
+    reportProgress(options, 'download', 'fetch the pinned GitHub source')
     await checkoutPinnedGithubSource(plan, sourceFetch, runner)
     const selected = join(sourceFetch, 'selected')
     const work = await sourceNpmWorkdir(selected, plan)
@@ -939,16 +976,17 @@ async function prepareGithubNpmMcp(plan: InstallPlan, options: InstallOptions): 
     const nodePolicy = reviewedNodeSourceEntrypoint(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!)
     if (nodePolicy?.build !== undefined) {
       if (workspace !== undefined) throw new Error('reviewed locked npm build conflicts with the workspace policy')
-      await buildReviewedNodeSource(work, nodePolicy, runner, providerEnvironment())
+      await buildReviewedNodeSource(work, nodePolicy, runner, await npmDependencyEnvironment(options))
     } else if (workspace === undefined) {
-      const install = await runner(npmArgv('install', '--ignore-scripts', '--no-save', '--omit=dev', '--no-audit', '--no-fund', '--prefix', work, work), { cwd: work, env: providerEnvironment(), timeoutMs: 600_000 })
+      const install = await runner(npmArgv('install', '--ignore-scripts', '--no-save', '--omit=dev', '--no-audit', '--no-fund', '--prefix', work, work), { cwd: work, env: await npmDependencyEnvironment(options), timeoutMs: remainingProcessTimeout() || 600_000 })
       if (install.exitCode !== 0) throw new Error(`github-npm installation failed: ${install.stderr.trim() || install.stdout.trim()}`)
     } else {
+      reportProgress(options, 'install', 'install the reviewed pnpm workspace dependencies')
       const workspaceRoot = resolve(selected, workspace.root)
       const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
       for (const argv of [[pnpm, '--filter', plan.details.packageName! + '...', 'install', '--ignore-scripts', '--frozen-lockfile'],
         [pnpm, '--filter', plan.details.packageName! + '...', '--recursive', 'run', 'build']]) {
-        const result = await runner(argv, { cwd: workspaceRoot, env: providerEnvironment(), timeoutMs: 600_000 })
+        const result = await runner(argv, { cwd: workspaceRoot, env: providerEnvironment(), timeoutMs: remainingProcessTimeout() || 600_000 })
         if (result.exitCode !== 0) throw new Error(`reviewed npm workspace build failed: ${result.stderr.trim()}\n${result.stdout.trim()}`)
       }
     }
@@ -1544,9 +1582,10 @@ async function installConfiguredSourcePackage(plan: InstallPlan, options: Instal
 
 /** Install files and activation separately from optional startup verification. */
 export async function installComponent(input: string, options: InstallOptions = {}): Promise<InstallOutcome> {
-  return await installExecution.run({ mode: options.verificationMode ?? 'startup', startupEvidence: [] }, async () => {
+  const install = () => installExecution.run({ mode: options.verificationMode ?? 'startup', startupEvidence: [] }, async () => {
     try {
       const outcome = await installComponentPrepared(input, options)
+      if (outcome.status === 'installed') reportProgress(options, 'verify', 'record the verified installation')
       const environmentEvidence: string[] = []
       const environment = outcome.verificationEvidence?.[0]?.environment
         ?? (outcome.status === 'installed' && outcome.plan.type === 'cli'
@@ -1595,10 +1634,12 @@ export async function installComponent(input: string, options: InstallOptions = 
       throw error
     }
   })
+  return options.dryRun === true ? await install() : await withProcessDeadline(options.budgetMs ?? 30 * 60_000, install)
 }
 
 /** Install a previously resolved plan. Dry-run never mutates the DSH home. */
 async function installComponentPrepared(input: string, options: InstallOptions = {}): Promise<InstallOutcome> {
+  if (!options.dryRun) reportProgress(options, 'resolve', 'resolve the exact component distribution')
   let plan = await planInstall(input, options)
   if (plan.type === 'mcp' && options.catalogMcpTool !== undefined) {
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(options.catalogMcpTool)) throw new Error('Invalid catalog MCP tool identity')
@@ -1655,6 +1696,7 @@ async function installWithReceipt(plan: InstallPlan, options: InstallOptions, id
     // Planning rejection is unattempted. Once the installer executes, a package
     // failure must remain distinct from activation/startup failure and success.
     installExecution.getStore()!.failureStage = 'installation'
+    reportProgress(options, 'prepare', 'prepare the component installation')
     if (plan.details.providerKind === 'generated-plugin') installedPath = await installGeneratedPlugin(plan, options, id)
     else if (plan.type === 'dsh-plugin') installedPath = await installPlugin(plan, options, previous?.details.profileDependency)
     else if (plan.type === 'skill') installedPath = await installSkill(plan, options)
@@ -1710,7 +1752,7 @@ async function installWithReceipt(plan: InstallPlan, options: InstallOptions, id
     } catch (receiptError) {
       if (receiptBefore === undefined) {
         try {
-          await rollbackUnreceiptedInstallation({ schemaVersion: 2, installationId: id, plan, installedPath }, options)
+          await withProcessRecovery(() => rollbackUnreceiptedInstallation({ schemaVersion: 2, installationId: id, plan, installedPath }, options))
         } catch (rollbackError) {
           throw new AggregateError([receiptError, rollbackError], 'installation receipt failed and the newly installed component could not be fully rolled back')
         }

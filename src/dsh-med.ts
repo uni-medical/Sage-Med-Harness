@@ -78,7 +78,7 @@ main(process.argv.slice(2)).catch(async (error: unknown) => {
     const {EntryAddDraftOperationError} = await import('./authoring/entry-add-draft.js')
     if (error instanceof EntryAddDraftOperationError) addContext = {...addContext, draftId: error.draftId, resumeCommand: 'sagemed-cli create --draft ' + error.draftId}
   }
-  if (process.argv.includes('--json') || ['query', 'neighbors', 'inspect', 'read', 'create', 'entryedit', 'entry_edit', 'entry-edit', 'metaharness', 'meta_harness', 'meta-harness', 'check'].includes(process.argv[2] ?? '')) process.stderr.write(JSON.stringify({...addContext, error: {message, ...(error instanceof DirectoryReferenceError ? {code: error.code, requestedId: error.requestedId, automaticResolution: error.automaticResolution, suggestions: error.suggestions} : {})}}) + '\n')
+  if (process.argv.includes('--json') || ['query', 'neighbors', 'inspect', 'read', 'create', 'entryedit', 'entry_edit', 'entry-edit', 'metaharness', 'meta_harness', 'meta-harness', 'check'].includes(process.argv[2] ?? '')) process.stderr.write(JSON.stringify({...addContext, ...(error instanceof Error && 'stages' in error ? {stages: error.stages} : {}), error: {message, ...(error instanceof DirectoryReferenceError ? {code: error.code, requestedId: error.requestedId, automaticResolution: error.automaticResolution, suggestions: error.suggestions} : {})}}) + '\n')
   else process.stderr.write('sagemed-cli: ' + message + '\n')
   process.exitCode = 1
 })
