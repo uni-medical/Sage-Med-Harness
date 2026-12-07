@@ -24,7 +24,7 @@ function referenceCard(row,detail,provenance,assessment){
  const labels={safety_disclosure:'风险披露',completeness:'文档完备',static_executability:'接口一致',maintainability:'可维护性',cost:'成本透明'}
  const verified=assessment?.status==='version-verified'
  return {classification:verified?'current':'historical',binding:{verified,status:assessment?.status??'unverified',verificationScope:assessment?.verificationScope??'unverified',artifactHashRecomputed:false,current:{entryId:row.id,repo:row.repo,revision:row.revision,...(verified?{entryVersion:assessment.current.entryVersion}:{})},normalizedScope:'component',source:{unitId:e.unitId,repo:assessment?.evaluated.repository??null,revision:assessment?.evaluated.revision??null}},
-  review:e.review??{},risk:{...e.risk,verdict:({green:'暂未发现风险',amber:'需确认',red:'不建议安装',grey:'尚未评估'})[e.risk?.level]??'尚未评估'},
+  review:e.review??{},compatibility:e.compatibility,risk:{...e.risk,verdict:({green:'暂未发现风险',amber:'需确认',red:'不建议安装',grey:'尚未评估'})[e.risk?.level]??'尚未评估'},
   function:{...e.function,primary:row.functionPrimary||e.function?.primary,sub_labels:row.functionLabels??e.function?.subLabels??[]},behaviour:e.behaviour,
   quality:(e.quality??[]).map(q=>({...q,label:labels[q.key]??q.key})),medical:{...e.medical,no_medical_content:e.medical?.noMedicalContent,none_reason:e.medical?.noneReason,author_statements:e.medical?.authorStatements,expert_review:e.medical?.expertReview},
   provenance:{source:'public-market-snapshot',referenceCommit:provenance.referenceCommit,cardFooter:e.footer??[],upstream:provenance.upstream,assessmentBinding:assessment??null}}
@@ -71,7 +71,7 @@ export function createReferenceMarket(catalog,legacy){
  const summary=r=>({id:r.nativeEntryId??r.id,referenceId:r.id,name:r.name,displayName:r.displayName,type:r.type,repo:r.repo,revision:r.revision,desc:Array.from(r.desc).slice(0,360).join(''),...displaySummary(r),stars:r.stars,license:r.license,materialScore:r.materialScore,assessmentStatus:r.assessmentStatus,mechanism:r.mechanism,native:r.native,paper:r.paper?{label:r.paper.label}:null,risk:r.risk,sourceOnly:r.sourceOnly,nativeEntryId:r.nativeEntryId,localAvailability:r.localAvailability,capabilities:[...new Set(r.capabilities.map(c=>c.subdomain).filter(Boolean))].map(subdomain=>({subdomain}))})
  const mapped=rows.filter(r=>r.userCard).length
  const maxStars=Math.max(1,...rows.map(r=>r.stars??0))
- const status={...legacy.status,source:'public-market-snapshot',catalogEntries:rows.length,mapped,unmapped:rows.length-mapped,sourceOnlyEntries:rows.filter(r=>r.sourceOnly).length,mechanismEntries:rows.filter(r=>r.mechanism).length,referenceCommit:data.provenance.referenceCommit,upstream:data.provenance.upstream,archivedSourceOnlyEntries:legacy.status.sourceOnlyEntries,displayMetadata:displayMetadata.status,cardBindings:cardBindings.status}
+ const status={...legacy.status,source:'public-market-snapshot',catalogEntries:rows.length,mapped,unmapped:rows.length-mapped,sourceOnlyEntries:rows.filter(r=>r.sourceOnly).length,mechanismEntries:rows.filter(r=>r.mechanism).length,referenceCommit:data.provenance.referenceCommit,upstream:data.provenance.upstream,archivedSourceOnlyEntries:legacy.status.sourceOnlyEntries,displayMetadata:displayMetadata.status,cardBindings:cardBindings.status,auditDataAvailable:true}
  let cachedList=null
  function resultPage(filtered,coverage,themes,rawPage){
   const pages=Math.max(1,Math.ceil(filtered.length/24)),page=Math.min(Number(rawPage),pages-1)

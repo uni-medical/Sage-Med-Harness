@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { run } from '../shared/process.js'
 
@@ -28,18 +28,23 @@ export async function repairLegacyFastMcpSlimOverlap(python: string, requirement
       || !Array.isArray(constraints) || !Array.isArray(reinstall)
       || [...constraints, ...reinstall].some(value => typeof value !== 'string' || value.length > 512 || /[\0\r\n]/.test(value))
       || typeof evidence.verifiedSlimRecordFiles !== 'number' || evidence.verifiedSlimRecordFiles < 3) throw new Error('FastMCP overlap probe returned invalid evidence')
-  const constraintPath = join(options.cwd, 'dsh-med-fastmcp-overlap-constraints.txt')
-  await writeFile(constraintPath, `${constraints.join('\n')}\n`, { flag: 'wx' })
   const pip = async (args: string[]): Promise<void> => {
     const result = await runner([python, '-m', 'pip', ...args], { cwd: options.cwd, env: options.env, timeoutMs: 600_000 })
     if (result.exitCode !== 0) throw new Error(`FastMCP overlap repair failed: ${result.stderr.trim() || result.stdout.trim()}`)
   }
-  // Both distributions own overlapping fastmcp files. Remove slim first, then
-  // remove the old metadata so pip restores all old files with normal resolution.
-  await pip(['uninstall', '-y', 'fastmcp-slim'])
-  await pip(['uninstall', '-y', 'fastmcp'])
-  await pip(['install', '--no-compile', '--disable-pip-version-check', '--no-input', '--no-user', '--constraint', constraintPath,
-    `fastmcp==${evidence.fastmcpVersion}`, ...(reinstall as string[])])
-  await pip(['check', '--disable-pip-version-check'])
+  const constraintDirectory = await mkdtemp(join(options.cwd, 'fastmcp-overlap-'))
+  try {
+    const constraintPath = join(constraintDirectory, 'constraints.txt')
+    await writeFile(constraintPath, `${constraints.join('\n')}\n`, { flag: 'wx' })
+    // Both distributions own overlapping fastmcp files. Remove slim first, then
+    // remove the old metadata so pip restores all old files with normal resolution.
+    await pip(['uninstall', '-y', 'fastmcp-slim'])
+    await pip(['uninstall', '-y', 'fastmcp'])
+    await pip(['install', '--no-compile', '--disable-pip-version-check', '--no-input', '--no-user', '--constraint', constraintPath,
+      `fastmcp==${evidence.fastmcpVersion}`, ...(reinstall as string[])])
+    await pip(['check', '--disable-pip-version-check'])
+  } finally {
+    await rm(constraintDirectory, { recursive: true, force: true })
+  }
   return true
 }

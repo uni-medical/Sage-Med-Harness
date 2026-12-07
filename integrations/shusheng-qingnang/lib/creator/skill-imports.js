@@ -3,10 +3,11 @@ import { createHash } from 'node:crypto'
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { homedir } from 'node:os'
+import { load } from 'js-yaml'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 export const componentHome = (root, entryId, {platform=process.platform, home=homedir()}={}) =>
-  platform === 'win32' && entryId.startsWith('mcp:')
+  platform === 'win32' && /^(?:mcp|cli):/.test(entryId)
     ? join(home, '.dsh-med-creator', 'c', hash(resolve(root)).slice(0,16), hash(entryId).slice(0,24))
     : join(resolve(root), 'ecosystem-state', 'component-homes', hash(entryId))
 
@@ -20,6 +21,19 @@ async function regular(path, directory = false) {
   }
 }
 async function json(path) { await regular(path); return JSON.parse(await readFile(path, 'utf8')) }
+
+function verifyManifest(content) {
+  // Check the minimum DSH manifest requirements against the installed bytes,
+  // after any reviewed CLI normalization. Native loading remains a run-time check.
+  const match = /^---\r?\n([\s\S]*?)^---\r?$/m.exec(content)
+  assert(match?.index === 0, 'Installed SKILL.md requires YAML frontmatter at the start of the file')
+  let fields
+  try {fields = load(match[1])} catch {throw new Error('Installed SKILL.md has invalid YAML frontmatter')}
+  assert(fields && !Array.isArray(fields) && typeof fields === 'object'
+    && Object.hasOwn(fields, 'name') && typeof fields.name === 'string' && fields.name.trim()
+    && Object.hasOwn(fields, 'description') && typeof fields.description === 'string' && fields.description.trim(),
+  'Installed SKILL.md frontmatter requires a name and description')
+}
 
 /** Snapshot the actual installer receipt and bytes. No Skill scripts are executed. */
 export async function snapshotSkill(root, entryId, outcome) {
@@ -52,6 +66,7 @@ export async function snapshotSkill(root, entryId, outcome) {
   }
   await visit(directory)
   assert(Object.hasOwn(contents, 'SKILL.md'), 'Installed Skill has no SKILL.md')
+  verifyManifest(contents['SKILL.md'])
   return { entryId, installationId: receipt.installationId, resolvedSource: receipt.plan.resolvedSource, revision: receipt.plan.revision, files, contents }
 }
 

@@ -4,8 +4,12 @@ export async function connectConfiguredMcp(ctx, config, binding, connect, lifecy
   lifecycle.signal?.throwIfAborted()
   if(!binding)return connect(ctx,config)
   const configurationError=(message,fields=binding.fields.filter(field=>field.required).map(field=>field.name))=>Object.assign(new Error(message),{code:'MCP_CONFIGURATION_REQUIRED',missingFields:fields})
+  const requiresConfiguration = binding.fields.some(field => field.required)
   const provider=ctx.get('credentials')
-  if(typeof provider?.readRecord!=='function')throw configurationError('Native API configuration is unavailable; configure this component in the plugin')
+  if(typeof provider?.readRecord!=='function') {
+    if(requiresConfiguration)throw configurationError('Native API configuration is unavailable; configure this component in the plugin')
+    return connect(ctx,config)
+  }
   let record
   // Native storage cannot cancel an individual read. Stop awaiting it when the
   // caller ends; late completion must never continue into transport creation.
@@ -18,6 +22,7 @@ export async function connectConfiguredMcp(ctx, config, binding, connect, lifecy
     })]):await reading
   } catch(error) {
     if(lifecycle.signal?.aborted)throw Object.assign(new Error('MCP connection was cancelled'),{code:'MCP_CONNECTION_CANCELLED'})
+    if(!requiresConfiguration)return connect(ctx,config)
     throw configurationError('Unable to read native API configuration')
   } finally {if(onAbort)lifecycle.signal.removeEventListener('abort',onAbort)}
   lifecycle.signal?.throwIfAborted()

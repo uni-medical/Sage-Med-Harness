@@ -9,13 +9,15 @@ export function configurationFields(plan) {
   const names = [...new Set(plan.details?.envRefs ?? [])]
   assert(names.length <= 20 && names.every(n => typeof n === 'string' && /^[A-Z][A-Z0-9_]{1,79}$/.test(n)
     && !/^(?:PATH$|HOME$|USERPROFILE$|APPDATA$|LOCALAPPDATA$|TEMP$|TMP$|COMSPEC$|SYSTEMROOT$|SYSTEMDRIVE$|PATHEXT$|HOMEDRIVE$|HOMEPATH$|PROGRAMDATA$|PSMODULEPATH$|ENV$|SHELLOPTS$|VIRTUAL_ENV|CONDA_|NODE|PYTHON|PIP|UV_|NPM_CONFIG_|LD_|DYLD_|DSH_|ELECTRON_|GIT_|BASH_|SSL_CERT_|REQUESTS_CA_BUNDLE$|CURL_CA_BUNDLE$)/i.test(n)), 'Unsupported service environment references')
-  const required = plan.details?.requiredEnvRefs ?? names
+  const required = plan.details?.requiredEnvRefs ?? []
   assert(Array.isArray(required) && required.every(n => names.includes(n)), 'Required configuration is outside the declared environment')
   return names.map(name => ({name, required: required.includes(name)}))
 }
 export function configurationIdentity(root, entryId, plan) {
   const fields = configurationFields(plan)
-  const digest = hash({root:resolve(root),entryId,source:plan.resolvedSource,revision:plan.revision ?? null,integrity:plan.details?.integrity,fields})
+  // Reuse the native record key issued for older plans with an unspecified requirement list.
+  const recordFields = plan.details?.requiredEnvRefs === undefined ? fields.map(field => ({...field, required:true})) : fields
+  const digest = hash({root:resolve(root),entryId,source:plan.resolvedSource,revision:plan.revision ?? null,integrity:plan.details?.integrity,fields:recordFields})
   return {digest, recordKey:'medical-creator/component-'+digest, fields}
 }
 
@@ -30,7 +32,7 @@ export function createComponentConfiguration({root, provider}) {
     const recordInvalid=record!=null && record.kind!=='api-key'
     const fields=identity.fields.map(field=>({...field,configured:!recordInvalid && configuredValue(record?.env?.[field.name])}))
     return {entryId,digest:identity.digest,fields,writable,ready:!recordInvalid && fields.every(f=>!f.required || f.configured),
-      missingFields:fields.filter(f=>!f.configured),connectionStatus:'not-checked',
+      missingFields:fields.filter(f=>f.required&&!f.configured),connectionStatus:'not-checked',
       recordInvalid,requiresReset:recordInvalid,
       storage:'native-dsh-credentials',businessVerified:false,paidUseAuthorized:false}
   }

@@ -341,6 +341,24 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         if ([...blockedGlobals].some(name => tools.get(name, toolScope) !== undefined)) {
           throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'The Host did not hide the inherited global tools.');
         }
+        // DSH runs asynchronous pre-execute policy before its synchronous guards.
+        // Keep this exact call alive while the service card is open, then let the
+        // native guards recheck scope and reserve the call immediately before dispatch.
+        if(externalToolGuard?.beforeDispatch)disposers.push(agent.ctx.on('tools/pre-execute',async(exec,next)=>{
+          const decision=await next()
+          if(exec.agent!==agent || !['allow','ask'].includes(decision.kind))return decision
+          const signal=AbortSignal.any([controller.signal,exec.signal])
+          try {
+            await externalToolGuard.beforeDispatch(exec,signal)
+            signal.throwIfAborted()
+            return decision
+          } catch(error) {
+            externalAuthorizationStop='The external service call stopped before dispatch.'
+            toolDenials.push({callId:exec.callId,name:exec.name,reason:externalAuthorizationStop})
+            abort(error)
+            return {kind:'deny',reason:externalAuthorizationStop}
+          }
+        }))
         disposers.push(agent.ctx.tools.guard(exec => {
           if (exec.agent?.id !== childId) return undefined;
           let reason = enforceTools();
@@ -475,18 +493,18 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       }));
       controller.signal.throwIfAborted();
       const config = modelSnapshot.config;
-      // alpha.2 uses a nested request; rc.5 flattened these fields. Keep this
-      // version seam explicit instead of probing by attempting a live spawn.
-      activation = await subagents.startActivation({
-        provider: providerName, childId, label,
-        request: {
-          parent: parentAgent, agentPreset: presetId,
-          prompt: [{ type: 'text', text: prompt }], cwd,
-          agentOptions: { provider: config.provider, model: config.model, reasoningEffort: config.reasoningEffort, maxTokens: config.maxTokens },
-          maxDepth: runtime.maxDepth ?? subagents.resolveMaxDepth(),
-        },
-        signal: controller.signal, delivery: 'caller',
-      });
+      const taskSpec = {
+        parent: parentAgent, agentPreset: presetId,
+        prompt: [{ type: 'text', text: prompt }], cwd,
+        agentOptions: { provider: config.provider, model: config.model, reasoningEffort: config.reasoningEffort, maxTokens: config.maxTokens },
+        maxDepth: runtime.maxDepth ?? subagents.resolveMaxDepth(),
+      };
+      // alpha.2 expects a nested request; rc.5 flattened SubagentActivationSpec
+      // and added tree-inspection methods (rootOf / namesOf) on SubagentRuntime.
+      const flatActivation = typeof subagents.rootOf === 'function' || typeof subagents.namesOf === 'function';
+      activation = await subagents.startActivation(flatActivation
+        ? { provider: providerName, childId, label, ...taskSpec, signal: controller.signal, delivery: 'caller' }
+        : { provider: providerName, childId, label, request: taskSpec, signal: controller.signal, delivery: 'caller' });
       if (activation.childId !== childId) throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'The Host did not honor the reserved local child identity.');
       if (controller.signal.aborted) void dispose();
       result = await activation.result;

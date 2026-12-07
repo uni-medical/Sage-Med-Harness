@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict'
+import {SEARCH_CURSOR} from './discovery-view.js'
 
 const createActions = ['search', 'draft', 'review', 'revise', 'build', 'check', 'repair', 'install', 'history']
 
 /** Select native commands; DSH-Med owns Entry generation, digests and admission. */
 export function planCli(input) {
-  assert(input && typeof input === 'object' && Object.keys(input).every(k => ['args', 'research'].includes(k)), 'Invalid med_cli input')
+  assert(input && typeof input === 'object' && Object.keys(input).every(k => ['args', 'research', 'view'].includes(k)), 'Invalid med_cli input')
   assert(Array.isArray(input.args) && input.args.length > 0 && input.args.length <= 40, 'Provide 1..40 CLI arguments')
   assert(input.args.every(a => typeof a === 'string' && a.length > 0 && a.length <= 20000 && !/[\x00-\x1f\x7f]/.test(a)), 'Invalid CLI argument')
   const argv = [...input.args]
-  const files = [], request = {argv, files, mutation: false, research: false, help: false}
+  assert(input.view === undefined || input.view === 'full' && argv[0] === 'inspect', 'view=full is only available for inspect; use the search cursor for more candidates')
+  const files = [], request = { argv, files, mutation: false, research: false, help: false, ...(input.view ? {view: input.view} : {}) }
+  assert(argv[0] !== 'entryedit', 'entryedit was replaced by metaharness edit; use create history for existing drafts')
+  assert(!(argv[0] === 'metaharness' && argv[1] === 'paper2plugin'), 'paper2plugin was merged into create; use create draft QUERY --paper FILE [--module FILE --tests FILE]')
   const helpFlags = ['--help', '-h', '--help-all']
   if (argv.length === 1 && helpFlags.includes(argv[0])) {
     assert(input.research === undefined, 'Help does not perform research')
@@ -52,11 +56,31 @@ export function planCli(input) {
     request.help = true; return request
   }
   if (command === 'search') {
-    options(1, {'--type': 'value', '--source': 'value', '--limit': 'value'}, 1)
+    if (sub === '--cursor') {
+      assert(argv.length === 3 && SEARCH_CURSOR.test(argv[2]) && input.research === undefined, 'Use search --cursor TOKEN on its own')
+      request.searchCursor = argv[2]
+      return request
+    }
+    options(1, { '--type': 'value', '--source': 'value', '--role': 'value', '--limit': 'value' }, 1)
     request.searchRecord = true
   } else if (command === 'inspect' || command === 'neighbors') {
-    const shared = {'--query': 'value', '--limit': 'value', '--max-bytes': 'value', '--next': 'value', '--json': 'flag'}
-    options(1, {...shared, ...(command === 'inspect' ? {'--section': 'value', '--material': 'value', '--start': 'value', '--length': 'value'} : {'--mode': 'value', '--depth': 'value'})}, 1)
+    const shared = { '--query': 'value', '--limit': 'value', '--max-bytes': 'value', '--next': 'value', '--json': 'flag' }
+    const found = options(1, { ...shared, ...(command === 'inspect' ? { '--section': 'value', '--material': 'value', '--start': 'value', '--length': 'value' } : { '--mode': 'value', '--depth': 'value' }) }, 1)
+    if (command === 'inspect' && !argv[1].startsWith('-') && !found.has('--material')) {
+      request.inspectEntry = argv[1]
+      request.inspectSection = found.get('--section') ?? 'overview'
+    }
+    if (found.get('--section') === 'audit') {
+      assert(request.inspectEntry && [...found.keys()].every(key => ['--section', '--json'].includes(key)), 'Use inspect ENTRY --section audit [--json]')
+      argv[argv.indexOf('--section') + 1] = 'overview'
+    }
+    request.compactDirectory = command === 'neighbors' && found.get('--mode') !== 'relations' ||
+      request.inspectSection === 'interfaces' && input.view !== 'full'
+    request.restoreLegacyInterface = request.compactDirectory && request.inspectSection === 'interfaces' &&
+      !found.has('--next') && !found.has('--max-bytes')
+    request.defaultInterfaceInspection = request.restoreLegacyInterface &&
+      [...found.keys()].every(key => key === '--section' || key === '--json')
+    if (request.defaultInterfaceInspection && !found.has('--json')) argv.push('--json')
   } else if (create) {
     assert(createActions.includes(sub), 'Use create --help for the supported subcommands')
     if (sub === 'history') {

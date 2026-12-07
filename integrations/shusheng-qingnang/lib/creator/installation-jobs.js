@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path'
 import {promisify} from 'node:util'
 import {componentHome, snapshotSkill, resolveSkillImports} from './skill-imports.js'
 import {snapshotMcp, resolveMcpImports} from './mcp-imports.js'
+import {snapshotCli, resolveCliImports} from './cli-imports.js'
 import {guardPath} from './paths.js'
 
 const execFileP = promisify(execFile)
@@ -32,21 +33,24 @@ function nativeId(plan) {
 
 const materializePlan = plan => ({...plan, details: {...plan.details,
   ...(plan.details?.launchEntrypoint ? {entrypoint: plan.details.launchEntrypoint} : {})}})
-function planIdentity(plan) {
+export function planIdentity(plan) {
   const d = plan.details ?? {}
   return {installationId: nativeId(materializePlan(plan)), revision: plan.revision ?? null,
-    selectedTool: d.expectedTool ?? d.selectedTool ?? null, envRefs: [...(d.envRefs ?? [])].sort(),
+    selectedTool: d.expectedTool ?? d.selectedTool ?? d.catalogMcpTool ?? null, envRefs: [...(d.envRefs ?? [])].sort(),
+    requiredEnvRefs: [...(d.requiredEnvRefs ?? [])].sort(),
     requiredArgs: d.requiredArgs ?? [], headerBindings: d.headerBindings ?? [],
     verification: plan.verification ?? null, requiresAllowUnreviewed: !!plan.requiresAllowUnreviewed}
 }
 
 async function processesIn(home, readOptional) {
   const locks = []
-  const providerDir = join(home, 'dsh-med', 'providers', 'mcp')
-  for (const name of await readdir(providerDir).catch(error => {if (error.code !== 'ENOENT') throw error; return []})) {
-    if (!name.endsWith('.dsh-med.lock')) continue
-    const lock = await readOptional(join(providerDir, name))
-    locks.push({name, pid: lock?.pid ?? null, alive: alive(lock?.pid)})
+  for(const kind of ['mcp','cli']){
+    const providerDir = join(home, 'dsh-med', 'providers', kind)
+    for (const name of await readdir(providerDir).catch(error => {if (error.code !== 'ENOENT') throw error; return []})) {
+      if (!name.endsWith('.dsh-med.lock')) continue
+      const lock = await readOptional(join(providerDir, name))
+      locks.push({name, pid: lock?.pid ?? null, alive: alive(lock?.pid)})
+    }
   }
   // An interrupted parent can leave pip running after its provider lock owner
   // exits. Only return process ids; command lines never enter receipts or UI.
@@ -120,13 +124,13 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
   function visible(record) {
     return {...record, elapsedMs: Math.max(0, Date.parse(record.completedAt ?? stamp()) - Date.parse(record.startedAt)),
       next: record.status === 'running' ? 'Preparation continues in the background. Poll med_cli job status, or cancel it. Continue the conversation while waiting.'
-        : record.status === 'completed' ? 'Use result.skillBinding or result.mcpBinding in the next create/stage call. Install that bundle, then preflight it in this same conversation.'
+        : record.status === 'completed' ? 'Use result.skillBinding, result.mcpBinding or result.cliBinding in spec.skills, spec.mcps or spec.clis. Install the bundle, then try it in this conversation.'
           : record.status === 'binding-failed' ? 'The original preparation is not verified. Restore its original files or explicitly prepare a reviewed revision; recovery cannot accept changed source bytes. No automatic retry is allowed.'
-          : 'Recover this operation to inspect native receipts/processes before an explicit retry.'}
+          : record.result?.next ?? 'Recover this operation to inspect native receipts/processes before an explicit retry.'}
   }
   function unavailable(record, error) {
-    const {skillBinding, mcpBinding, ...rest} = record
-    const {skillBinding: skill, mcpBinding: mcp, ...result} = record.result ?? {}
+    const {skillBinding, mcpBinding, cliBinding, ...rest} = record
+    const {skillBinding: skill, mcpBinding: mcp, cliBinding: cli, ...result} = record.result ?? {}
     const message = safeLog(error.message)
     return visible({...rest, status: 'binding-failed', preparationStatus: record.status, phase: 'binding', error: message, retryAllowed: false,
       bindingVerification: {status: 'failed', basis: 'original-frozen-receipt'},
@@ -140,13 +144,15 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
       assert(receipt?.status === 'completed', 'Completed job has no completed preparation receipt')
       assert(idOf(receipt.argv) === record.operationId && receipt.argv[2] === record.entryId, 'Preparation operation identity changed')
       const selection = {entryId: record.entryId, operationId: record.operationId}
-      const mcp = record.entryId.startsWith('mcp:'), snapshotKey = mcp ? 'mcpSnapshot' : 'skillSnapshot'
-      const bindingKey = mcp ? 'mcpBinding' : 'skillBinding'
+      const type = record.entryId.split(':')[0]
+      assert(['mcp','cli','skill'].includes(type),'Unknown prepared component type')
+      const snapshotKey = type+'Snapshot', bindingKey = type+'Binding'
       assert(receipt[snapshotKey], 'Completed preparation has no accepted component snapshot')
       if (record.result?.data) assert.deepEqual(record.result.data, receipt.data, 'Job and preparation receipt data differ')
       if (record.result?.[snapshotKey]) assert.deepEqual(record.result[snapshotKey], receipt[snapshotKey], 'Job and preparation snapshot differ')
       if (record.result?.[bindingKey]) assert.deepEqual(record.result[bindingKey], selection, 'Job binding identity changed')
-      if (mcp) await resolveMcpImports(root, [selection], parseYaml)
+      if (type === 'mcp') await resolveMcpImports(root, [selection], parseYaml)
+      else if (type === 'cli') await resolveCliImports(root,[selection])
       else await resolveSkillImports(root, [selection])
       return visible({...record, result: {...receipt, ...record.result, [bindingKey]: selection},
         bindingVerification: {status: 'verified', basis: 'original-frozen-receipt', latestCatalog: false}})
@@ -229,11 +235,17 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
       try {
         assertOpen(); job.controller.signal.throwIfAborted()
         const result = await run({args: argv}, {...exec, signal: job.controller.signal,
-          onPhase: phase => {if (!closing && !job.controller.signal.aborted) {job.record.phase = phase; void persist(job).catch(() => {})}},
+          onPhase: phase => {if (!closing && !job.controller.signal.aborted && job.record.phase !== phase) {job.record.phase = phase; void persist(job).catch(() => {})}},
           onChild: child => {job.child = child; job.record.pid = child.pid ?? null},
           onOutput: text => {job.record.log = safeLog(job.record.log + text)}})
         job.record.result = result; job.record.status = result.status
-      } catch (error) {job.record.status = 'outcome-unknown'; job.record.error = safeLog(error.message)}
+      } catch (error) {
+        const beforeDispatch = job.record.phase === 'preflight'
+        job.record.status = beforeDispatch ? 'failed' : 'outcome-unknown'
+        job.record.error = safeLog(error.message)
+        if (beforeDispatch) job.record.result = {status:'failed', stage:'preflight', operationPerformed:false,
+          executable:false, runtimeVerified:false, next:'Preparation stopped before install. Review the preflight diagnostic and retry when the prerequisite is available.'}
+      }
       finally {
         job.record.phase = job.controller.signal.aborted ? 'cancelled-checking' : 'finished'
         job.record.completedAt = stamp()
@@ -247,12 +259,12 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     assertOpen()
     if (active.has(id)) return status(id)
     await setup(); const record = await inspect(() => status(id, true)), entryId = record.entryId
-    assert(/^(skill|mcp):[^\s]+$/.test(entryId), 'Recovery requires a supported installation Entry')
+    assert(/^(skill|mcp|cli):[^\s]+$/.test(entryId), 'Recovery requires a supported installation Entry')
     const previous = await inspect(() => readOptional(receiptOf(id)))
     // Recovery checks an accepted snapshot; it never accepts new bytes or
     // silently upgrades a fixed revision after the catalog changes.
     if (previous?.status === 'completed' || record.status === 'completed' || record.preparationStatus === 'completed' ||
-      previous?.mcpSnapshot || previous?.skillSnapshot || record.result?.mcpSnapshot || record.result?.skillSnapshot) {
+      previous?.mcpSnapshot || previous?.skillSnapshot || previous?.cliSnapshot || record.result?.mcpSnapshot || record.result?.skillSnapshot || record.result?.cliSnapshot) {
       return {...record, recovery: record.status === 'completed' ? 'receipt-verified' : 'accepted-snapshot-changed', retryAllowed: false}
     }
     const home = componentHome(root, entryId)
@@ -260,18 +272,31 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     if (processes.active) return {...record, processes, recovery: 'still-running-or-unverified', retryAllowed: false}
     const expected = await inspect(() => plan(entryId, {signal: lifecycle.signal}))
     assert(expected.status === 'planned' && expected.plan, 'Recovery preflight has no native plan')
-    for (const known of [previous?.plan, previous?.data?.plan, record.result?.data?.plan].filter(Boolean)) {
-      assert.deepEqual(planIdentity(known), planIdentity(expected.plan), 'Recovery plan changed from the recorded preparation plan')
-    }
     // Native PyPI preparation replaces its discovery entrypoint with the
     // reviewed concrete console launcher before issuing the final identity.
     const materializedPlan = materializePlan(expected.plan)
     const expectedId = nativeId(materializedPlan)
     const native = await inspect(() => readOptional(join(home, 'dsh-med', 'receipts', expectedId + '.json')))
+    const identity = planIdentity(expected.plan)
+    const priorResult = record.result
+    // Old npm MCP plans did not record the selected Entry's tool name. An
+    // adapter rejection happened before any installation dispatch or receipt.
+    const rejectedBeforeDispatch = !previous && !native &&
+      record.status === 'requires-native-adapter' && priorResult?.status === record.status &&
+      priorResult.operationPerformed === false && priorResult.executable === false && priorResult.runtimeVerified === false &&
+      priorResult.adapter?.supported === false && priorResult.adapter.scope === 'plan-only' && priorResult.data?.status === 'planned' &&
+      expected.plan.type === 'mcp' && expected.plan.details?.providerKind === 'npm' &&
+      typeof identity.selectedTool === 'string' && identity.selectedTool === expected.plan.details.catalogMcpTool &&
+      entryId.split('/').at(-1) === identity.selectedTool
+    for (const known of [previous?.plan, previous?.data?.plan, priorResult?.data?.plan].filter(Boolean)) {
+      const recordedIdentity = planIdentity(known)
+      if (rejectedBeforeDispatch && recordedIdentity.selectedTool === null) recordedIdentity.selectedTool = identity.selectedTool
+      assert.deepEqual(recordedIdentity, identity, 'Recovery plan changed from the recorded preparation plan')
+    }
     if (!native) return {...record, status: record.status === 'completed' ? 'binding-failed' : record.status,
       processes, recovery: 'incomplete', retryAllowed: record.status !== 'completed'}
     assert(native.schemaVersion === 2 && native.installationId === expectedId && nativeId(native.plan) === expectedId, 'Native recovery receipt identity mismatch')
-    assert(native.plan.resolvedSource === expected.plan.resolvedSource && native.installedPath === expected.plan.destination, 'Native recovery source/destination mismatch')
+    assert(native.plan.resolvedSource === expected.plan.resolvedSource && (native.plan.type==='cli'?native.plan.destination:native.installedPath) === expected.plan.destination, 'Native recovery source/destination mismatch')
     assert.deepEqual(planIdentity(native.plan), planIdentity(expected.plan), 'Native recovery plan changed')
     const recorded = [previous?.data, record.result?.data].filter(data => data?.status === 'installed')
     for (const data of recorded) {
@@ -286,9 +311,10 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
       : {status: 'installed', installationId: native.installationId, installedPath: native.installedPath, plan: native.plan,
         ...(native.stages ? {stages: native.stages} : {})}
     const snapshot = entryId.startsWith('mcp:') ? {mcpSnapshot: await inspect(() => snapshotMcp(root, entryId, data, parseYaml))}
+      : entryId.startsWith('cli:') ? {cliSnapshot:await inspect(()=>snapshotCli(root,entryId,data))}
       : await inspect(() => snapshotSkill(root, entryId, data)).then(({contents, ...skillSnapshot}) => ({skillSnapshot}))
     const result = {status: 'completed', exitCode: 0, operationId: id, data, ...snapshot,
-      ...(snapshot.mcpSnapshot ? {mcpBinding: {entryId, operationId: id}} : {skillBinding: {entryId, operationId: id}}), runtimeVerified: false}
+      ...(snapshot.mcpSnapshot ? {mcpBinding: {entryId, operationId: id}} : snapshot.cliSnapshot ? {cliBinding:{entryId,operationId:id}} : {skillBinding: {entryId, operationId: id}}), runtimeVerified: false}
     await publish(() => atomic(receiptOf(id), {...previous, ...result, argv: record.args?.args ?? previous.argv, recoveredAt: stamp()}))
     const recovered = {...record, status: 'completed', phase: 'recovered', completedAt: stamp(), result}
     await publish(() => atomic(pathOf(id), recovered))

@@ -133,7 +133,7 @@ export function validateAllowedChanges(value) {
  * existing Critic's semantic screen; this is not an arbitrary-code sandbox. */
 export function validateModificationScope(parent, candidate, allowedChanges) {
   const allowed = allowedChanges === undefined ? CHANGE_DOMAINS : validateAllowedChanges(allowedChanges)
-  const fields = { instructions: 'prompts', tools: 'domain-resources', toolConfigs: 'domain-resources', entries: 'domain-resources', bindings: 'domain-resources', skills: 'domain-resources', mcps: 'domain-resources', externalServices: 'domain-resources', runtime: 'runtime-controls' }
+  const fields = { instructions: 'prompts', tools: 'domain-resources', toolConfigs: 'domain-resources', entries: 'domain-resources', bindings: 'domain-resources', skills: 'domain-resources', mcps: 'domain-resources', clis:'domain-resources', externalServices: 'domain-resources', runtime: 'runtime-controls' }
   const shared = ['files', 'dependencies', 'customPlugins', 'composition', 'artifactChecks']
   const changed = [...new Set([...Object.keys(parent), ...Object.keys(candidate)])].filter(k => canonical(parent[k]) !== canonical(candidate[k]))
   const blocked = changed.filter(key => Object.hasOwn(fields, key) ? !allowed.includes(fields[key]) : shared.includes(key) ? !allowed.some(x => x === 'domain-resources' || x === 'runtime-controls') : true)
@@ -143,7 +143,7 @@ export function validateModificationScope(parent, candidate, allowedChanges) {
 
 /** Auto derives changed families; legacy explicit kinds retain their bounds. */
 export function validateIntervention(parent, candidate, kind = 'auto', allowedChanges) {
-  const families = { instructions: ['instructions'], tools: ['tools', 'toolConfigs', 'entries', 'bindings', 'skills', 'mcps', 'dependencies', 'customPlugins', 'files', 'externalServices'], composition: ['composition'], runtime: ['runtime'], output: [] }
+  const families = { instructions: ['instructions'], tools: ['tools', 'toolConfigs', 'entries', 'bindings', 'skills', 'mcps', 'clis', 'dependencies', 'customPlugins', 'files', 'externalServices'], composition: ['composition'], runtime: ['runtime'], output: [] }
   ensure(kind === 'auto' || Object.hasOwn(families, kind), 'Intervention must be auto, instructions, tools, composition, runtime, or output')
   const keys = new Set([...Object.keys(parent), ...Object.keys(candidate)])
   const changed = [...keys].filter(k => canonical(parent[k]) !== canonical(candidate[k]))

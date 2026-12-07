@@ -20,17 +20,20 @@ export function reviewedPypiCliUsesStdioMcp(artifact: PypiMcpArtifact): boolean 
   return artifact.type === 'cli' && reviewedOmicverseMcpArtifact(artifact)
 }
 
-/** The exact artifact uses the reviewed FastMCP 4.1.0 / MCP 2.3.0 pair on
- * Windows and Linux x64. A broad >=2
- * requirement otherwise lets an environment base retain FastMCP 2 while the
- * independently resolved wheel set contains 4. This is a runtime constraint,
- * not an Entry identity, Catalog trust, or scientific-validation assertion. */
+/** Runtime dependency requirements for exact reviewed PyPI MCP artifacts. */
 export function reviewedPypiMcpRequirements(
   artifact: PypiMcpArtifact,
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): string[] {
   if (artifact.type === 'mcp' && reviewedOmicverseMcpArtifact(artifact)) return [...OMICVERSE_MCP_REQUIREMENTS]
+  // Both consoles import mcp.server.fastmcp, which MCP SDK 2 removed.
+  if (artifact.type === 'mcp' && artifact.version === '0.1.4' && (
+    (artifact.packageName === 'pubmedmcp' && artifact.entrypoint === 'pubmedmcp'
+      && artifact.integrity === 'sha256:2ca828e1353f4b7858d8a6077e585e9c80aab9c1be05c971ad9008c2a291a709')
+    || (artifact.packageName === 'paper-search-mcp' && artifact.entrypoint === 'paper-search-mcp'
+      && artifact.integrity === 'sha256:3942b91391093d6b818ac3e15878adc80cb72a7c61c33152c1e57e5eefee6676')
+  )) return ['mcp==1.24.0']
   // Nexonco 0.1.17 fixes mcp[cli]==1.6.0. That SDK imports the private
   // eval_type_backport symbol removed in Pydantic 2.14; retain the root SDK
   // pin and use 2.13.4, whose fixed wheel still contains eval_type_backport.

@@ -5,27 +5,78 @@ import { lstat, stat, mkdir, readFile, readdir, rename, unlink, writeFile } from
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import {homedir} from 'node:os';
+import {pathToFileURL} from 'node:url';
 
 import { planCli } from './cli-policy.js';
 import { ecosystemCliArgs } from './ecosystem-node.js';
 import { componentHome, snapshotSkill, resolveSkillImports } from './skill-imports.js';
 import { installationSupport, prepareMcpHome, snapshotMcp, resolveMcpImports } from './mcp-imports.js';
-import { createInstallationJobs } from './installation-jobs.js';
+import {snapshotCli, resolveCliImports} from './cli-imports.js';
+import { createInstallationJobs, planIdentity } from './installation-jobs.js';
+import { matchesComponentEntry } from './component-preflight.js';
 import {createComponentConfiguration,configurationIdentity} from './component-configuration.js';
 import {loadEntryProtocol, entryEffects} from './entry-workflow.js';
 import {cliSetupError} from '../cli-readiness.js';
 import {inventoryScope,inventoryEnvironment} from '../inventory-scope.js';
 import {cliDistFile} from '../cli-dist.js';
+import {createSearchPages, discoveryView, loadDiscoveryMarket, restoreLegacyInterface} from './discovery-view.js';
 
 const execFileP = (file, args, options) => new Promise((resolve, reject) => {
   const {onOutput, onChild, ...nativeOptions} = options;
   const child = execFile(file, args, nativeOptions, (error, stdout, stderr) => error
     ? reject(Object.assign(error, {stdout, stderr})) : resolve({stdout, stderr}));
   onChild?.(child);
-  child.stdout?.on('data', bytes => onOutput?.(String(bytes)));
-  child.stderr?.on('data', bytes => onOutput?.(String(bytes)));
+  child.stdout?.on('data', bytes => onOutput?.(String(bytes), 'stdout'));
+  child.stderr?.on('data', bytes => onOutput?.(String(bytes), 'stderr'));
 });
 const MAX_OUTPUT = 4 * 1024 * 1024;
+const STATIC_INTERFACE_FILES = ['dist/dsh-med.js', 'dist/cli/organized-directory-cli.js', 'dist/directory/directory-agent-tools.js',
+  'data/entry-index.json', 'data/standardization/entries.jsonl', 'data/capabilities/index.json',
+  'data/capabilities/interfaces.json', 'data/cli-entry-migrations.json', 'data/sources/dsh-native-runtime.json'];
+
+async function staticInterfaceStamp(source, scope) {
+  if (!source) return null;
+  const mutableFiles = [
+    join(scope.user, 'index.json'), join(scope.user, '.inventory-transaction.json'), join(scope.formal, 'index.json'),
+    join(source, 'data/cli-catalog-rebinding.json'), join(source, 'data/entry-intake-publishing.json'),
+  ];
+  const info = file => lstat(file, {bigint:true}).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  try {
+    // An active user inventory or publication needs the CLI's full validation.
+    await Promise.all([source, scope.user, scope.formal].map(root => noLinks(root, true)));
+    if ((await Promise.all(mutableFiles.map(info))).some(Boolean)) return null;
+    const files = [...STATIC_INTERFACE_FILES.map(file => join(source, file)), scope.policy];
+    const stamps = await Promise.all(files.map(async file => {
+      await noLinks(file, true);
+      const stat = await info(file);
+      if (!stat) return 'absent';
+      assert(stat.isFile(), 'Catalog input must be a regular file');
+      return [stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join(':');
+    }));
+    return stamps.join('|');
+  } catch {
+    // Leave filesystem and catalog errors to the native command.
+    return null;
+  }
+}
+const installPhases = {resolve: 'resolving', prepare: 'installing', download: 'downloading', install: 'installing', verify: 'verifying'};
+
+function installationOutput(exec) {
+  let pending = '';
+  return (text, stream) => {
+    exec.onOutput?.(text);
+    if (stream !== 'stderr') return;
+    const lines = (pending + text).split('\n');
+    pending = (lines.pop() ?? '').slice(-1024);
+    for (const line of lines) {
+      const match = /^\{"installProgress":"([a-z]+)"\}\r?$/.exec(line);
+      if (match && Object.hasOwn(installPhases, match[1])) exec.onPhase?.(installPhases[match[1]]);
+    }
+  };
+}
 const OFFLINE_CONFIG = JSON.stringify({_locked: false, schemaVersion: 1, apis: {}}) + '\n';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const methods = new Set(['search', 'inspect', 'neighbors', 'entryedit_add', 'draft']);
@@ -158,7 +209,7 @@ function parseOutput(stdout, stderr) {
 /** A bounded native CLI adapter, not a second Agent loop or an installer.
  * `runner` is an explicit test seam with the execFile(file, argv, options) contract.
  */
-export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner = execFileP, parseYaml, inspectProcesses, credentials, configurationAccess,configurationResolved, entryProtocol = loadEntryProtocol} = {}) {
+export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner = execFileP, parseYaml, inspectProcesses, credentials, configurationAccess,configurationResolved, entryProtocol = loadEntryProtocol, market} = {}) {
   assert(cfg && typeof cfg === 'object', 'ecosystem configuration is required');
   bounded(root, 'root', 4000); assert(isAbsolute(root), 'ecosystem root must be absolute');
   const configuredSource = cfg.ecosystemDir || cfg.catalogDir;
@@ -181,6 +232,24 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
     next: 'Set ecosystemDir (or catalogDir) in this plugin configuration to a built DSH-Med directory containing dist/dsh-med.js. Reload the plugin after changing configuration, then retry. The bundled component catalog remains available.',
   });
 
+  async function preparedCliProtocol({entryId,operationId}, record) {
+    assert(typeof entryId==='string'&&entryId.startsWith('cli:')&&/^[a-f0-9]{64}$/.test(operationId),'Invalid CLI preparation identity');
+    record ??= await readOptional(join(state,operationId+'.json'));
+    const plan=record?.data?.plan;
+    if(record?.status!=='completed'||record.operationId!==operationId||record.cliSnapshot?.entryId!==entryId||record.data?.status!=='installed'||plan?.type!=='cli'||!plan.details)return undefined;
+    const {cliProtocol:protocol,sourceEntrypointKind}=plan.details;
+    if(protocol==='stdio-mcp'||protocol==='http-mcp')return protocol;
+    if(sourceEntrypointKind==='stdio-server')return 'stdio-mcp';
+    if(!source)return protocol;
+    const classifier=cliDistFile(source,'install/cli.js');
+    await noLinks(classifier,true);
+    const info=await lstat(classifier).catch(error=>{if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;});
+    if(!info)return protocol;
+    assert(info.isFile()&&info.size<=1024*1024,'Invalid CLI protocol classifier');
+    const {cliProtocol}=await import(pathToFileURL(classifier).href);
+    return typeof cliProtocol==='function'?cliProtocol(plan):protocol;
+  }
+
   async function prepare({signal} = {}) {
     signal?.throwIfAborted();
     if (!cli) throw missingCli();
@@ -202,11 +271,23 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         const paperWorkspace = join(state, 'paper-workspace');
         const operationId = hash(JSON.stringify(request.argv));
         const receiptPath = join(state, operationId + '.json');
+        const componentType = request.install?.entryId.split(':', 1)[0];
+        const installFlags = [];
+        if (componentType === 'mcp' || componentType === 'cli') installFlags.push('--install-only');
+        if (componentType === 'cli') installFlags.push('--no-user-path');
         const previous = request.mutation ? await readOptional(receiptPath) : null;
+        if (request.install && previous?.status === 'completed' && previous.cliSnapshot) {
+          const cliBinding={entryId:request.install.entryId,operationId};
+          const protocol=await preparedCliProtocol(cliBinding,previous);
+          if(protocol!=='stdio-mcp'&&protocol!=='http-mcp'){
+            await resolveCliImports(absoluteRoot,[cliBinding]);
+            return {...previous,reused:true,cliBinding,next:'Add cliBinding to spec.clis and the Entry to spec.entries. After bundle installation call the registered cli_<name>_<hash> tool with argv as a string array and verify its task result.'};
+          }
+        }
         if (request.install && previous?.status === 'completed' && previous.mcpSnapshot) {
           await resolveMcpImports(absoluteRoot, [{entryId:request.install.entryId,operationId}],parseYaml);
           return {status:'completed',reused:true,operationId,data:previous.data,mcpBinding:{entryId:request.install.entryId,operationId},
-            executable:false,runtimeVerified:false,next:'Add mcpBinding to spec.mcps and record its Entry. Preparation is isolated; the generated preset mounts its native client in the Agent scope, but this Host can activate it during bundle installation or Host startup, before task dispatch. Review configured services before installing. It is a local runtime dependency, not a portable embedded environment.'};
+            executable:false,runtimeVerified:false,next:'Add mcpBinding to spec.mcps and the Entry to spec.entries. In a task, use medical_mcp_connect to discover the selected tools, then verify a relevant business call. Prepare the local provider again on another machine. Preparation does not grant paid calls.'};
         }
         if (request.install && previous?.status === 'completed' && previous.skillSnapshot) {
           await resolveSkillImports(absoluteRoot, [{ entryId: request.install.entryId, operationId }]);
@@ -259,6 +340,8 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           exec.signal?.throwIfAborted();
         }
         const env = inventoryEnvironment(scope);
+        delete env.SAGEMED_DIRECTORY_VIEW;
+        if(request.compactDirectory)env.SAGEMED_DIRECTORY_VIEW='compact';
         if(process.versions.electron!==undefined)env.ELECTRON_RUN_AS_NODE='1';
         for (const key of Object.keys(env)) if (['NODE_OPTIONS', 'NODE_PATH', 'DSH_MED_METAHARNESS_HOME', ...(!request.research ? ['DSH_MED_API_CONFIG', 'DSH_MED_ENTRY_API_URL', 'DSH_MED_ENTRY_API_TOKEN_ENV'] : [])].includes(key.toUpperCase())) delete env[key];
         env.DSH_MED_METAHARNESS_HOME = join(state, 'paper-workspace');
@@ -285,21 +368,20 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           env.GIT_CONFIG_COUNT = '1'; env.GIT_CONFIG_KEY_0 = 'credential.helper'; env.GIT_CONFIG_VALUE_0 = '';
         }
         if (request.install) {
-          env.DSH_HOME = request.install.entryId.startsWith('mcp:')
+          env.DSH_HOME = /^(?:mcp|cli):/.test(request.install.entryId)
             ? await prepareMcpHome(absoluteRoot,request.install.entryId) : componentHome(absoluteRoot, request.install.entryId);
           if(!request.install.entryId.startsWith('mcp:')) {await directory(env.DSH_HOME); await scanLinks(env.DSH_HOME);}
           if (!request.install.dryRun) {
             exec.signal?.throwIfAborted();
             exec.onPhase?.('preflight');
-            const planned = await runner(process.execPath, ecosystemCliArgs(cli, ['metaharness', 'install', request.install.entryId, '--dry-run', '--json', ...(request.install.entryId.startsWith('mcp:')?['--install-only']:[])]),
+            const planned = await runner(process.execPath, ecosystemCliArgs(cli, ['metaharness', 'install', request.install.entryId, '--dry-run', '--json', ...installFlags]),
               {cwd: absoluteRoot, env, timeout, maxBuffer: MAX_OUTPUT, windowsHide: true, shell: false, signal: exec.signal, encoding: 'utf8', onOutput: exec.onOutput, onChild: exec.onChild});
             const parsed = parseOutput(String(planned.stdout ?? ''), String(planned.stderr ?? ''));
             assert(parsed.parsed && parsed.data.status === 'planned', 'Installer preflight did not return a plan');
+            assert(matchesComponentEntry(parsed.data, request.install.entryId), 'Installer preflight does not match the selected Entry');
             const plan = parsed.data.plan;
-            assert(plan && typeof plan.type === 'string', 'Installer preflight has no component type');
-            assert(plan.type === request.install.entryId.split(':')[0], 'Installer preflight type differs from the selected Entry');
             let support=installationSupport(plan);
-            if(support.configurable) {
+            if(support.status==='requires-configuration' && support.configurable) {
               const configured=await configuration.describe(request.install.entryId,plan);
               if(!configured.writable || !configured.ready)return {status:'requires-configuration',operationPerformed:false,data:parsed.data,adapter:support,configuration:configured,executable:false,runtimeVerified:false,next:'Fill the component API form in the plugin, then continue preparation. This does not authorize paid business calls.'};
               support=installationSupport(plan,{allowCredentialReferences:true});
@@ -314,16 +396,16 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
               // Electron's ASAR-backed CLI is a supported read-only entry too.
               assert((await stat(entry)).isFile(),'Configured Harness CLI is missing');
               env.DSH_FORGE_DSH_ENTRY=entry;
-            } else {
+            } else if(plan.type==='skill') {
               assert(/^[a-f0-9]{40}$/i.test(plan.revision), 'Skill preflight requires a pinned revision');
               assert(typeof plan.destination === 'string' && within(join(env.DSH_HOME, 'skills'), resolve(plan.destination)), 'Skill preflight destination escaped the isolated home');
             }
             plannedComponent = plan;
           }
         }
-        const effectiveArgv = [...request.argv];
+        const effectiveArgv = [...request.argv, ...installFlags];
         if (request.profileInstall) effectiveArgv.push('--home', join(state, 'paper-profile-home'));
-        if(preparingMcp || request.install?.dryRun && request.install.entryId.startsWith('mcp:'))effectiveArgv.push('--install-only'); // Never pass secrets to dependency preparation.
+        if ((preparingMcp || request.install?.dryRun && request.install.entryId.startsWith('mcp:')) && !effectiveArgv.includes('--install-only')) effectiveArgv.push('--install-only'); // Never pass secrets to dependency preparation.
         const inputs = [];
         if (preparedInputs.length) {
           const inputsDir = join(state, 'inputs', randomUUID()); await directory(inputsDir);
@@ -335,12 +417,28 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
             effectiveArgv[item.index] = target; inputs.push({source: item.path, target, sha256: hash(bytes), size: bytes.byteLength});
           }
         }
-        const commandTimeout = request.install && !request.install.dryRun || request.entryEffect === 'admit' ? installTimeout : timeout;
+        // Keep the canonical receipt key for earlier runs, including unknown outcomes.
+        if (effectiveArgv[0] === 'metaharness' && effectiveArgv[1] === 'edit' && effectiveArgv[2] === 'add') {
+          effectiveArgv.splice(0, 3, 'create');
+        }
+        const realInstall = request.install && !request.install.dryRun;
+        const commandTimeout = realInstall || request.entryEffect === 'admit' ? installTimeout : timeout;
+        const cleanupGrace = realInstall ? 15_000 : 0;
+        if (realInstall) {
+          // The CLI owns the work deadline; the parent waits briefly for cleanup and the receipt.
+          env.SAGEMED_INSTALL_BUDGET_MS = String(commandTimeout);
+          env.SAGEMED_INSTALL_PROGRESS = '1';
+        }
+        if (request.compactDirectory && effectiveArgv[0] === 'neighbors' && !effectiveArgv.includes('--max-bytes')) {
+          effectiveArgv.push('--max-bytes', '8192');
+        }
         const observation = {operationId, action: args.action ?? 'med_cli', argv: request.argv, effectiveArgv, inputs, source, startedAt: new Date().toISOString(), status: 'started', timeoutMs: commandTimeout, ...(plannedComponent ? {plan: plannedComponent} : {}), research: !!request.research, ...(grant ? {approval: {outcome: grant.outcome, callId: exec.callId}} : {})};
         if (request.mutation) await atomic(receiptPath, observation);
         let result, error;
         exec.signal?.throwIfAborted(); exec.onPhase?.(request.install ? 'installing' : 'running');
-        try {exec.signal?.throwIfAborted(); result = await runner(process.execPath, ecosystemCliArgs(cli, effectiveArgv), {cwd: absoluteRoot, env, timeout: commandTimeout, maxBuffer: MAX_OUTPUT, windowsHide: true, shell: false, signal: exec.signal, encoding: 'utf8', onOutput: exec.onOutput, onChild: exec.onChild});}
+        const deadline = performance.now() + commandTimeout;
+        const runnerOptions = {cwd: absoluteRoot, env, timeout: commandTimeout + cleanupGrace, maxBuffer: MAX_OUTPUT, windowsHide: true, shell: false, signal: exec.signal, encoding: 'utf8', onOutput: realInstall ? installationOutput(exec) : exec.onOutput, onChild: exec.onChild};
+        try {exec.signal?.throwIfAborted(); result = await runner(process.execPath, ecosystemCliArgs(cli, effectiveArgv), runnerOptions);}
         catch (caught) {error = caught; result = caught;}
         const stdout = String(result?.stdout ?? ''), stderr = String(result?.stderr ?? '');
         assert(Buffer.byteLength(stdout) <= MAX_OUTPUT && Buffer.byteLength(stderr) <= MAX_OUTPUT, 'ecosystem output exceeds limit');
@@ -349,35 +447,81 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         const parsed = request.help && !error ? {parsed: true, data: {help: stdout}} : parseOutput(stdout, stderr);
         const unknown = interrupted || request.mutation && (exitCode === null || !parsed.parsed);
         let status = unknown ? 'outcome-unknown' : !parsed.parsed ? 'invalid-response' : exitCode === 2 ? 'pending' : exitCode === 0 ? 'completed' : 'failed';
+        if (status === 'completed' && request.restoreLegacyInterface && parsed.data.context?.view !== 'compact' &&
+            parsed.data.items?.[0]?.kind === 'json-fragment') {
+          try {
+            const digestPath = cliDistFile(source, 'snapshot-digest.js');
+            await noLinks(digestPath);
+            const {snapshotDigest} = await import(pathToFileURL(digestPath).href);
+            const position = effectiveArgv.indexOf('--max-bytes');
+            const argv = [...effectiveArgv];
+            if (position < 0) argv.push('--max-bytes','32768');
+            else argv[position + 1] = '32768';
+            parsed.data = await restoreLegacyInterface(parsed.data, request.inspectEntry, async cursor => {
+              exec.signal?.throwIfAborted();
+              const remaining = Math.floor(deadline - performance.now());
+              assert(remaining > 0, 'Interface inspection deadline elapsed');
+              const continuation = ecosystemCliArgs(cli, [...argv, '--next', JSON.stringify(cursor)]);
+              const answer = await runner(process.execPath, continuation, {...runnerOptions,timeout:remaining,onOutput:undefined});
+              assert(!answer.exitCode, 'Interface continuation failed');
+              return JSON.parse(String(answer.stdout));
+            }, snapshotDigest);
+          } catch {
+            exec.signal?.throwIfAborted();
+            return {status:'interface-unavailable', entryId:request.inspectEntry, executable:false,runtimeVerified:false,
+              next:'A complete static interface could not be verified. Inspect the mounted tool’s live contract or request the native evidence with view=full.'};
+          }
+        }
         if (request.draft && !unknown && [0,2].includes(exitCode) && typeof parsed.data.status === 'string') status = parsed.data.status;
         if (request.draft && !unknown && exitCode === 1 && parsed.data.status === 'recovery-required') status = 'recovery-required';
-        let skillSnapshot, mcpSnapshot, bindingError;
+        let skillSnapshot, mcpSnapshot, cliSnapshot, bindingError;
         if (request.install && status === 'completed') {
           status = parsed.data.status === 'configure' ? 'requires-configuration'
             : parsed.data.status === (request.install.dryRun ? 'planned' : 'installed') ? 'completed' : 'invalid-response';
+          if (request.install.dryRun && !matchesComponentEntry(parsed.data, request.install.entryId)) status = 'invalid-response';
           if (!request.install.dryRun && status === 'completed') {
-            assert(parsed.data.plan?.revision === plannedComponent.revision && parsed.data.plan?.resolvedSource === plannedComponent.resolvedSource && parsed.data.installedPath === plannedComponent.destination, 'Installed component differs from the preflight plan; reconcile its receipt');
-            if(preparingMcp) {
-              try {exec.onPhase?.('binding');mcpSnapshot=await snapshotMcp(absoluteRoot,request.install.entryId,parsed.data,parseYaml);}
-              catch(error) {status='binding-failed';bindingError={phase:'binding',message:String(error.message).slice(0,1000),nativeInstallationCompleted:true};}
+            exec.onPhase?.('binding');
+            try {
+              assert(matchesComponentEntry(parsed.data, request.install.entryId) &&
+                (plannedComponent.type==='cli' ? parsed.data.plan.destination : parsed.data.installedPath) === plannedComponent.destination,
+                'Installed component differs from the selected Entry or prepare location');
+              assert.deepEqual(planIdentity(parsed.data.plan),planIdentity(plannedComponent), 'Installed component differs from the preflight plan; reconcile its receipt');
+              if(preparingMcp) mcpSnapshot=await snapshotMcp(absoluteRoot,request.install.entryId,parsed.data,parseYaml);
+              else if(plannedComponent.type==='cli') cliSnapshot=await snapshotCli(absoluteRoot,request.install.entryId,parsed.data);
+              else {
+                const {contents,...snapshot}=await snapshotSkill(absoluteRoot,request.install.entryId,parsed.data);
+                skillSnapshot=snapshot;
+              }
+            } catch(error) {
+              status='binding-failed';
+              bindingError={phase:'binding',message:String(error.message).slice(0,1000),nativeInstallationCompleted:true};
             }
-            else {const {contents,...snapshot}=await snapshotSkill(absoluteRoot,request.install.entryId,parsed.data);skillSnapshot=snapshot;}
           }
         }
+        const validInstallPlan = request.install && ['completed','requires-configuration'].includes(status) &&
+          matchesComponentEntry(parsed.data, request.install.entryId);
+        const adapter = validInstallPlan ? installationSupport(parsed.data.plan, {allowCredentialReferences:!!mcpSnapshot?.credentials}) : undefined;
         const output = {exitCode, status, data: parsed.data, ...(stderr ? {diagnostic: stderr.slice(-4000)} : {}), operationId,
           automaticRetryAllowed: false, executable: false, runtimeVerified: false, notice: sourceNotice,
           source, argv: request.argv, inputs, cliSha256: hash(await readFile(cli)), ...(bindingError?{bindingError}:{}),
           ...(request.install ? {componentHome: env.DSH_HOME, timeoutMs: commandTimeout, operationPerformed: !request.install.dryRun,
-            adapter:installationSupport(parsed.data.plan??plannedComponent??{type:request.install.entryId.split(':')[0]}, {allowCredentialReferences:!!mcpSnapshot?.credentials}),
+            adapter,
             ...(skillSnapshot ? {skillBinding: {entryId: request.install.entryId, operationId}, skillSnapshot} : {}),
             ...(mcpSnapshot?{mcpBinding:{entryId:request.install.entryId,operationId},mcpSnapshot}:{}),
-            next: bindingError ? 'Native isolated installation completed, but Creator binding verification failed. No binding or loaded capability was issued. Inspect bindingError and the native receipt before any explicit retry; do not re-download or claim a business result automatically.' : mcpSnapshot ? 'Add mcpBinding to spec.mcps and record its Entry. The bundle binds the prepared local environment through the native MCP client in the Agent scope. This Host can activate the preset during bundle installation or Host startup, so protocol discovery may precede task dispatch. Review configured services before installing; local preparation is not a business validation or approval of paid calls.' : skillSnapshot ? 'Add skillBinding to spec.skills and its Entry to spec.entries. Creator copies the verified files into the bundle and mounts native DSH Skill discovery/loading. Scripts and business dependencies are not executed or validated by file installation.' : 'This is an installation plan or configuration result, not a loaded Agent capability. The adapter field states supported scope and the concrete next action; do not offer unsupported installation as a user choice.'} : {}),
+            ...(cliSnapshot?{cliBinding:{entryId:request.install.entryId,operationId},cliSnapshot}:{}),
+            next: bindingError ? 'Native isolated installation completed, but Creator binding verification failed. No binding or loaded capability was issued. Inspect bindingError and the native receipt before any explicit retry; do not re-download or claim a business result automatically.' : mcpSnapshot ? 'Add mcpBinding to spec.mcps and the Entry to spec.entries. In a task, use medical_mcp_connect to discover the selected tools, then verify a relevant business call. Prepare the local provider again on another machine. Preparation does not grant paid calls.' : skillSnapshot ? 'Add skillBinding to spec.skills and its Entry to spec.entries. Creator copies the verified files into the bundle and mounts native DSH Skill discovery/loading. Scripts and business dependencies are not executed or validated by file installation.' : 'This is an installation plan or configuration result, not a loaded Agent capability. The adapter field states supported scope and the concrete next action; do not offer unsupported installation as a user choice.'} : {}),
           ...(request.searchRecord ? {searchRecords: join(source, 'runs', 'search', 'queries')} : {}),
           ...(request.draft ? {inventory, paperWorkspace, entryEffect:request.entryEffect,
             ...(typeof parsed.data.status === 'string' ? {nativeStatus:parsed.data.status} : {}),
             ...(typeof parsed.data.ready === 'boolean' ? {entryReady:parsed.data.ready} : {}),
             next: unknown ? 'Inspect native history and reconcile the interrupted operation; do not replay automatically.' : parsed.data.next ?? 'Follow the native review.phase, current review.digest and nextActions. Component admission is separate from DSH Preset activation and the human Save decision. Only add history is read-only; resume can research or retry admission.'} : {})};
-        if (request.mutation) await atomic(receiptPath, {...observation, status, completedAt: new Date().toISOString(), exitCode, data: parsed.data, ...(bindingError?{bindingError}:{}), ...(skillSnapshot ? {skillSnapshot} : {}), ...(mcpSnapshot?{mcpSnapshot}:{}), automaticRetryAllowed: false});
+        if(cliSnapshot)output.next='Add cliBinding to spec.clis and the Entry to spec.entries. After bundle installation call the registered cli_<name>_<hash> tool with argv as a string array and verify its task result.';
+        if(request.install?.dryRun) {
+          if(adapter?.reason)output.next=adapter.reason;
+          else if(!adapter)output.next=status==='invalid-response' ? 'The native installer response could not be verified for the selected Entry.'
+            : 'The native installer did not return a plan. Inspect the diagnostic before retrying.';
+        }
+        if (request.mutation) await atomic(receiptPath, {...observation, status, completedAt: new Date().toISOString(), exitCode, data: parsed.data, ...(bindingError?{bindingError}:{}), ...(skillSnapshot ? {skillSnapshot} : {}), ...(mcpSnapshot?{mcpSnapshot}:{}), ...(cliSnapshot?{cliSnapshot}:{}), automaticRetryAllowed: false});
         return output;
       } finally {
         if(request.mutation) busy = false;
@@ -385,11 +529,19 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
   }
   const jobs = createInstallationJobs({root: absoluteRoot, prepare, readOptional, atomic, parseYaml,
     run: (args, exec) => perform(planCli(args), args, exec),
-    plan: async (entryId, exec = {}) => (await perform(planCli({args:['metaharness','install',entryId,'--dry-run','--json']}), {}, exec)).data, inspectProcesses});
+    plan: async (entryId, exec = {}) => {
+      const result = await perform(planCli({args:['metaharness','install',entryId,'--dry-run','--json']}), {}, exec);
+      assert(result.status==='completed', 'Recovery preflight did not verify the selected Entry');
+      return result.data;
+    }, inspectProcesses});
   const configurationRequests = new Map(),credentialWrites=new Set();
+  const searchPages = createSearchPages();
+  const interfaceReceipts = new Map();
   let disposal;
   function dispose(){
     if(disposal)return disposal;
+    searchPages.clear();
+    interfaceReceipts.clear();
     const stopped=jobs.dispose();
     disposal=Promise.allSettled([stopped,...credentialWrites]).then(results=>{
       const errors=results.filter(result=>result.status==='rejected').map(result=>result.reason);
@@ -420,14 +572,15 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
     assert(job.status!=='running','Wait for preparation before changing API configuration');
     const result=await perform(planCli({args:['metaharness','install',job.entryId,'--dry-run','--json']}),{},{});
     assertConfigurationOpen();
-    const plan=result.data?.plan, support=installationSupport(plan??{});
-    assert(support.configurable,'This component has no supported API configuration form');
+    const plan=result.data?.plan;
+    assert(result.status==='completed' && result.adapter?.configurable,'This component has no verified API configuration form');
     if(access?.expectedConfigurationDigest)assert(configurationIdentity(absoluteRoot,job.entryId,plan).digest===access.expectedConfigurationDigest,'The saved component configuration identity changed; migrate or prepare the component again before configuring it');
     return {job,plan,access};
   }
   return {
     jobs,
     dispose,
+    preparedCliProtocol: selection => preparedCliProtocol(selection),
     configuration: {
       describe: async (id, sessionId) => {const {job,plan,access}=await configurationPlan(id,sessionId);const described=await configuration.describe(job.entryId,plan);assertConfigurationOpen();return {id,ownerSessionId:sessionId??job.ownerSessionId,sourceOwnerSessionId:job.ownerSessionId,...described,...(access?.runId?{runId:access.runId,experimentId:access.experimentId,versionId:access.versionId}:{})};},
       save: async input => {
@@ -472,11 +625,69 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
     // before the installer, then snapshots artifacts and persists its receipt.
     cliToolTimeoutMs: timeout + installTimeout + 60_000,
     execute: async (args, exec) => perform(plan(args), args, exec),
-    executeCli: async (args, exec) => perform(planCli(args), args, exec),
-    executeTool: async (args, exec) => {
+    executeCli: async (args, exec) => {
+      const request = planCli(args);
+      assert(!request.searchCursor, 'Search cursors are scoped to med_cli conversations');
+      return perform(request, args, exec);
+    },
+    executeTool: async (args, exec = {}) => {
       if (args.job) {assert(Object.keys(args).length === 1, 'Job controls must be sent separately from CLI arguments'); return jobs.control(args.job, exec);}
       const request = planCli(args);
-      return request.install && !request.install.dryRun ? jobs.start(args, exec) : perform(request, args, exec);
+      if (request.install && !request.install.dryRun) return jobs.start(args, exec);
+      const owner = exec.agent?.session?.id;
+      if (request.searchCursor) {
+        assertConfigurationOpen();
+        exec.signal?.throwIfAborted();
+        return searchPages.next(request.searchCursor, owner);
+      }
+      const interfaceKey = request.defaultInterfaceInspection && owner ? JSON.stringify([owner,request.inspectEntry]) : null;
+      let interfaceStamp;
+      if (interfaceKey && !busy) {
+        assertConfigurationOpen();
+        exec.signal?.throwIfAborted();
+        interfaceStamp = await staticInterfaceStamp(source, scope);
+        assertConfigurationOpen();
+        exec.signal?.throwIfAborted();
+        const previous = interfaceReceipts.get(interfaceKey);
+        if (interfaceStamp && !busy && previous?.stamp === interfaceStamp) {
+          return {...structuredClone(previous.result), reusedInterfaceReceipt:true};
+        }
+        interfaceReceipts.delete(interfaceKey);
+      }
+      let result = await perform(request, args, exec);
+      if (request.install?.dryRun && result.status==='completed' && result.adapter?.status==='requires-configuration' && result.adapter.configurable) {
+        let observed;
+        try {
+          const {ready,writable,fields}=await configuration.describe(request.install.entryId,result.data.plan);
+          observed={ready,writable,fields};
+        } catch {
+          observed={status:'unavailable'};
+        }
+        assertConfigurationOpen();
+        exec.signal?.throwIfAborted();
+        const ready=observed.ready && observed.writable;
+        const adapter=ready ? installationSupport(result.data.plan,{allowCredentialReferences:true}) : result.adapter;
+        const next=ready ? 'Required fields are present. Collect the isolated preparation receipt before mounting or using the tool.'
+          : observed.writable ? 'If proceeding with this Entry, start its preparation job to open the native configuration form for the missing fields.'
+          : 'Native configuration status is unavailable. Check the returned fields and the credential provider before preparing this Entry.';
+        result={...result,adapter,configuration:observed,next};
+      }
+      if (request.searchRecord) {
+        assertConfigurationOpen();
+        exec.signal?.throwIfAborted();
+        const auditMarket = result.status === 'completed' && result.data?.entries?.length ? loadDiscoveryMarket(market) : undefined;
+        return searchPages.start(result, owner, auditMarket);
+      }
+      const view=discoveryView(result, request, {market});
+      if (interfaceStamp && !busy && view.status === 'completed' && view.data?.protocol === 'dsh-med-directory-action-v1' &&
+          view.data.next === null && (view.interfaceStatus === 'no-static-contract' || view.data.items?.some(item => item.kind === 'record')) &&
+          interfaceStamp === await staticInterfaceStamp(source, scope)) {
+        assertConfigurationOpen();
+        exec.signal?.throwIfAborted();
+        if (interfaceReceipts.size >= 32) interfaceReceipts.delete(interfaceReceipts.keys().next().value);
+        interfaceReceipts.set(interfaceKey, {stamp:interfaceStamp,result:structuredClone(view)});
+      }
+      return view;
     },
   };
 }

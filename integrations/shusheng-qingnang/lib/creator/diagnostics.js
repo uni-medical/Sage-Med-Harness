@@ -3,6 +3,11 @@ import {EVIDENCE_REVISION, isLegacyTool} from './compatibility.js'
 export function taskDiagnostics(spec, run, bundled = {}) {
   const visible = new Set((run.evidence?.toolSet ?? []).map(t => t.name))
   const calls = run.toolCalls ?? []
+  const failedInvocation = call => call.status === 'failed' || call.observation?.reportedOutcome === 'failure'
+  const unverifiedInvocation = call => call.observation?.reportedOutcome === 'unverified'
+  const observedCall = name => ({name, available:visible.has(name),
+    completed:calls.filter(call => call.name === name && call.status === 'completed' && !failedInvocation(call) && !unverifiedInvocation(call)).length,
+    failed:calls.filter(call => call.name === name && failedInvocation(call)).length})
   return {
     evidenceRevision: EVIDENCE_REVISION,
     toolCoverage: [...new Set([...visible, ...calls.map(c => c.name)])].map(name => ({name,
@@ -10,7 +15,8 @@ export function taskDiagnostics(spec, run, bundled = {}) {
       completed: calls.filter(c => c.name === name && c.status === 'completed').length,
       failed: calls.filter(c => c.name === name && c.status === 'failed').length,
       reportedFailures: calls.filter(c => c.name === name && c.observation?.reportedOutcome === 'failure').length,
-      status: !calls.some(c => c.name === name) ? 'untried' : calls.some(c => c.name === name && c.status !== 'completed') ? 'incomplete-or-failed' : 'calls-completed', businessVerified: false})),
+      status: !calls.some(c => c.name === name) ? 'untried' : calls.some(c => c.name === name && (c.status !== 'completed' || failedInvocation(c))) ? 'incomplete-or-failed'
+        : calls.some(c => c.name === name && unverifiedInvocation(c)) ? 'outcome-unverified' : 'calls-completed', businessVerified: false})),
     inputAccess: calls.filter(c => c.observation?.inputPath).map(c => ({callId: c.callId, path: c.observation.inputPath, access: c.observation.access, completed: c.status === 'completed', interpretationVerified: false})),
     legacyTools: [...visible].filter(isLegacyTool),
     execution: {toolCalls: calls.length, completed: calls.filter(c => c.status === 'completed').length, failed: calls.filter(c => c.status === 'failed').length,
@@ -22,8 +28,23 @@ export function taskDiagnostics(spec, run, bundled = {}) {
       const binding = (spec.bindings ?? []).find(b => b.entryId === entryId)
       const skill = (spec.skills ?? []).find(s => s.entryId === entryId)
       const mcp=(bundled.mcps??[]).find(m=>m.entryId===entryId)
+      const cli=(bundled.clis??[]).find(c=>c.entryId===entryId)
+      if(!binding&&cli) {
+        if (cli.publicTool) {
+          const invocations = calls.filter(call => call.name === cli.publicTool);
+          const successful = invocations.filter(call => call.status === 'completed' && call.observation?.reportedOutcome === 'success');
+          const failed = invocations.filter(failedInvocation);
+          const status = !visible.has(cli.publicTool) ? 'cli-tool-missing' : failed.length ? 'cli-call-failed'
+            : successful.length ? 'cli-call-succeeded' : invocations.length ? 'cli-outcome-unverified' : 'cli-tool-available';
+          return {entryId, status, tool:cli.publicTool, completed:successful.length, failed:failed.length,
+            portable:false, businessVerified:false};
+        }
+        return {entryId,status:visible.has(cli.nativeShell)?'cli-launcher-prepared':'cli-shell-missing',
+          nativeShell:cli.nativeShell,commandName:cli.commandName,portable:false,businessVerified:false,
+          note:'Native Shell availability and the prepared launcher are separate from a successful CLI invocation.'}
+      }
       if(!binding&&mcp) {
-        const observations=mcp.publicTools.map(name=>({name,available:visible.has(name),completed:calls.filter(c=>c.name===name&&c.status==='completed').length,failed:calls.filter(c=>c.name===name&&c.status==='failed').length}))
+        const observations=mcp.publicTools.map(observedCall)
         const connection=calls.filter(c=>c.name==='medical_mcp_connect'&&c.observation?.mcpEntryId===entryId&&c.observation.connectionStatus!=='unverified').at(-1)?.observation?.connectionStatus
         const lazyPending=mcp.activation==='lazy-native-discovery'&&!observations.some(t=>t.available)&&visible.has('medical_mcp_connect')
         const status=['requires-configuration','requires-approval','cancelled','cleanup-incomplete'].includes(connection)?connection:connection==='failed'?'mcp-connection-failed':lazyPending?'mcp-not-connected':!observations.every(t=>t.available)?'mcp-tools-missing':observations.some(t=>t.failed)?'mcp-tool-failure':observations.every(t=>t.completed)?'mcp-calls-completed':'mcp-tools-available'
@@ -42,11 +63,7 @@ export function taskDiagnostics(spec, run, bundled = {}) {
           note: loaded ? 'The native skill result returned named content from this bundle resource directory. This verifies loading, not business dependencies or medical correctness.' : 'Packaged files and generic Skill tool presence do not prove that this particular Skill was loaded.'}
       }
       if (!binding) return { entryId, status: 'source-only', toolProvenanceVerified: false }
-      const observations = binding.tools.map(name => ({
-        name, available: visible.has(name),
-        completed: calls.filter(c => c.name === name && c.status === 'completed').length,
-        failed: calls.filter(c => c.name === name && c.status === 'failed').length,
-      }))
+      const observations = binding.tools.map(observedCall)
       return { entryId, plugin: binding.plugin, observations,
         status: !observations.every(t => t.available) ? 'missing-tools' : observations.some(t => t.failed) ? 'tool-failure' : observations.every(t => t.completed > 0) ? 'calls-completed' : 'available-untried',
         toolProvenanceVerified: false, note: 'Plugin-to-tool mapping is declared by the author; native receipts observe names and calls, not implementation provenance or medical correctness.' }

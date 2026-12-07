@@ -15,6 +15,7 @@ import { createHostedTaskRetrieval } from './task-query-host.js'
 import { readComponentStatus } from './creator/component-status.js'
 import {inspectCliReadiness} from './cli-readiness.js'
 import { dataFileExists } from './data-file.js'
+import { matchesMarketPlan } from './creator/component-preflight.js'
 
 const LEGACY_MUTATIONS = new Set(['/profiles/create', '/profiles/save', '/profiles/rollback', '/profiles/copy', '/profiles/import', '/rsi/run', '/rsi/adopt', '/rsi/reject'])
 
@@ -67,7 +68,7 @@ function requireCreatorOrigin(req, csrfToken) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type'] || '')) throw taskError(415, 'JSON request required')
 }
 
-export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory = createHostedTaskRetrieval, creator } = {}) {
+export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory = createHostedTaskRetrieval, creator, getMarket } = {}) {
   const creatorCsrfToken = randomBytes(32).toString('hex')
   // This prefix route is longer than the host's `/api`, so the web server dispatches
   // it here before the host's own authenticated bridge. Handler routes own their
@@ -86,7 +87,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
   }
   const scopedCliCfg={...cfg,...(typeof creator?.store?.root==='string'?{inventoryRoot:join(creator.store.root,'user-inventory')}:{})}
   let marketService
-  const market = () => marketService ??= createMarket(catalog)
+  const market = getMarket ?? (() => marketService ??= createMarket(catalog))
   const taskPresentation=()=>{if(typeof catalog.dataDir!=='string'||!dataFileExists(catalog.dataDir,'display-metadata.json'))return row=>row;const service=market();return row=>({...row,...service.presentation?.(row)})}
   let taskService
   const tasks = () => taskService ??= taskFactory(cfg, catalog, {
@@ -211,6 +212,27 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
             if(p==='/market/facets'){taskParams(q,[],[]);return sendJson(res,market().facets())}
             if(p==='/market/list'){taskParams(q,['q','type','domain','subdomain','theme','sort','page','layer','risk','function','lang'],[]);return sendJson(res,market().list(q))}
             if(p==='/market/entry'){taskParams(q,['id'],['id']);const d=market().detail(q.get('id'));return d?sendJson(res,d):errJson(res,'entry not found',404)}
+            if(p==='/market/preflight'){
+              taskParams(q,['id'],['id'])
+              const id=validateTaskId(q.get('id')), row=market().detail(id)
+              const entry=row&&catalog.row(row.nativeEntryId??id)
+              if(!entry||row.native||row.sourceOnly)return errJson(res,'Component has no local catalog entry',404)
+              const ecosystem=creator?.ecosystem
+              if(!ecosystem?.executeCli)return errJson(res,'Current component check unavailable',503)
+              try {
+                const result=await ecosystem.executeCli({args:['metaharness','install',entry.id,'--dry-run','--json']}, {signal:AbortSignal.timeout(30_000)})
+                const plan=result.data?.plan, adapter=result.adapter
+                if(result.status!=='completed'||result.data?.status!=='planned'||plan?.type!==row.type||!adapter)return errJson(res,'Current component check unavailable',503)
+                if(!matchesMarketPlan(result.data,entry))return errJson(res,'Current component plan does not match the selected entry',503)
+                const status=adapter.status==='requires-configuration'&&adapter.configurable?'check-configuration'
+                  :adapter.status==='requires-configuration'||plan.installability==='configure'?'requires-configuration'
+                  :plan.installability==='unsupported'||adapter.status==='requires-native-adapter'?'requires-native-adapter'
+                  :plan.requiresAllowUnreviewed?'requires-configuration'
+                  :adapter.supported===true?'planned':null
+                if(!status)return errJson(res,'Current component check unavailable',503)
+                return sendJson(res,{status})
+              }catch{return errJson(res,'Current component check unavailable',503)}
+            }
             return errJson(res,'no such route',404)
           }catch(e){return errJson(res,e.message,e.status===400?400:500)}
         }

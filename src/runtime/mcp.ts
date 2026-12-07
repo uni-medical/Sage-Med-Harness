@@ -1,5 +1,6 @@
 // LOCKED: false
 import { spawn } from 'node:child_process'
+import { remainingProcessTimeout } from '../shared/process.js'
 import { addAbortListener } from 'node:events'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
@@ -62,7 +63,7 @@ export async function inspectRemoteMcpAccess(url: string, fetcher: typeof fetch,
       params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'dsh-med', version: '0.1.0' } },
     }),
     redirect: 'error',
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.timeout(remainingProcessTimeout(timeoutMs)),
   })
   try {
     if (response.status === 401 || response.status === 403) {
@@ -157,7 +158,7 @@ function initializedVersion(response: JsonRpcResponse): string {
 
 /** Start a local stdio MCP server and require initialize plus tools/list to succeed. */
 export async function probeStdioMcpTools(command: string, args: readonly string[], options: { cwd: string; env?: NodeJS.ProcessEnv; timeoutMs?: number }): Promise<McpProbeResult> {
-  const timeoutMs = options.timeoutMs ?? 120_000
+  const timeoutMs = remainingProcessTimeout(options.timeoutMs ?? 120_000)
   return await new Promise<McpProbeResult>((resolve, reject) => {
     const child = spawn(command, [...args], {
       cwd: options.cwd,
@@ -412,7 +413,7 @@ async function remoteResponse(response: Response, label: string, signal: AbortSi
 
 /** Probe a Streamable HTTP MCP endpoint before it is persisted in DSH. */
 export async function probeRemoteMcpTools(url: string, fetcher: typeof fetch, timeoutMs = 30_000, extraHeaders: Readonly<Record<string, string>> = {}): Promise<McpProbeResult> {
-  const signal = AbortSignal.timeout(timeoutMs)
+  const signal = AbortSignal.timeout(remainingProcessTimeout(timeoutMs))
   let session: string | undefined
   let protocolVersion = PROTOCOL_VERSION
   const post = async (method: string, params: Record<string, unknown>, id?: number): Promise<JsonRpcResponse | undefined> => {

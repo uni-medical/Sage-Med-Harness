@@ -97,7 +97,8 @@ export async function organizedDirectoryCommand(argv: string[]): Promise<void> {
   const valid = new Set(['--query', '--task-spec', '--limit', '--max-bytes', '--next', ...(command === 'neighbors' ? ['--mode', '--depth'] : command === 'inspect' ? ['--section', '--material', '--start', '--length', '--material-manifest', '--material-root'] : [])])
   for (const key of options.keys()) if (!valid.has(key)) throw Error(command + ' does not accept ' + key)
   if (options.has('--query') && options.has('--task-spec')) throw Error('use --query or --task-spec, not both')
-  const collectResults = command === 'neighbors' && !options.has('--next') && !options.has('--max-bytes')
+  const view = process.env.SAGEMED_DIRECTORY_VIEW === 'compact' ? 'compact' : undefined
+  const collectResults = command === 'neighbors' && !view && !options.has('--next') && !options.has('--max-bytes')
   const maximum = Number(options.get('--limit') ?? 50)
   if (collectResults && (!/^\d+$/.test(options.get('--limit') ?? '50') || !Number.isSafeInteger(maximum) || maximum < 1 || maximum > 50)) throw Error('neighbors limit must be 1..50')
   if (command === 'neighbors' && options.get('--mode') === 'relations') {
@@ -131,7 +132,7 @@ export async function organizedDirectoryCommand(argv: string[]): Promise<void> {
     Object.assign(raw, next)
   }
   const action = parseDirectoryAgentAction(raw)
-  const tools = await createDirectoryAgentTools({...(options.has('--material-manifest') ? {materialManifest: options.get('--material-manifest')!} : {}), ...(options.has('--material-root') ? {materialRoot: options.get('--material-root')!} : {})})
+  const tools = await createDirectoryAgentTools({...(view ? {view} : {}), ...(options.has('--material-manifest') ? {materialManifest: options.get('--material-manifest')!} : {}), ...(options.has('--material-root') ? {materialRoot: options.get('--material-root')!} : {})})
   try {
     const result=collectResults ? await collectNeighborResults(page=>tools.act(task,{...action,...page}),maximum) : await tools.act(task,action)
     process.stdout.write(JSON.stringify(result) + '\n')

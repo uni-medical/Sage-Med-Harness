@@ -48,12 +48,16 @@ export interface InstallOptions {
   headerBindings?: RemoteMcpHeaderBinding[]
   /** Internal Entry-first selection for a source-specific shared MCP Provider. */
   mcpToolSelection?: { adapter: 'tooluniverse-structured-config-v1'; name: string }
+  /** Exact tool named by the selected catalog Entry, independent of provider-specific selection. */
+  catalogMcpTool?: string
   dshHome?: string
   catalogDirectory?: string
   cwd?: string
   fetch?: typeof globalThis.fetch
   lookup?: RemoteMcpLookup
   run?: typeof run
+  /** Subprocess budget shared by this install. Independent calls have independent deadlines. */
+  budgetMs?: number
   /** Optional user-facing progress callback. It must not mutate installation state. */
   progress?: (event: InstallProgressEvent) => void
   /** Override persistent PATH configuration. Custom test homes default to false. */
@@ -92,8 +96,16 @@ export interface InstallPlan {
   details: InstallPlanDetails
 }
 
+/** Optional local launch proof emitted by the isolated CLI installer. */
+export interface DirectCliInvocation {
+  command: string
+  args: string[]
+  executableSha256: string
+  entrySha256: string
+}
+
 export interface InstallPlanDetails {
-  [key: string]: string | number | boolean | string[] | Record<string, string> | RemoteMcpHeaderBinding[] | SkillMaterializationEvidence | undefined
+  [key: string]: string | number | boolean | string[] | Record<string, string> | RemoteMcpHeaderBinding[] | SkillMaterializationEvidence | DirectCliInvocation | undefined
   packageName?: string
   patch?: string
   repository?: string
@@ -153,12 +165,17 @@ export interface InstallPlanDetails {
   pythonModule?: string
   pythonObject?: string
   commandName?: string
+  cliProtocol?: 'argv' | 'stdio-mcp' | 'http-mcp' | 'unverified'
+  mcpEntryAlternatives?: string[]
+  cliInvocation?: DirectCliInvocation
+  directNodeExecutable?: string
   shimPath?: string
   targetPath?: string
   browserLogin?: boolean
   selectionAdapter?: string
   selectedTool?: string
   expectedTool?: string
+  catalogMcpTool?: string
   selectedTools?: string[]
   selectionFile?: string
 }

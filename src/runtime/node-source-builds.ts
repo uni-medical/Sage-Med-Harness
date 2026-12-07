@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 // LOCKED: false
 import { lstat, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
-import { npmArgv, type run } from '../shared/process.js'
+import { npmArgv, remainingProcessTimeout, type run } from '../shared/process.js'
 import { verifyReviewedNodeSourceEntrypoint, type ReviewedNodeSourceEntrypoint } from './node-source-entrypoints.js'
 
 const BUILD_RECEIPT = 'dsh-med-node-build.json'
@@ -125,7 +125,7 @@ async function compilerEvidence(root: string, work: string, policy: ReviewedNode
  * are executed. Missing dist/stdio.js never falls back to the HTTP entrypoint. */
 export async function buildReviewedNodeSource(work: string, policy: ReviewedNodeSourceEntrypoint, runner: typeof run, env: NodeJS.ProcessEnv): Promise<ReviewedNodeBuildEvidence> {
   const root = await verifiedInputs(work, policy)
-  const installed = await runner(npmArgv('ci', '--ignore-scripts', '--include=dev', '--no-audit', '--no-fund'), { cwd: work, env, timeoutMs: 600_000 })
+  const installed = await runner(npmArgv('ci', '--ignore-scripts', '--include=dev', '--no-audit', '--no-fund'), { cwd: work, env, timeoutMs: remainingProcessTimeout(0) || 600_000 })
   if (installed.exitCode !== 0) throw new Error(`reviewed locked npm installation failed: ${installed.stderr.trim() || installed.stdout.trim()}`)
   // Fail closed if installation touched an original pinned input.
   await verifiedInputs(work, policy)

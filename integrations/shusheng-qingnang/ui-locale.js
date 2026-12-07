@@ -43,6 +43,8 @@
   "当前不可用":"Currently unavailable",
   "可用性检查失败":"Availability check failed",
   "可用性待核对":"Availability not checked",
+  "预检失败 · 未安装":"Preflight failed · Installation skipped",
+  "运行日志":"Run log",
   "保存信息不完整，请刷新重试。":"Save information is incomplete. Refresh and try again.",
   "版本信息已变化，请刷新后保存。":"Version information changed. Refresh before saving.",
   "已保存到我的智能体。":"Saved to My Agents.",
@@ -118,8 +120,11 @@
  });
  Object.assign(dictionary,{'原生机制':'Native mechanism','原生机制 · 版本待核对':'Native mechanism; version check required','DSH 固定版本的原生机制；替代关系仅在所列 Profile 条件下适用。':'Native mechanism at a pinned DSH revision. Replacements apply only under the listed Profile conditions.','来源条目：':'Source entry: '});
  Object.assign(dictionary,{'材料':'Materials','五维材料评估平均分，不代表运行效果':'Five-axis average assessment of source materials, not runtime performance','综合排序：相关性优先，Stars 与五维材料评分小幅加权。':'Relevance first, with small boosts for Stars and five-axis source-material quality.'});
- Object.assign(dictionary,{'基础检索':'Basic search','能力索引待更新':'Capability index needs an update','清除':'Clear','DSH-Med CLI 尚未就绪。请在插件配置中设置 catalogDir / ecosystemDir，指向包含 dist/dsh-med.js 的 DSH-Med 目录；安装依赖并构建后重试。组件生态的内嵌目录仍可浏览。':'DSH-Med CLI is not ready. Set catalogDir / ecosystemDir in the plugin configuration to a DSH-Med directory containing dist/dsh-med.js, install its dependencies and build it, then retry. The bundled component catalog is still available.'});
- Object.assign(dictionary,{'保存结果尚未确认，请刷新列表核对。':'Save outcome is unconfirmed. Refresh the list to check.'});
+ Object.assign(dictionary,{'解析组件来源':'Resolving component source','下载组件文件':'Downloading component files','核验安装结果':'Verifying installation','基础检索':'Basic search','能力索引待更新':'Capability index needs an update','清除':'Clear','DSH-Med CLI 尚未就绪。请在插件配置中设置 catalogDir / ecosystemDir，指向包含 dist/dsh-med.js 的 DSH-Med 目录；安装依赖并构建后重试。组件生态的内嵌目录仍可浏览。':'DSH-Med CLI is not ready. Set catalogDir / ecosystemDir in the plugin configuration to a DSH-Med directory containing dist/dsh-med.js, install its dependencies and build it, then retry. The bundled component catalog is still available.'});
+ Object.assign(dictionary,{'保存结果尚未确认，请刷新列表核对。':'Save outcome is unconfirmed. Refresh the list to check.',
+  '历史安装观察':'Historical installation observations','需配置':'Configuration required',
+  '不支持当前接入':'Current integration unsupported','已安装 · 待试用':'Installed · Awaiting trial',
+  'CLI 调用结果未核实':'CLI call outcome unverified','CLI 调用失败':'CLI call failed','MCP 工具调用失败':'MCP tool call failed'});
  Object.assign(dictionary,{'模型额度不足，比较已暂停；已完成结果和当前版本已保留。':'Model quota exhausted. Comparison paused; completed results and the current version are retained.','模型服务限流，比较已暂停；已完成结果和当前版本已保留。':'Model service rate limit reached. Comparison paused; completed results and the current version are retained.'});
  function text(source){if(locale!=='en'||typeof source!=='string')return source;
   if(Object.hasOwn(dictionary,source))return dictionary[source];

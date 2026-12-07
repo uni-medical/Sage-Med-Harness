@@ -27,7 +27,7 @@ export function versionReview(version, runs = []) {
 }
 
 export function componentLifecycle(jobs, spec = {}) {
-  const selected = new Set([...(spec.skills ?? []), ...(spec.mcps ?? []), ...(spec.bindings ?? [])].map(b => b.entryId))
+  const selected = new Set([...(spec.skills ?? []), ...(spec.mcps ?? []), ...(spec.clis ?? []), ...(spec.bindings ?? [])].map(b => b.entryId))
   return jobs.map(job => ({operationId: job.operationId, entryId: job.entryId, preparation: job.status,
     configurationRequired: job.status === 'requires-configuration', configurationAvailable: job.result?.adapter?.configurable === true,
     adapterSupported: job.result?.adapter?.supported ?? null, boundInSpec: selected.has(job.entryId), businessVerified: false,

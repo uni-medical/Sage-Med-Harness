@@ -83,7 +83,7 @@ export function createTaskAuthorization({read,write,now=Date.now,newId=()=>rando
  const scopeArgs=args=>{
   text(args.ownerSessionId,'owner');text(args.experimentId,'experiment');text(args.scopeId,'scope',512)
  }
- function request(args){
+ function request(args, canReusePending){
   keys(args,['ownerSessionId','experimentId','versionId','scopeId','services','maxCalls','durationMs'])
   scopeArgs(args);text(args.versionId,'version')
   const services=charged(normalizeAuthorizationServices(args.services))
@@ -92,7 +92,7 @@ export function createTaskAuthorization({read,write,now=Date.now,newId=()=>rando
   const state=load(),at=clock()
   const grant=Object.values(state.grants).find(row=>sameScope(row,args)&&row.expiresAt>at&&Object.keys(row.calls).length<row.maxCalls&&covered(row.services,services))
   if(grant)return{status:'authorized',grantId:grant.id,remainingCalls:grant.maxCalls-Object.keys(grant.calls).length,expiresAt:stamp(grant.expiresAt),monetaryLimitEnforced:false}
-  const prior=Object.values(state.requests).find(row=>sameScope(row,args)&&row.status==='pending'&&row.signature===signature(services))
+  const prior=Object.values(state.requests).find(row=>sameScope(row,args)&&row.status==='pending'&&row.signature===signature(services)&&(!canReusePending||canReusePending(row.id)))
   if(prior)return{status:'authorization-required',requestId:prior.id,card:card(prior)}
   const id='authorization-'+text(newId(),'request nonce',120)
   assert(!Object.hasOwn(state.requests,id),'Duplicate authorization request nonce')

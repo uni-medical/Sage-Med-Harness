@@ -60,11 +60,6 @@ export function createInstallStageReport(plan: InstallPlan, context: InstallStag
       : { status: 'passed', evidence: [context.receiptPath!, context.installedPath!], reason: plan.type === 'mcp'
       ? 'MCP launch configuration was written; service startup is a separate stage.'
       : 'The installer persisted the selected Skill directory, plugin profile or CLI activation.' }
-    if (context.mode !== 'installation' && ['cli', 'mcp'].includes(plan.type)) {
-      report.startup = { status: 'passed', evidence: [`startup-check:${context.installedPath!}`], reason: plan.type === 'mcp'
-        ? 'The installed launch configuration completed initialize and tools/list.'
-        : 'The installed CLI completed its selected startup smoke check.' }
-    }
   }
   Object.assign(report, structuredClone(context.observations ?? {}))
   if (context.failureStage !== undefined && (context.status === 'failed' || context.status === 'timeout' || context.status === 'configure' || context.failure !== undefined)) {

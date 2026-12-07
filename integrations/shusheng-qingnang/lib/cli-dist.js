@@ -14,6 +14,7 @@ const DOMAIN_LAYOUT = Object.freeze({
   'entry-index.js': 'entry/entry-index.js',
   'entry-edit-cli.js': 'authoring/entry-edit-cli.js',
   'entry-add-draft.js': 'authoring/entry-add-draft.js',
+  'snapshot-digest.js': 'shared/snapshot-digest.js',
 });
 
 /** Resolve a CLI dist module: the domain layout when present, otherwise the legacy flat path. */
