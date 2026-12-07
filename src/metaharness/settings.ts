@@ -74,8 +74,24 @@ export function effectiveHarnessTimeout(configured: number, inherited = inherite
 export async function callHarnessModel(prompt: string, settings: HarnessSettings, root?: string): Promise<{content: string; usage: ModelUsage}> {
   const key = process.env[settings.keyEnv]; assert(key, 'missing model credential environment variable: ' + settings.keyEnv)
   const timeout = effectiveHarnessTimeout(settings.timeoutMs)
-  const response = await fetch(settings.baseUrl.replace(/\/$/, '') + '/chat/completions', {method: 'POST', redirect: 'error', ...(timeout === 0 ? {} : {signal: AbortSignal.timeout(timeout)}), headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key}, body: JSON.stringify({model: settings.model, messages: [{role: 'user', content: prompt}], temperature: 0, max_tokens: settings.maxTokens, stream: false, .../^deepseek/i.test(settings.model) ? {thinking: {type: 'disabled'}} : {}})})
-  if (!response.ok) await response.body?.cancel().catch(() => undefined)
+  const deadline = timeout === 0 ? null : Date.now() + timeout
+  const endpoint = settings.baseUrl.replace(/\/$/, '') + '/chat/completions'
+  const payload = JSON.stringify({model: settings.model, messages: [{role: 'user', content: prompt}], temperature: 0, max_tokens: settings.maxTokens, stream: false, .../^deepseek/i.test(settings.model) ? {thinking: {type: 'disabled'}} : {}})
+  const retryableStatuses = new Set([429, 502, 503, 504])
+  const maxAttempts = 4
+  let response!: Response
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const remaining = deadline === null ? 0 : deadline - Date.now()
+    if (deadline !== null && remaining <= 0) throw new Error('The operation was aborted due to timeout')
+    response = await fetch(endpoint, {method: 'POST', redirect: 'error', ...(deadline === null ? {} : {signal: AbortSignal.timeout(remaining)}), headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key}, body: payload})
+    if (response.ok) break
+    const retryAfterSec = Number(response.headers.get('retry-after'))
+    await response.body?.cancel().catch(() => undefined)
+    if (!retryableStatuses.has(response.status) || attempt === maxAttempts) break
+    const backoffMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? Math.min(retryAfterSec * 1000, 30_000) : Math.min(2000 * 2 ** (attempt - 1), 16_000)
+    if (deadline !== null && Date.now() + backoffMs >= deadline) break
+    await new Promise(resolveDelay => setTimeout(resolveDelay, backoffMs))
+  }
   assert(response.ok, 'model request failed with HTTP ' + response.status)
   const data = JSON.parse(await readModelResponse(response)), choice = data.choices?.[0], content = choice?.message?.content
   const u = object(data.usage)
