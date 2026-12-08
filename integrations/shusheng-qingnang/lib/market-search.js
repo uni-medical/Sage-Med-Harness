@@ -99,3 +99,23 @@ export function rankMarketSearch(rows,query,options={}){
  }
  return result
 }
+export function rankMarketBrowse(rows,{maxStars=1}={}){
+ const scoreOf=r=>{
+  const quality=typeof r.materialScore==='number'&&Number.isFinite(r.materialScore)&&r.materialScore>=1&&r.materialScore<=5?MARKET_SEARCH_WEIGHTS.quality*(r.materialScore-1)/4:0
+  const stars=knownStars(r.stars)?2.5*Math.min(1,Math.log1p(r.stars)/Math.log1p(Math.max(1,maxStars))):0
+  const risk=r.risk==='green'?1.0:r.risk==='amber'?0.2:r.risk==='red'?-2.5:0
+  const usable=r.sourceOnly?-0.8:(r.type==='skill'||r.type==='mcp'||r.type==='dsh-plugin')?0.4:0
+  const domain=Array.isArray(r.domains)&&r.domains.some(d=>d&&d!=='general')?0.6:0
+  return quality+stars+risk+usable+domain
+ }
+ const ranked=rows.map((row,index)=>({row,index,base:scoreOf(row)})).sort((a,b)=>b.base-a.base||a.index-b.index)
+ const seen=new Map()
+ for(const item of ranked){
+  const repo=typeof item.row.repo==='string'&&item.row.repo.trim()?item.row.repo.trim().toLowerCase():item.row.id
+  const count=seen.get(repo)||0
+  seen.set(repo,count+1)
+  item.final=item.base-Math.min(3.5,count*1.15)
+ }
+ ranked.sort((a,b)=>b.final-a.final||a.index-b.index)
+ return ranked.map(item=>item.row)
+}
