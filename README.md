@@ -47,7 +47,10 @@ Built on DeepSeek Harness. Open **Sage Med-Harness** in the DSH sidebar to **cre
 - **Improve with feedback:** Refine prompts, skills, and tool workflows. When comparative optimization is enabled, test versions on the same tasks, retain valid improvements, and roll back unsuccessful changes.
 - **Save and reuse:** Save agents you want to keep to **My Agents**, reuse them in future tasks, and build your own library of medical agents.
 
-<p align="center"><a href="assets/readme/workbench.en.png"><img src="assets/readme/workbench.en.png" width="960" alt="Sage Med-Harness Agent Workbench: start from a medical research question, assemble components, run tasks, and save reusable agents." /></a></p>
+| Agent workbench |
+| :---: |
+| <a href="assets/readme/workbench.en.png"><img src="assets/readme/workbench.en.png" alt="Sage Med-Harness Agent Workbench: start from a medical research question, assemble components, run tasks, and save reusable agents." /></a> |
+| Start from a medical question, assemble components, run tasks, and save reusable agents. |
 
 | Component catalog | Capability atlas |
 | :---: | :---: |

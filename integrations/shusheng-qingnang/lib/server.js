@@ -42,19 +42,26 @@ async function checkPluginUpdate() {
       headers: { accept: 'application/vnd.github+json', 'user-agent': `sagemed-harness/${current}` },
       parse: data => {
         const list = Array.isArray(data) ? data : []
+        const assetVersion = r => {
+          if (!Array.isArray(r?.assets)) return ''
+          for (const a of r.assets) {
+            const m = String(a?.name || '').match(/^sagemed-harness-(\d+\.\d+\.\d+)\.tgz$/i)
+            if (m) return m[1]
+          }
+          return ''
+        }
         const isPluginRelease = r => {
           if (!r || r.draft || r.prerelease) return false
           const tag = String(r.tag_name || '').trim()
           const name = String(r.name || '')
-          const hasPluginAsset = Array.isArray(r.assets) && r.assets.some(a => /^sagemed-harness-\d+\.\d+\.\d+\.tgz$/i.test(String(a?.name || '')))
-          if (hasPluginAsset || /^sagemed-harness[@-]v?\d+\.\d+\.\d+$/.test(tag)) return true
+          if (assetVersion(r) || /^sagemed-harness[@-]v?\d+\.\d+\.\d+$/.test(tag)) return true
           return /^v?\d+\.\d+\.\d+$/.test(tag) && !/\bsagemed-cli\b/i.test(name)
         }
         const hit = list.find(isPluginRelease)
         const tag = String(hit?.tag_name || '').trim()
-        const matched = tag.match(/(\d+\.\d+\.\d+)$/)
+        const latest = assetVersion(hit) || tag.match(/(\d+\.\d+\.\d+)$/)?.[1] || ''
         return {
-          latest: matched ? matched[1] : '',
+          latest,
           releaseUrl: typeof hit?.html_url === 'string' && /^https:\/\//.test(hit.html_url) ? hit.html_url : RELEASES_URL,
         }
       },

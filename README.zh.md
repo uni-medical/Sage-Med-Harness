@@ -47,7 +47,10 @@
 - **持续改进**：按反馈调整提示词、技能和工具流程。开启对比优化时，在同批任务上验证新旧版本，保留有效提升，回退无效改动。
 - **保存复用**：将满意的智能体保存到「我的智能体」，后续任务直接使用，也可继续改进，积累自己的医学智能体库。
 
-<p align="center"><a href="assets/readme/workbench.zh.png"><img src="assets/readme/workbench.zh.png" width="960" alt="Sage Med-Harness 智能体工作台：从一个医学问题开始，在对话中组合组件、执行任务并保存复用。" /></a></p>
+| 智能体工作台 |
+| :---: |
+| <a href="assets/readme/workbench.zh.png"><img src="assets/readme/workbench.zh.png" alt="Sage Med-Harness 智能体工作台：从一个医学问题开始，在对话中组合组件、执行任务并保存复用。" /></a> |
+| 从一个医学问题开始，在对话中组合组件、执行任务并保存复用。 |
 
 | 组件生态 | 能力星图 |
 | :---: | :---: |

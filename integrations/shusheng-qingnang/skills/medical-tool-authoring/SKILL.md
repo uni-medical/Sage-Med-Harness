@@ -5,7 +5,7 @@ description: Use when an existing runtime or catalog capability cannot cover a t
 
 Start from the working pattern below for a file-backed tool. Query the current Host for the exact tool or service contract if a needed interface is unclear. Check the executing preset's visibility separately from the Host's plugin registry. Use the installed-version `cordis-plugin-development` reference for unresolved questions. Read only the exact package and symbol that still blocks the implementation.
 
-Use this minimal file-backed tool pattern where it fits the inspected Host. Replace its operation and schema with those of the task. The bundle supplies `creator-context.mjs`.
+Use this minimal file-backed tool pattern where it fits the inspected Host. Replace its operation and schema with those of the task. The bundle supplies `creator-context.mjs`. Include `index.mjs` in `sourceFiles` (exporting `{name, inject, apply}`) when staging a `$bundle` plugin.
 
 ```js
 import {taskContext} from './creator-context.mjs'
@@ -36,4 +36,4 @@ export function apply(ctx) {
 
 Use native FS and `task.writeText` for task outputs. Keep numeric and boolean values typed through execution and rendering. Cover a normal file, an empty file, and a missing or invalid file. Use the current Host validator when checking schemas, and verify the installed tool with `preflight` samples. Run it on a real task file and check the artifact or business value independently of the completed event.
 
-For a separate deliverable checker, declare `{tool:"check_report",pathField:"path",passField:"ok"}` and register an input `{path:string}`. Inside execute, use `const {bytes,artifactSha256}=await task.readArtifact(path)` and apply the actual checks to those bytes. Render JSON `{ok,artifactSha256,checks}` and add `artifactSha256` to the native output schema as a string. Leave the file payload out of the tool result. Run positive and negative cases on real task files to establish what the checker can detect.
+For a separate deliverable checker, declare `{tool:"check_report",pathField:"path",passField:"ok"}` and register an input `{path:string}`. Inside execute, use `const {bytes,artifactSha256}=await task.readArtifact(path)` (`bytes` is a `Uint8Array` with no `.text` property — decode UTF-8 via `Buffer.from(bytes).toString('utf8')`) and apply the actual checks to those bytes. Always implement `output.render: (_args, result) => [{type: 'text', text: JSON.stringify(result)}]` so structured JSON `{ok,artifactSha256,checks}` is never rendered as `'{}'`, and add `artifactSha256` to the native output schema as a string. Leave the file payload out of the tool result. Run positive and negative cases on real task files to establish what the checker can detect.
