@@ -1,14 +1,15 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
+import {existsSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {parseArgs} from 'node:util'
 import {intakeHash} from '../entry/entry-intake-state.js'
 import {formalInventoryRoot, isFormalAdmission} from '../inventory/formal-inventory.js'
 import {loadUserInventoryContents, type UserEntry} from '../inventory/user-inventory.js'
 import {text} from '../metaharness/manifest.js'
-import {captureOpenPaper, isPmcid} from '../paper2plugin/literature.js'
+import {captureOpenPaper, captureWebOrRepoSource, isPmcid, isPublicHttpsUrl, literatureQuery, searchLiterature} from '../paper2plugin/literature.js'
 import type {PaperMaterial} from '../paper2plugin/index.js'
-import {isPaperPlugin, readPaperAdmission} from '../paper2plugin/repair.js'
+import {isPaperPlugin, maxPaperRepairRounds, readPaperAdmission, repairPaperPlugin} from '../paper2plugin/repair.js'
 import {entryAddDraftCommand, entryAddQueryCommand, EntryAddDraftOperationError, loadEntryAddDraft, reviseEntryAddDraft} from './entry-add-draft.js'
 import {capturePaperInput, defaultPaperQuery} from './entry-add-paper.js'
 import {readEntryChecks} from './entry-check-cli.js'
@@ -18,24 +19,19 @@ import {generatedPluginArtifact, generatedPluginSource} from './generated-plugin
 import {installationDiagnostic} from './user-entry-install-check.js'
 import {userPluginDirectory} from './user-plugin-files.js'
 
-const help = `sagemed-cli create — 从需求或论文创造并准入组件
+const help = `sagemed-cli create — 从自然语言、论文或仓库创造并准入组件
 
-  create draft QUERY [--interactive]                           按需求复用、组合或调研
-  create draft [QUERY] --paper FILE [--paper FILE ...]         读取本地 PDF 或文本
-  create draft [QUERY] --pmcid PMC_ID [--pmcid PMC_ID ...]     获取指定论文全文
-  create draft --draft ID [--interactive]                      续接已有草稿
+  create "需求" [--from SOURCE] [--search-papers] [--offline]  直接起草（可省略 draft）
+  create draft [QUERY] [--from FILE|PMC_ID|URL] [--paper ...]  显式起草（支持最多 6 份材料）
   create review --draft ID                                     读取当前草稿和审阅摘要
   create revise --draft ID --feedback TEXT                     按意见生成子草稿
-  create build --draft ID --accept DIGEST [--checks FILE]      按摘要确认构建与准入
+  create build --draft ID --accept DIGEST [--checks FILE] [--repair]
   create history [ID]                                          查看草稿历史
 
-文档草稿可选 --role ROLE、--replaces PACKAGE,...、--module FILE --tests FILE、--self-checks FILE。
-默认按四维证据生成机制插件。指定 --role 时可加 --new-plugin 明确生成新插件。
-ROLE 可用 environment、orchestration、contextMemory、permissions、evaluationFeedback。
---self-checks 随插件打包执行 node:test。build 的 --checks 绑定独立 runtimeCheck 与 integrationCheck。
-build 使用当前 review.digest。phase=produce 时生成后再次审阅，phase=add 时确认组件并执行准入。
-复查已登记组件请用 check --scope entry；安装请用 install / metaharness install。
-正式验收通过返回 0，等待审阅或验收未通过返回 2，输入或执行错误返回 1。
+--from 自动识别本地文件（PDF/文本）、PMCID（如 PMC7094941）、GitHub 仓库 URL 或公开 HTTPS 文档；--paper/--pmcid 保留兼容。
+不传参考源时：先查现有 Formal 目录；未配 entry-service 时自动用本地模型结合公开文献/仓库检索兜底（加 --offline 仅查本地）。
+高级选项：--role ROLE、--replaces PKG,...、--module FILE --tests FILE、--self-checks FILE、--new-plugin、--repair-rounds N。
+安装组件请用 sagemed-cli install <ENTRY_ID> --profile NAME；复查请用 check --scope entry。
 `
 
 const string = {type: 'string'} as const
@@ -57,21 +53,30 @@ function uniqueOptions(tokens: ReadonlyArray<{kind: 'option'; name: string} | {k
   }
 }
 
-/** 数据：需求或冻结文档；算法：根据输入选择已有调研流程或指定文献全文，并写入共用草稿。 */
+function searchLimit(value?: string): number {
+  assert(value === undefined || /^(?:[1-9]|1[0-9]|2[0-5])$/.test(value), '--limit must be between 1 and 25')
+  return value === undefined ? 5 : Number(value)
+}
+
+/** 数据：需求或冻结文档；算法：统一 --from / --paper / --pmcid，支持 --search-papers 与本地模型兜底。 */
 async function createDraft(args: string[]) {
   const {values, positionals, tokens} = parseArgs({args, allowPositionals: true, tokens: true, options: {
-    draft: string, interactive: boolean, paper: many, pmcid: many, role: string, replaces: string,
-    module: string, tests: string, 'self-checks': string, 'new-plugin': boolean, json: boolean,
+    draft: string, interactive: boolean, from: many, paper: many, pmcid: many, role: string, replaces: string,
+    module: string, tests: string, 'self-checks': string, 'search-papers': boolean, 'search-query': string,
+    limit: string, 'new-plugin': boolean, offline: boolean, json: boolean,
   }})
-  uniqueOptions(tokens, ['paper', 'pmcid'])
+  uniqueOptions(tokens, ['from', 'paper', 'pmcid'])
   assert(positionals.length <= 1, 'provide one quoted component task')
-  const paths = values.paper ?? [], ids = values.pmcid ?? []
-  const sources = [paths.length > 0, ids.length > 0].filter(Boolean)
-  assert(sources.length <= 1, 'choose --paper or --pmcid')
-  const document = sources.length === 1
+  const fromList = [...(values.from ?? []), ...(values.paper ?? [])]
+  const pmcids = values.pmcid ?? []
+  assert(pmcids.every(isPmcid), 'provide valid PMCIDs such as PMC1234567')
+  const sourcesCount = [fromList.length > 0 || pmcids.length > 0, Boolean(values['search-papers'])].filter(Boolean).length
+  assert(sourcesCount <= 1, 'choose --from/--paper/--pmcid or --search-papers')
+  const document = sourcesCount === 1
   assert(values.draft === undefined || /^a-[a-f0-9]{20}$/.test(values.draft), 'invalid draft ID')
-  assert(paths.length <= 6 && new Set(paths.map(path => resolve(path))).size === paths.length, 'provide up to six distinct --paper files')
-  assert(ids.length <= 6 && ids.every(isPmcid) && new Set(ids).size === ids.length, 'provide up to six distinct PMCIDs such as PMC1234567')
+  assert(fromList.length + pmcids.length <= 6, 'provide up to six material sources')
+  assert(values['search-papers'] || values['search-query'] === undefined && values.limit === undefined, '--search-query and --limit require --search-papers')
+  assert(!values['search-papers'] || positionals.length || values['search-query'], '--search-papers needs a task or --search-query')
   const custom = ['role', 'replaces', 'module', 'tests', 'self-checks', 'new-plugin'] as const
   assert(document || custom.every(key => values[key] === undefined), 'role and implementation options require document input')
   assert(values.draft ? !document && !positionals.length : document || positionals.length, 'provide a task, document inputs or --draft ID')
@@ -79,9 +84,9 @@ async function createDraft(args: string[]) {
   assert(values.replaces === undefined || values.role, '--replaces requires an explicit --role')
   assert(!values['new-plugin'] || values.role && values.module === undefined, '--new-plugin requires --role and model generation')
   assert(values['self-checks'] === undefined || values.role || values.module !== undefined, '--self-checks requires a single role or supplied implementation')
-  for (const field of ['paper', 'module', 'tests', 'self-checks'] as const) {
+  for (const field of ['from', 'paper', 'module', 'tests', 'self-checks'] as const) {
     const value = values[field]
-    if (value !== undefined) assert([value].flat().every(path => path.trim()), '--' + field + ' requires a file path')
+    if (value !== undefined) assert([value].flat().every(p => p.trim()), '--' + field + ' requires a value')
   }
   if (values.role !== undefined) parseEntryHarness({role: values.role, ...(values.replaces === undefined ? {} : {replaces: values.replaces.split(',')})})
   const query = positionals[0] ?? (document ? defaultPaperQuery : undefined)
@@ -89,37 +94,63 @@ async function createDraft(args: string[]) {
 
   const options = new Map<string, string>()
   if (values.draft) options.set('--draft', values.draft)
+  if (values.offline) options.set('--offline', '1')
+  let search: Awaited<ReturnType<typeof searchLiterature>> | undefined
   if (document) {
+    const localFiles: string[] = []
+    const remotePmcids: string[] = [...pmcids]
+    const remoteUrls: string[] = []
+    for (const item of fromList) {
+      const trimmed = item.trim()
+      if (isPmcid(trimmed) && !existsSync(resolve(trimmed))) remotePmcids.push(trimmed)
+      else if (isPublicHttpsUrl(trimmed)) remoteUrls.push(trimmed)
+      else localFiles.push(trimmed)
+    }
     let materials: PaperMaterial[] | undefined
-    if (paths.length) options.set('--paper', JSON.stringify(paths))
-    else {
+    if (remotePmcids.length || remoteUrls.length || values['search-papers']) {
       materials = []
-      const unavailable: Array<{pmcid: string; reason: string}> = []
-      for (const pmcid of ids) {
-        try {materials.push(await captureOpenPaper(pmcid))}
-        catch (error) {unavailable.push({pmcid, reason: installationDiagnostic(error)})}
+      for (const file of localFiles) materials.push(await (await import('../paper2plugin/index.js')).capturePaper(file))
+      const unavailable: Array<{target: string; reason: string}> = []
+      if (values['search-papers']) {
+        const limit = searchLimit(values.limit)
+        search = await searchLiterature(values['search-query'] ?? await literatureQuery(positionals[0]!), limit)
+        const selected = search.candidates.flatMap(row => row.pmcid && row.openFullText ? [row.pmcid] : [])
+        for (const pmcid of selected) {
+          try {materials.push(await captureOpenPaper(pmcid)); break}
+          catch (error) {unavailable.push({target: pmcid, reason: installationDiagnostic(error)})}
+        }
       }
-      if (!materials.length || unavailable.length) {
-        emit('draft', {status: 'materials-required', ready: false, unavailable}, 2)
+      for (const pmcid of remotePmcids) {
+        try {materials.push(await captureOpenPaper(pmcid))}
+        catch (error) {unavailable.push({target: pmcid, reason: installationDiagnostic(error)})}
+      }
+      for (const url of remoteUrls) {
+        try {materials.push(await captureWebOrRepoSource(url))}
+        catch (error) {unavailable.push({target: url, reason: installationDiagnostic(error)})}
+      }
+      if (!materials.length || (!values['search-papers'] && unavailable.length)) {
+        emit('draft', {status: 'materials-required', ready: false, ...(search ? {search} : {}), unavailable}, 2)
         return
       }
+    } else {
+      options.set('--paper', JSON.stringify(localFiles))
     }
     for (const field of ['role', 'replaces', 'module', 'tests'] as const) if (values[field] !== undefined) options.set('--' + field, values[field])
     if (values['self-checks'] !== undefined) options.set('--checks', values['self-checks'])
     const input = await capturePaperInput(options, materials)
     options.clear()
-    const frozen = {...input, ...(values['new-plugin'] ? {generatePlugin: true} : {})}
+    const frozen = {...input, ...(values['new-plugin'] ? {generatePlugin: true} : {}), ...(search ? {literatureQuery: search.query} : {})}
     options.set('--paper-input', JSON.stringify(frozen))
   }
 
   if (values.interactive) {
     const {entryAddInteraction} = await import('./entry-add-interactive.js')
     const {result, exitCode} = await entryAddInteraction(queries, options)
-    emit('draft', {...result}, exitCode === 0 && !result.ready ? 2 : exitCode)
+    emit('draft', {...result, ...(search ? {search} : {})}, exitCode === 0 && !result.ready ? 2 : exitCode)
     return
   }
   const result = await entryAddQueryCommand(queries, options, false)
-  emit('draft', {...entryAddResult(result)}, result.ready ? 0 : 2)
+  emit('draft', {...entryAddResult(result), ...(search ? {search} : {})}, result.ready ? 0 : 2)
 }
 
 function verifiedPlugin(row: UserEntry, root: string) {
@@ -141,28 +172,49 @@ async function verifiedPlugins(ids: string[], root: string, checksSha256?: strin
   return plugins
 }
 
-/** 数据：审阅摘要和独立检查；算法：采纳普通与论文草稿并执行准入。 */
+function repairRounds(value?: string): number {
+  if (value === undefined) return maxPaperRepairRounds
+  const rounds = Number(value)
+  assert(/^\d+$/.test(value) && Number.isSafeInteger(rounds) && rounds >= 1 && rounds <= maxPaperRepairRounds,
+    'repair rounds must be between 1 and ' + maxPaperRepairRounds)
+  return rounds
+}
+
+/** 数据：审阅摘要和独立检查；算法：采纳普通与论文草稿并执行准入，可选自动修复失败的论文插件。 */
 async function createBuild(args: string[]) {
   const {values, tokens} = parseArgs({args, tokens: true, options: {
-    draft: string, accept: string, checks: string, json: boolean,
+    draft: string, accept: string, checks: string, repair: boolean, 'repair-rounds': string, json: boolean,
   }})
   uniqueOptions(tokens)
   assert(values.draft && values.accept && /^[a-f0-9]{64}$/.test(values.accept), 'build requires --draft ID and --accept DIGEST')
+  const rounds = values.repair || values['repair-rounds'] !== undefined ? repairRounds(values['repair-rounds']) : 0
   const draft = await loadEntryAddDraft(values.draft)
   const receipt = draft.receipt as {entries?: Array<{type?: string; route?: string}>; reuseEntryIds?: string[]} | undefined
   const paper = !!(draft.paper && receipt?.entries?.length && receipt.entries.every(entry => entry.type === 'dsh-plugin' && entry.route === 'paper'))
   assert(values.checks === undefined || draft.status === 'produced' && !receipt?.reuseEntryIds?.length,
     '--checks applies when accepting produced Entries for admission')
+  assert(!rounds || paper && values.checks, 'build repair requires a produced paper Plugin and --checks FILE')
   const checks = values.checks === undefined ? undefined : await readEntryChecks(values.checks)
   const checksSha256 = checks && intakeHash(checks)
   const options = new Map([['--draft', draft.draftId], ['--confirm', values.accept]])
   const result = await entryAddQueryCommand([], options, true, checks)
   const local = result.draft.localInventory, ids = local?.status === 'added' && 'entryIds' in local ? local.entryIds : []
   const root = result.inventoryRoot, formalRoot = formalInventoryRoot(root)
-  const plugins = await verifiedPlugins(ids, root, checksSha256)
+  let entryIds = ids, plugins = await verifiedPlugins(ids, root, checksSha256)
+  const repairs: Awaited<ReturnType<typeof repairPaperPlugin>>[] = []
+  const interruptedRepairs: Array<{entryId: string; reason: string}> = []
+  if (rounds && plugins.length !== ids.length) {
+    for (const id of ids.filter(id => !plugins.some(plugin => plugin.entryId === id))) {
+      try {repairs.push(await repairPaperPlugin(id, root, rounds, checksSha256))}
+      catch (error) {interruptedRepairs.push({entryId: id, reason: installationDiagnostic(error)})}
+    }
+    entryIds = ids.map(id => repairs.find(repair => repair.initialEntryId === id)?.entryId ?? id)
+    plugins = await verifiedPlugins(entryIds, root, checksSha256)
+  }
   const ready = paper ? ids.length > 0 && ids.length === plugins.length : result.ready
   const status = ready ? 'ready' : result.completed ? 'verification-required' : result.status
-  emit('build', {...entryAddResult(result), ready, status, entryIds: ids, formalInventoryRoot: formalRoot, plugins}, ready ? 0 : 2)
+  emit('build', {...entryAddResult(result), ready, status, entryIds, formalInventoryRoot: formalRoot, plugins,
+    ...(rounds ? {repairs, interruptedRepairs} : {})}, ready ? 0 : 2)
 }
 
 export async function createCommand(args: string[]) {
@@ -176,10 +228,12 @@ export async function createCommand(args: string[]) {
     if (action === 'build') return await createBuild(rest)
     if (action === 'history') return (await import('./entry-add-history.js')).entryAddHistoryCommand(rest)
     assert(action !== 'check', 'use sagemed-cli check --scope entry --id ENTRY_ID [--checks FILE]')
-    assert(action !== 'install', 'use sagemed-cli install / metaharness install')
-    assert(action !== 'search', 'create only handles draft/review/revise/build/history; supply --paper FILE or --pmcid PMC_ID to create draft')
-    assert(action !== 'repair', 'use create revise --draft ID --feedback TEXT to revise a draft and rebuild')
-    assert(action === 'review' || action === 'revise', 'create supports draft, review, revise, build, history; see create --help')
+    assert(action !== 'install', 'use sagemed-cli install <ENTRY_ID> --profile NAME')
+    assert(action !== 'search', 'use sagemed-cli search QUERY for components, or create "QUERY" --search-papers for literature')
+    assert(action !== 'repair', 'use create build --draft ID --accept DIGEST --checks FILE --repair, or create revise')
+    if (action !== 'review' && action !== 'revise') {
+      return await createDraft(args)
+    }
     const {values, tokens} = parseArgs({args: rest, tokens: true, options: {draft: string, json: boolean, ...(action === 'revise' ? {feedback: string} : {})}})
     uniqueOptions(tokens)
     assert(values.draft, action + ' requires --draft ID')

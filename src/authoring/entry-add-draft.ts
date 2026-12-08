@@ -266,6 +266,8 @@ export async function entryAddDraftCommand(queries: string[], options: Map<strin
           const allowed = draft.paper ? ['skill', 'mcp', 'dsh-plugin'] : ['skill', 'mcp']
           assert(Array.isArray(receipt.entries) && receipt.entries.length > 0 && (draft.paper || object(receipt.entries[0], 'generated Skill').type === 'skill') && receipt.entries.every(entry => allowed.includes(String(object(entry, 'generated Entry').type))) && Array.isArray(receipt.missing) && receipt.missing.length === 0, 'automatic intake requires supported actual entries without missing fields')
           draft.approvedDigest = entryAddReviewDigest(draft); draft.receipt = receipt; draft.status = 'produced'
+        } else if (researcher && !options.has('--research') && report.route === 'existing' && report.receipt) {
+          draft.approvedDigest = entryAddReviewDigest(draft); draft.receipt = report.receipt; draft.status = 'produced'
         }
         delete draft.error
       } catch (error) {
@@ -316,29 +318,45 @@ export async function entryAddQueryCommand(queries: string[], options: Map<strin
     return entryAddDraftCommand([], new Map([['--draft', saved.draftId], ['--confirm', entryAddAcceptanceDigest(saved)]]), true)
   }
   const needsResearch = !saved || saved.status === 'research-needed' || options.has('--feedback')
-  const researcher = !submitted && needsResearch && api && !options.has('--research') && !options.has('--input') ? async (draft: EntryAddDraft) => {
-    const tokenName = effective.get('--token-env') ?? process.env.DSH_MED_ENTRY_API_TOKEN_ENV
-    if (tokenName) assert(/^[A-Z][A-Z0-9_]*$/.test(tokenName) && process.env[tokenName], 'token environment reference is invalid or unset')
-    if (options.has('--search-query')) {
-      draft.searchQuery = text(options.get('--search-query'),'round search query',1200)
-      assert(draft.searchQuery.length >= 2,'round search query too short')
-      draft.searchImprovement = '使用 metaharness 按具体缺口和已有能力改写的检索词'
-    } else if (draft.feedback.length) {
-      const refined = object(await callOriginalEntryApi(api!, 'research', {operation:'entry-search',query:draft.query,feedback:draft.feedback}, tokenName ? process.env[tokenName] : undefined),'refined search')
-      draft.searchQuery = text(refined.query,'round search query',1200)
-      assert(draft.searchQuery.length >= 2 && draft.searchQuery !== draft.query,'feedback must change the search query')
-      draft.searchImprovement = text(refined.improvement,'search improvement',4000)
-    } else draft.searchQuery = draft.query
-    const check = await (await import('./entry-add-existing.js')).checkExistingEntries(draft.searchQuery)
-    const existingEntries = check?.existingEntries.map(entry => ({id:entry.id,type:entry.type,name:entry.name,description:entry.description,capabilities:entry.capabilities.slice(0,12),trust:entry.trust,availability:entry.availability})) ?? []
-    const report = object(await callOriginalEntryApi(api!, 'research', {query: draft.query, searchQuery:draft.searchQuery, feedback: draft.feedback, existingEntries}, tokenName ? process.env[tokenName] : undefined), 'automatic add result')
-    if (report.route === 'existing') {
-      const plan = object(report.composition, 'existing composition'), ids = plan.entryIds
-      assert(Array.isArray(ids) && ids.length && ids.every(id => existingEntries.some(entry => entry.id === id)), '组合引用了未检索到的 Entry')
-      await check!.assertCurrent()
-      return (await import('./entry-compose.js')).automaticCompositionReport(draft.query, plan)
+  const researcher = !submitted && needsResearch && !options.has('--research') && !options.has('--input') ? async (draft: EntryAddDraft) => {
+    if (api) {
+      const tokenName = effective.get('--token-env') ?? process.env.DSH_MED_ENTRY_API_TOKEN_ENV
+      if (tokenName) assert(/^[A-Z][A-Z0-9_]*$/.test(tokenName) && process.env[tokenName], 'token environment reference is invalid or unset')
+      if (options.has('--search-query')) {
+        draft.searchQuery = text(options.get('--search-query'),'round search query',1200)
+        assert(draft.searchQuery.length >= 2,'round search query too short')
+        draft.searchImprovement = '使用 metaharness 按具体缺口和已有能力改写的检索词'
+      } else if (draft.feedback.length) {
+        const refined = object(await callOriginalEntryApi(api!, 'research', {operation:'entry-search',query:draft.query,feedback:draft.feedback}, tokenName ? process.env[tokenName] : undefined),'refined search')
+        draft.searchQuery = text(refined.query,'round search query',1200)
+        assert(draft.searchQuery.length >= 2 && draft.searchQuery !== draft.query,'feedback must change the search query')
+        draft.searchImprovement = text(refined.improvement,'search improvement',4000)
+      } else draft.searchQuery = draft.query
+      const check = await (await import('./entry-add-existing.js')).checkExistingEntries(draft.searchQuery)
+      const existingEntries = check?.existingEntries.map(entry => ({id:entry.id,type:entry.type,name:entry.name,description:entry.description,capabilities:entry.capabilities.slice(0,12),trust:entry.trust,availability:entry.availability})) ?? []
+      const report = object(await callOriginalEntryApi(api!, 'research', {query: draft.query, searchQuery:draft.searchQuery, feedback: draft.feedback, existingEntries}, tokenName ? process.env[tokenName] : undefined), 'automatic add result')
+      if (report.route === 'existing') {
+        const plan = object(report.composition, 'existing composition'), ids = plan.entryIds
+        assert(Array.isArray(ids) && ids.length && ids.every(id => existingEntries.some(entry => entry.id === id)), '组合引用了未检索到的 Entry')
+        await check!.assertCurrent()
+        return (await import('./entry-compose.js')).automaticCompositionReport(draft.query, plan)
+      }
+      return report
     }
-    return report
+    if (options.has('--offline')) {
+      const check = await (await import('./entry-add-existing.js')).checkExistingEntries(draft.query)
+      const list = check.existingEntries.slice(0, 5)
+      if (list.length) return (await import('./entry-compose.js')).automaticCompositionReport(draft.query, {entryIds: [list[0]!.id], summary: '离线本地目录命中现有 Formal 组件：' + list[0]!.name, actions: ['使用现有 Formal 组件：' + list[0]!.id]})
+      return {summary: '离线模式未找到匹配的现有 Formal 组件；请提供 --from <FILE> 或去掉 --offline 以检索公开文献与仓库。', sources: [], missing: ['离线目录无完全匹配组件，需提供本地文档或允许联网调研']}
+    }
+    const check = await (await import('./entry-add-existing.js')).checkExistingEntries(draft.query)
+    const {localFallbackResearch} = await import('../paper2plugin/literature.js')
+    const fb = await localFallbackResearch(draft.query, check.existingEntries)
+    if (fb.materials.length) {
+      draft.paper = {materials: fb.materials, mode: 'mechanisms'}
+      return await researchPaperEntry(draft)
+    }
+    return {summary: fb.summary, sources: fb.sources.filter(s => s.kind !== 'paper' || s.url.startsWith('https://')), missing: ['未检索到可提取全文的开放论文或参考仓库；可用 --from <FILE|PMCID|URL> 指定具体材料']}
   } : undefined
   return entryAddDraftCommand(queries, effective, false, undefined, researcher)
 }

@@ -97,48 +97,32 @@ sagemed-cli uninstall "<installation-id>"
 
 ### 创造新组件
 
-Paper2Plugin 通过 `create` 将论文方法转成可审阅、可验收、可装配的 DSH 插件。以下用仓库自带的合成证据示例跑完整流程。在仓库根目录使用 [本分支构建的 CLI](docs/metaharness-reference.zh.md#2-安装-cli)，并完成 [DSH 与模型配置](docs/metaharness-reference.zh.md#4-配置模型与永久插件)。
+通过 `create` 直接从自然语言需求、本地/开放论文或公开仓库生成可审阅、可验收、可安装的 DSH 插件（支持 `create "需求"`、`--from <FILE|PMCID|URL>`、`--search-papers` 与 `build --repair`）。以下用仓库自带的合成证据示例演示（需先完成 [CLI 构建](docs/metaharness-reference.zh.md#2-安装-cli) 与 [DSH 与模型配置](docs/metaharness-reference.zh.md#4-配置模型与永久插件)）。
 
-**1. 生成草稿。** 示例从本地方法笔记生成单个上下文机制。也可用 `create draft "寻找可复用的上下文压缩机制" --search-papers` 检索开放全文后起草。
+**1. 生成草稿。** 可直接运行 `sagemed-cli create "寻找可复用的上下文压缩机制"` 自动检索目录、开放文献与仓库，或通过 `--from` 指定本地文档/PMCID/仓库 URL：
 
 ```bash
 SAMPLE=examples/metaharness/context
 OUT=runs/paper-evidence-demo
 mkdir -p "$OUT"
-sagemed-cli create draft '按方法笔记实现证据上下文，严格保留提示段落名和默认文本。' \
-  --paper "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
+sagemed-cli create '按方法笔记实现证据上下文，严格保留提示段落名和默认文本。' \
+  --from "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
 ```
 
-`review-required` 和退出码 2 表示等待审阅。读取草稿的 `draft.draftId` 并打开实际制品。
+`review-required` 和退出码 2 表示等待审阅，读取输出中的 `draft.draftId`。
 
-**2. 审阅与验收。** 将 `DRAFT_ID` 和 `DIGEST` 替换为实际草稿 ID 和本次 `review` 返回的摘要。采纳前检查 `review.entries` 和 `materialFiles`。其中 `index.mjs` 的 `apply(ctx, config)` 是 DSH 装载插件时注册机制的入口。
+**2. 审阅、验收并安装。** 将 `DRAFT_ID` 和 `DIGEST` 替换为 `review` 返回的 ID 与摘要。`--repair` 在准入失败时沿用冻结检查自动修复实现（最多 5 轮）。通过后得到 `ready=true`，从 `plugins[0].entryId` 取 Formal ID 并用统一 `install` 安装：
 
 ```bash
 sagemed-cli create review --draft DRAFT_ID > "$OUT/review.json"
 sagemed-cli create build --draft DRAFT_ID --accept DIGEST \
   --checks "$SAMPLE/independent.mjs" --repair > "$OUT/build.json"
+sagemed-cli install ENTRY_ID --profile my-profile
 ```
 
-准入执行原生安装和自测、独立宿主行为检查，以及真实 DSH 测试 Agent 回合。示例验收核对新增要求是否进入模型实际收到的请求。通过后得到 `ready=true`，从 `plugins[0].entryId` 取 Formal ID。
+需要修改自测或设计时，用 `sagemed-cli create revise --draft DRAFT_ID --feedback "修改意见"` 生成子草稿后重复第 2 步。
 
-失败版本保留为 Candidate。 `--repair` 沿用冻结的自测和验收文件修复实现，默认最多 5 轮。自测或设计需要调整时，用 `sagemed-cli create revise --draft DRAFT_ID --feedback "说明要修改的自测或设计"` 生成子草稿，然后用新 ID 和摘要重做第 2 步。
-
-**3. 选入、装配并运行。** 将 `ENTRY_ID` 替换为上一步返回的 Formal ID。首次用下列 Harness ID，重复试用时换一个新 ID。
-
-```bash
-sagemed-cli search ENTRY_ID
-sagemed-cli metaharness generate --id paper-evidence-demo \
-  --query '汇总合成证据记录' --entry ENTRY_ID
-sagemed-cli metaharness edit --id paper-evidence-demo --revision 1 \
-  --patch "$SAMPLE/review.patch.json" --reason '审阅合成证据任务'
-sagemed-cli metaharness assemble --id paper-evidence-demo > "$OUT/assembly.json"
-sagemed-cli metaharness run --id paper-evidence-demo \
-  --prompt-file "$SAMPLE/task.md" --cwd "$OUT" > "$OUT/run.json"
-```
-
-`assembly.json` 记录实际安装的插件和命名 Profile。回合完成时 `run.json` 记录 `status=completed`、`finalResponse` 和 `usage`。核对来源 E-01、日期 2026-01-15 和仍待复核的分母。直接装入指定 Profile 用 `sagemed-cli create install --id ENTRY_ID --profile NAME`。
-
-[完整 CLI 参数](docs/cli-reference.zh.md#create-从需求或论文创造组件) · [论文插件实现与修复](src/paper2plugin/README.md)
+[完整 CLI 参数](docs/cli-reference.zh.md#create-从需求或论文创造组件) · [终端端到端装配（Meta Harness）](README.metaharness.zh.md)
 
 ### 评估组件质量
 
@@ -152,7 +136,7 @@ sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-source
 
 ### 安装智能体工作台（DSH 插件）
 
-以下命令用于自行运行的 DSH Web profile。桌面版的 desktop profile 由应用管理，请使用应用的插件页面。
+需要 **Node.js 24.9+** 与 **DSH Harness `0.2.2`**（`>=0.2.2-alpha.2 <0.2.3-0`，已实测 `0.2.2-alpha.2` 与 `0.2.2-rc.5`，暂不支持 `0.2.3-alpha`）。以下命令用于自行运行的 DSH Web profile。桌面版的 desktop profile 由应用管理，请使用应用的插件页面。
 
 安装 npm 包到默认 Web profile（公开发布状态见顶部 npm 徽章）：
 

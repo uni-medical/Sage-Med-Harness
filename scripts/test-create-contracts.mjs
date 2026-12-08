@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {extractJsonObject, validateGeneratedPluginImports} from '../src/paper2plugin/index.ts'
-import {captureOpenPaper, extractArticle} from '../src/paper2plugin/literature.ts'
+import {captureOpenPaper, captureWebOrRepoSource, extractArticle, isPublicHttpsUrl} from '../src/paper2plugin/literature.ts'
 
 test('extractJsonObject handles direct JSON, fenced blocks, and trailing text', () => {
   assert.deepEqual(extractJsonObject('{"a":1}'), {a: 1})
@@ -53,4 +53,35 @@ test('captureOpenPaper falls back to NCBI PMC when Europe PMC times out', async 
   assert.match(seen[1], /eutils\.ncbi\.nlm\.nih\.gov/)
   assert.equal(material.name, 'Fallback Paper')
   assert.match(material.text, /Methods section\./)
+})
+
+test('captureWebOrRepoSource extracts GitHub repo metadata + README and plain HTML text', async () => {
+  assert.equal(isPublicHttpsUrl('https://github.com/uni-medical/Sage-Med-Harness'), true)
+  assert.equal(isPublicHttpsUrl('http://example.com'), false)
+  const repoMat = await captureWebOrRepoSource('https://github.com/example/biomed-tool', async url => {
+    if (url.includes('api.github.com/repos/example/biomed-tool')) {
+      return {
+        url, status: 200, contentType: 'application/json',
+        bytes: Buffer.from(JSON.stringify({full_name: 'example/biomed-tool', description: 'Biomed CLI', default_branch: 'main', html_url: 'https://github.com/example/biomed-tool', topics: ['biomedical']}), 'utf8'),
+        transport: 'mock', attempts: [],
+      }
+    }
+    return {
+      url, status: 200, contentType: 'text/plain',
+      bytes: Buffer.from('# Biomed Tool\nExtracts clinical trial tables.', 'utf8'),
+      transport: 'mock', attempts: [],
+    }
+  })
+  assert.equal(repoMat.name, 'example/biomed-tool')
+  assert.match(repoMat.text, /Extracts clinical trial tables/)
+  assert.equal(repoMat.source, 'https://github.com/example/biomed-tool')
+
+  const webMat = await captureWebOrRepoSource('https://docs.example.org/guide', async url => ({
+    url, status: 200, contentType: 'text/html; charset=utf-8',
+    bytes: Buffer.from('<html><head><style>body{}</style></head><body><h1>Guide</h1><p>Use JSON output.</p></body></html>', 'utf8'),
+    transport: 'mock', attempts: [],
+  }))
+  assert.match(webMat.text, /Guide/)
+  assert.match(webMat.text, /Use JSON output/)
+  assert.doesNotMatch(webMat.text, /<body>/)
 })

@@ -45,7 +45,7 @@ export async function capturePaperInput(options: Map<string, string>, frozen?: P
   return parsePaperInput(input)
 }
 export function paperMaterialSource(material: PaperMaterial): string {
-  return /^https:\/\/(?:www\.ebi\.ac\.uk\/europepmc\/webservices\/rest\/PMC[1-9][0-9]{0,11}\/fullTextXML|eutils\.ncbi\.nlm\.nih\.gov\/entrez\/eutils\/efetch\.fcgi\?db=pmc&id=PMC[1-9][0-9]{0,11}&retmode=xml)$/.test(material.source) ? material.source : 'urn:sha256:' + material.sha256
+  return /^https:\/\/(?:www\.ebi\.ac\.uk\/europepmc\/webservices\/rest\/PMC[1-9][0-9]{0,11}\/fullTextXML|eutils\.ncbi\.nlm\.nih\.gov\/entrez\/eutils\/efetch\.fcgi\?db=pmc&id=PMC[1-9][0-9]{0,11}&retmode=xml|github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/.*)?)$/.test(material.source) || /^https:\/\//.test(material.source) && !/^https:\/\/127\.0\.0\.1|^https:\/\/localhost/i.test(material.source) ? material.source : 'urn:sha256:' + material.sha256
 }
 /** 数据：已有候选、论文和反馈；算法：由同一模型选择复用或生成，返回原 add 的审阅回执，不建立第二个组件库。 */
 export async function researchPaperEntry(draft: EntryAddDraft) {

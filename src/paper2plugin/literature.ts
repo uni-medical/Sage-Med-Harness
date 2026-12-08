@@ -99,6 +99,109 @@ export async function captureOpenPaper(pmcid: string, get = workflowHttpGet): Pr
   throw new Error(`Failed to fetch open full text for ${pmcid} (${errors.join('; ')})`)
 }
 
+export function isPublicHttpsUrl(value: string): boolean {
+  try {
+    const u = new URL(value)
+    return u.protocol === 'https:' && !u.username && !u.password && !u.hash && (!u.port || u.port === '443')
+  } catch { return false }
+}
+
+/** 抓取公开 GitHub 仓库元数据与 README，或公开 HTTPS 网页正文（HTML/Markdown/纯文本），作为 create --from 的只读参考材料。 */
+export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpGet): Promise<PaperMaterial> {
+  assert(isPublicHttpsUrl(rawUrl), 'expected a public HTTPS URL without credentials')
+  const url = new URL(rawUrl)
+  const gh = url.hostname.toLowerCase() === 'github.com' ? url.pathname.replace(/^\/|\/$/g, '').replace(/\.git$/, '').split('/') : null
+  if (gh && gh.length >= 2) {
+    const owner = gh[0]!, repo = gh[1]!
+    assert(/^[A-Za-z0-9_.-]+$/.test(owner) && /^[A-Za-z0-9_.-]+$/.test(repo), 'invalid GitHub repository path')
+    const metaUrl = `https://api.github.com/repos/${owner}/${repo}`
+    const metaRes = await get(metaUrl, AbortSignal.timeout(15_000))
+    const meta = JSON.parse(metaRes.bytes.toString('utf8')) as {full_name?: string; description?: string; default_branch?: string; html_url?: string; topics?: string[]}
+    const branch = meta.default_branch || 'main'
+    let readmeText = ''
+    for (const candidate of ['README.md', 'readme.md', 'README.rst', 'README.txt']) {
+      try {
+        const rmRes = await get(`https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(branch)}/${candidate}`, AbortSignal.timeout(15_000))
+        readmeText = rmRes.bytes.toString('utf8')
+        break
+      } catch { /* try next */ }
+    }
+    const summary = [
+      `Repository: ${meta.full_name ?? `${owner}/${repo}`}`,
+      `URL: ${meta.html_url ?? `https://github.com/${owner}/${repo}`}`,
+      `Default Branch: ${branch}`,
+      meta.description ? `Description: ${meta.description}` : '',
+      meta.topics?.length ? `Topics: ${meta.topics.join(', ')}` : '',
+      readmeText ? `\n--- README ---\n${readmeText}` : '',
+    ].filter(Boolean).join('\n')
+    assert(summary.trim().length > 0, 'GitHub repository has no readable metadata or README')
+    return {name: meta.full_name ?? `${owner}/${repo}`, sha256: intakeHash(Buffer.from(summary, 'utf8')), text: text(summary, 'repository text', 4 * 1024 * 1024), source: meta.html_url ?? url.href}
+  }
+  const response = await get(url.href, AbortSignal.timeout(20_000))
+  assert(!/application\/pdf|octet-stream|image\//i.test(response.contentType), 'web source requires HTML, Markdown, or plain text (use local file for PDF)')
+  let body = response.bytes.toString('utf8')
+  if (/text\/html/i.test(response.contentType) || /^\s*<!doctype\s+html/i.test(body) || /<html[\s>]/i.test(body)) {
+    body = body.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  }
+  assert(body.trim().length > 0, 'web page has no extractable text')
+  return {name: url.hostname + url.pathname.slice(0, 80), sha256: intakeHash(response.bytes), text: text(body, 'web text', 4 * 1024 * 1024), source: response.url}
+}
+
+/** 用本地配置模型生成检索式，结合现有目录 + Europe PMC/GitHub 只读检索，在无 entry-service 时兜底完成自然语言研究。 */
+export async function localFallbackResearch(query: string, existingEntries: Array<{id: string; name: string; type: string; description: string}>, get = workflowHttpGet): Promise<{summary: string; sources: Array<{kind: 'paper' | 'repository' | 'documentation'; title: string; url: string}>; materials: PaperMaterial[]}> {
+  const settings = await loadSettings()
+  const refined = await callHarnessModel(
+    `你是医学组件调研助手。请把用户需求拆解为：\n1) 一条简短英文学术文献检索式（用于 Europe PMC）\n2) 一条简短英文开源仓库/工具关键词（用于 GitHub 搜索）\n只输出 JSON {"paperQuery":"...","repoQuery":"..."}。\n需求：${text(query, 'task query', 1200)}`,
+    settings,
+  )
+  let paperQuery = query, repoQuery = query
+  try {
+    const parsed = JSON.parse(refined.content.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '')) as {paperQuery?: string; repoQuery?: string}
+    if (typeof parsed.paperQuery === 'string' && parsed.paperQuery.trim()) paperQuery = parsed.paperQuery.trim()
+    if (typeof parsed.repoQuery === 'string' && parsed.repoQuery.trim()) repoQuery = parsed.repoQuery.trim()
+  } catch { /* fallback to original query */ }
+
+  const sources: Array<{kind: 'paper' | 'repository' | 'documentation'; title: string; url: string}> = []
+  const materials: PaperMaterial[] = []
+  const notes: string[] = []
+
+  if (existingEntries.length) {
+    notes.push(`本地目录检索命中 ${existingEntries.length} 个候选（前 3 项：${existingEntries.slice(0, 3).map(e => `${e.id} (${e.name})`).join('；')}）。`)
+  }
+
+  // 1. Europe PMC open full-text search
+  try {
+    const lit = await searchLiterature(paperQuery, 5, get)
+    const open = lit.candidates.find(c => c.openFullText && c.pmcid)
+    if (open?.pmcid) {
+      const mat = await captureOpenPaper(open.pmcid, get)
+      materials.push(mat)
+      sources.push({kind: 'paper', title: open.title, url: mat.source})
+      notes.push(`已获取开放全文论文 ${open.pmcid}《${open.title}》。`)
+    } else if (lit.candidates.length) {
+      const top = lit.candidates[0]!
+      sources.push({kind: 'paper', title: top.title, url: top.pmcid ? `https://europepmc.org/article/PMC/${top.pmcid.replace(/^PMC/, '')}` : `https://europepmc.org/search?query=${encodeURIComponent(paperQuery)}`})
+      notes.push(`检索到论文《${top.title}》（无开放 XML 全文）。`)
+    }
+  } catch { /* non-fatal */ }
+
+  // 2. GitHub public repository search (top 1 README)
+  try {
+    const ghUrl = `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&sort=stars&per_page=3`
+    const ghRes = await get(ghUrl, AbortSignal.timeout(15_000))
+    const ghData = JSON.parse(ghRes.bytes.toString('utf8')) as {items?: Array<{full_name?: string; html_url?: string; description?: string; stargazers_count?: number}>}
+    const topRepo = ghData.items?.[0]
+    if (topRepo?.html_url) {
+      const mat = await captureWebOrRepoSource(topRepo.html_url, get)
+      materials.push(mat)
+      sources.push({kind: 'repository', title: topRepo.full_name ?? mat.name, url: topRepo.html_url})
+      notes.push(`已获取 GitHub 参考仓库 ${topRepo.full_name}（★${topRepo.stargazers_count ?? 0}）。`)
+    }
+  } catch { /* non-fatal */ }
+
+  return {summary: notes.join(' ') || '已完成本地目录与公开文献/仓库检索。', sources, materials}
+}
+
 export async function literatureQuery(task: string): Promise<string> {
   const result = await callHarnessModel('把下列组件需求改写为一条可直接交给 Europe PMC 的简短英文文献检索式。聚焦具体方法，用通用学术术语。只输出 JSON {"query":"检索式"}，不得编造论文或引用。\n需求：' + text(task, 'paper task', 1200), await loadSettings())
   return text(object(JSON.parse(result.content.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '')), ['query']).query, 'Europe PMC query', 1000).trim()

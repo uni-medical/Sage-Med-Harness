@@ -5,7 +5,7 @@ export const organizedHelp = `sagemed-cli：发现、使用、创造与评估
   1. sagemed-cli search QUERY                  搜索组件
   2. sagemed-cli inspect ID                    查看详情
   3. sagemed-cli neighbors ID                  探索关系
-  4. sagemed-cli create draft QUERY           从需求或论文创造组件
+  4. sagemed-cli create "需求" [--from FILE|PMC|URL] 从需求、论文或仓库创造组件
   5. sagemed-cli metaharness "任务"            按任务检索、组合并执行
   6. sagemed-cli evaluate                      评估组件质量
 
@@ -32,12 +32,10 @@ const detailedHelp = `sagemed-cli：完整帮助（日常、高级及维护功�
   sagemed-cli neighbors ID --mode relations
 
 4. create：创造组件
-  sagemed-cli create draft QUERY [--interactive]
-  sagemed-cli create draft [QUERY] --paper FILE [--paper FILE]
-  sagemed-cli create draft [QUERY] --pmcid PMC_ID [--pmcid PMC_ID]
+  sagemed-cli create "需求" [--from FILE|PMC_ID|URL] [--search-papers] [--offline]
   sagemed-cli create review --draft ID
   sagemed-cli create revise --draft ID --feedback TEXT
-  sagemed-cli create build --draft ID --accept DIGEST [--checks FILE]
+  sagemed-cli create build --draft ID --accept DIGEST [--checks FILE] [--repair]
   sagemed-cli create history [ID]
 
 5. metaharness：组件编辑与智能体组合

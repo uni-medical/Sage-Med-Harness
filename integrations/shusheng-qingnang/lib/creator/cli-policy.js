@@ -35,7 +35,7 @@ export function planCli(input) {
       }
     }
     if (positionalCount === 'draft') {
-      const material = ['--paper', '--pmcid'].some(flag => found.has(flag))
+      const material = ['--from', '--paper', '--pmcid', '--search-papers'].some(flag => found.has(flag))
       assert(found.has('--draft') ? !positional.length && !material : material ? positional.length <= 1 : positional.length === 1, 'Provide a task, document material or --draft ID')
     } else assert(positional.length === positionalCount, 'Unexpected CLI positional arguments')
     return found
@@ -86,22 +86,23 @@ export function planCli(input) {
     if (sub === 'history') {
       assert(argv.length === 2 || argv.length === 3 && /^a-[a-f0-9]{20}$/.test(argv[2]), 'Invalid create history request')
     } else {
-      const flags = sub === 'draft' ? {'--paper': 'file', '--module': 'file', '--tests': 'file', '--self-checks': 'file',
-        '--role': 'value', '--replaces': 'value', '--pmcid': 'value', '--new-plugin': 'flag'}
-        : sub === 'build' ? {'--accept': 'value', '--checks': 'file'}
+      const flags = sub === 'draft' ? {'--from': 'file', '--paper': 'file', '--module': 'file', '--tests': 'file', '--self-checks': 'file',
+        '--role': 'value', '--replaces': 'value', '--pmcid': 'value', '--search-papers': 'flag', '--search-query': 'value', '--limit': 'value', '--new-plugin': 'flag', '--offline': 'flag'}
+        : sub === 'build' ? {'--accept': 'value', '--checks': 'file', '--repair': 'flag', '--repair-rounds': 'value'}
         : sub === 'revise' ? {'--feedback': 'value'} : {}
-      const found = options(2, {'--draft': 'value', '--json': 'flag', ...flags}, sub === 'draft' ? 'draft' : 0, ['--paper', '--pmcid'])
+      const found = options(2, {'--draft': 'value', '--json': 'flag', ...flags}, sub === 'draft' ? 'draft' : 0, ['--from', '--paper', '--pmcid'])
       const id = found.get('--draft'), accept = found.get('--accept')
       assert(sub === 'draft' && id === undefined || /^a-[a-f0-9]{20}$/.test(id), 'Invalid draft ID')
       assert(sub !== 'build' || /^[a-f0-9]{64}$/.test(accept), 'Use the current review.digest for --accept')
       assert(sub !== 'revise' || found.has('--feedback'), 'Provide revision feedback')
       if (sub !== 'review') {
-        const externalPapers = found.has('--pmcid')
+        const externalPapers = found.has('--pmcid') || found.has('--search-papers')
         request.mutation = true
         request.draft = true
         request.research = input.research === true
-        request.entry = {id, accept, feedback: sub === 'revise', paper: found.has('--paper') || externalPapers, externalPapers,
-          suppliedImplementation: found.has('--module'), independentChecks: found.has('--checks')}
+        request.entry = {id, accept, feedback: sub === 'revise', paper: found.has('--from') || found.has('--paper') || externalPapers, externalPapers,
+          searchModel: found.has('--search-papers') && !found.has('--search-query'), suppliedImplementation: found.has('--module'),
+          independentChecks: found.has('--checks'), repair: found.has('--repair') || found.has('--repair-rounds')}
       }
     }
   } else if (edit) {

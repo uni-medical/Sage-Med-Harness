@@ -97,48 +97,32 @@ sagemed-cli uninstall "<installation-id>"
 
 ### Create new components
 
-Paper2Plugin uses `create` to turn a method in a paper into a DSH plugin you can review, verify, and run. This walkthrough uses the repository's synthetic evidence example. Run it from the repository root with a [CLI built from this checkout (Chinese)](docs/metaharness-reference.zh.md#2-安装-cli) and a [configured DSH runtime and model (Chinese)](docs/metaharness-reference.zh.md#4-配置模型与永久插件).
+Use `create` to turn a natural-language task, a paper, or a public repository into a reviewable, verifiable DSH plugin (supports `create "task"`, `--from <FILE|PMCID|URL>`, `--search-papers`, and `build --repair`). This walkthrough uses the repository's synthetic evidence example with a [built CLI (Chinese)](docs/metaharness-reference.zh.md#2-安装-cli) and a [configured DSH runtime and model (Chinese)](docs/metaharness-reference.zh.md#4-配置模型与永久插件).
 
-**1. Generate a draft.** Start with the local method note below. To retrieve open literature before drafting, use `create draft "Find a reusable context compression method" --search-papers`.
+**1. Generate a draft.** Start with the local method note below (or run `sagemed-cli create "Find a reusable context compression method"` directly to search the catalog, open literature, and repositories).
 
 ```bash
 SAMPLE=examples/metaharness/context
 OUT=runs/paper-evidence-demo
 mkdir -p "$OUT"
-sagemed-cli create draft 'Implement the evidence context in the method note. Preserve its exact section name and default text.' \
-  --paper "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
+sagemed-cli create 'Implement the evidence context in the method note. Preserve its exact section name and default text.' \
+  --from "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
 ```
 
 `review-required` and exit code 2 mean the draft is ready for review. Read `draft.draftId` from the output.
 
-**2. Review and verify.** Replace `DRAFT_ID` with the draft ID and `DIGEST` with the digest from the review. Read `review.entries` and `materialFiles` before accepting. DSH calls `apply(ctx, config)` from `index.mjs` when it loads the plugin and registers the mechanism.
+**2. Review, verify, and install.** Replace `DRAFT_ID` and `DIGEST` with the draft ID and digest from `review`. `--repair` automatically retries failed admissions up to five rounds against the frozen checks. With `ready=true`, take `ENTRY_ID` from `plugins[0].entryId` and install it with the unified `install` command:
 
 ```bash
 sagemed-cli create review --draft DRAFT_ID > "$OUT/review.json"
 sagemed-cli create build --draft DRAFT_ID --accept DIGEST \
   --checks "$SAMPLE/independent.mjs" --repair > "$OUT/build.json"
+sagemed-cli install ENTRY_ID --profile my-profile
 ```
 
-Admission runs native installation and self-tests, independent host checks, and a real DSH test agent turn. This example verifies that the new instructions reach the model request. With `ready=true`, take the Formal ID from `plugins[0].entryId`.
+If the self-tests or design need changes, run `sagemed-cli create revise --draft DRAFT_ID --feedback "Describe the changes"`, then repeat step 2.
 
-Failed versions stay Candidate. `--repair` changes the implementation against the same frozen checks and self-tests for up to five repair rounds by default. If the self-tests or design need changes, run `sagemed-cli create revise --draft DRAFT_ID --feedback "Describe the test or design changes"`, then repeat step 2 with the new draft ID and digest.
-
-**3. Assemble and run.** Replace `ENTRY_ID` with the Formal ID. Use a fresh Harness ID on subsequent runs.
-
-```bash
-sagemed-cli search ENTRY_ID
-sagemed-cli metaharness generate --id paper-evidence-demo \
-  --query 'Summarize the synthetic evidence record.' --entry ENTRY_ID
-sagemed-cli metaharness edit --id paper-evidence-demo --revision 1 \
-  --patch "$SAMPLE/review.patch.json" --reason 'Review the synthetic evidence task'
-sagemed-cli metaharness assemble --id paper-evidence-demo > "$OUT/assembly.json"
-sagemed-cli metaharness run --id paper-evidence-demo \
-  --prompt-file "$SAMPLE/task.md" --cwd "$OUT" > "$OUT/run.json"
-```
-
-`assembly.json` records the installed plugin and named Profile. When the turn finishes, `run.json` records `status=completed`, `finalResponse`, and `usage`. Verify that the response preserves source E-01, the date 2026-01-15, and the pending denominator review. To install directly into a named Profile, use `sagemed-cli create install --id ENTRY_ID --profile NAME`.
-
-[CLI reference (Chinese)](docs/cli-reference.zh.md#create-从需求或论文创造组件) · [Repair demo (Chinese)](examples/metaharness/README.md#create-自动修复-demo)
+[CLI reference (Chinese)](docs/cli-reference.zh.md#create-从需求或论文创造组件) · [End-to-end Meta Harness (Chinese)](README.metaharness.zh.md)
 
 ### Evaluate component quality
 
@@ -152,7 +136,7 @@ Assess risk disclosure, documentation completeness, interface consistency, maint
 
 ### Install the agent workbench (DSH plugin)
 
-The following command is for a DSH Web profile you run yourself. DSH Desktop manages its own desktop profile; install the workbench from the app's Plugins page.
+Requires **Node.js 24.9+** and **DSH Harness `0.2.2`** (`>=0.2.2-alpha.2 <0.2.3-0`, verified on `0.2.2-alpha.2` and `0.2.2-rc.5`; `0.2.3-alpha` is not yet supported). The following command is for a DSH Web profile you run yourself. DSH Desktop manages its own desktop profile; install the workbench from the app's Plugins page.
 
 Install the npm package into the default Web profile (see the npm badge at the top for the published version):
 

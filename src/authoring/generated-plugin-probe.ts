@@ -131,6 +131,6 @@ export async function probeGeneratedMechanism(directory: string, modules: string
       finally {await app.shutdown.shutdown(exitCode)}
     `
     const electronNode = process.env.ELECTRON_RUN_AS_NODE === '1' || 'electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {}
-    return await run([process.execPath, '--input-type=module', '-e', script], {cwd: home, env: {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1', ...electronNode}, timeoutMs: 60000, maxOutputBytes: 2 * 1024 * 1024})
+    return await run([process.execPath, '--input-type=module', '-e', script], {cwd: home, env: {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1', ...electronNode}, timeoutMs: 120000, maxOutputBytes: 2 * 1024 * 1024})
   } finally {await rm(home, {recursive: true, force: true})}
 }
