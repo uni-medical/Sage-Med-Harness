@@ -1,0 +1,26 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:aringadre76/mcp-for-research
+name: Scholarly Research MCP
+description:
+  en: Search public literature, manage citations, and set local research preferences.
+  zh: 检索公开文献、管理引文并设置本地研究偏好。
+source:
+  repository: https://github.com/aringadre76/mcp-for-research
+  revision: ef88bce06931512cb4aa4a63739c53b2b0db1e56
+install:
+  kind: mcp
+  selector: mcp-scholarly-source
+  specifier: github:aringadre76/mcp-for-research?bin=scholarly-research-mcp#ef88bce06931512cb4aa4a63739c53b2b0db1e56
+  server_name: scholarly-research-source
+  args: []
+  env_refs:
+    - FIRECRAWL_API_KEY
+  required_env_refs: []
+verification:
+  status: listed
+  checked_at: 2026-12-08
+  runtime_tested: false
+  evidence:
+    - The fixed source declares the scholarly-research-mcp executable and includes a TypeScript build and npm dependency lock.

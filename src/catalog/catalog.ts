@@ -13,6 +13,7 @@ import { stableJson } from '../shared/stable-json.js'
 import { isExactPythonVersion } from '../install/source-fallback.js'
 import { catalogInstallTargetKey } from './catalog-locator.js'
 import { reviewedBiomcpCatalogVariantPair } from '../adapters/biomcp-analysis-runtime.js'
+import { appleHealthClickHousePlatformProblem, isAppleHealthClickHouseDistribution } from '../adapters/apple-health-mcp-runtime.js'
 
 const COMPONENT_TYPES = new Set<ComponentType>(['dsh-plugin', 'skill', 'mcp', 'cli'])
 const REVISION = /^[a-f0-9]{40}$/
@@ -97,13 +98,9 @@ function parseGithubSkillSpecifier(specifier: string, label: string): { selectio
   return { path }
 }
 
-function parseGithubMcpSpecifier(specifier: string, label: string): { path: string } | undefined {
-  const match = /^github:([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\?([^#]+)#([a-f0-9]{40})$/.exec(specifier)
-  if (match === null) return undefined
-  const parameters = new URLSearchParams(match[2]!)
-  if ([...parameters.keys()].some(key => key !== 'path') || parameters.getAll('path').length !== 1) return undefined
-  const path = safeRepositorySubpath(parameters.get('path')!, `${label}.path`)
-  return match[2] === `path=${encodeURIComponent(path)}` ? { path } : undefined
+function parseGithubMcpSpecifier(specifier: string, label: string): { path: string; bin?: string } | undefined {
+  const pin = parseGithubSourcePinSpecifier(specifier, label)
+  return pin?.path === undefined ? undefined : { ...pin, path: pin.path }
 }
 
 /** GitHub source pin for Formal CLI / plugin / inspect-style MCP: `github:owner/repo(?path=)(?bin=)#sha`. */
@@ -263,7 +260,7 @@ export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): Catalo
   let requiredEnvRefs: string[] | undefined
   if (installSource.required_env_refs !== undefined) {
     const required = installSource.required_env_refs
-    if (!Array.isArray(required) || required.length === 0 || required.some(value => typeof value !== 'string' || !envRefs?.includes(value)) || new Set(required).size !== required.length) throw new Error(`${label}.install.required_env_refs must be a nonempty unique subset of env_refs`)
+    if (!Array.isArray(required) || required.some(value => typeof value !== 'string' || !envRefs?.includes(value)) || new Set(required).size !== required.length) throw new Error(`${label}.install.required_env_refs must be a unique subset of env_refs`)
     requiredEnvRefs = [...required].sort() as string[]
   }
   let pythonRequirements: string[] | undefined
@@ -301,6 +298,7 @@ export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): Catalo
     if (pythonRequirements === undefined || pythonPath === undefined || pythonModule === undefined || pythonObject === undefined) throw new Error(`${label}.install reviewed GitHub MCP requires exact Python requirements and one fixed module object`)
     if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(pythonModule) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(pythonObject)) throw new Error(`${label}.install Python module or object is invalid`)
     if (githubMcpSpecifier!.path !== pythonPath) throw new Error(`${label}.install.specifier path must match python_path`)
+    if (githubMcpSpecifier!.bin !== undefined && githubMcpSpecifier!.bin !== pythonObject) throw new Error(`${label}.install.specifier bin must match python_object`)
     if (pythonPath !== '.' && !sourcePaths!.some(path => pythonPath === path || pythonPath.startsWith(`${path}/`) || path.startsWith(`${pythonPath}/`))) throw new Error(`${label}.install.python_path is not covered by source_paths`)
   } else if (sourcePaths !== undefined || pythonPath !== undefined || pythonModule !== undefined || pythonObject !== undefined) throw new Error(`${label}.install source launch fields are only valid for a reviewed GitHub MCP`)
   const runtimeDirectoryEnv = installSource.runtime_directory_env === undefined ? undefined : text(installSource.runtime_directory_env, `${label}.install.runtime_directory_env`)
@@ -569,7 +567,9 @@ export function catalogResultForPlatform(entry: CatalogEntry, platform: string, 
   // Keep it visible for inspection, not as a default one-click Formal target.
   const dependencyGraphUnpinned = (entry.type === 'cli' && entry.install.artifacts === undefined && !entry.install.specifier.startsWith('pypi:') && entry.verification.status !== 'runtime-tested')
     || (entry.type === 'mcp' && entry.install.specifier.startsWith('npm:') && entry.install.lockFile === undefined)
-  const unsupportedPlatform = (entry.type === 'mcp' && entry.install.integrities !== undefined && entry.install.integrities[platform] === undefined) || (entry.type === 'cli' && entry.install.integrities !== undefined && entry.install.integrities[platform] === undefined) || (entry.type === 'cli' && entry.install.artifacts !== undefined && entry.install.artifacts[platform as BinaryPlatform] === undefined)
+  const missingArtifact = (entry.type === 'mcp' && entry.install.integrities !== undefined && entry.install.integrities[platform] === undefined) || (entry.type === 'cli' && entry.install.integrities !== undefined && entry.install.integrities[platform] === undefined) || (entry.type === 'cli' && entry.install.artifacts !== undefined && entry.install.artifacts[platform as BinaryPlatform] === undefined)
+  const platformProblem = isAppleHealthClickHouseDistribution(entry) ? appleHealthClickHousePlatformProblem(platform) : undefined
+  const unsupportedReason = platformProblem ?? (missingArtifact ? `no reviewed artifact for ${platform}` : undefined)
   const componentSelector = catalogComponentSelector(entry)
   const requiredEnvRefs = entry.install.requiredEnvRefs ?? []
   const missingRequiredEnvRefs = configuredEnvRefs === undefined
@@ -584,7 +584,7 @@ export function catalogResultForPlatform(entry: CatalogEntry, platform: string, 
     source: entry.source.repository,
     installSource: entry.id,
     verification: entry.verification.status,
-    installability: unsupportedPlatform ? 'unsupported' : missingRequiredEnvRefs.length > 0 ? 'configure' : dependencyGraphUnpinned ? 'inspect' : 'ready',
+    installability: unsupportedReason !== undefined ? 'unsupported' : missingRequiredEnvRefs.length > 0 ? 'configure' : dependencyGraphUnpinned ? 'inspect' : 'ready',
     ...(requiredEnvRefs.length === 0 ? {} : { requiredEnvRefs: [...requiredEnvRefs], missingRequiredEnvRefs }),
     requiresAllowUnreviewed: dependencyGraphUnpinned,
     categories: entry.category === undefined ? [] : [entry.category],
@@ -599,7 +599,7 @@ export function catalogResultForPlatform(entry: CatalogEntry, platform: string, 
       verificationEvidence: entry.verification.evidence.join(' | '),
       verificationCheckedAt: entry.verification.checkedAt,
       readyMeaning: 'installation-route-only',
-      ...(unsupportedPlatform ? { unsupportedReason: `no reviewed artifact for ${platform}` } : {}),
+      ...(unsupportedReason === undefined ? {} : { unsupportedReason }),
       ...(entry.install.profile === undefined ? {} : { profile: entry.install.profile }),
     },
   }

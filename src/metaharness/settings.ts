@@ -22,10 +22,16 @@ export function parseSettings(value: unknown): HarnessSettings {
   return s as unknown as HarnessSettings
 }
 /** 数据：统一目录；算法：读取有界无密钥部署配置。 */
+export async function loadOptionalSettings(root?: string): Promise<HarnessSettings | undefined> {
+  const bytes = await readIntakeFile(join(harnessStoreRoot(root), '_settings.json'), true, 16000)
+  return bytes === undefined ? undefined : parseSettings(JSON.parse(bytes.toString('utf8')))
+}
+
 export async function loadSettings(root?: string): Promise<HarnessSettings> {
-  const file = join(harnessStoreRoot(root), '_settings.json'), bytes = await readIntakeFile(file, true, 16000)
-  if (!bytes) throw new Error(`Model service is not configured yet (${file} is missing). Natural-language tasks need a model API and a DSH runtime: run "sagemed-cli metaharness setup --runtime DIR --home DIR --profile medical --base-url URL --model NAME --key-env VAR" once. Guide: https://github.com/uni-medical/Sage-Med-Harness/blob/main/docs/metaharness-reference.zh.md#4-配置模型与永久插件`)
-  return parseSettings(JSON.parse(bytes.toString('utf8')))
+  const settings = await loadOptionalSettings(root)
+  if (settings !== undefined) return settings
+  const file = join(harnessStoreRoot(root), '_settings.json')
+  throw new Error(`Model service is not configured yet (${file} is missing). Natural-language tasks need a model API and a DSH runtime: run "sagemed-cli metaharness setup --runtime DIR --home DIR --profile medical --base-url URL --model NAME --key-env VAR" once. Guide: https://github.com/uni-medical/Sage-Med-Harness/blob/main/docs/metaharness-reference.zh.md#4-配置模型与永久插件`)
 }
 /** 数据：明确配置；算法：校验后原子持久化。 */
 export async function saveSettings(value: HarnessSettings, root?: string) {

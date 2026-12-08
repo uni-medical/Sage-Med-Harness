@@ -277,6 +277,21 @@ export function npmArgv(...args: string[]): string[] {
   return [process.execPath, resolveNpmCli(), ...args]
 }
 
+/** Locate the JavaScript entry in the installed global npm DSH package. */
+export async function globalDshEntry(cwd: string): Promise<string> {
+  const root = await run(npmArgv('root', '--global'), { cwd, timeoutMs: 15_000, maxOutputBytes: 64 * 1024 })
+  if (root.exitCode !== 0) throw new Error(`could not locate global npm packages: ${root.stderr.trim()}`)
+  const modules = root.stdout.trim()
+  if (!isAbsolute(modules) || /[\x00-\x1f\x7f]/.test(modules)) throw new Error('npm root --global did not return an absolute module directory')
+  const entry = join(modules, '@deepseek-ai', 'dsh', 'lib', 'bin.js')
+  try {
+    await access(entry)
+  } catch {
+    throw new Error('fresh-profile verification requires a global dsh install or DSH_FORGE_DSH_ENTRY pointing to its JavaScript entry')
+  }
+  return entry
+}
+
 /** Resolve a shell-free DSH CLI argv prefix for fresh-profile verification. */
 export async function dshArgv(cwd: string): Promise<string[]> {
   const override = process.env.DSH_FORGE_DSH_ENTRY
@@ -284,14 +299,5 @@ export async function dshArgv(cwd: string): Promise<string[]> {
     await access(override)
     return [process.execPath, override]
   }
-  if (process.platform !== 'win32') return ['dsh']
-  const root = await run(npmArgv('root', '--global'), { cwd })
-  if (root.exitCode !== 0) throw new Error(`could not locate global npm packages: ${root.stderr.trim()}`)
-  const entry = join(root.stdout.trim(), '@deepseek-ai', 'dsh', 'lib', 'bin.js')
-  try {
-    await access(entry)
-  } catch {
-    throw new Error('fresh-profile verification requires a global dsh install or DSH_FORGE_DSH_ENTRY pointing to its JavaScript entry')
-  }
-  return [process.execPath, entry]
+  return process.platform === 'win32' ? [process.execPath, await globalDshEntry(cwd)] : ['dsh']
 }

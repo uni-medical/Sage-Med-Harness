@@ -38,14 +38,14 @@ native 是原有目录，added 是后续已登记的新增或补录。add 生成
 
 搜索从前 5 个直接命中项出发，复用 neighbors 的输入输出匹配与同任务替代匹配，只扩展一层。关联候选仍须满足 Formal、搜索可见性、type 和 source 筛选；按种子相关度及关联数量降权后，与直接结果合并排序，再统一应用 limit。仅有 string、file 等通用数据类型相同不足以补充候选；精确 Entry/能力 ID 查询保持精确匹配。
 
-结果的 `match.neighbors` 说明来自哪个 Entry、关系类型和匹配依据。它表示目录能力上的关联，不表示接口已联调或业务已验证。关联项一并保存到当前 queryId，供 metaharness 使用；create 和 metaharness plan 共用这套搜索逻辑。
+结果的 `match.neighbors` 说明来自哪个 Entry、关系类型和匹配依据。它表示目录能力上的关联，不表示接口已联调或业务已验证。关联项一并保存在当前 queryId 的检索记录中。
 
 ```bash
 sagemed-cli search "PubMed 文献检索" --type mcp --limit 10
 sagemed-cli search "周病例采集" --source added
 ```
 
-终端显示可读结果。程序调用返回 `queryId`、`total`、`entries`，绑定同一候选集合，供 metaharness build 使用。
+终端显示可读结果。程序调用返回 `queryId`、`total`、`entries`，对应同一候选集合。使用所选 Entry 的 ID 生成或编辑 Harness。
 
 `sagemed-cli search export` 将全部已登记 Entry 导出到包内 `runs/search/all-entries/`，包含 Candidate 和搜索排除状态，不受普通检索的 Formal 范围或数量上限影响。
 
@@ -129,7 +129,7 @@ sagemed-cli metaharness edit api configure entry-service --base-url http://127.0
 |---|---|
 | `metaharness setup` | 必需 `--runtime DIR --home DIR --profile NAME --base-url URL --model ID --key-env ENV`。可选 `--max-tokens N`，默认 32768，及 `--timeout-ms N`，默认 2400000，0 表示关闭对应主动时限 |
 | `metaharness guidance` | 无参数，返回操作与机制设计指引 |
-| `metaharness generate` | 必需 `--id ID --query TEXT`。可重复 `--entry ID`、`--gap TEXT`。可选 `--instructions-file FILE`、`--base-profile sdk` 或 `sdk-minimal` |
+| `metaharness generate` | 必需 `--id ID --query TEXT`。可重复 `--entry ID`、`--gap TEXT`。可选 `--instructions-file FILE`、`--base-profile sdk` 或 `sdk-minimal`、`--preset ID`（工作台导出） |
 | `metaharness list` | 可选 `--json` |
 | `metaharness show` | 必需 `--id ID`。可选 `--section mechanisms\|review\|task\|environment`、`--json` |
 | `metaharness edit --id ID` | 必需 `--revision N --reason TEXT`。`--patch FILE` 和 `--patch-json JSON` 二选一，可搭配重复的 `--add-entry ID`、`--remove-entry ID` |
@@ -142,24 +142,11 @@ sagemed-cli metaharness edit api configure entry-service --base-url http://127.0
 
 决策文件的 `action` 是 revise 或 stop，`target` 是 harness、ecosystem 或 host。revise 需要 reason 和 expectedEffect。stop 需要 reason 和 stopReason，后者为 satisfied、budget-exhausted 或 blocked。还必须提供 mechanisms 数组。host 问题使用 stop/blocked，子 Harness 修订无法改变主会话。
 
-### metaharness plan/build：兼容四文件参数
-
-| 命令 | 位置参数 | 唯一公开的带值参数 |
-|---|---|---|
-| `metaharness build` | 一个或多个 SEARCH_ID | `--out DIR` |
-| `metaharness plan` | 一个任务文本 | `--out DIR` |
-
-省略 out 时使用 `./metaharnesses/<自动生成的ID>/`；out 指目录，产物仅为其中的 `profile.json`、`install.json`、`install.prompt.md` 与 `load.prompt.md`。plan 内部生成多个 query，缺少 Entry 时自动调用 metaharness edit 并由 AI 决定采纳，最多三轮，再用更新后的 search ID 复用 build 组装。两条命令均不承担安装与执行；三轮规则见第一部分，不增加 CLI 参数。
-
-profile.json 保留构建快照；安装、加载和业务运行记录保存在宿主管理的位置。profile.task 是能力集合的构建背景，加载后可以继续处理不同任务。存在可安装集合即为 planned，可直接装载，无需额外开关；任务缺口保留在 gaps，装载回执保留 partial 和原缺口，不表示全部能力已满足。没有可交付安装集合才为 blocked。
-
-旧命令、旧参数和安装能力保留兼容，但不在帮助或文档展开。终端显示结果概述和路径，程序调用自动返回同一份 Profile JSON，其中 entryIds 是直接可用的 ID 集合。退出码 0 表示已交付可安装集合，2 表示没有可交付安装集合；参数和目录冲突等错误返回 1。运行准备情况单列为 executionGaps，规划成功不表示任务已执行。
-
 ### inspect：详情、材料与证据
 
 inspect 用于读取一个 Entry 的详细信息，帮助判断它能做什么、怎样接入、依据来自哪里。它不安装工具、不执行业务任务，也不修改 Entry。查看依赖和配套候选使用 neighbors；修改名称、描述和标签使用 metaharness edit update。
 
-以下 `<Entry ID>` 使用 search 返回的真实 Entry ID，不能用 search 的 `queryId` 代替；后者用于 metaharness build。
+以下 `<Entry ID>` 使用 `search` 返回的 `entries[].id`。
 
 #### 五种查看方式总览
 
@@ -321,8 +308,8 @@ configuration 不分页，edits、api、evidence 也不使用这组分页参数�
 | 命令 | 位置参数 | 带值参数 | 开关 |
 |---|---|---|---|
 | `run api` | 一个配置 NAME | **`--path PATH`**；可选 `--method GET/POST`、`--query JSON`、`--input FILE` | `--json` |
-| `run tool` | 无 | **`--installed-manifest FILE`、`--entry ID`、`--args FILE`、`--workdir DIR`、`--runtime-root DIR`**；可选 `--harness FILE`、`--dsh-node-modules DIR`、`--pass-env NAME,NAME`、`--timeout-ms N`、`--out FILE` | `--json` |
-| `run` | 任务文本，或 `--contract FILE` | `--mode MODE`、`--limit N`、`--harness FILE`、`--dsh-profile NAME`、`--dsh-home DIR`、`--evidence-report FILE`、`--evidence-manifest FILE`、`--artifact-root DIR`、`--seed FILE`、`--trajectory-out FILE`、`--out FILE` | `--install`、`--execute`、`--json` |
+| `run tool` | 无 | **`--installed-manifest FILE`、`--entry ID`、`--args FILE`、`--workdir DIR`、`--runtime-root DIR`**；可选 `--dsh-node-modules DIR`、`--pass-env NAME,NAME`、`--timeout-ms N`、`--out FILE` | `--json` |
+| `run` | 任务文本，或 `--contract FILE` | `--mode MODE`、`--limit N`、`--dsh-profile NAME`、`--dsh-home DIR`、`--evidence-report FILE`、`--evidence-manifest FILE`、`--artifact-root DIR`、`--seed FILE`、`--trajectory-out FILE`、`--out FILE` | `--install`、`--execute`、`--json` |
 | `run context` | 一个 STATE 文件 | `--out DIR`、`--artifact ID`、`--field KEY`、`--pointer JSON_POINTER`、`--assessment FILE`、`--sha256 HASH` | `--json` |
 | `run result` | 一个 STATE 文件 | `--assessment FILE`、`--sha256 HASH`、`--delivery FILE`、`--delivery-sha256 HASH` | `--json` |
 | `run assessment` | 一个 STATE 文件 | `--assessment FILE`、`--sha256 HASH`、`--input FILE`、`--out DIR` | `--template`、`--json` |

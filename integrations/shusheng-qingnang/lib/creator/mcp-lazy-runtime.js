@@ -6,12 +6,16 @@ export function createLazyMcpRuntime(ctx, clients, options) {
   const name='medical_mcp_connect'
   const states=new Map()
   let disposed=false,disposal
-  const timeoutMs=options.startupTimeoutMs??30000
+  const defaultStartupTimeoutMs=options.startupTimeoutMs??30000
   const cleanupTimeoutMs=options.cleanupTimeoutMs??7000
-  if(!Array.isArray(clients)||!clients.length||!Number.isFinite(timeoutMs)||timeoutMs<1||!Number.isFinite(cleanupTimeoutMs)||cleanupTimeoutMs<1)throw new Error('Invalid lazy MCP lifecycle configuration')
+  const startupGraceMs=1_000
+  const toolOverheadMs=cleanupTimeoutMs+2_000
+  if(!Array.isArray(clients)||!clients.length||!Number.isFinite(defaultStartupTimeoutMs)||defaultStartupTimeoutMs<1||!Number.isFinite(cleanupTimeoutMs)||cleanupTimeoutMs<1)throw new Error('Invalid lazy MCP lifecycle configuration')
   for(const client of clients) {
     if(!client.entryId||states.has(client.entryId)||!Array.isArray(client.allowed)||!client.allowed.length)throw new Error('Invalid or duplicate MCP component identity')
-    states.set(client.entryId,{client,status:'not-connected',fiber:null,bridge:null,pending:null,cleanup:null,quarantined:false})
+    const startupTimeoutMs=client.config?.startupTimeoutMs??defaultStartupTimeoutMs
+    if(!Number.isFinite(startupTimeoutMs)||startupTimeoutMs<1||startupTimeoutMs+toolOverheadMs>2**31-1)throw new Error('Invalid MCP startup timeout')
+    states.set(client.entryId,{client,startupTimeoutMs,status:'not-connected',fiber:null,bridge:null,pending:null,cleanup:null,quarantined:false})
   }
   const failure=(code,message)=>Object.assign(new Error(message),{code})
   const summary=state=>({entryId:state.client.entryId,operationId:state.client.operationId,
@@ -26,7 +30,8 @@ export function createLazyMcpRuntime(ctx, clients, options) {
     state.status=state.bridge?.isReady()?'ready':status
     // Upstream errors may contain transport config or an unconfigured secret;
     // public receipts expose stable stages/codes, never arbitrary error text.
-    const hints={MCP_SELECTION_MISSING:'The service did not expose the selected tools. Check the Entry and installed version before reconnecting.',
+    const hints={MCP_SOURCE_CHANGED:"The installed source changed. Prepare this component again before connecting.",
+      MCP_SELECTION_MISSING:'The service did not expose the selected tools. Check the Entry and installed version before reconnecting.',
       MCP_CONNECTION_TIMEOUT:'The service did not finish starting within the connection limit. Check the local runtime and provider before retrying.'}
     state.lastError={code,message:status==='requires-configuration'?'Configure this component in the plugin and connect again.':status==='requires-approval'?'This connection requires the task owner\'s approval.':status==='cancelled'?'The connection was cancelled.':hints[code]??'The component could not connect or discover its selected tools. Other components remain available.',
       ...(Array.isArray(error?.missingFields)?{missingFields:error.missingFields.filter(v=>typeof v==='string'&&/^[A-Z][A-Z0-9_]{1,79}$/.test(v))}:{})}
@@ -92,7 +97,8 @@ export function createLazyMcpRuntime(ctx, clients, options) {
       if(state.quarantined)throw failure('MCP_CLEANUP_UNCONFIRMED','MCP cleanup is incomplete')
       signal.throwIfAborted()
       state.lastError=null
-      timer=setTimeout(()=>pending.controller.abort(failure('MCP_CONNECTION_TIMEOUT','MCP connection deadline exceeded')),timeoutMs+1000)
+      const timeoutMs=state.startupTimeoutMs
+      timer=setTimeout(()=>pending.controller.abort(failure('MCP_CONNECTION_TIMEOUT','MCP connection deadline exceeded')),timeoutMs+startupGraceMs)
       const client={...state.client,config:{...state.client.config,failOnStartupError:true,startupTimeoutMs:timeoutMs,closeTimeoutMs:Math.min(5000,cleanupTimeoutMs),reconnect:{enabled:false}}}
       // Match the native installer’s Python transport defaults at connect time.
       // Keep the caller's current proxy values out of source and receipts.
@@ -155,7 +161,7 @@ export function createLazyMcpRuntime(ctx, clients, options) {
     description:'Connect an explicitly selected prepared MCP component only when this task needs it, then discover its real selected tool schemas. Preparation is not an active or medically verified capability. status is local and never connects or reads credentials. connect may start the component; missing configuration is returned for a secure plugin form. After changing saved API configuration, explicitly reconnect to close the old generation and reread native credentials, without replaying business calls. Do not submit credentials here. After ready, use the exact availableTools names in the next model step. A failed component does not block other tools.',
     parameters:{type:'object',additionalProperties:false,required:['action'],properties:{action:{type:'string',enum:['status','connect','reconnect']},entryId:{type:'string',enum:[...states.keys()]}}},
     output:{schema:{type:'object'},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},
-    timeoutMs:timeoutMs+cleanupTimeoutMs+2000,isConcurrencySafe:()=>false,
+    timeoutMs:Math.max(...[...states.values()].map(state=>state.startupTimeoutMs))+toolOverheadMs,isConcurrencySafe:()=>false,
     async execute(args,exec) {
       if(args.action==='status')return {status:disposed?'disposed':'ok',components:[...states.values()].filter(state=>args.entryId===undefined||state.client.entryId===args.entryId).map(summary)}
       if(!['connect','reconnect'].includes(args.action)||typeof args.entryId!=='string')return {status:'invalid-request',connectionTool:name}

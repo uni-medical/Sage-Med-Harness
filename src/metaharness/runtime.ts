@@ -13,7 +13,7 @@ import {generatedPluginArtifact, resolveGeneratedPlugin} from '../authoring/gene
 import {loadUserInventoryContents} from '../inventory/user-inventory.js'
 import {run} from '../shared/process.js'
 import {verifiedPaperPlugin} from '../paper2plugin/index.js'
-import {defaultMechanisms, defaultRequiredOutputs, identifier, mechanismNames, object, parseUnambiguousJson, selectedHarnessEntries, text, type HarnessManifest, type DecisionGuard, type Json, type JsonObject} from './manifest.js'
+import {defaultMechanisms, harnessPersonaPrefix, identifier, mechanismNames, object, parseUnambiguousJson, selectedHarnessEntries, text, type HarnessManifest, type DecisionGuard, type Json, type JsonObject} from './manifest.js'
 import {atomicWrite, currentRunProcess, harnessDirectory, harnessStoreRoot, loadHarnessRevision, loadStoredHarness, reconcileInterruptedRun, withHarnessLock} from './store.js'
 import {effectiveHarnessTimeout, inheritedTimeoutMs, loadSettings, parseSettings, saveSettings, type HarnessSettings} from './settings.js'
 import {resolveHarnessEntries} from './generate.js'
@@ -77,7 +77,7 @@ async function configurationPaths(profile: string, bundle: string, installations
   return paths
 }
 /** 数据：安装目录；算法：固定并核对 CLI/SDK 版本，在执行前验证 Node 运行条件。 */
-export async function runtimePaths(settings: HarnessSettings) {
+export async function runtimePaths(settings: Pick<HarnessSettings, 'runtime'>) {
   const [major, minor] = process.versions.node.split('.').map(Number)
   assert(major! > 24 || major === 24 && minor! >= 9, 'DSH requires Node.js >=24.9.0')
   const modules = join(settings.runtime, 'node_modules')
@@ -105,7 +105,7 @@ function profileStartupLock(home: string, profile: string): string {
   return join(home, 'profiles', '.' + profile + '.dsh-med-boot.lock')
 }
 /** 数据：基线补丁；算法：只读取行标识和名字，不执行 YAML 中的 JavaScript 标签。 */
-export async function nativeRows(settings: HarnessSettings, base: string): Promise<Map<string, string>> {
+export async function nativeRows(settings: Pick<HarnessSettings, 'runtime'>, base: string): Promise<Map<string, string>> {
   const rows = new Map<string, string>()
   const paths = await runtimePaths(settings)
   for (const bundle of baseBundles(base)) {
@@ -163,17 +163,8 @@ export async function mechanismPatch(h: HarnessManifest, settings: HarnessSettin
     }
     const config = structuredClone(value.config)
     if (name === '@deepseek-ai/dsh-system-prompt') {
-      const persona = h.mechanisms.contextMemory.persona ?? ''
       assert(config?.personaPrefix === undefined || typeof config.personaPrefix === 'string', 'personaPrefix must be a string')
-      const parts = [config?.personaPrefix, persona, h.task.instructions].filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
-      const deduped: string[] = []
-      for (const part of parts) if (!deduped.some(prev => prev.includes(part))) deduped.push(part)
-      const requiredOutputs = h.outputs.required.join('、')
-      const outputGuidance = h.outputs.required.length === defaultRequiredOutputs.length &&
-        defaultRequiredOutputs.every(output => h.outputs.required.includes(output))
-        ? '遵守当前任务明确指定的回复格式。任务限定字段或禁止附加文字时，只在允许的字段和形式内交付。任务允许说明时，默认给出' + requiredOutputs + '。'
-        : '输出要求：' + requiredOutputs
-      const body = {...config, personaPrefix: [...deduped, outputGuidance].join('\n\n')}
+      const body = {...config, personaPrefix: harnessPersonaPrefix(h, config?.personaPrefix)}
       if (id) patches.push({id, config: body}); else inserts.push({id: 'med-system-prompt', name, config: body})
     } else if (name === '@deepseek-ai/dsh-compaction-basic' && id) {
       const effective: JsonObject = {...hostCompactionConfig, ...(config ?? {})}
@@ -248,8 +239,9 @@ export async function setupHarness(value: HarnessSettings, root?: string) {
 }
 /** 数据：固定版本声明；算法：生成原生 Bundle/Profile，安装实际 Entries，保存绑定配置的装配回执。 */
 export async function assembleHarness(id: string, root?: string) {
-  const h = await loadStoredHarness(id, root), settings = await loadSettings(root), runtime = await runtimePaths(settings)
-  assert(h.launch.mode === 'subprocess' && h.dsh.preset === null, 'only SDK subprocess assembly is implemented')
+  const h = await loadStoredHarness(id, root)
+  if (h.launch.mode === 'in-process') return (await import('./preset-bundle.js')).assemblePresetBundle(h, root)
+  const settings = await loadSettings(root), runtime = await runtimePaths(settings)
   assert(isSupportedDshVersion(h.compatibility.dshVersion), 'DSH compatibility version mismatch')
   const directory = harnessDirectory(id, root), home = h.launch.deployment?.dshHome ?? join(directory, 'dsh-home')
   assert(resolve(home) === home, 'DSH home must be absolute')
@@ -305,7 +297,12 @@ export async function assembleHarness(id: string, root?: string) {
           nativeBindings.push({entryId: entry.entryId, ...await verifyNativePlugin(entry.install.source, runtime.modules)})
           continue
         }
-        const outcome = await installComponent(entry.install.source, {...entry.install, dshHome: home, ...(entry.type === 'dsh-plugin' || entry.install.source.startsWith('user-mcp:') ? {profile: h.launch.profile} : {}), cwd: directory, configureUserPath: false, reuseExistingSkill: true, entryTrust: 'formal', ...(/^user-(plugin|skill):/.test(entry.install.source) ? {allowUnreviewed: true} : {})})
+        const outcome = await installComponent(entry.install.source, {
+          ...entry.install, dshHome: home, cwd: directory, configureUserPath: false, reuseExistingSkill: true, entryTrust: 'formal',
+          ...(entry.type === 'dsh-plugin' || entry.install.source.startsWith('user-mcp:') ? {profile: h.launch.profile} : {}),
+          ...(entry.type === 'mcp' ? {mcpValidationProfile: h.launch.profile} : {}),
+          ...(/^user-(plugin|skill):/.test(entry.install.source) ? {allowUnreviewed: true} : {}),
+        })
         installations.push({entryId: entry.entryId, outcome})
         assert(outcome.status === 'installed', 'Entry installation requires configuration: ' + entry.entryId)
         const mcpName = current.mcpNames.get(entry.entryId)
@@ -588,6 +585,7 @@ export async function readStageHandoff(reference: string, stage: string | undefi
 
 export async function runHarness(id: string, options: {prompt?: string; referenceFile?: string; fieldRulesFile?: string; cwd?: string; root?: string; afterRun?: string; stage?: string; priorStageRun?: string} = {}) {
   const h = await loadStoredHarness(id, options.root), directory = harnessDirectory(id, options.root)
+  assert(h.launch.mode === 'subprocess', '此声明在 DSH 工作台运行。先执行 metaharness assemble，再安装返回的 Bundle 并选择其 Preset。')
   const assemblyLock = join(directory, '.assemble.lock'), receiptPath = join(directory, 'assembly.json')
   assert(!await readIntakeFile(assemblyLock, true, 16000), 'Harness assembly in progress; retry after it finishes')
   const bytes = (await readIntakeFile(receiptPath, false, 4 * 1024 * 1024))!

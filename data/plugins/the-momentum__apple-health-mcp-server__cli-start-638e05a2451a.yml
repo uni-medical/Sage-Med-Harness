@@ -1,0 +1,23 @@
+# LOCKED: false
+schema_version: 1
+type: cli
+provider_ref: cli:the-momentum/apple-health-mcp-server
+name: start
+description:
+  en: Start the fixed Apple Health DuckDB MCP console with a user-provided local database.
+  zh: 使用调用方指定的 DuckDB 数据库启动固定版本的 Apple Health MCP 控制台。
+source:
+  repository: https://github.com/the-momentum/apple-health-mcp-server
+  revision: 638e05a2451a6fb6e5e619e9f49a3052e0e99985
+install:
+  kind: cli
+  selector: cli-start-638e05a2451a
+  specifier: github:the-momentum/apple-health-mcp-server?bin=start#638e05a2451a6fb6e5e619e9f49a3052e0e99985
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The fixed source installed with its managed start launcher and exposed 13 tools over stdio using a synthetic DuckDB database.

@@ -92,9 +92,15 @@ export function nativePluginEntries(root = packageRoot): CatalogUnitEntry[] {
     install: {source: `dsh-native:${p.name}@${p.version}`, installability: 'ready', verification: 'source-reviewed', requiresAllowUnreviewed: false}}))
 }
 
-/** 数据：归档能力图与基础原生 Entry；算法：只投影新增节点和能力，保存原图摘要供历史证据独立校验。 */
-export function withNativePluginRegistry(registry: CapabilityRegistry, entries = nativePluginEntries()): CapabilityRegistry {
-  if (!entries.length) return registry
+/** Select only published intake Entries absent from the archived capability graph. */
+export function missingPublishedImplementations(registry: CapabilityRegistry, products: CatalogUnitEntry[], intakeIds: ReadonlySet<string>): CatalogUnitEntry[] {
+  const present = new Set(registry.implementations.map(entry => entry.id))
+  return products.filter(entry => intakeIds.has(entry.id) && !present.has(entry.id))
+}
+
+/** Project local runtime plugins and reviewed intake metadata while retaining the archived graph for evidence checks. */
+export function withNativePluginRegistry(registry: CapabilityRegistry, entries = nativePluginEntries(), intake: CatalogUnitEntry[] = []): CapabilityRegistry {
+  if (!entries.length && !intake.length) return registry
   assert(!registry.runtimeEntries, 'native plugin projection already applied')
   const next = structuredClone(registry), existing = new Set(next.implementations.map(e => e.id))
   for (const e of entries) {
@@ -105,7 +111,15 @@ export function withNativePluginRegistry(registry: CapabilityRegistry, entries =
     next.implementations.push({id: e.id, semanticId: e.id, type: e.type, name: e.name, description: e.description, tags: e.categories, source: e.source,
       componentId: e.componentId, selection: null, callable: true, planned: false, capabilities: [id], harness: e.harness!})
   }
-  next.runtimeEntries = {entryIds: entries.map(e => e.id), digest: snapshotDigest(entries), baseDigest: snapshotDigest(registry)}
+  for (const e of intake) {
+    assert(!existing.has(e.id), 'published intake Entry collision'); existing.add(e.id)
+    next.implementations.push({id: e.id, semanticId: e.id, type: e.type, name: e.name, description: e.description,
+      tags: e.categories, source: e.source, componentId: e.componentId, selection: e.selection ?? null,
+      callable: e.trust === 'formal' && e.install !== undefined, planned: false, capabilities: [], ...(e.harness ? {harness: e.harness} : {})})
+  }
+  const added = [...entries, ...intake]
+  next.runtimeEntries = {entryIds: added.map(e => e.id), digest: snapshotDigest(entries), baseDigest: snapshotDigest(registry),
+    ...(intake.length ? {intakeIds: intake.map(e => e.id)} : {})}
   return next
 }
 

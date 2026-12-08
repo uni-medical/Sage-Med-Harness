@@ -1,0 +1,34 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:longevity-genie/biothings-mcp
+name: BioThings database metadata
+description:
+  en: Read the public MyGene.info database statistics and metadata.
+  zh: 查看 MyGene.info 的公开数据库元数据和总体统计。
+source:
+  repository: https://github.com/longevity-genie/biothings-mcp
+  revision: bbfb870f55ee18482200db8492915e59d70f5fe6
+install:
+  kind: mcp
+  selector: mcp-metadata
+  specifier: pypi:biothings-mcp@0.1.6?entrypoint=stdio
+  server_name: biothings-metadata
+  integrities:
+    linux-x64: sha256:3714ce79d19f70dfefcf0ef4cd71ffd04fc60ca54d99aac45af78564b6b8e807
+  python_requirements:
+    - biothings-typed-client==0.0.9
+    - fastmcp==4.1.0
+    - hishel==0.1.5
+    - mcp==2.3.0
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - get_gene_metadata
+  evidence:
+    - The metadata handler is byte-identical in the fixed source revision and audited wheel.
+    - A fresh Linux x64 installation registered the tool and returned public metadata in a named DSH Profile.

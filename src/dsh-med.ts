@@ -52,8 +52,9 @@ async function main(args: string[]): Promise<void> {
     const scope = index < 0 ? 'workflow' : values[index + 1]
     if (index >= 0) values.splice(index, 2)
     if (scope === 'entry') return (await import('./authoring/entry-check-cli.js')).entryCheckCommand(values)
+    if (scope === 'metaharness') return (await import('./metaharness/check-cli.js')).metaharnessCheckCommand(values)
     if (scope === 'evidence') return legacy(['verify-evidence', ...values])
-    if (scope !== 'workflow') throw Error('check --scope must be workflow, evidence or entry')
+    if (scope !== 'workflow') throw Error('check --scope must be workflow, evidence, entry or metaharness')
     return legacy(['workflow-check', ...values])
   }
   if (route.kind === 'execute') {

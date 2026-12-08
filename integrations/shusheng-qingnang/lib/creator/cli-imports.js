@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {constants,createReadStream} from 'node:fs'
-import {access,lstat,readFile} from 'node:fs/promises'
+import {access,lstat,readFile,realpath} from 'node:fs/promises'
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from 'node:path'
 import {componentHome} from './skill-imports.js'
 import {guardPath} from './paths.js'
@@ -40,7 +40,7 @@ async function fileBytes(path, root, limit = 64 * 1024 * 1024) {
 async function verifyRuntime({path, sha256: expected}, kind) {
   assert(isAbsolute(path) && resolve(path) === path && !/^[/\\]{2}/.test(path) &&
     basename(path).toLowerCase() === kind + (process.platform === 'win32' ? '.exe' : ''), 'Invalid native CLI interpreter')
-  guardPath(path)
+  assert(await realpath(path) === path, 'CLI interpreter must use its canonical path')
   const info = await lstat(path)
   assert(info.isFile() && info.size > 0 && info.size <= 512 * 1024 * 1024 && sha256(expected), 'Invalid native CLI executable proof')
   if (process.platform !== 'win32') await access(path,constants.X_OK)

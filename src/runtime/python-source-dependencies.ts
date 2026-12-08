@@ -1,24 +1,141 @@
 // LOCKED: false
 import { createHash } from 'node:crypto'
-import { lstat, readFile, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { MEDICAL_MCPS_NATIVE_SOURCE } from './python-mcp-native-object.js'
 import { prepareReviewedMedicalApiRepair } from '../adapters/medical-mcp-api-repair.js'
 import { reviewedPythonPackagingPolicy } from './python-source-packaging.js'
 import { prepareTogoHttpSource } from './python-togo-http.js'
+import { APPLE_HEALTH_CLICKHOUSE, APPLE_HEALTH_MCP_SOURCE } from '../adapters/apple-health-mcp-runtime.js'
+import { appleHealthClickHouseQueryPolicy, isFixedAppleHealthClickHouse, prepareAppleHealthClickHouseQueries } from './apple-health-clickhouse-queries.js'
+import { adaptPubmedMcpPublicSource, isFixedPubmedMcpSource, PUBMED_MCP_PUBLIC } from '../adapters/pubmed-mcp-runtime.js'
+import { AACT_LOCAL, adaptAactLocalDatabase, isAactSource } from '../adapters/aact-local-runtime.js'
 
 export interface ReviewedPythonSourcePolicy {
   name: string
   manifestSha256: string
   constraints: string[]
+  auxiliaryFiles?: Record<string, string>
   localPackages: { path: string; name: string; version: string; manifestSha256: string }[]
   localWheels?: { path: string; name: string; version: string; sha256: string }[]
 }
 
+const PUBMED_SEARCH_SDK1 = {
+  policy: 'pubmed-search-sdk1-stderr', repository: 'https://github.com/wavelovey/pubmed_search',
+  revision: 'f56aa71342adbc3725901532b5f0e464219d27c8', packageName: 'pubmed-search', version: '0.1.0',
+  manifestSha256: 'b83980af8a422d3b56b4bd12f2479232cf4d69fbee12f37e62f4e4992f29d995',
+  requirement: 'mcp==1.30.0',
+  serverPath: 'src/pubmed_search/server.py',
+  serverSha256: 'be8145dfed3e249801b7f24187f241352bee57d77f84aef3c130aa022e82ae7c',
+  adaptedServerSha256: '6073a3a48491a6441b1ca12ce1b064badeb9714930440a4c55bdf1f05da37dcd',
+}
+export const PUBMED_SEARCH_SDK1_POLICY = PUBMED_SEARCH_SDK1.policy
+
+export const AUTOSEARCH_MCP_SDK1 = {
+  policy: 'autosearch-mcp-sdk1', repository: 'https://github.com/0xmariowu/autosearch',
+  revision: '00ad54c022a3effb9e848bb70b158b79584f6014', packageName: 'autosearch', version: '2026.04.26.2',
+  entrypoint: 'autosearch-mcp', manifestSha256: '3da7a5311d0e85ea4df8f5caf7313947d078c41508f0d56c0730fbbe38fc644b',
+  requirement: 'mcp==1.30.0',
+  sourceFiles: {
+    'autosearch/mcp/server.py': '7b49e98119ab827559012e570311ad2677bec898cac2e61f4d714398ee160693',
+    'autosearch/mcp/cli.py': '85e1615b9164189fdf0cd14ccffb66a9708d54fa19362fe35fbae850095e9643',
+  },
+} as const
+
+export function reviewedAutosearchMcpSdk1(details: {
+  providerKind?: string; repository?: string; revision?: string; packageName?: string; version?: string;
+  entrypoint?: string; sourceBuildPolicy?: string; pythonRequirements?: string[];
+}): boolean {
+  const source = AUTOSEARCH_MCP_SDK1
+  return details.providerKind === 'github-pypi' && details.repository?.toLowerCase() === source.repository
+    && details.revision === source.revision && details.packageName === source.packageName
+    && details.version === source.version && details.entrypoint === source.entrypoint
+    && details.sourceBuildPolicy === source.policy && details.pythonRequirements?.includes(source.requirement) === true
+}
+
+export function reviewedPubmedSearchSdk1(details: {
+  providerKind?: string; repository?: string; revision?: string; packageName?: string; version?: string;
+  sourceBuildPolicy?: string; pythonRequirements?: string[];
+}): boolean {
+  return details.providerKind === 'github-pypi' && details.repository?.toLowerCase() === PUBMED_SEARCH_SDK1.repository
+    && details.revision === PUBMED_SEARCH_SDK1.revision && details.packageName === PUBMED_SEARCH_SDK1.packageName
+    && details.version === PUBMED_SEARCH_SDK1.version && details.sourceBuildPolicy === PUBMED_SEARCH_SDK1_POLICY
+    && details.pythonRequirements?.includes(PUBMED_SEARCH_SDK1.requirement) === true
+}
+
+const DEEPCELL_DIRECTORY = 'servers/mcp-deepcell'
+const DEEPCELL_SERVER_FILE = 'mcp_deepcell/server.py'
+const DEEPCELL_SOURCE_SERVER = `src/${DEEPCELL_SERVER_FILE}`
+const DEEPCELL_SERVER_SHA256 = 'e25bcbc892b4731a7ea97e0d34017b6230321675f6aef5ddaec81eaaf90e6645'
+const DEEPCELL_OVERLAY_SERVER_SHA256 = 'fc7617448f29a05889ddf5d2b9d88f4666a3684f33f7f35b377243d5f3200060'
+const DEEPCELL_SHARED_MODULES = {
+  '__init__.py': '50f9099940908851ebd575c5e7ccdb2966fb11da3ff9f414eb7b83ae7767c987',
+  'config.py': '56a495cbe719fb4b50bc8458398dee6f1dde9417e19eebfa1f7d60acf36b06e0',
+  'dry_run.py': '748e03662869992fb31d0392c464a5e9e2753a32cff9d155dfc8bf42da42405f',
+  'graded_result.py': 'e339d326ee847b6583611563cf93e909bae4a98c133222eabd2d5064a2f13075',
+  'logging.py': '16d6595be8103293a804902927ec25c8cc6dc889f8625bf206d6126daa1432d6',
+  'transport.py': 'ea82b2e408cd1ca195d90e0297c5fe18ce74fc350dd075c2556aa2346d9bb841',
+  'validation.py': '4122b1ff676fcdab51ac42bef7a914bfeebd3cde1f47c95f87bee80e82b6366f',
+}
+const DEEPCELL_LAYOUT = {
+  policy: 'deepcell-overlay-compatibility-v2',
+  previousPolicy: 'deepcell-shared-sources-v1',
+  pythonModule: 'mcp_deepcell.__main__',
+  sourcePaths: [DEEPCELL_DIRECTORY, 'shared'],
+  sourceEvidence: {
+    [`${DEEPCELL_DIRECTORY}/pyproject.toml`]: '629ee32585ace33793c72ab5839523f354b135b549cf879a301364c3b9606d26',
+    [`${DEEPCELL_DIRECTORY}/Dockerfile`]: '1eaeacb3d7754b2ecceda3445afb5983bece171087e3653a1b3d502b98e3f7e7',
+    [`${DEEPCELL_DIRECTORY}/src/mcp_deepcell/__main__.py`]: 'fca6bbab106ae619b243b9f9cc4ccd9e82673628fad5a116e4d9d4067dd7961f',
+    [`${DEEPCELL_DIRECTORY}/${DEEPCELL_SOURCE_SERVER}`]: DEEPCELL_SERVER_SHA256,
+    'shared/pyproject.toml': '0be4a45dcb98d419666a2cb1b793bc341af6a1867fa6276c0f8976bc514d3ebf',
+    ...Object.fromEntries(Object.entries(DEEPCELL_SHARED_MODULES).map(([name, digest]) => [`shared/common/${name}`, digest])),
+  },
+  // TensorFlow 2.8 needs NumPy 1 and protobuf <3.20. Use compatible GCS
+  // libraries in the same environment without changing the upstream manifest.
+  constraints: ['deepcell==0.12.10', 'tensorflow==2.8.4', 'numpy==1.26.4', 'opencv-python-headless==4.11.0.86',
+    'protobuf==3.19.6', 'google-cloud-storage==3.4.0', 'google-api-core==2.24.1',
+    'googleapis-common-protos==1.63.0', 'proto-plus==1.24.0', 'fastmcp==2.14.1', 'mcp<2'],
+  requirements: ['pydantic-settings==2.13.1'],
+}
+
+/** The pinned upstream container stages shared/common as source in Python 3.10. */
+export function reviewedDeepCellLayout(repository: string, revision: string, name: string, version: string, directory?: string): typeof DEEPCELL_LAYOUT | undefined {
+  if (repository.toLowerCase() !== 'https://github.com/lynnlangit/precision-medicine-mcp'
+    || revision !== '52394602b442f25808b5c6f96d7be1029d1cbf04'
+    || name !== 'mcp-deepcell' || version !== '0.2.0' || directory !== DEEPCELL_DIRECTORY) return undefined
+  return DEEPCELL_LAYOUT
+}
+
+export async function prepareDeepCellLayout(selected: string, work: string, layout: typeof DEEPCELL_LAYOUT) {
+  for (const [path, digest] of Object.entries(layout.sourceEvidence)) await checkedSourceBytes(selected, path, digest)
+  const common = join(work, 'src', 'common')
+  await mkdir(common)
+  for (const [name, digest] of Object.entries(DEEPCELL_SHARED_MODULES)) {
+    const source = await checkedSourceBytes(selected, `shared/common/${name}`, digest)
+    await writeFile(join(common, name), source, { flag: 'wx' })
+  }
+  const server = await checkedManifest(work, DEEPCELL_SOURCE_SERVER, DEEPCELL_SERVER_SHA256)
+  // scikit-image exposes the boundary function under segmentation.
+  const overlay = server.replace('from skimage import color, measure\n',
+    'from skimage import color, measure\nfrom skimage.segmentation import find_boundaries\n')
+    .replace('measure.find_boundaries(', 'find_boundaries(')
+  const adaptedServerSha256 = createHash('sha256').update(overlay).digest('hex')
+  if (adaptedServerSha256 !== DEEPCELL_OVERLAY_SERVER_SHA256) throw new Error('DeepCell overlay compatibility source differs from its reviewed build')
+  await writeFile(join(work, DEEPCELL_SOURCE_SERVER), overlay, { encoding: 'utf8' })
+  return { policy: layout.policy, sourceEvidence: layout.sourceEvidence, adaptedServerSha256,
+    constraints: layout.constraints, requirements: layout.requirements }
+}
+
+export async function verifyInstalledDeepCellLayout(sitePackages: string): Promise<void> {
+  for (const [name, digest] of Object.entries(DEEPCELL_SHARED_MODULES)) await checkedSourceBytes(sitePackages, `common/${name}`, digest)
+  await checkedSourceBytes(sitePackages, DEEPCELL_SERVER_FILE, DEEPCELL_OVERLAY_SERVER_SHA256)
+}
+
 const RWA_REVISION = '51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d'
-const PYOMOP_HTTP_REVISION = 'dfaa6d4062dbc600f52f5377019a347c4caa2cc7'
-const PYOMOP_HTTP_MANIFEST = '1f0e1a65e93ec6ea6b049d2ba5512434082cdb724d5224ca83c4f75428f86137'
+const PYOMOP_REVISION = 'dfaa6d4062dbc600f52f5377019a347c4caa2cc7'
+const PYOMOP_MANIFEST = '1f0e1a65e93ec6ea6b049d2ba5512434082cdb724d5224ca83c4f75428f86137'
+const PYOMOP_ARCHIVE_VERSION = '0.1.0'
 const PYOMOP_HTTP_SERVER = 'e74df522a4f0ccadc01a439ab1e6bc07b402e4e8d636c4e599ac15e2a58138f9'
 const PYOMOP_HTTP_CHANGES = [
   ['from starlette.routing import Route', 'from starlette.routing import Mount, Route\n        from starlette.responses import Response'],
@@ -29,17 +146,60 @@ const PYOMOP_HTTP_CHANGES = [
 
 /** 数据：固定PyOMOP来源与具体HTTP命令；算法：摘要绑定ASGI修复配方，其他命令不继承缓存或适配。 */
 export function pyomopHttpSourceRecipe(repository: string, revision: string, packageName: string, version: string, command?: string): string | undefined {
-  if (repository.toLowerCase() !== 'https://github.com/dermatologist/pyomop' || revision !== PYOMOP_HTTP_REVISION
-      || packageName !== 'pyomop' || version !== '0.1.0' || command !== 'pyomop-mcp-server-http') return undefined
-  return createHash('sha256').update(JSON.stringify({ manifest: PYOMOP_HTTP_MANIFEST, server: PYOMOP_HTTP_SERVER, changes: PYOMOP_HTTP_CHANGES })).digest('hex')
+  if (repository.toLowerCase() !== 'https://github.com/dermatologist/pyomop' || revision !== PYOMOP_REVISION
+      || packageName !== 'pyomop' || version !== PYOMOP_ARCHIVE_VERSION || command !== 'pyomop-mcp-server-http') return undefined
+  return createHash('sha256').update(JSON.stringify({ manifest: PYOMOP_MANIFEST, server: PYOMOP_HTTP_SERVER, changes: PYOMOP_HTTP_CHANGES })).digest('hex')
+}
+
+/** The pinned PyOMOP manifest declares this version for builds from an archive without Git metadata. */
+export function reviewedPyomopArchiveVersion(repository: string, revision: string, packageName: string, manifestSha256?: string): string | undefined {
+  if (repository.toLowerCase() === 'https://github.com/dermatologist/pyomop' && revision === PYOMOP_REVISION
+      && packageName === 'pyomop' && manifestSha256 === PYOMOP_MANIFEST) return PYOMOP_ARCHIVE_VERSION
+  return undefined
 }
 
 /** 数据：固定共享包与遗漏的本地模块；算法：核对原文件后补打包包含项，保留依赖声明并返回审计摘要。 */
 export async function prepareReviewedPythonLocalPackaging(repository: string, revision: string, selected: string, command?: string): Promise<Record<string, string> | undefined> {
+  if (isFixedAppleHealthClickHouse(repository, revision)) return prepareAppleHealthClickHouseQueries(selected)
+  if (isAactSource(repository, revision, AACT_LOCAL.packageName)) {
+    await checkedManifest(selected, 'pyproject.toml', AACT_LOCAL.manifestSha256)
+    const path = 'src/database.py'
+    const original = await checkedManifest(selected, path, AACT_LOCAL.databaseSha256)
+    const content = adaptAactLocalDatabase(original)
+    const digest = createHash('sha256').update(content).digest('hex')
+    if (digest !== AACT_LOCAL.adaptedDatabaseSha256) throw new Error('Unexpected reviewed AACT database module output')
+    await writeFile(join(selected, path), content, 'utf8')
+    return { policy: AACT_LOCAL.policy, [path]: digest }
+  }
+  if (isFixedPubmedMcpSource(repository, revision, PUBMED_MCP_PUBLIC.packageName)) {
+    const source = PUBMED_MCP_PUBLIC
+    await checkedManifest(selected, 'pyproject.toml', source.manifestSha256)
+    const outputs = await Promise.all((Object.keys(source.sourceFiles) as (keyof typeof source.sourceFiles)[]).map(async path => {
+      const original = await checkedManifest(selected, path, source.sourceFiles[path])
+      const content = adaptPubmedMcpPublicSource(path, original)
+      const digest = createHash('sha256').update(content).digest('hex')
+      if (digest !== source.adaptedFiles[path]) throw new Error(`Unexpected reviewed PubMed MCP build output: ${path}`)
+      return { path, content, digest }
+    }))
+    for (const { path, content } of outputs) await writeFile(join(selected, path), content, 'utf8')
+    return { policy: source.policy, ...Object.fromEntries(outputs.map(({ path, digest }) => [path, digest])) }
+  }
+  const pubmed = PUBMED_SEARCH_SDK1
+  if (repository.toLowerCase() === pubmed.repository && revision === pubmed.revision) {
+    await checkedManifest(selected, 'pyproject.toml', pubmed.manifestSha256)
+    const original = await checkedManifest(selected, pubmed.serverPath, pubmed.serverSha256)
+    const adapted = original.replace("    handlers=[\n        logging.StreamHandler(sys.stderr),\n        logging.FileHandler('pubmed_search.log')\n    ]",
+      '    handlers=[logging.StreamHandler(sys.stderr)]')
+      .replace('logger.info(f"Configured Entrez with email: {email}")', 'logger.info("Configured Entrez contact email")')
+    const adaptedSha256 = createHash('sha256').update(adapted).digest('hex')
+    if (adaptedSha256 !== pubmed.adaptedServerSha256) throw new Error('reviewed PubMed Search logging differs from its fixed source')
+    await writeFile(join(selected, pubmed.serverPath), adapted)
+    return { policy: pubmed.policy, originalSha256: pubmed.serverSha256, adaptedSha256 }
+  }
   const togo = await prepareTogoHttpSource(repository, revision, selected, command)
   if (togo !== undefined) return togo
   if (pyomopHttpSourceRecipe(repository, revision, 'pyomop', '0.1.0', command) !== undefined) {
-    await checkedManifest(selected, 'pyproject.toml', PYOMOP_HTTP_MANIFEST)
+    await checkedManifest(selected, 'pyproject.toml', PYOMOP_MANIFEST)
     const original = await checkedManifest(selected, 'src/pyomop/mcp/server.py', PYOMOP_HTTP_SERVER)
     let adapted = original
     for (const [before, after] of PYOMOP_HTTP_CHANGES) {
@@ -93,13 +253,64 @@ const RWA_MANIFESTS: Record<string, string> = {
 }
 const RWA_SHARED_USERS = new Set(['research-workflow-assistant', 'bibliography-manager', 'chat-exporter', 'crossref-server', 'europe-pmc-server', 'openalex-server', 'pubmed-mcp-server', 'semantic-scholar-server', 'zotero-server'])
 
+const OMICSCLAW_SOURCE = { repository: 'https://github.com/tiangzlab/omicsclaw',
+  revision: '6fbd79f262e3fd3552efe9f675574ffb165019ab', packageName: 'omicsclaw' }
+export const OMICSCLAW_INTERACTIVE_POLICY = 'omicsclaw-interactive-dependencies-v1'
+
+export function reviewedOmicsClawInteractive(repository?: string, revision?: string, packageName?: string, bin?: string): boolean {
+  return repository?.toLowerCase() === OMICSCLAW_SOURCE.repository && revision === OMICSCLAW_SOURCE.revision
+    && packageName === OMICSCLAW_SOURCE.packageName && (bin === 'oc-chat' || bin === 'omicsclaw-chat')
+}
+
 /** Compatibility follows reviewed imports in an immutable source, never all MCP packages. */
-export function reviewedPythonSourcePolicy(repository: string, revision: string, packageName: string): ReviewedPythonSourcePolicy | undefined {
+export function reviewedPythonSourcePolicy(repository: string, revision: string, packageName: string, cliBin?: string): ReviewedPythonSourcePolicy | undefined {
+  if (isAactSource(repository, revision, packageName)) {
+    return { name: AACT_LOCAL.policy, manifestSha256: AACT_LOCAL.manifestSha256, constraints: ['mcp==1.30.0'],
+      localPackages: [], auxiliaryFiles: { 'src/database.py': AACT_LOCAL.databaseSha256 } }
+  }
+  if (isFixedPubmedMcpSource(repository, revision, packageName)) {
+    const source = PUBMED_MCP_PUBLIC
+    return { name: source.policy, manifestSha256: source.manifestSha256, constraints: [source.sdk],
+      localPackages: [], auxiliaryFiles: source.sourceFiles }
+  }
+  // In SDK 2 the low-level Server no longer exposes the list_tools/call_tool decorators.
+  const pubmed = PUBMED_SEARCH_SDK1
+  if (repository.toLowerCase() === pubmed.repository && revision === pubmed.revision && packageName === pubmed.packageName) {
+    return { name: pubmed.policy, manifestSha256: pubmed.manifestSha256, constraints: [pubmed.requirement], localPackages: [],
+      auxiliaryFiles: { [pubmed.serverPath]: pubmed.serverSha256 } }
+  }
+  const autosearch = AUTOSEARCH_MCP_SDK1
+  if (repository.toLowerCase() === autosearch.repository && revision === autosearch.revision && packageName === autosearch.packageName
+    && (cliBin === undefined || cliBin === autosearch.entrypoint)) {
+    return { name: autosearch.policy, manifestSha256: autosearch.manifestSha256, constraints: [autosearch.requirement],
+      localPackages: [], auxiliaryFiles: autosearch.sourceFiles }
+  }
+  if (isFixedAppleHealthClickHouse(repository, revision) && packageName === APPLE_HEALTH_MCP_SOURCE.packageName) {
+    return { name: appleHealthClickHouseQueryPolicy, manifestSha256: APPLE_HEALTH_CLICKHOUSE.manifestSha256,
+      constraints: ['chdb==4.5.1', 'chdb-core==26.11.1'], localPackages: [], auxiliaryFiles: APPLE_HEALTH_CLICKHOUSE.sourceEvidence }
+  }
   // 数据：固定源码及其原 uv.lock；算法：按原锁定的直接依赖安装，保留 manifest 的 extras 和完整依赖声明。
   const medical = MEDICAL_MCPS_NATIVE_SOURCE
   if (repository.toLowerCase() === medical.repository && revision === medical.revision && packageName === medical.packageName) {
     return { name: 'medical-mcps-original-lock-v1', manifestSha256: medical.manifestSha256,
       constraints: ["mcp==1.21.0", "httpx==0.28.1", "starlette==0.50.0", "uvicorn==0.38.0", "pydantic-settings==2.12.0", "pydantic==2.12.4", "chembl-webresource-client==0.10.9", "curl-cffi==0.13.0", "hishel==1.1.5", "tenacity==9.1.2", "sentry-sdk==2.44.0", "pyyaml==6.0.3", "neo4j==6.0.3", "bmt==1.4.6", "h2==4.3.0"], localPackages: [] }
+  }
+  if (repository.toLowerCase() === OMICSCLAW_SOURCE.repository && revision === OMICSCLAW_SOURCE.revision && packageName === OMICSCLAW_SOURCE.packageName) {
+    // The bundled runtime declares these dependencies in environment.yml. The interactive extra in pyproject.toml is empty.
+    const interactive = reviewedOmicsClawInteractive(repository, revision, packageName, cliBin)
+    return { name: interactive ? OMICSCLAW_INTERACTIVE_POLICY : 'omicsclaw-cli-yaml-dependency',
+      manifestSha256: 'ffa0b96c97f89477eff58d895f87165c8b3a0dcc4ec6363e6db73e1ebe4dcc6b',
+      constraints: ['PyYAML==6.0.3', ...(interactive ? [
+        'rich==15.0.0', 'prompt-toolkit==3.0.53', 'questionary==2.1.1', 'aiosqlite==0.22.1',
+        'requests==2.34.2', 'openai==2.26.0', 'httpx==0.28.1',
+      ] : [])], localPackages: [], auxiliaryFiles: {
+        'environment.yml': '6a5581b2318f160eb43c2f4b0aacbf0abcb3fdb58200da88589e85f9e9634cda',
+        'scripts/build-backend-runtime.py': '83d36b9697f1c9054fb7f07ec91f80a4b9dc2dbdca58f6d22907f765173a42f7',
+        ...(interactive ? {
+          'omicsclaw/surfaces/cli/__init__.py': 'dbd858408f540060451cc08d5803406101053ca80bde2105e8651ecb470fc83a',
+          'omicsclaw/surfaces/cli/interactive.py': '0b527f7b50d59632554f6eae2347e6ffdd29b588bfab73a9ca67086305955d39',
+        } : {}),
+      } }
   }
   // 固定源码的 scholarly 导入 bibtexparser.bibdatabase；该模块只存在于 BibTeXParser 1 系列。
   if (repository.toLowerCase() === 'https://github.com/biocontext-ai/knowledgebase-mcp'
@@ -117,7 +328,7 @@ export function reviewedPythonSourcePolicy(repository: string, revision: string,
         sha256: '9d0a805e6307c6b809a4c1f426665727221120fd779e898673d358d208c6dd2d' }] }
   }
   const cliSdk1 = [
-    ['https://github.com/dermatologist/pyomop', 'dfaa6d4062dbc600f52f5377019a347c4caa2cc7', 'pyomop', '1f0e1a65e93ec6ea6b049d2ba5512434082cdb724d5224ca83c4f75428f86137'],
+    ['https://github.com/dermatologist/pyomop', PYOMOP_REVISION, 'pyomop', PYOMOP_MANIFEST],
     ['https://github.com/appsilon/tealflowmcp', '1e2b752559c844f5fac29d4c7a0a97969e551239', 'tealflow-mcp', '79a617957b36a23b3da16731e168512e1b5c09bf6e2fe54420c88a2b26ebe244'],
   ].find(row => row[0] === repository.toLowerCase() && row[1] === revision && row[2] === packageName)
   // 数据：固定源码的 SDK 1 导入和未设上界的声明；算法：在原范围内选择 SDK 1，保留其他依赖。
@@ -188,6 +399,10 @@ export async function verifyReviewedPythonSourcePolicy(selected: string, work: s
   const rootManifest = workPath === '' ? 'pyproject.toml' : `${workPath}/pyproject.toml`
   await checkedManifest(selected, rootManifest, policy.manifestSha256)
   const manifests = [{ path: rootManifest, sha256: policy.manifestSha256 }]
+  for (const [path, sha256] of Object.entries(policy.auxiliaryFiles ?? {})) {
+    await checkedSourceBytes(selected, path, sha256)
+    manifests.push({ path, sha256 })
+  }
   for (const project of policy.localPackages) {
     const path = `${project.path}/pyproject.toml`
     const content = await checkedManifest(selected, path, project.manifestSha256)

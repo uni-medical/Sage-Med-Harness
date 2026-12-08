@@ -6,11 +6,13 @@ description:
 install:
   args: []
   env_refs:
+    - FHIR_BASE_URL
     - INTERNAL_TOKEN_MINT_SECRET
     - READ_TOKEN_AUTOMINT
     - SHL_BASE
     - SHL_SERVER_URL
     - TENANT_ID
+  required_env_refs: []
   kind: mcp
   selector: fhir-mcp-guardrails
   server_name: fhir-mcp-guardrails
@@ -23,7 +25,7 @@ source:
   revision: 4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1
 type: mcp
 verification:
-  checked_at: 2026-11-08
+  checked_at: 2026-12-08
   evidence:
     - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/ecosystem-algorithms-2026-10-20/loop-install-and-demos-2026-10-21/admission-evidence/fhir_stats-normal-actual.json
     - /mnt/disks/bulk/usr/code-dsh-med/released_code/code/roadmap/3_-open-medical-plugin-ecosystem/08_-first-principles-architecture/awesome-dsh-med-plugin/runs/ecosystem-algorithms-2026-10-20/loop-install-and-demos-2026-10-21/admission-evidence/fhir_stats-normal-assertions.json
@@ -217,19 +219,24 @@ verification:
     - fhir_commit_write
     - fhir_compiled_truth
     - fhir_get_token
+    - fhir_interpret_labs
     - fhir_lastn
+    - fhir_permission_evaluate
     - fhir_propose_write
     - fhir_read
     - fhir_search
     - fhir_seed
     - fhir_stats
     - fhir_subscription_topics
+    - fhir_validate
+    - guardrail_conformance
     - questionnaire_extract
     - questionnaire_populate
     - rx_transfer_request
     - search
     - shl_generate
     - sources_check
+    - wearables_sync_status
   status: runtime-tested
   tested_platforms:
     - linux-x64

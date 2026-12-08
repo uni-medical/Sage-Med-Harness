@@ -1,0 +1,32 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:maziyarpanahi/openmed
+name: OpenMed MCP
+description:
+  en: List local OpenMed model and PII language metadata over stdio.
+  zh: 通过 stdio 读取本地 OpenMed 模型目录和隐私文本处理语言列表。
+source:
+  repository: https://github.com/maziyarpanahi/openmed
+  revision: edf416073589badd76d29b668c70428484152b8b
+install:
+  kind: mcp
+  selector: mcp-openmed-stdio
+  specifier: github:maziyarpanahi/openmed?bin=openmed-mcp#edf416073589badd76d29b668c70428484152b8b
+  server_name: openmed-stdio
+  args:
+    - --transport
+    - stdio
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - openmed_list_models
+    - openmed_list_pii_languages
+    - openmed_search_models
+  evidence:
+    - Installed the fixed source using its declared MCP extra and explicit stdio console.
+    - The three catalog tools returned local metadata in an offline DSH Profile and completed deterministic Agent turns.

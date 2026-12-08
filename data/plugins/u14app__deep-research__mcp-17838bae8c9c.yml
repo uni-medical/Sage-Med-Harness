@@ -15,16 +15,25 @@ install:
   server_name: deep-research-17838bae
   args: []
   env_refs:
-    - MCP_AI_PROVIDER
-    - MCP_SEARCH_PROVIDER
-    - MCP_TASK_MODEL
-    - MCP_THINKING_MODEL
+    - DEEP_RESEARCH_MCP_URL
+  required_env_refs:
+    - DEEP_RESEARCH_MCP_URL
 verification:
-  status: source-reviewed
-  checked_at: 2026-09-19
-  runtime_tested: false
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - deep-research
+    - generate-SERP-query
+    - search-task
+    - write-final-report
+    - write-research-plan
   evidence:
     - 05 QA configure for entry:u14app/deep-research:mcp:npm:deep-research:deep-research.
     - Landed source github:u14app/deep-research#4a211edd9face54d0786ecf73e69ce5257627e20.
-    - Secrets are prompted at install time and are not stored in the catalog.
+    - DSH 0.2.2-rc.2 connected to the fixed source build over loopback and invoked all five tools with synthetic Ollama and SearXNG responses.
+    - The deployment and its model and search settings are provided by the user.
+    - The address field accepts the loopback /api/mcp endpoint without URL credentials.
     - Scientific or clinical validity is not claimed by this record.

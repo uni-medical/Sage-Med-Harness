@@ -1,9 +1,55 @@
 import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {mkdtemp, rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {test} from 'node:test'
+import {fileURLToPath} from 'node:url'
 import {gzipSync} from 'node:zlib'
 import {extractJsonObject, validateGeneratedPluginImports} from '../src/paper2plugin/index.ts'
 import {captureOpenPaper, captureWebOrRepoSource, extractArticle, isPublicHttpsUrl} from '../src/paper2plugin/literature.ts'
 import {decompressIfGz} from '../src/shared/data-file.ts'
+
+test('paper draft and review offer optional repair with the current acceptance digest', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'sagemed-paper-review-'))
+  t.after(() => rm(root, {recursive: true, force: true}))
+  const repo = fileURLToPath(new URL('../', import.meta.url))
+  const fixture = join(repo, 'examples', 'metaharness', 'context')
+  const env = {...process.env, DSH_MED_USER_INVENTORY: join(root, 'user'), DSH_MED_FORMAL_INVENTORY: join(root, 'formal')}
+  const command = (...args) => {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', 'src/dsh-med.ts', ...args], {
+      cwd: repo, env, encoding: 'utf8', timeout: 30_000,
+    })
+    assert.ifError(result.error)
+    return result
+  }
+
+  const draft = command('create', 'draft', 'Review a synthetic context mechanism',
+    '--from', join(fixture, 'method-note.md'), '--role', 'contextMemory',
+    '--module', join(fixture, 'index.mjs'), '--tests', join(fixture, 'tests.mjs'))
+  assert.equal(draft.status, 2, draft.stderr)
+  const draftView = JSON.parse(draft.stdout)
+  assert.equal(draftView.status, 'review-required')
+
+  const review = command('create', 'review', '--draft', draftView.draft.draftId)
+  assert.equal(review.status, 0, review.stderr)
+  const reviewView = JSON.parse(review.stdout)
+  assert.equal(reviewView.review.digest, draftView.review.digest)
+  const accept = ['create', 'build', '--draft', draftView.draft.draftId, '--accept', reviewView.review.digest]
+  for (const view of [draftView, reviewView]) {
+    const actions = view.nextActions
+    assert.deepEqual(actions.find(item => item.action === 'accept').args, accept)
+    assert.deepEqual(actions.find(item => item.action === 'accept-with-repair').args, [...accept, '--repair', '--checks'])
+  }
+
+  const missingChecks = command(...accept, '--repair')
+  assert.equal(missingChecks.status, 1)
+  assert.match(missingChecks.stderr, /build repair requires a produced paper Plugin and --checks FILE/)
+
+  const overBudget = command(...accept, '--repair-rounds', '6')
+  assert.equal(overBudget.status, 1)
+  assert.match(overBudget.stderr, /repair rounds must be between 1 and 5/)
+})
 
 test('extractJsonObject handles direct JSON, fenced blocks, and trailing text', () => {
   assert.deepEqual(extractJsonObject('{"a":1}'), {a: 1})

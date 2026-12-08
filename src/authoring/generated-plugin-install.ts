@@ -4,12 +4,12 @@ import {parseEntryHarness, type EntryHarness} from './entry-harness.js'
 import {probeGeneratedMechanism} from './generated-plugin-probe.js'
 import {lstat, mkdir, mkdtemp, readdir, rename, rm, writeFile} from 'node:fs/promises'
 import {homedir} from 'node:os'
-import {dirname, join, resolve} from 'node:path'
+import {dirname, isAbsolute, join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {stringify} from 'yaml'
 import {assertIntakePath, readIntakeFile, withIntakeFileLock, withManagedProcessLock} from '../entry/entry-intake-state.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
-import {run} from '../shared/process.js'
+import {globalDshEntry, run} from '../shared/process.js'
 import {atomicWrite} from '../metaharness/store.js'
 import type {UserEntry} from '../inventory/user-inventory.js'
 import type {InstallOptions, InstallPlan} from '../install/index.js'
@@ -65,15 +65,30 @@ export async function planGeneratedPlugin(source: string, options: InstallOption
   return {type: 'dsh-plugin', requestedSource: source, resolvedSource: source, profile: options.profile, destination: join(home, 'profiles', options.profile, 'node_modules', packageName), installability: 'ready', verification: 'provider-metadata', requiresAllowUnreviewed: true,
     actions: ['install pinned Plugin, execute tests and verify native Profile composition'], warnings: ['Installation and tests do not establish task accuracy.'], details: {providerKind: 'generated-plugin', packageName, sha256: a.digest, version: a.entryVersion}}
 }
+
+/** A named Profile needs a compatible local SDK even when no model is configured. */
+async function generatedPluginRuntime(cwd: string) {
+  const {loadOptionalSettings} = await import('../metaharness/settings.js')
+  const configured = await loadOptionalSettings()
+  if (configured !== undefined) return {runtime: configured.runtime}
+  const entry = process.env.DSH_FORGE_DSH_ENTRY ?? await globalDshEntry(cwd).catch(cause => {
+    throw new Error('Generated Plugin installation requires a local DSH CLI and SDK. Set DSH_FORGE_DSH_ENTRY to the installed @deepseek-ai/dsh/lib/bin.js.', {cause})
+  })
+  const runtime = resolve(entry, '../../../../..')
+  assert(isAbsolute(entry) && resolve(entry) === join(runtime, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'),
+    'DSH_FORGE_DSH_ENTRY must identify the installed @deepseek-ai/dsh/lib/bin.js')
+  return {runtime}
+}
 /** 数据：已落盘代码和独立检查；算法：不继承密钥，验证真实工具注册及非空测试，完整保留失败输出。 */
-export async function verifyGeneratedPlugin(directory: string, harness?: EntryHarness) {
-  const {loadSettings} = await import('../metaharness/settings.js'), {runtimePaths} = await import('../metaharness/runtime.js')
-  const runtime = await runtimePaths(await loadSettings()), validator = pathToFileURL(join(runtime.modules, '@deepseek-ai/dsh-tools/lib/index.js')).href
+export async function verifyGeneratedPlugin(directory: string, harness?: EntryHarness, modules?: string) {
+  const {runtimePaths} = await import('../metaharness/runtime.js')
+  modules ??= (await runtimePaths(await generatedPluginRuntime(directory))).modules
+  const validator = pathToFileURL(join(modules, '@deepseek-ai/dsh-tools/lib/index.js')).href
   const probe = `const m=await import('./index.mjs');const names=[];if(!m.inject?.includes('tools')||typeof m.apply!=='function')throw Error('environment Plugin must register tools; declare --role for a mechanism Plugin');const {assertSupportedJsonSchema}=await import(${JSON.stringify(validator)});await m.apply({tools:{register(t){assertSupportedJsonSchema(t.output.schema);if(typeof t.execute!=='function'||typeof t.output.render!=='function'||typeof t.name!=='string'||!t.name||names.includes(t.name))throw Error('invalid tool registration');names.push(t.name)}}},{});if(!names.length)throw Error('no registered tools');console.log(JSON.stringify({toolNames:names}))`
   const electronNode = process.env.ELECTRON_RUN_AS_NODE === '1' || 'electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {}
   const env = {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_MED_PLUGIN_PATH: join(directory, 'index.mjs'), ...electronNode}
   const mechanism = harness && harness.role !== 'environment'
-  const contract = mechanism ? await probeGeneratedMechanism(directory, runtime.modules, undefined, harness) : await run([process.execPath, '--input-type=module', '-e', probe], {cwd: directory, env, timeoutMs: 15000, maxOutputBytes: 1024 * 1024})
+  const contract = mechanism ? await probeGeneratedMechanism(directory, modules, undefined, harness) : await run([process.execPath, '--input-type=module', '-e', probe], {cwd: directory, env, timeoutMs: 15000, maxOutputBytes: 1024 * 1024})
   const tests = await run([process.execPath, '--test', '--test-reporter=tap', 'tests.mjs'], {cwd: directory, env, timeoutMs: 60000, maxOutputBytes: 1024 * 1024})
   const checks = await readIntakeFile(join(directory, 'checks.mjs'), true) ? await run([process.execPath, '--test', '--test-reporter=tap', 'checks.mjs'], {cwd: directory, env, timeoutMs: 60000, maxOutputBytes: 1024 * 1024}) : null
   const passed = (r: typeof tests) => r.exitCode === 0 && /# tests [1-9]/.test(r.stdout) && /^# Subtest: (?!.*\.(?:mjs|js|ts)\s*$).+/m.test(r.stdout)
@@ -104,11 +119,13 @@ async function existingPluginDirectory(path: string) {
 export async function installGeneratedPlugin(plan: InstallPlan, options: InstallOptions, installationId: string): Promise<string> {
   const a = await resolveGeneratedPlugin(plan.resolvedSource, options), directory = plan.destination!, profile = resolve(directory, '../../..')
   assert(directory === join(profile, 'node_modules', plan.details.packageName!), 'generated Plugin destination mismatch')
+  const {nativeRows, runtimePaths} = await import('../metaharness/runtime.js')
+  const runtimeSelection = await generatedPluginRuntime(resolve(options.cwd ?? process.cwd()))
+  const runtime = await runtimePaths(runtimeSelection)
   await assertIntakePath(directory); await mkdir(profile, {recursive: true})
   return withGeneratedPluginProfileLock(profile, async () => {
     const harness = generatedPluginHarness(a)
-    const {nativeRows} = await import('../metaharness/runtime.js'), {loadSettings} = await import('../metaharness/settings.js')
-    const rows = harness?.replaces?.length ? await nativeRows(await loadSettings(), 'sdk') : new Map<string, string>()
+    const rows = harness?.replaces?.length ? await nativeRows(runtimeSelection, 'sdk') : new Map<string, string>()
     const replacements = (harness?.replaces ?? []).map(name => {assert(rows.has(name), 'unknown native replacement ' + name); return {id: rows.get(name), disabled: true}})
     const owner = {installationId, source: plan.resolvedSource, digest: a.digest}
     const files = [...a.files, {path: 'package.json', content: JSON.stringify({name: plan.details.packageName, version: '1.0.0', type: 'module', dsh: {bundle: {patch: 'cordis.patch.yml'}}})},
@@ -132,7 +149,7 @@ export async function installGeneratedPlugin(plan: InstallPlan, options: Install
         await rm(staging, {recursive: true, force: true})
       }
     }
-    plan.details.tools = await verifyGeneratedPlugin(directory, harness)
+    plan.details.tools = await verifyGeneratedPlugin(directory, harness, runtime.modules)
     assert(snapshotDigest((await readdir(directory)).filter(n => n !== 'verification.json').sort()) === snapshotDigest(files.map(f => f.path).sort()), 'generated Plugin file set changed during verification')
     for (const f of files) assert((await readIntakeFile(join(directory, f.path), false, 8 * 1024 * 1024))!.toString() === f.content, 'generated Plugin changed during verification')
     const path = join(profile, 'package.json'), before = await readIntakeFile(path, true, 200000)
@@ -141,8 +158,6 @@ export async function installGeneratedPlugin(plan: InstallPlan, options: Install
     pkg.dsh.profile.bundles = [...new Set([...pkg.dsh.profile.bundles, plan.details.packageName])]
     await atomicWrite(path, JSON.stringify(pkg, null, 2) + '\n')
     try {
-      const {runtimePaths} = await import('../metaharness/runtime.js'), {loadSettings} = await import('../metaharness/settings.js')
-      const runtime = await runtimePaths(await loadSettings())
       const electronNode = process.env.ELECTRON_RUN_AS_NODE === '1' || 'electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {}
       const result = await run([process.execPath, runtime.bin, '--profile', plan.profile!, '--dump-config'], {cwd: profile, env: {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_HOME: resolve(profile, '../..'), ...electronNode}, timeoutMs: 60000, maxOutputBytes: 4 * 1024 * 1024})
       assert(result.exitCode === 0 && result.stdout.includes(pathToFileURL(join(directory, 'index.mjs')).href), 'generated Plugin native composition failed: ' + result.stderr.slice(-2000))

@@ -16,11 +16,11 @@ export const newHarnessHelp = `
   sagemed-cli metaharness --prompt-file task.md
 默认使用当前目录；仅在指定其他目录时添加 --cwd DIR。首次使用需完成 setup。
 
-新增单声明流程（保留原 plan/build）：
+单声明操作
   metaharness guidance
   metaharness setup --runtime DIR --home DIR --profile NAME --base-url URL --model ID --key-env ENV [--timeout-ms N]
   dsh-med search TEXT
-  metaharness generate --id ID --query TEXT [--entry ID] [--gap TEXT] [--instructions-file FILE] [--plan FILE]
+  metaharness generate --id ID --query TEXT [--entry ID] [--gap TEXT] [--instructions-file FILE] [--plan FILE] [--preset ID]
   metaharness show --id ID [--section mechanisms|review|task|environment] [--json]
   metaharness list [--json]
   create draft QUERY
@@ -28,7 +28,8 @@ export const newHarnessHelp = `
   metaharness edit update ENTRY_ID [--name TEXT --description TEXT --tags A,B]
   metaharness edit exclude|restore ENTRY_ID
   metaharness edit --id ID --revision N --reason TEXT [--patch FILE | --patch-json JSON] [--add-entry ID] [--remove-entry ID]
-  metaharness assemble --id ID
+  metaharness assemble --id ID   # 声明带 --preset 时导出供 DSH 工作台安装的 Bundle
+  sagemed-cli check --scope metaharness [--runtime DIR] [--id ID]
   metaharness run --id ID [--stage NAME] [--prompt-file FILE] [--reference-file FILE] [--field-rules FILE] [--cwd DIR] [--after-run RUN] [--prior-stage-run HARNESS/RUN]
   metaharness agent --prompt-file FILE [--cwd DIR]
   metaharness agent "任务" [--cwd DIR]
@@ -77,20 +78,20 @@ export async function readAgentTask(args: string[]): Promise<{prompt: string; cw
   assert(Buffer.byteLength(prompt, 'utf8') <= 2 * 1024 * 1024, 'task exceeds 2 MiB; use a smaller task description')
   return {prompt, cwd: resolve(f.get('cwd', process.cwd()))}
 }
-/** 数据：新命令；算法：连接统一库入口，不改变已有 plan/build 解析与输出。 */
+/** 将单声明子命令分派到对应的 Harness 操作。 */
 export async function singleManifestCommand(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {process.stdout.write(newHarnessHelp); return}
   const [action, ...rest] = args
   let result: unknown
   if (action === 'guidance') {assert(!rest.length, 'guidance takes no arguments'); result = {guidance: harnessGuidance, commands: newHarnessHelp}}
   else if (action === 'generate') {
-    const f = parseHarnessFlags(rest, ['id', 'query', 'entry', 'gap', 'base-profile', 'instructions-file', 'plan'])
-    const planPath = f.optional('plan')
+    const f = parseHarnessFlags(rest, ['id', 'query', 'entry', 'gap', 'base-profile', 'instructions-file', 'plan', 'preset'])
+    const planPath = f.optional('plan'), preset = f.optional('preset')
     assert(!planPath || (!f.all('entry').length && !f.optional('instructions-file')), '--plan already supplies entries and instructions')
     const selection = planPath ? parseGenerationPlan(parseUnambiguousJson(await content(planPath))) : {
       entries: f.all('entry'), ...(f.optional('instructions-file') ? {instructions: await content(f.get('instructions-file'))} : {}),
     }
-    const generated = await generateHarness({id: f.get('id'), query: f.get('query'), ...selection, gaps: f.all('gap'), baseProfile: f.get('base-profile', 'sdk')})
+    const generated = await generateHarness({id: f.get('id'), query: f.get('query'), ...selection, gaps: f.all('gap'), baseProfile: f.get('base-profile', 'sdk'), ...(preset === undefined ? {} : {preset})})
     result = {...generated, guidance: harnessGuidance, ...(planPath ? {
       nextAction: generated.manifest.pending.length || Object.values(generated.manifest.review!.mechanisms).some(m => m.action !== 'keep')
         ? '核对 pending 与机制配置。需要实际修改时 edit，满足审阅要求后 assemble。'

@@ -1,7 +1,7 @@
 // LOCKED: false
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
-import { isLikelySkillAsset, SKILL_IGNORED_DIRECTORIES, SKILL_MAX_FILES } from './skill-limits.js'
+import { isOptionalSkillDataset, SKILL_IGNORED_DIRECTORIES, SKILL_MAX_FILES } from './skill-limits.js'
 
 export interface SkillSourceEntry { path: string; mode: string; sha?: string }
 export interface SkillMaterializedFile extends SkillSourceEntry { outputPath: string }
@@ -9,6 +9,29 @@ export interface SkillMaterializationEvidence {
   requestedSubpath: string
   resolvedSubpath: string
   links: { path: string; target: string; blob: string; outputPath: string }[]
+  omittedTutorials?: { path: string; revision: string }[]
+}
+
+const DATA_ANALYSIS_DIRECTORY = 'Skills/Research_Tools/Data_Analysis'
+const DATA_ANALYSIS_TUTORIALS = {
+  'python/numpy-tutorials': '7b044f984662c56ea989a64b3aedc4cc55edc137',
+  'python/pandas-cookbook': '69d3389e4d9fee6dcf8e59e4c91397e81da79163',
+  'python/pandas-workshop': 'cbe8e758d22a6bbf0278fd5c99e96ad5dfdfe35d',
+  'r/r-tidyverse-series': 'd5d070a5a9d624da94481c502fd914af709a23b2',
+  'r/tidyverse-workshop': '1978a1260387ee65d1917865c3c4e3f6f990bb5e',
+  'sql/biomedsql': 'e67ebf287e34e1ec7bd058bb37c125dffd8cd3a2',
+  'sql/healthcare-sql': 'bdba35c8a665466a907b4d8a45811198095dfdfb',
+  'sql/sql-for-analytics': '5246a920bc4917e4170a442b5bf55cbaf25246b4',
+  'visualization/data-viz-projects': 'df39adb0d36d961759ef14e654a6a1efca917585',
+  'visualization/tableau-powerbi-learning': '0289226b18b8c340601eb882be00355b62d7df34',
+}
+
+/** The Skill references tutorials/README.md, which lists the upstream links.
+ * The linked tutorial trees have no matching .gitmodules entries. */
+export function reviewedSkillTutorials(repository: string, revision: string, prefix?: string): NonNullable<SkillMaterializationEvidence['omittedTutorials']> {
+  if (repository.toLowerCase() !== 'https://github.com/mdbabumiamssm/llms-universal-life-science-and-clinical-skills-'
+    || revision !== '9b94a3cde1d03e30639d2469d3d8672749898a8a' || prefix !== DATA_ANALYSIS_DIRECTORY) return []
+  return Object.entries(DATA_ANALYSIS_TUTORIALS).map(([path, commit]) => ({ path: `${prefix}/tutorials/${path}`, revision: commit }))
 }
 
 export function safeSkillSourcePath(path: string, allowRoot = false): void {
@@ -140,7 +163,7 @@ export async function resolveSkillMaterialization(initial: SkillSourceEntry[], r
     const children = [...new Set(entries.filter(item => item.path.startsWith(sourcePrefix)).map(item => item.path.slice(sourcePrefix.length).split('/')[0]!))].sort()
     for (const child of children) {
       const output = outputPath === '' ? child : `${outputPath}/${child}`
-      if (SKILL_IGNORED_DIRECTORIES.has(child) || isLikelySkillAsset(output) || isLikelySkillAsset(child)) continue
+      if (SKILL_IGNORED_DIRECTORIES.has(child) || isOptionalSkillDataset(child)) continue
       await walk(sourcePrefix + child, output, next)
     }
   }

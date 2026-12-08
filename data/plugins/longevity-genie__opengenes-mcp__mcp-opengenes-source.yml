@@ -1,0 +1,46 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:longevity-genie/opengenes-mcp
+name: OpenGenes MCP
+description:
+  en: Read the schema and query the public OpenGenes aging research database over stdio.
+  zh: 通过 stdio 读取 OpenGenes 公开衰老研究数据库的结构和数据。
+source:
+  repository: https://github.com/longevity-genie/opengenes-mcp
+  revision: 02accbdc443200ba1cd755cbb165f57ef5ff5b6d
+install:
+  kind: mcp
+  selector: mcp-opengenes-source
+  specifier: github:longevity-genie/opengenes-mcp?path=src&bin=mcp#02accbdc443200ba1cd755cbb165f57ef5ff5b6d
+  server_name: opengenes-source
+  args: []
+  source_paths:
+    - LICENSE
+    - pyproject.toml
+    - src/opengenes_mcp
+    - uv.lock
+  source_integrity: sha256:9175948256569af0a308f99ca42848157ccfeb04e4b1fd39397aa68f1c77dfef
+  python_path: src
+  python_module: opengenes_mcp.server
+  python_object: mcp
+  python_requirements:
+    - eliot==1.17.5
+    - fastmcp==2.12.4
+    - mcp==1.17.0
+    - pydantic==2.12.2
+    - typer==0.19.2
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - opengenes_db_query
+    - opengenes_example_queries
+    - opengenes_get_schema_info
+  evidence:
+    - Uses the OpenGenes source and dependency declarations at the reviewed Git revision.
+    - Fixed OpenGenes database and documentation are verified during installation and read locally at runtime.
+    - Linux x64 installation and startup passed. All three tools returned results through independent, offline DSH Profiles and completed deterministic Agent turns.

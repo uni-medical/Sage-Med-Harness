@@ -3,7 +3,7 @@
  * response lifecycle, so both GET and POST (mutations) work — resource routes
  * answer GET/HEAD only. All data is real — CLI passthrough or bundled
  * evidence. */
-import { createMarket } from './market.js'
+import { createMarketLoader } from './market.js'
 import { runCli } from './cli.js'
 import { readFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
@@ -140,9 +140,8 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
     throw taskError(rejection, rejection === 401 ? 'unauthorized' : 'forbidden')
   }
   const scopedCliCfg={...cfg,...(typeof creator?.store?.root==='string'?{inventoryRoot:join(creator.store.root,'user-inventory')}:{})}
-  let marketService
-  const market = getMarket ?? (() => marketService ??= createMarket(catalog))
-  const taskPresentation=()=>{if(typeof catalog.dataDir!=='string'||!dataFileExists(catalog.dataDir,'display-metadata.json'))return row=>row;const service=market();return row=>({...row,...service.presentation?.(row)})}
+  const market = getMarket ?? createMarketLoader(catalog, cfg, scopedCliCfg.inventoryRoot)
+  const taskPresentation=async()=>{if(typeof catalog.dataDir!=='string'||!dataFileExists(catalog.dataDir,'display-metadata.json'))return row=>row;const service=await market();return row=>({...row,...service.presentation?.(row)})}
   let taskService
   const tasks = () => taskService ??= taskFactory(cfg, catalog, {
     inventoryRoot: typeof creator?.store?.root === 'string' ? join(creator.store.root, 'user-inventory') : undefined,
@@ -250,7 +249,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
           }
           if (p === '/task/catalog') {
             taskParams(q, [], [])
-            const data=tasks().catalog();return sendJson(res,{...data,nodes:data.nodes?.map(taskPresentation())})
+            const data=tasks().catalog();return sendJson(res,{...data,nodes:data.nodes?.map(await taskPresentation())})
           }
           if (p === '/task/plan') {
             taskParams(q, ['q'], ['q'])
@@ -260,12 +259,12 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
           if (p === '/task/retrieval') {
             taskParams(q, ['q', 'limit'], ['q'])
             const query = validateTaskQuery(q.get('q')), limit = validateTaskLimit(q.get('limit') ?? '10')
-            const data=await tasks().retrieve(query,limit);return sendJson(res,{...data,records:data.records?.map(taskPresentation())})
+            const data=await tasks().retrieve(query,limit);return sendJson(res,{...data,records:data.records?.map(await taskPresentation())})
           }
           if (p === '/task/neighbors') {
             taskParams(q, ['id'], ['id'])
             const id = validateTaskId(q.get('id'))
-            const data=tasks().neighbors(id),present=taskPresentation();return sendJson(res,{...data,neighbors:data.neighbors.map(item=>({...item,node:present(item.node)}))})
+            const data=tasks().neighbors(id),present=await taskPresentation();return sendJson(res,{...data,neighbors:data.neighbors.map(item=>({...item,node:present(item.node)}))})
           }
           if (p === '/task/attributes') {
             taskParams(q, ['id'], ['id'])
@@ -277,13 +276,13 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
         if (p.startsWith('/market/')) {
           if(req.method!=='GET')return errJson(res,'Only GET is supported',405)
           try {
-            if(p==='/market/facets'){taskParams(q,[],[]);return sendJson(res,market().facets())}
-            if(p==='/market/list'){taskParams(q,['q','type','domain','subdomain','theme','sort','page','layer','risk','function','lang'],[]);return sendJson(res,market().list(q))}
-            if(p==='/market/entry'){taskParams(q,['id','lang'],['id']);const lang=q.get('lang');if(lang!==null&&!['en','zh'].includes(lang))throw taskError(400,'Invalid language');const d=market().detail(q.get('id'),lang);return d?sendJson(res,d):errJson(res,'entry not found',404)}
+            if(p==='/market/facets'){taskParams(q,[],[]);return sendJson(res,(await market()).facets())}
+            if(p==='/market/list'){taskParams(q,['q','type','domain','subdomain','theme','sort','page','layer','risk','function','lang'],[]);return sendJson(res,(await market()).list(q))}
+            if(p==='/market/entry'){taskParams(q,['id','lang'],['id']);const lang=q.get('lang');if(lang!==null&&!['en','zh'].includes(lang))throw taskError(400,'Invalid language');const d=(await market()).detail(q.get('id'),lang);return d?sendJson(res,d):errJson(res,'entry not found',404)}
             if(p==='/market/preflight'){
               taskParams(q,['id'],['id'])
-              const id=validateTaskId(q.get('id')), row=market().detail(id)
-              const entry=row&&catalog.row(row.nativeEntryId??id)
+              const view=await market(), id=validateTaskId(q.get('id')), row=view.detail(id)
+              const entry=row&&(catalog.row(row.nativeEntryId??id)??(row.catalogOnly === true && row.nativeEntryId === id ? row : null))
               if(!entry||row.native||row.sourceOnly)return errJson(res,'Component has no local catalog entry',404)
               const ecosystem=creator?.ecosystem
               if(!ecosystem?.executeCli)return errJson(res,'Current component check unavailable',503)
@@ -292,6 +291,9 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
                 const plan=result.data?.plan, adapter=result.adapter
                 if(result.status!=='completed'||result.data?.status!=='planned'||plan?.type!==row.type||!adapter)return errJson(res,'Current component check unavailable',503)
                 if(!matchesMarketPlan(result.data,entry))return errJson(res,'Current component plan does not match the selected entry',503)
+                if(adapter.status==='select-mcp-tool') return sendJson(res,{status:adapter.status,
+                  tools:adapter.mcpEntryAlternatives.map(id=>({id,listed:view.detail(id)?.type==='mcp'}))})
+                if(adapter.status==='requires-profile') return sendJson(res,{status:adapter.status,command:adapter.command})
                 const status=adapter.status==='requires-configuration'&&adapter.configurable?'check-configuration'
                   :adapter.status==='requires-configuration'||plan.installability==='configure'?'requires-configuration'
                   :plan.installability==='unsupported'||adapter.status==='requires-native-adapter'?'requires-native-adapter'

@@ -40,8 +40,6 @@ flowchart LR
 
 装配中断后可重试原 `assemble`。在具备 `flock` 的 Linux 上，CLI 会先确认持锁进程已退出并等待仍在写入的子进程释放锁。旧版锁只有 PID 时需先核对持有者。
 
-旧 `meta-harness-plan.ts` 的四文件交付独立保留。运行状态在回执中，声明不自称已安装或已完成科学验证。
-
 机制组件仍为 dsh-plugin，通过 `harness.role/replaces` 声明用途及替换范围。`entry-harness.ts` 共用边界校验，`entry-add-paper.ts` 冻结材料，`generated-plugin-probe.ts` 启动真实 DSH 并执行机制自检。`generate.ts` 按角色放置 Entry，`runtime.ts` 统一安装两类组件并在最后应用任务参数。反馈由宿主选择补充组件或修改组合。
 
 `entry-add-mechanisms.ts` 从 PDF 或其他文本分析四维证据，仅为有依据的维度各生成一个独立 Plugin Entry。每条回执独立绑定材料，草稿预览用维度前缀，`mechanisms` 返回证据、缺口和生成结果。显式 `--role` 与已有模块导入继续走单角色路线。批量输出经 `plugin.ts` 保存完整文件，摘要保留草稿身份、四维状态和审阅动作。

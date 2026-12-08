@@ -20,10 +20,11 @@ export const PYTHON_VERSION_COMPARISON = [
 
 /** Compare installed metadata with the pin using the selected interpreter's
  * PEP 440 implementation. Do not mutate the pin, revision or source evidence. */
-export async function pythonVersionsEquivalent(python: string, expected: string, observed: string,
+export async function pythonVersionsEquivalent(python: string | readonly string[], expected: string, observed: string,
   options: { cwd: string; env: NodeJS.ProcessEnv; run?: typeof run }): Promise<boolean> {
   if ([expected, observed].some(value => typeof value !== 'string' || value.length === 0 || value.length > 256 || /[\0\r\n]/.test(value))) return false
-  const result = await (options.run ?? run)([python, '-I', '-X', 'utf8', '-c', PYTHON_VERSION_COMPARISON, expected, observed], { cwd: options.cwd, env: options.env, timeoutMs: 30_000 })
+  const interpreter = typeof python === 'string' ? [python] : python
+  const result = await (options.run ?? run)([...interpreter, '-I', '-X', 'utf8', '-c', PYTHON_VERSION_COMPARISON, expected, observed], { cwd: options.cwd, env: options.env, timeoutMs: 30_000 })
   if (result.exitCode !== 0) throw new Error(`Python PEP 440 comparison failed: ${(result.stderr.trim() || result.stdout.trim()).slice(-2000)}`)
   let raw: unknown
   try { raw = JSON.parse(result.stdout) } catch { throw new Error('Python PEP 440 comparison returned invalid JSON') }

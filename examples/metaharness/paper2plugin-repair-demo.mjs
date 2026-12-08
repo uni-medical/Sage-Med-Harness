@@ -22,7 +22,7 @@ await assertIntakePath(outputRoot)
 await mkdir(outputRoot, {recursive: true})
 const output = await mkdtemp(join(outputRoot, 'run-'))
 const home = join(output, 'dsh-home')
-const env = {...process.env, DSH_MED_METAHARNESS_HOME: join(output, 'harnesses'), DSH_MED_USER_INVENTORY: join(output, 'user-inventory'),
+const env = {...process.env, DSH_HOME: home, DSH_MED_METAHARNESS_HOME: join(output, 'harnesses'), DSH_MED_USER_INVENTORY: join(output, 'user-inventory'),
   DSH_MED_FORMAL_INVENTORY: join(output, 'formal-inventory'), DSH_MED_ENTRY_POLICY: join(output, 'edits.json')}
 const save = (path, data) => atomicWrite(path, JSON.stringify(data, null, 2) + '\n')
 
@@ -66,30 +66,28 @@ async function verifyCase(example) {
     assert.equal(draft.data.status, 'review-required', 'draft did not reach review; see ' + draft.reportPath)
     const review = await step(directory, 'review', ['create', 'review', '--draft', draft.data.draft.draftId])
     assert.equal(review.data.review.digest, draft.data.review.digest, 'review changed the frozen draft digest')
-    const buildArgs = ['create', 'build', '--draft', draft.data.draft.draftId, '--accept', review.data.review.digest, '--checks', example.checks]
-    const build = await step(directory, 'build', example.name === 'self-check' ? buildArgs : [...buildArgs, '--repair'])
+    const action = review.data.nextActions.find(item => item.action === 'accept-with-repair')
+    assert(action, 'review did not offer admission with repair')
+    const build = await step(directory, 'build', [...action.args, example.checks])
     const candidate = build.data.draft?.localInventory?.entryIds?.[0]
     assert(candidate, 'build did not register the expected candidate; see ' + build.reportPath)
     observation.candidateEntryId = candidate
-    let reply = build, repair = build.data.repairs?.[0]
-    if (example.name === 'self-check') {
-      assert.equal(build.exitCode, 2, 'the deliberately broken source should fail admission')
-      reply = await step(directory, 'repair', ['create', 'repair', '--id', candidate])
-      repair = reply.data
-    }
+    const repair = build.data.repairs?.[0]
     observation.maxRounds = repair?.maxRounds
     observation.rounds = repair?.rounds?.length ?? 0
     observation.modelUsage = repair?.rounds?.flatMap(round => round.usage ? [round.usage] : []) ?? []
     observation.repairReport = repair?.reportPath
     observation.repairStatus = repair?.status
     observation.repairReason = repair?.reason
-    assert.equal(repair?.rounds?.[0]?.stage, example.failureStage, 'expected admission failure was not observed; see ' + reply.reportPath)
+    assert.equal(repair?.rounds?.[0]?.stage, example.failureStage, 'expected admission failure was not observed; see ' + build.reportPath)
     assert.equal(repair.maxRounds, 5, 'default repair limit must be five rounds')
-    assert(reply.exitCode === 0 && reply.data.ready, 'repair did not reach Formal (' + (repair.reason ?? repair.status) + '); see ' + reply.reportPath)
+    assert(build.exitCode === 0 && build.data.ready, 'repair did not reach Formal (' + (repair.reason ?? repair.status) + '); see ' + build.reportPath)
     assert(observation.modelUsage.some(usage => usage.totalTokens > 0), 'missing actual repair model usage')
 
-    const entry = reply.data.plugins.find(plugin => plugin.entryId === repair.entryId)
+    const entry = build.data.plugins.find(plugin => plugin.entryId === repair.entryId)
     assert(entry && entry.entryId !== candidate, 'repair must return a new Formal Entry')
+    assert(build.data.nextActions.some(item => item.action === 'inspect-entry' && item.args[1] === entry.entryId),
+      'the next action must select the repaired Formal Entry')
     observation.formalEntryId = entry.entryId
     observation.verificationReport = entry.verificationReport
     const report = JSON.parse(await readFile(entry.verificationReport, 'utf8'))
@@ -102,10 +100,10 @@ async function verifyCase(example) {
     const search = await step(directory, 'search', ['search', entry.entryId, '--type', 'dsh-plugin', '--limit', '5'])
     assert(search.data.entries?.some(hit => hit.id === entry.entryId && hit.trust === 'formal'), 'Formal Entry did not appear in search')
     const profile = 'paper-demo-' + example.name
-    const install = await step(directory, 'install', ['create', 'install', '--id', entry.entryId, '--profile', profile, '--home', home])
-    assert.equal(install.data.installation?.status, 'installed', 'Formal Plugin could not load into the named DSH Profile')
-    assert.equal(install.data.installation.plan.profile, profile)
-    Object.assign(observation, {passed: true, checksSha256, profile, bundleDirectory: install.data.installation.installedPath})
+    const install = await step(directory, 'install', ['install', entry.entryId, '--profile', profile, '--no-user-path', '--json'])
+    assert.equal(install.data.status, 'installed', 'Formal Plugin could not load into the named DSH Profile')
+    assert.equal(install.data.plan.profile, profile)
+    Object.assign(observation, {passed: true, checksSha256, profile, bundleDirectory: install.data.installedPath})
   } catch (error) {
     observation.error = installationDiagnostic(error)
   }

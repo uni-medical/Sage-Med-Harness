@@ -11,6 +11,8 @@ import {componentHome} from '../integrations/shusheng-qingnang/lib/creator/skill
 import {snapshotCli, supportsDirectCliPlan, verifyCliArtifacts} from '../integrations/shusheng-qingnang/lib/creator/cli-imports.js'
 import {createEcosystem} from '../integrations/shusheng-qingnang/lib/creator/ecosystem.js'
 import {installationSupport} from '../integrations/shusheng-qingnang/lib/creator/mcp-imports.js'
+import {acceptsPreparationRevision,installationOperationId} from '../integrations/shusheng-qingnang/lib/creator/installation-jobs.js'
+import {registerServer} from '../integrations/shusheng-qingnang/lib/server.js'
 
 const scratch = await mkdtemp(join(tmpdir(),'sm-argv-'))
 const profileVar = process.platform === 'win32' ? 'USERPROFILE' : 'HOME'
@@ -121,14 +123,86 @@ try {
       'sha512-9TExoEfriyd05bH5ottLc4eCP0pBtbBa12osxYT8a8wS51QPfnuX0Wlkfq2UwywLhidYl8o/iF87wu8EjgYffg==')})
   const healthSupport=installationSupport(health.plan)
   assert.equal(healthSupport.supported,false)
-  assert.match(healthSupport.reason,/dicom-parser/)
-  assert.equal(healthSupport.mcpEntryAlternatives,undefined)
+  assert.match(health.plan.details.unsupportedReason,/dicom-parser/)
+  assert(healthSupport.mcpEntryAlternatives.includes('mcp:cicatriiz/healthcare-mcp-public--healthcare-mcp/calculate_bmi'))
+  assert(healthSupport.mcpEntryAlternatives.every(id=>id.startsWith('mcp:cicatriiz/healthcare-mcp-public--healthcare-mcp/')))
+
+  const repo='wavelovey/pubmed_search', revision='f56aa71342adbc3725901532b5f0e464219d27c8'
+  const gitSource='github:'+repo+'?cli=cli-1c6841310a4c'
+  const gitFetch=async input=>{
+    const url=new URL(input)
+    if(url.hostname==='raw.githubusercontent.com'&&url.pathname===`/${repo}/${revision}/pyproject.toml`){
+      return new Response('[project]\nname = "pubmed-search"\nversion = "0.1.0"\n[project.scripts]\npubmed-search = "pubmed_search:main"\n')
+    }
+    if(url.hostname==='api.github.com'&&url.pathname===`/repos/${repo}/git/trees/${revision}`){
+      return Response.json({tree:[{path:'pyproject.toml',type:'blob'}],truncated:false})
+    }
+    assert.fail('Unexpected metadata URL '+url.origin+url.pathname)
+  }
+  const gitOptions={...dryRun,fetch:gitFetch,run:async()=>assert.fail('Preflight must not run upstream code')}
+  const git=await installComponent(gitSource,gitOptions)
+  assert.equal(git.plan.details.cliProtocol,'stdio-mcp')
+  assert.deepEqual(installationSupport(git.plan).mcpEntryAlternatives,['mcp:wavelovey/pubmed_search/pubmed_search'])
+  const unreviewed=await installComponent(gitSource,{...gitOptions,entryTrust:'candidate'})
+  assert.equal(installationSupport(unreviewed.plan).mcpEntryAlternatives,undefined)
+
+  const pythonServerPlan=async (target, publisher, commit, pkg, version, commands)=>{
+    const scripts=commands.map(command=>`${command} = "fixture:main"`).join('\n')
+    const fetch=async input=>{
+      const url=new URL(input)
+      if(url.hostname==='raw.githubusercontent.com'&&url.pathname===`/${publisher}/${commit}/pyproject.toml`){
+        return new Response(`[project]\nname = "${pkg}"\nversion = "${version}"\n[project.scripts]\n${scripts}\n`)
+      }
+      if(url.hostname==='api.github.com'&&url.pathname===`/repos/${publisher}/git/trees/${commit}`){
+        return Response.json({tree:[{path:'pyproject.toml',type:'blob'}],truncated:false})
+      }
+      assert.fail('Unexpected metadata URL '+url.origin+url.pathname)
+    }
+    return (await installComponent(`github:${publisher}?cli=${target}`,{...gitOptions,fetch})).plan
+  }
+  const simple=await pythonServerPlan('cli-330f9f2c721d','andybrandt/mcp-simple-pubmed',
+    '117149e10614e89afc2c8725028702617320df48','mcp-simple-pubmed','0.1.16',['mcp-simple-pubmed'])
+  if(process.arch==='x64'&&['linux','win32'].includes(process.platform)){
+    assert.deepEqual(installationSupport(simple).mcpEntryAlternatives,[
+      'mcp:andybrandt/mcp-simple-pubmed/get_paper_fulltext','mcp:andybrandt/mcp-simple-pubmed/search_pubmed',
+    ])
+  }
+  const togoPlan=selector=>pythonServerPlan(selector,'dbcls/togomcp',
+    '29ec6f8c0101259dd58047cd473f1d3674f81142','togo-mcp','2.20.0',['togo-mcp-server','togo-mcp-local'])
+  const http=installationSupport(await togoPlan('cli-c485fa3f635a'))
+  assert.equal(http.status,'select-mcp-tool')
+  assert.equal(http.protocol,'http-mcp')
+  assert(http.mcpEntryAlternatives.includes('mcp:dbcls/togomcp/convertid'))
+  assert(!http.mcpEntryAlternatives.includes('mcp:dbcls/togomcp/conv'))
+  const stdio=installationSupport(await togoPlan('cli-3dfec874c3ee'))
+  assert.equal(stdio.status,'select-mcp-tool')
+  assert.equal(stdio.protocol,'stdio-mcp')
+  assert(stdio.mcpEntryAlternatives.includes('mcp:dbcls/togomcp/conv'))
+
+  const firecrawl=await installComponent('github:firecrawl/firecrawl-mcp-server?cli=cli-c2aa6fce9f88',{
+    ...dryRun,type:'cli',
+    run:inspectRegistry('firecrawl-mcp','3.25.2','firecrawl-mcp','dist/index.js',
+      'sha512-Z0PWA9UD757p8w1ahAh6Fyqm28uDc8ng7OkTE3NE0x1F85vAeU4/MMmx1l+xtmDm8OSpybriMjNJZavca4ijfA==')})
+  const firecrawlSupport=installationSupport(firecrawl.plan)
+  assert.equal(firecrawlSupport.protocol,'stdio-mcp')
+  assert.deepEqual(firecrawlSupport.mcpEntryAlternatives,[
+    'mcp:firecrawl/firecrawl-mcp-server/firecrawl_research_inspect_paper',
+    'mcp:firecrawl/firecrawl-mcp-server/firecrawl_research_read_paper',
+    'mcp:firecrawl/firecrawl-mcp-server/firecrawl_research_related_papers',
+    'mcp:firecrawl/firecrawl-mcp-server/firecrawl_research_search_papers',
+    'mcp:firecrawl/firecrawl-mcp-server/firecrawl_search',
+    'mcp:firecrawl/firecrawl-mcp-server/firecrawl_search_feedback',
+  ])
 
   const fakeSource=join(scratch,'source')
   await put(join(fakeSource,'dist','dsh-med.js'),'// fixture')
   await put(join(fakeSource,'dist','install','cli.js'),`export {cliProtocol} from ${JSON.stringify(new URL('../src/install/cli.ts',import.meta.url).href)}`)
   const argv=['metaharness','install',pubcrawlId,'--json']
   const operationId=createHash('sha256').update(JSON.stringify(argv)).digest('hex')
+  assert(acceptsPreparationRevision(server.plan,'select-mcp-tool'))
+  assert(acceptsPreparationRevision(firecrawl.plan,'select-mcp-tool'))
+  assert(!acceptsPreparationRevision({...firecrawl.plan,details:{...firecrawl.plan.details,mcpEntryAlternatives:undefined}},'select-mcp-tool'))
+  assert.notEqual(installationOperationId(argv,'select-mcp-tool'),operationId)
   const oldServer=structuredClone(server)
   oldServer.status='installed'
   delete oldServer.plan.details.cliProtocol
@@ -142,10 +216,25 @@ try {
     assert.equal(await ecosystem.preparedCliProtocol(selection),'stdio-mcp')
     assert.equal(await ecosystem.preparedCliProtocol({...selection,entryId:id}),undefined)
     const prepared=await ecosystem.executeCli({args:argv})
-    assert.equal(prepared.status,'requires-native-adapter')
+    assert.equal(prepared.status,'select-mcp-tool')
     assert.equal(prepared.operationPerformed,false)
     assert.equal(prepared.cliBinding,undefined)
     assert(prepared.adapter.mcpEntryAlternatives.includes(toolId))
+
+    // The market check offers the same explicit tool selection as med_cli.
+    const entries=new Map([[pubcrawlId,{id:pubcrawlId,type:'cli',install:{specifier:server.plan.resolvedSource}}],[toolId,{id:toolId,type:'mcp'}]])
+    let route
+    const {disposer}=registerServer({webServer:{register:r=>{route=r;return ()=>{}}}}, {}, {
+      row:entryId=>entries.get(entryId),
+    }, {}, {}, {creator:{ecosystem},getMarket:async()=>({detail:entryId=>entries.get(entryId)??null})})
+    try {
+      let response
+      await route.handler({method:'GET',url:'/api/qingnang-creator/market/preflight?id='+encodeURIComponent(pubcrawlId)}, {
+        writeHead:status=>assert.equal(status,200),end:value=>{response=JSON.parse(value)},
+      })
+      assert.equal(response.status,'select-mcp-tool')
+      assert.deepEqual(response.tools.find(row=>row.id===toolId),{id:toolId,listed:true})
+    } finally {disposer()}
   } finally {await ecosystem.dispose()}
   console.log('Passed ('+(process.versions.electron?'Electron, including absent standalone Node':'Node')+'): direct argv, argument fidelity, modified entry, stdio MCP preflight, explicit tool choice, and legacy protocol classification.')
 } finally {

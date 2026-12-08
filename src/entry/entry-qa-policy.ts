@@ -69,13 +69,11 @@ export function applyEntryQaPolicy(index: EntryIndex, policy: EntryQaPolicy): En
       } }),
     }
   })
-  const next = replaceEntryIndexEntries(index, entries, {
+  return replaceEntryIndexEntries(index, entries, {
     sourceDigest: index.provenance.catalogSourceDigest,
     installTargets: index.counts.installTargets,
     installTargetsByType: index.counts.installTargetsByType,
   })
-  next.counts.mcp.formalProviders = new Set(next.entries.filter(entry => entry.type === 'mcp' && entry.trust === 'formal').map(entry => entry.componentId)).size
-  return next
 }
 
 /** 数据：准备发布的索引与产品根目录；算法：所有维护写入入口共用同一个最新QA门禁。 */

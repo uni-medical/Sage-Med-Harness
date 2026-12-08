@@ -17,8 +17,8 @@ export const SKILL_IGNORED_DIRECTORIES = new Set(['.git', '.hg', '.svn', 'node_m
 export const SKILL_HTTP_TIMEOUT_MS = 600_000
 export const SKILL_TREE_MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
-/** Paths which conventionally contain optional data rather than Skill code. */
-export function isLikelySkillAsset(path: string): boolean {
+/** Optional bulk data and model directories are outside the GitHub file-by-file download. */
+export function isOptionalSkillDataset(path: string): boolean {
   const normalized = path.replaceAll('\\', '/').toLowerCase()
-  return /^(?:assets?|data|datasets?|models?|references?)(?:\/|$)/.test(normalized)
+  return /^(?:data|datasets?|models?)(?:\/|$)/.test(normalized)
 }

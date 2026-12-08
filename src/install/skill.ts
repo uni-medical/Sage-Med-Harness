@@ -1,12 +1,14 @@
 // LOCKED: false
 
-import { lstat, mkdir, readdir, realpath, writeFile } from 'node:fs/promises'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises'
+import { basename, dirname, join, posix, relative, resolve, sep } from 'node:path'
 import { stringify } from 'yaml'
 import type { ComponentType } from '../catalog/marketplace-types.js'
 import { run } from '../shared/process.js'
 import { SKILL_IGNORED_DIRECTORIES, SKILL_MAX_FILES, SKILL_MAX_FILE_BYTES, SKILL_MAX_TOTAL_BYTES } from './skill-limits.js'
-import { resolveSkillMaterialization, safeSkillSourcePath, selectSkillManifest, verifySkillBlob } from './skill-source-paths.js'
+import { resolveSkillMaterialization, reviewedSkillTutorials, safeSkillSourcePath, selectSkillManifest, verifySkillBlob } from './skill-source-paths.js'
+import { normalizeSkillManifest } from './skill-manifest.js'
+import { repairPinnedSkillManifest } from './skill-manifest-repairs.js'
 import { InstallPlan, ResolvedGithub } from './types.js'
 import { defaultFetch, providerEnvironment, readVerifiedSourceBlob } from './shared.js'
 import { isPythonProjectListing } from './python.js'
@@ -24,6 +26,39 @@ export function skillDirectoryName(value: string): string {
     throw new Error(`cannot derive a safe Skill directory name from ${value}`)
   }
   return normalized
+}
+
+/** Canonicalize the sole root manifest in the installer's private publication directory. */
+export async function prepareSkillManifest(directory: string, plan: InstallPlan): Promise<void> {
+  const manifests = (await readdir(directory, { withFileTypes: true })).filter(entry => isSkillManifestName(entry.name))
+  const manifest = manifests[0]
+  if (manifests.length !== 1 || manifest?.isFile() !== true) {
+    throw new Error('Selected Skill directory must contain exactly one regular SKILL.md')
+  }
+  const original = join(directory, manifest.name)
+  const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await readFile(original))
+  const repair = repairPinnedSkillManifest(source, {
+    repository: plan.details.repository,
+    revision: plan.revision,
+    path: posix.join(plan.details.skillSourceMaterialization?.resolvedSubpath ?? plan.details.subpath ?? '.', manifest.name),
+  })
+  const name = plan.details.skillManifestName
+  const description = plan.details.skillManifestDescription
+  const reviewed = name !== undefined && description !== undefined ? { name, description } : undefined
+  const normalized = normalizeSkillManifest(repair.content, basename(plan.destination!), reviewed)
+  const canonical = join(directory, 'SKILL.md')
+  if (manifest.name !== 'SKILL.md') {
+    // A temporary name in the owned publication directory also works on case-insensitive filesystems.
+    const temporary = join(dirname(directory), 'original-skill-manifest')
+    await rename(original, temporary)
+    await rename(temporary, canonical)
+  }
+  if (normalized.content !== source) await writeFile(canonical, normalized.content, 'utf8')
+  plan.details.skillRuntimeName = normalized.name
+  if (repair.reason !== undefined) plan.warnings.push('Applied reviewed Skill manifest repair. ' + repair.reason)
+  if (manifest.name !== 'SKILL.md' || normalized.content !== source) {
+    plan.warnings.push('Normalized SKILL.md for DSH using runtime name ' + normalized.name)
+  }
 }
 
 export async function collectSkillFiles(root: string): Promise<{ count: number; bytes: number }> {
@@ -53,9 +88,16 @@ export async function collectSkillFiles(root: string): Promise<{ count: number; 
 export async function materializeGithubSkill(source: ResolvedGithub, plan: InstallPlan, destination: string, fetcher: typeof fetch): Promise<string> {
   const rawSubpath = plan.details.subpath?.replace(/\\/g, '/')
   const requestedSubpath = rawSubpath === '.' ? '' : rawSubpath
-  const entries = requestedSubpath !== undefined
+  const omittedTutorials = reviewedSkillTutorials(source.repositoryUrl, source.revision, requestedSubpath)
+  const tree = requestedSubpath !== undefined && omittedTutorials.length === 0
     ? await githubSelectedSkillEntries(fetcher, source, requestedSubpath === '.' ? '' : requestedSubpath)
     : await githubTreeEntries(fetcher, source)
+  const omissions = new Map(omittedTutorials.map(item => [item.path, item.revision]))
+  for (const [path, commit] of omissions) {
+    const entry = tree.find(item => item.path === path)
+    if (entry?.mode !== '160000' || entry.sha !== commit) throw new Error('reviewed tutorial link differs from the fixed Skill source')
+  }
+  const entries = tree.filter(entry => !omissions.has(entry.path))
   let prefix = requestedSubpath ?? ''
   safeSkillSourcePath(prefix, true)
   const skillManifests = entries.filter(entry => isSkillManifestName(basename(entry.path)))
@@ -67,9 +109,10 @@ export async function materializeGithubSkill(source: ResolvedGithub, plan: Insta
   }
   const materialized = await resolveSkillMaterialization(entries, prefix, {
     readBytes: path => githubRawBytes(fetcher, source, path),
-    loadTree: () => githubTreeEntries(fetcher, source),
+    loadTree: () => omissions.size === 0 ? githubTreeEntries(fetcher, source) : Promise.resolve(entries),
   })
-  plan.details.skillSourceMaterialization = materialized.evidence
+  plan.details.skillSourceMaterialization = { ...materialized.evidence, ...(omissions.size === 0 ? {} : { omittedTutorials }) }
+  if (omissions.size > 0) plan.warnings.push('The installed Skill retains its tutorial index with links to the external tutorial repositories.')
   let bytes = 0
   for (const entry of materialized.files) {
     const info = materialized.manifestBytes.get(entry.path) ?? await githubRawBytes(fetcher, source, entry.path)

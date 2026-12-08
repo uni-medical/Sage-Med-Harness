@@ -84,6 +84,9 @@ export const MCP_REMOTE = {
 export const LEGACY_CATALOG_LOCATORS = new Map<string, string>([
   ['mcp:pubmed', 'github:cyanheads/pubmed-mcp-server'],
   ['mcp:biomcp', 'github:genomoncology/biomcp'],
+  ['mcp:mims-harvard/tooluniverse', 'github:mims-harvard/ToolUniverse?mcp=mcp-7d627abe7545'],
+  ['github:mims-harvard/tooluniverse', 'github:mims-harvard/ToolUniverse?mcp=mcp-7d627abe7545'],
+  ['https://github.com/mims-harvard/tooluniverse', 'github:mims-harvard/ToolUniverse?mcp=mcp-7d627abe7545'],
 ])
 
 export function defaultFetch(): typeof globalThis.fetch {
@@ -329,6 +332,10 @@ export function exactCatalogMatch(entries: CatalogEntry[], input: string): Catal
 
 export function validateTypeOptions(type: ComponentType, options: InstallOptions): void {
   if (options.profile !== undefined && type !== 'dsh-plugin') throw new Error('--profile is only valid for dsh-plugin installs; CLI commands are activated globally')
+  if (options.mcpValidationProfile !== undefined) {
+    if (type !== 'mcp') throw new Error('MCP validation Profile is only valid for MCP installs')
+    safeProfile(options.mcpValidationProfile)
+  }
   if (options.skill !== undefined && type !== 'skill') throw new Error('--skill is only valid for skill installs')
   if (options.bin !== undefined && type !== 'cli' && type !== 'mcp') throw new Error('--bin is only valid for cli and mcp installs')
   if (options.serverName !== undefined && type !== 'mcp') throw new Error('--server-name is only valid for mcp installs')
@@ -526,6 +533,9 @@ export function pluginStagingRoot(options: InstallOptions): string {
   return join(dshHome(options), 'dsh-med', 'plugin-src')
 }
 
+// pnpm 11 reports skipped dependency builds as errors by default, including with --ignore-scripts.
+export const DSH_PLUGIN_SKIP_BUILD_FLAGS = ['--config.ignore-scripts=true', '--config.strict-dep-builds=false'] as const
+
 export async function profileDependencyValue(options: InstallOptions, profile: string, packageName: string): Promise<string | undefined> {
   const manifestPath = join(dshHome(options), 'profiles', profile, 'package.json')
   const content = await readFile(manifestPath, 'utf8').catch(error => {
@@ -662,7 +672,11 @@ export async function verifyProviderReceipt(root: string, plan: InstallPlan, kin
     return
   }
   if (typeof receipt.treeIntegrity !== 'string') throw new Error('existing provider receipt does not match the reviewed plan')
-  if (receipt.treeIntegrity !== await providerTreeIntegrity(root)) throw new Error('existing provider content changed after installation')
+  if (receipt.treeIntegrity !== await providerTreeIntegrity(root)) {
+    throw Object.assign(new Error('existing provider content changed after installation'), {
+      code: 'PROVIDER_TREE_CHANGED', runtimeDirectoryIsolated: receipt.runtimeDirectoryIsolated === true,
+    })
+  }
 }
 
 export function platformBinaryCandidates(relative: string): string[] {
@@ -850,7 +864,7 @@ export async function materializeReviewedBuildLfs(selected: string, prepared: st
 
 export const SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION = 1
 
-export const SOURCE_PYTHON_CONTRACT_LEDGERS = ['dsh-med-build-adaptation.json', 'dsh-med-dependency-pins.json', 'dsh-med-source-dependency-policy.json', 'dsh-med-lookup-adaptation.json'] as const
+export const SOURCE_PYTHON_CONTRACT_LEDGERS = ['dsh-med-build-adaptation.json', 'dsh-med-dependency-pins.json', 'dsh-med-source-dependency-policy.json', 'dsh-med-lookup-adaptation.json', 'dsh-med-paper-search-ieee.json', 'dsh-med-paper-search-acm.json', 'dsh-med-biomcp-who.json'] as const
 
 export const PYTHON_CONSOLE_LAUNCH = `
 from importlib.metadata import entry_points
@@ -1006,7 +1020,7 @@ export async function removeProfilePackage(plan: InstallPlan, packageName: strin
     const currentDependency = await profileDependencyValue(options, profile, packageName)
     if (currentDependency !== undefined) {
       if (plan.details.profileDependency === undefined || currentDependency !== plan.details.profileDependency) throw new Error(`profile ${profile} dependency ${packageName} changed after dsh-med installed it; refusing removal`)
-      const removed = await runner([...dsh, 'plugin', '--profile', profile, 'remove', packageName], { cwd, env, timeoutMs: 300_000 })
+      const removed = await runner([...dsh, 'plugin', '--profile', profile, 'remove', ...DSH_PLUGIN_SKIP_BUILD_FLAGS, packageName], { cwd, env, timeoutMs: 300_000 })
       if (removed.exitCode !== 0) throw new Error(`DSH package removal failed: ${removed.stderr.trim() || removed.stdout.trim()}`)
     }
     if (await profileDependencyValue(options, profile, packageName) !== undefined) {

@@ -79,7 +79,7 @@ node examples/metaharness/paper-batch-report.mjs --out runs/paper-batch
 node examples/metaharness/paper2plugin-repair-demo.mjs --out runs/paper2plugin-repair-demo
 ```
 
-Demo 分别制造插件自测失败和独立集成失败。前者调用 `create repair --id`，后者调用 `create build --repair`。两种入口均核对默认五轮上限、独立检查文件摘要、真实 Agent 回合重放、Formal 检索，以及装入独立命名 DSH Profile 的回执。修复使用实际模型 API，独立集成由真实 DSH 回合配合确定性模型响应执行。
+Demo 分别制造插件自测失败和独立集成失败。两例都从 `create review` 选择 `accept-with-repair`，追加独立检查路径后调用 `create build`。它核对默认五轮上限、检查文件摘要、真实 Agent 回合重放、修复后返回的 Formal ID，以及用 `install` 装入命名 DSH Profile 的回执。修复使用配置的模型 API，独立集成使用真实 DSH 回合和确定性模型响应。
 
 每次运行使用独立库存与 Profile。输出目录下的 `run-*/summary.json` 汇总实际失败阶段、修复轮数、模型用量和 Formal Entry ID，各步骤 JSON 保存原始回执。两例均通过时退出 0，有失败时退出 2。
 

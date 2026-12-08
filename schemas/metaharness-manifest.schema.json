@@ -130,6 +130,7 @@
           "additionalProperties": false
         },
         "preset": {
+          "description": "Agent Preset ID for a Bundle installed into a DSH workbench Profile. Use null for SDK subprocess assembly.",
           "oneOf": [
             {
               "type": "string",
@@ -152,6 +153,7 @@
       "type": "object",
       "properties": {
         "mode": {
+          "description": "Use subprocess for CLI SDK runs and in-process for an exported Preset selected by the receiving DSH Host.",
           "enum": [
             "subprocess",
             "in-process"
@@ -710,6 +712,12 @@
             "serverName": {
               "type": "string",
               "minLength": 1
+            },
+            "mcpExpectedTool": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "description": "Exact protocol Tool name for an ordinary MCP Entry."
             },
             "mcpToolSelection": {
               "type": "object",

@@ -1,0 +1,42 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:awbx/fhir-dsl
+name: FHIR DSL stdio
+description:
+  en: FHIR DSL metadata, resource retrieval, search, history, and operations for a configured FHIR service.
+  zh: 通过 FHIR DSL 查询已配置服务的能力、资源、版本和历史，以及调用 FHIR 操作。
+source:
+  repository: https://github.com/awbx/fhir-dsl
+  revision: 4a485ddcd83aadc04153196efd7f9f91705105d2
+install:
+  kind: mcp
+  selector: fhir-dsl-stdio
+  specifier: npm:@fhir-dsl/cli@1.2.2?bin=fhir-gen
+  integrity: sha512-amGrm2ABya5i8fTkDHX2k23UT7SvV8mp4s/2W6nDqQQHjt7fQSSyufPXAPNtq9RicMRu107nCL6psoKhTfSTAg==
+  lock_file: npm/awbx__fhir-dsl/1.2.2.package-lock.json
+  lock_sha256: sha256:750bfce00642f8ec2bc70d2e9b7e568257e16eb005763d299134092a18757a23
+  server_name: fhir-dsl
+  args: []
+  env_refs:
+    - FHIR_RESOURCE_TYPES
+    - FHIR_SERVER_URL
+  required_env_refs:
+    - FHIR_RESOURCE_TYPES
+    - FHIR_SERVER_URL
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - fhir.capabilities
+    - fhir.history
+    - fhir.operation
+    - fhir.read
+    - fhir.search
+    - fhir.vread
+  evidence:
+    - Reviewed npm 1.2.2 artifacts and the immutable upstream v1.2.2 source.
+    - The launcher uses the upstream MCP dispatcher and stdio transport.
+    - Verified six MCP tool calls against a synthetic FHIR endpoint in a named DSH Profile.

@@ -5,7 +5,7 @@ import {entryInstallRequest} from '../entry/entry-index.js'
 import {loadSearchSnapshot, prepareSearch} from '../search/search-cli.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
 import {my_logger} from '../shared/my-logger.js'
-import {assertJson, defaultMechanisms, defaultRequiredOutputs, identifier, mechanismNames, object, parseHarnessReview, parseManifest, selectedHarnessEntries, text, type HarnessEntry, type HarnessManifest, type HarnessReview} from './manifest.js'
+import {assertJson, defaultMechanisms, defaultRequiredOutputs, identifier, MAX_HARNESS_ENTRIES, mechanismNames, object, parseHarnessReview, parseManifest, selectedHarnessEntries, text, type HarnessEntry, type HarnessManifest, type HarnessReview} from './manifest.js'
 import {createStoredHarness, loadStoredHarness, parseHarnessEdit, reviseStoredHarness} from './store.js'
 
 /** 数据：Entry ID 集合与机制补丁；算法：复用 Formal 准入及来源固定，一次提交完整 Harness 修订。 */
@@ -35,7 +35,7 @@ function placeEntries(entries: HarnessEntry[], mechanisms = defaultMechanisms())
 
 /** 数据：Agent 明确选择的 Entry；算法：重查可搜索 Formal 状态和可安装来源，绑定当前内容摘要。 */
 export async function resolveHarnessEntries(ids: string[]): Promise<{entries: HarnessEntry[]; snapshot?: string; mcpNames: Map<string,string>}> {
-  assert(ids.length <= 50 && new Set(ids).size === ids.length, 'invalid Entry selection')
+  assert(ids.length <= MAX_HARNESS_ENTRIES && new Set(ids).size === ids.length, 'invalid Entry selection')
   if (!ids.length) return {entries:[], mcpNames:new Map()}
   const snapshot = await loadSearchSnapshot()
   const index = await loadCliEntryIndex()
@@ -56,7 +56,7 @@ export async function searchHarnessEntries(query: string) {return prepareSearch(
 export function parseGenerationPlan(value: unknown) {
   assertJson(value)
   const plan = object(value, ['instructions', 'entries', 'review'])
-  assert(Array.isArray(plan.entries) && plan.entries.length <= 50, 'plan.entries must be an array of up to 50 formal IDs')
+  assert(Array.isArray(plan.entries) && plan.entries.length <= MAX_HARNESS_ENTRIES, `plan.entries must be an array of up to ${MAX_HARNESS_ENTRIES} formal IDs`)
   const entries = plan.entries.map(id => text(id, 'entry ID', 1200))
   assert(new Set(entries).size === entries.length, 'duplicate plan entry')
   const review = parseHarnessReview(plan.review)
@@ -65,15 +65,16 @@ export function parseGenerationPlan(value: unknown) {
 }
 
 /** 数据：任务、明确选集和缺口；算法：生成可审阅声明，默认机制可编辑，不自动推断能力已覆盖。 */
-export async function generateHarness(options: {id: string; query: string; instructions?: string; entries?: string[]; review?: HarnessReview; gaps?: string[]; baseProfile?: string; root?: string}) {
+export async function generateHarness(options: {id: string; query: string; instructions?: string; entries?: string[]; review?: HarnessReview; gaps?: string[]; baseProfile?: string; preset?: string; root?: string}) {
   const id = identifier(options.id), query = text(options.query, 'query', 1200)
+  const preset = options.preset === undefined ? null : identifier(options.preset)
   const selected = await resolveHarnessEntries(options.entries ?? [])
   const gaps = options.gaps ?? [], now = new Date().toISOString()
   const h: HarnessManifest = parseManifest({schemaVersion: 1, kind: 'dsh-med-metaharness', id, revision: 1, status: 'draft',
     compatibility: {dshVersion: '0.2.2-rc.2', ...(selected.snapshot ? {inventorySnapshot:selected.snapshot} : {})},
     task: {query, instructions: options.instructions ?? query}, ...placeEntries(selected.entries),
-    dsh: {baseProfile: options.baseProfile ?? 'sdk', bundle: {name: '@local/' + id.replaceAll('_', '-'), version: '1.0.0'}, preset: null},
-    launch: {mode: 'subprocess', profile: 'med-' + id, providerName: 'med-' + id, toolName: 'med_' + id.replaceAll('-', '_'), deployment: null},
+    dsh: {baseProfile: options.baseProfile ?? 'sdk', bundle: {name: '@local/' + id.replaceAll('_', '-'), version: '1.0.0'}, preset},
+    launch: {mode: preset === null ? 'subprocess' : 'in-process', profile: 'med-' + id, providerName: 'med-' + id, toolName: 'med_' + id.replaceAll('-', '_'), deployment: null},
     outputs: {required: [...defaultRequiredOutputs], evidenceFields: ['source', 'method', 'limitations']},
     pending: [...(selected.entries.length || options.review ? [] : ['尚未选择专用能力，由宿主 Agent 评估是否需要补充']), ...gaps],
     review: options.review ?? null,

@@ -2,6 +2,9 @@
 import { createHash } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import type { ComponentType } from '../catalog/marketplace-types.js'
+import { SCHOLARLY_MCP } from './scholarly-mcp.js'
+import { TAIWAN_HEALTH_MCP } from './taiwan-health-mcp.js'
 
 export type NodeSourceRuntime = 'node' | 'tsx' | 'bun' | 'bash'
 export interface ReviewedNodeSourceBuild {
@@ -11,6 +14,7 @@ export interface ReviewedNodeSourceBuild {
   lockFile: 'package-lock.json'
   compilerConfig: 'tsconfig.json'
   compilerVersion: string
+  upstreamBinDeclared?: true
 }
 export interface ReviewedNodeSourceEntrypoint {
   packageName: string
@@ -22,16 +26,33 @@ export interface ReviewedNodeSourceEntrypoint {
   sourceEvidence: Readonly<Record<string, string>>
   sourcePaths?: readonly string[]
   build?: ReviewedNodeSourceBuild
+  managedLiteratureBun?: true
+  cdkSynthesisTemplate?: string
   diagnostic?: string
+  dshPluginEntry?: `dsh-plugin:${string}`
+  dshPluginTools?: readonly string[]
 }
 
 /** Policies are bound to the actual fixed manifest and entrypoint bytes. A
  * package main export is never sufficient evidence that it starts an MCP. */
-export function reviewedNodeSourceEntrypoint(repository: string, revision: string, packageName: string, version: string): ReviewedNodeSourceEntrypoint | undefined {
+export function reviewedNodeSourceEntrypoint(repository: string, revision: string, packageName: string, version: string, type?: ComponentType): ReviewedNodeSourceEntrypoint | undefined {
   const key = repository.replace(/^https:\/\/github\.com\//i, '').replace(/\.git$/, '').toLowerCase()
   const policy = policies.find(row => row.repository === key && row.revision === revision && row.packageName === packageName && row.version === version)
   if (policy === undefined) return undefined
   const { repository: _repository, revision: _revision, ...entrypoint } = policy
+  const scholarly = SCHOLARLY_MCP
+  if (type === 'mcp' && key === scholarly.repository) {
+    return {
+      ...entrypoint,
+      runtime: 'node',
+      entrypoint: 'dist/index.js',
+      build: { id: scholarly.buildPolicy, kind: 'locked-typescript', projectDirectory: '.', lockFile: 'package-lock.json',
+        compilerConfig: 'tsconfig.json', compilerVersion: '5.9.2', upstreamBinDeclared: true },
+      sourcePaths: ['package.json', 'package-lock.json', 'src', 'tsconfig.json', 'LICENSE'],
+      sourceEvidence: { ...scholarly.sourceEvidence, 'package-lock.json': scholarly.lockFileDigest,
+        'tsconfig.json': scholarly.compilerConfigDigest },
+    }
+  }
   return entrypoint
 }
 
@@ -82,16 +103,15 @@ const policies: ReadonlyArray<ReviewedNodeSourceEntrypoint & { repository: strin
       'package.json': '42d43c60086b20fb79ee4ed8259987200cde8a35220718e82a9f3c6cbeb778e4',
       'index.js': 'e682dbc0efc709465fa2e5aeb455ee2a8e5f11183d415173af6443d425c01661',
     },
-    diagnostic: 'The fixed package exports a DSH plugin and declares no executable MCP server or npm bin. It needs its DSH host or an explicitly reviewed MCP adapter; running index.js with Node does not expose an MCP service.',
+    dshPluginEntry: 'dsh-plugin:mr-remon219/dsh-search-boost/dsh-search-boost-aed82c2c',
+    dshPluginTools: ['deep_research', 'fetch_page', 'fused_search', 'research_parallel', 'search_stats'],
+    diagnostic: 'The fixed package exports DSH search and fetch providers through its native plugin.',
   },
   {
-    repository: 'aringadre76/mcp-for-research', revision: 'ef88bce06931512cb4aa4a63739c53b2b0db1e56',
-    packageName: 'scholarly-research-mcp', version: '2.0.3', bin: 'scholarly-research-mcp',
+    repository: SCHOLARLY_MCP.repository, revision: SCHOLARLY_MCP.revision,
+    packageName: SCHOLARLY_MCP.packageName, version: SCHOLARLY_MCP.version, bin: SCHOLARLY_MCP.packageName,
     entrypoint: 'src/index.ts', runtime: 'tsx', kind: 'stdio-server',
-    sourceEvidence: {
-      'package.json': 'c74d76766f94ccab37c85890d3c1310068baef71ccf23b0496f2a63daf13c066',
-      'src/index.ts': '0a9fcf7952c2071b3222da693d5e1368aa10e80e7c0c5c6568c652901b64f2f6',
-    },
+    sourceEvidence: SCHOLARLY_MCP.sourceEvidence,
   },
   {
     repository: 'aks129/healthclawguardrails', revision: '4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1',
@@ -109,6 +129,16 @@ const policies: ReadonlyArray<ReviewedNodeSourceEntrypoint & { repository: strin
       'services/agent-orchestrator/src/mcp-tool-result.ts': 'afbd0ce42a01fb73888f5e19a1a2845b1076da68ec3386cde9fa9cb3eeac4021',
     },
     diagnostic: 'The fixed child package has no upstream npm bin. Build its original locked TypeScript project and activate dist/stdio.js through a managed launcher; the child npm start/main select the separate HTTP service. FHIR backend calls remain a separate business configuration.',
+  },
+  {
+    repository: 'healthymind-tech/taiwan-health-mcp', revision: TAIWAN_HEALTH_MCP.revision,
+    packageName: TAIWAN_HEALTH_MCP.packageName, version: TAIWAN_HEALTH_MCP.version,
+    bin: TAIWAN_HEALTH_MCP.bin, entrypoint: TAIWAN_HEALTH_MCP.entrypoint, runtime: 'node', kind: 'stdio-server',
+    sourcePaths: [TAIWAN_HEALTH_MCP.directory],
+    build: { id: TAIWAN_HEALTH_MCP.buildPolicy, kind: 'locked-typescript', projectDirectory: TAIWAN_HEALTH_MCP.directory,
+      lockFile: 'package-lock.json', compilerConfig: 'tsconfig.json', compilerVersion: '5.9.3' },
+    sourceEvidence: TAIWAN_HEALTH_MCP.sourceEvidence,
+    diagnostic: 'Configure the selected PostgreSQL database and load the upstream module used by this tool. Redis is optional.',
   },
   {
     repository: 'u14app/deep-research', revision: '4a211edd9face54d0786ecf73e69ce5257627e20',
@@ -162,12 +192,12 @@ const policies: ReadonlyArray<ReviewedNodeSourceEntrypoint & { repository: strin
   },
   {
     repository: 'mikkelkrogsholm/skills', revision: '6a777a6bf3b74a8861ebf866e29b6bd775a3f86f',
-    packageName: 'medrxiv-cli', version: '1.0.0', bin: 'medrxiv', entrypoint: 'src/cli.ts', runtime: 'bun', kind: 'cli',
+    packageName: 'medrxiv-cli', version: '1.0.0', bin: 'medrxiv', entrypoint: 'src/cli.ts', runtime: 'bun', kind: 'cli', managedLiteratureBun: true,
     sourceEvidence: { 'skills/medrxiv-search/cli/package.json': '52ed93205f07ed8b20653bcaa887d8162a3156772231acdba784af5a33141264', 'skills/medrxiv-search/cli/src/cli.ts': 'df1c1e27f013b18d6287d7c4a0679b718dbc0a7aca181545bcb59e55d264ea1f' },
   },
   {
     repository: 'mikkelkrogsholm/skills', revision: '6a777a6bf3b74a8861ebf866e29b6bd775a3f86f',
-    packageName: 'pubmed-cli', version: '1.0.0', bin: 'pubmed', entrypoint: 'src/cli.ts', runtime: 'bun', kind: 'cli',
+    packageName: 'pubmed-cli', version: '1.0.0', bin: 'pubmed', entrypoint: 'src/cli.ts', runtime: 'bun', kind: 'cli', managedLiteratureBun: true,
     sourceEvidence: { 'skills/pubmed-database/cli/package.json': 'dd7972b973f28e610a869093a20fd183ca91d354f5c4fd10eae401225e6d0941', 'skills/pubmed-database/cli/src/cli.ts': '9f2e0b2f18055cf76693869ae0409ea95ad410b9522f1bad44d4048e49f3f9f6' },
   },
   {
@@ -178,8 +208,15 @@ const policies: ReadonlyArray<ReviewedNodeSourceEntrypoint & { repository: strin
   {
     repository: 'aws-samples/amazon-bedrock-agents-healthcare-lifesciences', revision: '996056562151b226065c611d5708562253c0055c',
     packageName: 'medical-device-fargate-deployment', version: '0.1.0', bin: 'cdk-app', entrypoint: 'cdk/cdk-app.ts', runtime: 'tsx', kind: 'deployment-app',
-    sourceEvidence: { 'agents_catalog/26-Medical-Device-Agent/package.json': 'b067f0f0e27fb6f5487526658bce8302a18670db7fe79719855a63c67a034c8c', 'agents_catalog/26-Medical-Device-Agent/cdk/cdk-app.ts': '71e5dbecb6a93f861cba02c47355eb31e97d8bb3a1114a35217e394c5b646152' },
-    diagnostic: 'The declared cdk-app is an AWS CDK deployment application; installing its files must not execute deployment logic as a --help check.',
+    cdkSynthesisTemplate: 'MedicalDeviceAppFargateStackV2.template.json',
+    sourceEvidence: {
+      'agents_catalog/26-Medical-Device-Agent/package.json': 'b067f0f0e27fb6f5487526658bce8302a18670db7fe79719855a63c67a034c8c',
+      'agents_catalog/26-Medical-Device-Agent/cdk/cdk-app.ts': '71e5dbecb6a93f861cba02c47355eb31e97d8bb3a1114a35217e394c5b646152',
+      'agents_catalog/26-Medical-Device-Agent/cdk/constant.ts': '0ee7e5d9714c087b4e5a9e0e613ee0183a20cc72a73b86c67576c02ba2e05c54',
+      'agents_catalog/26-Medical-Device-Agent/cdk/utility.ts': 'e4ff84d410598d4bca7558034fc48fab9fbd46ce52c3b886bf3523f714baa89b',
+      'agents_catalog/26-Medical-Device-Agent/cdk/stacks/medical-device-fargate-stack.ts': 'b9f759c67b96dfad71a70fcda85564879554bf272fe47b8c3a0d065b7d92e2a6',
+    },
+    diagnostic: 'Startup verification synthesizes a local CloudFormation template. AWS deployment requires an authorized AWS configuration.',
   },
   {
     repository: 'awbx/fhir-dsl', revision: '8ba22e259e1c7d92592754d8e4d205cc02e43cad',

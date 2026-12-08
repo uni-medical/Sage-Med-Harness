@@ -1,0 +1,37 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse Pathway Commons
+description:
+  en: Public Pathway Commons pathway searches and SIF interaction queries.
+  zh: 查询 Pathway Commons 的公开通路和 SIF 交互记录。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-pathway-commons
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio
+  server_name: tooluniverse-pathway-commons
+  args: []
+  python_requirements:
+    - mcp==1.30.0
+  integrities:
+    darwin-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    darwin-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - pc_get_interactions
+    - pc_search_pathways
+  evidence:
+    - Reviewed the legacy ToolUniverse Pathway Commons module against the pinned wheel and source revision.
+    - Installed the dedicated stdio route and verified both queries against the public Pathway Commons service in a named DSH Profile.

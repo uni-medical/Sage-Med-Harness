@@ -1,0 +1,80 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:healthymind-tech/taiwan-health-mcp
+name: Taiwan Health local MCP
+description:
+  en: Run the fixed Taiwan Health Node MCP over stdio with a configured PostgreSQL database and optional Redis cache.
+  zh: 通过本地 stdio 运行固定版本的 Taiwan Health MCP，连接已配置的 PostgreSQL 数据库，可选 Redis 缓存。
+source:
+  repository: https://github.com/healthymind-tech/taiwan-health-mcp
+  revision: 18935bebcce96dca729efa771b79fa224a347b48
+install:
+  kind: mcp
+  selector: taiwan-health-stdio
+  specifier: github:healthymind-tech/taiwan-health-mcp?path=node-server#18935bebcce96dca729efa771b79fa224a347b48
+  server_name: taiwan-health
+  args: []
+  env_refs:
+    - TAIWAN_HEALTH_DATABASE_URL
+    - TAIWAN_HEALTH_REDIS_URL
+  required_env_refs:
+    - TAIWAN_HEALTH_DATABASE_URL
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - analyze_meal_nutrition
+    - batch_interpret_lab_results
+    - browse_icd_category
+    - check_medical_conflict
+    - crud_fhir_server
+    - fhir_build_bundle
+    - fhir_expand_valueset
+    - fhir_finalize_resource
+    - fhir_get_ig
+    - fhir_get_profile
+    - fhir_get_profile_elements
+    - fhir_get_resource_skeleton
+    - fhir_get_valueset
+    - fhir_list_artifacts
+    - fhir_list_igs
+    - fhir_list_resource_profiles
+    - fhir_lookup_code
+    - fhir_normalize_code
+    - fhir_rank_resource_profiles
+    - fhir_resolve_reference
+    - fhir_search_artifacts
+    - fhir_validate_bundle
+    - fhir_validate_code
+    - fhir_validate_resource
+    - get_drug_asset_links
+    - get_drug_details
+    - get_fhir_server_status
+    - get_nearby_codes
+    - get_snomed_relationships
+    - health_check
+    - identify_unknown_pill
+    - infer_complications
+    - interpret_lab_result
+    - list_fhir_servers
+    - query_fhir_condition
+    - query_fhir_medication
+    - query_food_ingredient
+    - query_food_nutrition
+    - query_loinc
+    - query_snomed_concept
+    - query_snomed_mapping
+    - search_drug
+    - search_foods_by_nutrient
+    - search_health_supplements
+    - search_loinc
+    - search_medical_codes
+    - search_snomed_concept
+    - validate_fhir_condition
+    - validate_fhir_medication
+  evidence:
+    - The pinned Node package exports buildMcpServer and gates tool registration on the configured database modules.
+    - Linux x64 stdio installation, tool discovery, and calls to all listed tools verified with a synthetic local PostgreSQL dataset. Redis was tested as optional.

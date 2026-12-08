@@ -113,6 +113,8 @@ sagemed-cli uninstall "<installation-id>"
 
 安装回执仅记录实际通过的验证阶段，详见 [CLI 使用指南](CLI.zh.md#安装组件)。
 
+安装 GitHub Skill 时，安装器从固定来源整理 `SKILL.md` 的文件名和 YAML 声明，保留正文和调用约束，并用已审核的目录元数据补齐缺项。含义不明确的声明需审核。用安装回执中的 `plan.details.skillRuntimeName` 可以在 DSH 中按名查找 Skill。
+
 #### 2. 把任务直接交给 Agent（`metaharness`）
 
 完成一次[运行环境与模型配置](README.metaharness.zh.md#开始使用)后，直接用自然语言描述任务：

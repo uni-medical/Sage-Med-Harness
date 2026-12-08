@@ -14,23 +14,61 @@ install:
   selector: mcp-ae36358c6f36
   specifier: npm:medical-terminologies-mcp@1.12.1?bin=medical-terminologies-mcp
   integrity: sha512-QExfb1nO+CLlkkfFrScotr8SopKC6bDdjyPuZtDqsfMWxiCrY8w3QqqR4PjOwAKqt67sp17+Vd5RRu/+VV50uA==
+  lock_file: npm/sidneybissoli__medical-terminologies-mcp__mcp-ae36358c6f36/1.12.1.package-lock.json
+  lock_sha256: sha256:07c9018f4d4afdde2b72137c4a3e09c1cc4e6f0be8930aa43ae2715488b0d4b5
   server_name: medical-terminologies-m-ae36358c
   args: []
-  env_refs:
-    - NODE_ENV
-    - RANKING_METHOD_NOTE
-    - SNOMED_DISCLAIMER
-    - SNOMED_TOOL_DISCLAIMER
 verification:
   status: runtime-tested
   checked_at: 2026-09-30
   runtime_tested: true
   tested_platforms:
     - linux-x64
+  runtime_tool_names:
+    - atc_classify
+    - atc_lookup
+    - atc_members
+    - cid10_chapter
+    - cid10_chapters
+    - cid10_lookup
+    - cid10_search
+    - fetch
+    - find_equivalent
+    - icd11_chapters
+    - icd11_hierarchy
+    - icd11_lookup
+    - icd11_postcoordination
+    - icd11_search
+    - loinc_answers
+    - loinc_details
+    - loinc_panels
+    - loinc_search
+    - map_icd10_to_icd11
+    - map_loinc_to_snomed
+    - map_snomed_to_icd10
+    - mesh_descriptor
+    - mesh_qualifiers
+    - mesh_search
+    - mesh_tree
+    - rxnorm_classes
+    - rxnorm_concept
+    - rxnorm_ingredients
+    - rxnorm_ndc
+    - rxnorm_search
+    - search
+    - snomed_concept
+    - snomed_descriptions
+    - snomed_ecl
+    - snomed_hierarchy
+    - snomed_search
+    - terminology_diff
+    - terminology_versions
+    - validate_codes
   evidence:
     - 05 QA registry_ok for entry:SidneyBissoli/medical-terminologies-mcp:mcp:npm:medical-terminologies-mcp:atc_classify.
     - Existing QA receipt reused; no new installation time is asserted by this Formal review.
     - "QA installation receipt: /mnt/disks/bulk/usr/dsh-med-loop-workspace/runs/2026-09-28-05-07-failed-retry/install/qa-home/groups/ae36358c6f363b87/cordis.patch.yml."
     - Landed source npm:medical-terminologies-mcp@1.12.1?bin=medical-terminologies-mcp.
+    - On Linux the fixed npm release enumerated 39 stdio tools with the separate SNOMED registration and a local Snowstorm endpoint configured.
     - Secrets are prompted at install time and are not stored in the catalog.
     - Scientific or clinical validity is not claimed by this record.

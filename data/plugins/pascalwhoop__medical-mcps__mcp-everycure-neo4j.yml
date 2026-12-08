@@ -1,0 +1,47 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:pascalwhoop/medical-mcps
+name: EveryCure Neo4j MCP
+description:
+  en: Query a configured EveryCure-compatible Neo4j graph over stdio.
+  zh: 通过 stdio 查询用户配置的 EveryCure 兼容 Neo4j 图谱。
+source:
+  repository: https://github.com/pascalwhoop/medical-mcps
+  revision: 227d13e450e91c38ad225e28229a23b1a15642b3
+install:
+  kind: mcp
+  selector: mcp-everycure-neo4j
+  server_name: everycure-neo4j
+  specifier: github:pascalwhoop/medical-mcps?bin=everycure_kg_mcp#227d13e450e91c38ad225e28229a23b1a15642b3
+  env_refs:
+    - EVERYCURE_KG_URI
+    - EVERYCURE_KG_USERNAME
+    - EVERYCURE_KG_PASSWORD
+    - EVERYCURE_KG_DEFAULT_DATABASE
+  required_env_refs:
+    - EVERYCURE_KG_URI
+    - EVERYCURE_KG_USERNAME
+    - EVERYCURE_KG_PASSWORD
+    - EVERYCURE_KG_DEFAULT_DATABASE
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - everycure_kg_execute_cypher
+    - everycure_kg_find_diseases_for_drug
+    - everycure_kg_find_drugs_for_disease
+    - everycure_kg_find_paths_by_custom_metapath
+    - everycure_kg_find_paths_by_metapath
+    - everycure_kg_get_neighborhood
+    - everycure_kg_get_neighborhood_stats
+    - everycure_kg_get_schema
+    - everycure_kg_get_stats
+    - everycure_kg_get_supported_types
+    - everycure_kg_get_weighted_neighborhood
+  evidence:
+    - Uses the Neo4j server object in the fixed Medical MCPs source. Connection settings are supplied by the caller.
+    - All eleven tools were called through a native DSH Profile using an isolated synthetic Neo4j graph and completed deterministic Agent turns.

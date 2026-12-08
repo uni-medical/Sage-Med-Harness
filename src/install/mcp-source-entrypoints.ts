@@ -1,11 +1,177 @@
 // LOCKED: false
 import { createHash } from 'node:crypto'
+import { APPLE_HEALTH_CLICKHOUSE, APPLE_HEALTH_MCP_SOURCE, isAppleHealthClickHouseTool } from '../adapters/apple-health-mcp-runtime.js'
+import type { CatalogUnitEntry } from '../entry/entry-index.js'
 
 export const TOGO_MCP_SOURCE = {
   repository: 'dbcls/togomcp', revision: '29ec6f8c0101259dd58047cd473f1d3674f81142',
   packageName: 'togo-mcp', version: '2.20.0',
   mainSha256: 'bf4585df2377d7d0e73a8e2586443e66a6f7b1e055d66a262bbb06d697244519',
 } as const
+export const TOGO_KEGG_OPT_IN = 'TOGOMCP_ENABLE_KEGG'
+const togoKeggTools = ['conv', 'find', 'get_entry', 'link', 'pathway_cycles', 'pathway_graph', 'pathway_neighborhood', 'pathway_paths']
+
+export const SIMPLE_PUBMED_MCP = {
+  repository: 'andybrandt/mcp-simple-pubmed', revision: '117149e10614e89afc2c8725028702617320df48',
+  packageName: 'mcp-simple-pubmed', version: '0.1.16',
+  wheelSha256: 'sha256:cfbf39d3e31161bbd9abdec53a9789505f4d26bbcc1f4e255d78157f7247deba',
+} as const
+
+export const PANCREPAL_PUBMED_FULLTEXT = {
+  repository: 'https://github.com/pancrepal-xiaoyibao/mcp-pubmed-server-pancrpal',
+  revision: '8186be0ef2f00110a544db098ea4609b33967b3e',
+  selector: 'mcp-28487fd587ad',
+  packageName: 'mcp-pubmed-llm-server',
+  version: '3.0.0',
+  integrity: 'sha512-CB/UuDJMuv16kN96ugVDJ6KYzG08RpCLji54GYR4iCFMovyhHZuvCcWIAwf3uvX0GZeA0Gtu9IFFzIzTaazjTw==',
+  lockSha256: 'sha256:ec62ce61b0a46d368d6fc026f7f7ecab40f0d39962cdc50033ce192bd56a63a2',
+  serverName: 'mcp-pubmed-fulltext',
+  env: 'FULLTEXT_MODE',
+  providerSuffix: '-fulltext-node-oa-v1',
+} as const
+const pancrePalFulltextTools = ['pubmed_detect_fulltext', 'pubmed_download_fulltext', 'pubmed_system_status']
+export const MEDICAL_TERMINOLOGIES_SNOMED = {
+  repository: 'https://github.com/sidneybissoli/medical-terminologies-mcp',
+  revision: '7b9b32f7015bf82db5d68f698fb072051c72c315',
+  packageName: 'medical-terminologies-mcp',
+  version: '1.12.1',
+  integrity: 'sha512-QExfb1nO+CLlkkfFrScotr8SopKC6bDdjyPuZtDqsfMWxiCrY8w3QqqR4PjOwAKqt67sp17+Vd5RRu/+VV50uA==',
+  env: 'ENABLE_SNOMED_TOOLS',
+  urlEnv: 'SNOMED_BASE_URL',
+} as const
+const medicalTerminologiesSnomedTools = ['map_snomed_to_icd10', 'snomed_search', 'snomed_concept', 'snomed_hierarchy', 'snomed_descriptions', 'snomed_ecl']
+export const FIRECRAWL_MCP = {
+  packageName: 'firecrawl-mcp',
+  version: '3.37.0',
+  integrity: 'sha512-1SVtn+sJnYKmqi8C0WmLOgiVn7UzXKQZwmnoIDGQr5/FW22eI9tHN9eWZLcc6YAtBUxcs7iGrxqbHcmCIcxS8Q==',
+  lockFileSha256: 'sha256:52b9f3d030574854135984324098592917a1a358dac02563bff9d68083cb0cb6',
+  urlEnv: 'FIRECRAWL_API_URL',
+} as const
+const firecrawlEndpointTools = new Set([
+  'firecrawl_research_search_papers', 'firecrawl_research_inspect_paper',
+  'firecrawl_research_related_papers', 'firecrawl_research_read_paper', 'firecrawl_search_feedback',
+])
+
+export function isReviewedFirecrawlMcp(artifact: {
+  packageName?: string; version?: string; integrity?: string; bin?: string; lockFileSha256?: string | undefined;
+}): boolean {
+  const pin = FIRECRAWL_MCP
+  return artifact.packageName === pin.packageName && artifact.version === pin.version
+    && artifact.integrity === pin.integrity && artifact.bin === pin.packageName && artifact.lockFileSha256 === pin.lockFileSha256
+}
+
+export function firecrawlToolNeedsEndpoint(tool: string): boolean {
+  return firecrawlEndpointTools.has(tool)
+}
+
+export const PAPER_SEARCH_SOURCE = {
+  repository: 'https://github.com/openags/paper-search-mcp',
+  revision: 'eabccbc40672844ce5824b36b9d6fa8b5c3300a1',
+  packageName: 'paper-search-mcp',
+  version: '0.1.4',
+  integrity: 'sha256:3942b91391093d6b818ac3e15878adc80cb72a7c61c33152c1e57e5eefee6676',
+} as const
+export const PAPER_SEARCH_ACM_SPECIFIER = 'github:openags/paper-search-mcp?bin=paper-search-mcp#cab1b5cc276a0cd004a0044003926a6440088049'
+export const PAPER_SEARCH_ACM_TARGET = 'github:openags/paper-search-mcp?mcp=mcp-acm-cab1b5cc276a'
+const paperSearchStubTools = ['search_ieee', 'download_ieee', 'read_ieee_paper', 'search_acm', 'download_acm', 'read_acm_paper']
+const paperSearchIeeeTools = new Set(['search_ieee', 'download_ieee', 'read_ieee_paper'])
+
+export function isPaperSearchIeeeTool(name: string | undefined): boolean {
+  return name !== undefined && paperSearchIeeeTools.has(name)
+}
+
+/** Preserve the discovered Entry and bind its executable open-access source. */
+export function paperSearchIeeeInstall(entry: CatalogUnitEntry): CatalogUnitEntry['install'] {
+  const original = PAPER_SEARCH_SOURCE
+  if (entry.type !== 'mcp' || !isPaperSearchIeeeTool(entry.sourceName)
+    || entry.id !== `mcp:openags/paper-search-mcp/${entry.sourceName}`
+    || entry.source.repository.toLowerCase() !== original.repository || entry.source.revision !== original.revision
+    || entry.install === undefined) return undefined
+  if (entry.install.source === PAPER_SEARCH_ACM_TARGET) return entry.install
+  if (entry.install.source !== `pypi:${original.packageName}@${original.version}?entrypoint=${original.packageName}`) return undefined
+  return { ...entry.install, source: PAPER_SEARCH_ACM_TARGET, installability: 'inspect' }
+}
+
+/** The published wheel stubs ACM search. This source revision implements the same tool via Crossref. */
+export function paperSearchAcmInstall(entry: CatalogUnitEntry): CatalogUnitEntry['install'] {
+  const original = PAPER_SEARCH_SOURCE
+  if (entry.type !== 'mcp' || entry.id !== 'mcp:openags/paper-search-mcp/search_acm'
+    || entry.source.repository.toLowerCase() !== original.repository || entry.source.revision !== original.revision
+    || entry.sourceName !== 'search_acm' || entry.install === undefined) return undefined
+  const oldSource = `pypi:${original.packageName}@${original.version}?entrypoint=${original.packageName}`
+  if (entry.install.source === PAPER_SEARCH_ACM_TARGET) return entry.install
+  if (entry.install.source !== oldSource && entry.install.source !== PAPER_SEARCH_ACM_SPECIFIER) return undefined
+  return { ...entry.install, source: PAPER_SEARCH_ACM_SPECIFIER, installability: 'inspect' }
+}
+
+export function reviewedTogoKeggMcpTool(name: string): string | undefined {
+  const original = name.replace(/^kegg_/, '')
+  return togoKeggTools.includes(original) ? `kegg_${original}` : undefined
+}
+
+/** Match the pinned upstream optional tool group and repository revision. */
+export function isReviewedPancrePalFulltextTool(repository: string | undefined, revision: string | undefined, tool: string | undefined): boolean {
+  return repository?.toLowerCase() === PANCREPAL_PUBMED_FULLTEXT.repository
+    && revision === PANCREPAL_PUBMED_FULLTEXT.revision && tool !== undefined && pancrePalFulltextTools.includes(tool)
+}
+
+export function isReviewedPancrePalPubmedArtifact(artifact: { packageName?: string; version?: string; integrity?: string }): boolean {
+  const pin = PANCREPAL_PUBMED_FULLTEXT
+  return artifact.packageName === pin.packageName && artifact.version === pin.version && artifact.integrity === pin.integrity
+}
+
+export function isReviewedPancrePalFulltextLaunch(details: {
+  providerKind?: string; transport?: string; packageName?: string; version?: string; integrity?: string;
+  bin?: string; binEntrypoint?: string; lockFileSha256?: string; serverName?: string; expectedTool?: string;
+}): boolean {
+  const pin = PANCREPAL_PUBMED_FULLTEXT
+  return details.providerKind === 'npm' && details.transport === 'stdio' && isReviewedPancrePalPubmedArtifact(details)
+    && details.bin === pin.packageName && details.binEntrypoint === 'dist/index.js' && details.lockFileSha256 === pin.lockSha256
+    && details.serverName === pin.serverName && details.expectedTool !== undefined && pancrePalFulltextTools.includes(details.expectedTool)
+}
+
+/** Identify only the six gated tools in the pinned 1.12.1 npm distribution. */
+export function isMedicalTerminologiesSnomedTool(tool: string | undefined): boolean {
+  return tool !== undefined && medicalTerminologiesSnomedTools.includes(tool)
+}
+
+export function isMedicalTerminologiesSnomedArtifact(artifact: {
+  packageName?: string; version?: string; integrity?: string; bin?: string;
+}): boolean {
+  const pin = MEDICAL_TERMINOLOGIES_SNOMED
+  return artifact.packageName === pin.packageName && artifact.version === pin.version
+    && artifact.integrity === pin.integrity && artifact.bin === pin.packageName
+}
+
+/** Snowstorm is configured in the environment by the user. Do not persist URLs that embed credentials. */
+export function isSnowstormBaseUrl(value: string | undefined): boolean {
+  if (value === undefined || !/^https?:\/\//i.test(value) || /[\s\\?#\x00-\x1f\x7f]/.test(value)) return false
+  const url = URL.parse(value)
+  return url !== null && !url.username && !url.password
+}
+
+export type McpToolOptInEnv = typeof TOGO_KEGG_OPT_IN | typeof PANCREPAL_PUBMED_FULLTEXT.env | typeof MEDICAL_TERMINOLOGIES_SNOMED.env
+
+/** Match each pinned server's actual mode parser. */
+export function mcpToolOptInEnabled(name: McpToolOptInEnv, value: string | undefined): boolean {
+  if (name === MEDICAL_TERMINOLOGIES_SNOMED.env) return value === 'true'
+  return name === TOGO_KEGG_OPT_IN
+    ? ['1', 'true', 'yes', 'on'].includes(value?.trim().toLowerCase() ?? '')
+    : ['enabled', 'auto'].includes(value?.toLowerCase() ?? '')
+}
+
+/** Report Entries that the pinned implementation cannot run. */
+export function reviewedInactiveMcpTool(repository: string, revision: string, tool: string | undefined): string | undefined {
+  const key = repository.replace(/^https:\/\/github\.com\//i, '').toLowerCase()
+  if (key === APPLE_HEALTH_MCP_SOURCE.repository && revision === APPLE_HEALTH_MCP_SOURCE.revision && isAppleHealthClickHouseTool(tool)) {
+    return `Apple Health MCP leaves its ClickHouse router unmounted at ${revision}, so ${tool} is unavailable at this revision.`
+  }
+  if (`https://github.com/${key}` === PAPER_SEARCH_SOURCE.repository && revision === PAPER_SEARCH_SOURCE.revision
+      && tool !== undefined && paperSearchStubTools.includes(tool)) {
+    return `Paper Search MCP ${PAPER_SEARCH_SOURCE.version} ships ${tool} as a stub that raises NotImplementedError even with credentials.`
+  }
+  return undefined
+}
 
 export const BIOCONTEXT_MCP_SOURCE = {
   repository: 'biocontext-ai/knowledgebase-mcp', revision: '7e99be76f69ea89c713c4ddcc13842d70f8da6b2',
@@ -32,7 +198,7 @@ export function reviewedTogoMcpToolName(name: string): string | undefined {
     pubcasefinder: ['get_case_reports', 'rank_by_phenotypes'],
     togoid: ['convertId', 'countId', 'getAllDataset', 'getAllRelation', 'getDataset', 'getDescription', 'getRelation', 'identifyId'],
     togovar: ['search_disease', 'search_gene', 'search_variant'],
-    kegg: ['conv', 'find', 'get_entry', 'link', 'pathway_cycles', 'pathway_graph', 'pathway_neighborhood', 'pathway_paths'],
+    kegg: togoKeggTools,
   }
   for (const [prefix, names] of Object.entries(groups)) if (names.includes(name)) return `${prefix}_${name}`
   return undefined
@@ -182,11 +348,11 @@ export function reviewedInventoryMcpArguments(repository: string, revision: stri
 }
 
 /** 数据：固定源码声明的可选依赖；算法：仅为清单已有的 Galaxy 推荐工具安装其显式 extra。 */
-export function reviewedPythonMcpExtras(repository: string, revision: string, packageName: string, version: string): string[] {
+export function reviewedPythonMcpExtras(repository: string, revision: string, packageName: string, version: string, type: 'cli' | 'mcp'): string[] {
   if (repository.toLowerCase() === 'https://github.com/maziyarpanahi/openmed'
     // 固定提交的版本在__about__.py中声明；普通Catalog路线在实际构建前先使用这个动态版本占位符。
     && revision === 'edf416073589badd76d29b668c70428484152b8b' && packageName === 'openmed'
-    && ['2.5.0', '0.0.0-src'].includes(version)) return ['hf', 'mcp']
+    && ['2.5.0', '0.0.0-src'].includes(version)) return type === 'mcp' ? ['mcp'] : ['hf', 'mcp']
   if (repository.toLowerCase() === 'https://github.com/teng-lin/notebooklm-py'
     && revision === 'd39a459d63d5ecc1b76cec14beca655866802509' && packageName === 'notebooklm-py' && version === '0.8.2') return ['mcp']
   if (repository.toLowerCase() === 'https://github.com/clawbio/clawbio'
@@ -221,7 +387,7 @@ export function reviewedHttpMcpSetup(repository: string, revision: string, packa
   }
   if (key === 'https://github.com/healthymind-tech/taiwan-health-mcp' && revision === '18935bebcce96dca729efa771b79fa224a347b48'
     && packageName === 'taiwan-health-node-server' && version === '0.1.0') {
-    return '固定 node-server 源码通过 Express 的 /mcp 提供 Streamable HTTP；需部署真实服务并提供 endpoint，未声明 npm bin 或 stdio 入口。'
+    return '固定 node-server 通过 /mcp 提供 Streamable HTTP。部署时配置 PostgreSQL 和 Redis，初始化数据库并导入所选工具的模块数据，然后填写实际 endpoint_url。系统工具无需模块数据。'
   }
   if (key === 'https://github.com/drug-discovery-ai/deda-drug-evaluation-and-discovery-agent' && revision === '5efde180de1e0e8311a0415a9d64ccadbb3dde12'
     && packageName === 'drug-discovery-agent' && version === '0.1.0') {
@@ -250,11 +416,15 @@ export function reviewedInventoryPythonModule(repository: string, revision: stri
       'app/main.py': '249e8658c402b1b69fdcadc7a763e293ce32a3c5631cad23521565550b16ecb8',
     } }
   }
-  if (key === 'the-momentum/apple-health-mcp-server' && revision === '638e05a2451a6fb6e5e619e9f49a3052e0e99985'
-      && packageName === 'apple-health-mcp-server' && version === '0.1.0') {
+  if (key === APPLE_HEALTH_MCP_SOURCE.repository && packageName === APPLE_HEALTH_MCP_SOURCE.packageName
+      && version === APPLE_HEALTH_MCP_SOURCE.version) {
+    const source = revision === APPLE_HEALTH_MCP_SOURCE.revision ? APPLE_HEALTH_MCP_SOURCE
+      : revision === APPLE_HEALTH_CLICKHOUSE.revision ? APPLE_HEALTH_CLICKHOUSE : undefined
+    if (source === undefined) return undefined
     return { pythonModule: 'app.main', preferSource: true, sourceEvidence: {
-      'pyproject.toml': 'bfdddd38e5c7f4d935d61cb26019b555d9cdcb840da9756a03c355f479a16fd5',
-      'app/main.py': 'b7b3b4dd731be6713290b6c92667b693710f9df74c74ea4596dd6d83e3d79b74',
+      'pyproject.toml': source.manifestSha256,
+      'app/main.py': APPLE_HEALTH_MCP_SOURCE.mainSha256,
+      ...('sourceEvidence' in source ? source.sourceEvidence : {}),
     } }
   }
   if (key === 'ammawla/encode-toolkit' && revision === '36836c8725fd4d20d9c851ce314f5151aea5f57c'

@@ -1,0 +1,59 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:the-momentum/apple-health-mcp-server
+name: Apple Health DuckDB MCP
+description:
+  en: Read a local Apple Health DuckDB export, search records and values, and summarize statistics and trends.
+  zh: 读取本地 Apple Health DuckDB 导出库，检索记录和数值，汇总统计和趋势。
+source:
+  repository: https://github.com/the-momentum/apple-health-mcp-server
+  revision: 638e05a2451a6fb6e5e619e9f49a3052e0e99985
+install:
+  kind: mcp
+  selector: mcp-duckdb-638e05a2
+  specifier: github:the-momentum/apple-health-mcp-server?path=.&bin=duckdb_reader_router#638e05a2451a6fb6e5e619e9f49a3052e0e99985
+  server_name: apple-health-duckdb
+  args: []
+  source_paths:
+    - LICENSE
+    - app/__init__.py
+    - app/mcp/__init__.py
+    - app/mcp/v1/__init__.py
+    - app/mcp/v1/tools/__init__.py
+    - app/mcp/v1/tools/duckdb_reader.py
+    - app/schemas/__init__.py
+    - app/schemas/record.py
+    - app/services/__init__.py
+    - app/services/health/__init__.py
+    - app/services/health/duckdb_queries.py
+    - app/services/health/sql_helpers.py
+  source_integrity: sha256:a634b0f42ea7d8df654395971bb434e1546aaf167946d42cdf5f02067f0eddac
+  python_path: .
+  python_module: app.mcp.v1.tools.duckdb_reader
+  python_object: duckdb_reader_router
+  python_requirements:
+    - duckdb==2.0.1
+    - fastmcp==2.14.7
+    - mcp==1.30.0
+    - pandas==3.1.2
+    - pydantic==2.14.4
+  env_refs:
+    - DUCKDB_FILENAME
+  required_env_refs: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - get_health_summary_duckdb
+    - get_statistics_by_type_duckdb
+    - get_trend_data_duckdb
+    - search_health_records_duckdb
+    - search_values_duckdb
+  evidence:
+    - The selected source tree contains the fixed DuckDB router and its imports.
+    - The reviewed query module binds user values as parameters and opens the local DuckDB file read-only when a tool is called.
+    - A cold Linux x64 installation on CPython 3.13.7 completed stdio initialize and tools/list without a database path.
+    - All five tools returned the expected results on a synthetic DuckDB file with networking disabled. The database bytes were unchanged.

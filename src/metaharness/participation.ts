@@ -77,7 +77,7 @@ export function stageComponents(harness: HarnessManifest, stage?: string): Stage
 }
 
 // Native DSH identifies the loaded Skill by name and installed resource directory in its tool result.
-function skillResourceDirectory(args: unknown, content: unknown[]): string | undefined {
+export function skillResourceDirectory(args: unknown, content: unknown[]): string | undefined {
   if (typeof args === 'string') {
     try {args = JSON.parse(args)} catch {return}
   }

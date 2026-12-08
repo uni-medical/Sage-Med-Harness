@@ -1,4 +1,8 @@
 // LOCKED: false
+import { PAPER_SEARCH_SOURCE } from '../install/mcp-source-entrypoints.js'
+import { OPEN_GENES_MCP } from './opengenes-mcp-source.js'
+import { isOmicverseMcpArtifact } from './omicverse-mcp-source.js'
+
 interface PypiMcpArtifact {
   type: string
   packageName: string
@@ -8,16 +12,29 @@ interface PypiMcpArtifact {
 }
 
 // 数据：固定OmicVerse wheel与实际MCP入口；算法：依赖修复仅绑定该制品和入口，CLI与MCP分发保持同一运行要求。
-function reviewedOmicverseMcpArtifact(artifact: PypiMcpArtifact): boolean {
-  return artifact.packageName === 'omicverse' && artifact.version === '2.3.1'
-    && artifact.entrypoint === 'omicverse-mcp'
-    && artifact.integrity === 'sha256:e1e456c0a8a5c4ea0b257243fa660b8594913492a1efe232e3078640f597e1a9'
-}
 const OMICVERSE_MCP_REQUIREMENTS = ['omicverse[mcp]==2.3.1', 'mcp==1.30.0', 'jupyter-client==8.6.3', 'ipykernel==6.30.1']
+
+export const PAPER_SEARCH_MCP_REQUIREMENT = 'mcp==1.30.0'
+
+/** Both consoles ship in the pinned wheel whose server imports FastMCP from SDK v1. */
+export function reviewedPaperSearchArtifact(artifact: Partial<PypiMcpArtifact>): boolean {
+  return artifact.packageName === PAPER_SEARCH_SOURCE.packageName && artifact.version === PAPER_SEARCH_SOURCE.version
+    && artifact.integrity === PAPER_SEARCH_SOURCE.integrity
+    && (artifact.entrypoint === 'paper-search' || artifact.entrypoint === PAPER_SEARCH_SOURCE.packageName)
+}
 
 // 数据：已核对的固定入口；算法：只有CLI分发按此规则转为真实stdio启动检查。
 export function reviewedPypiCliUsesStdioMcp(artifact: PypiMcpArtifact): boolean {
-  return artifact.type === 'cli' && reviewedOmicverseMcpArtifact(artifact)
+  if (artifact.type !== 'cli') return false
+  const { packageName, version, integrity, entrypoint } = artifact
+  return isOmicverseMcpArtifact(artifact)
+    || (artifact.entrypoint === PAPER_SEARCH_SOURCE.packageName && reviewedPaperSearchArtifact(artifact))
+    || (packageName === OPEN_GENES_MCP.packageName && version === OPEN_GENES_MCP.version
+      && integrity === OPEN_GENES_MCP.wheelIntegrity && [packageName, 'opengenes-mcp-stdio'].includes(entrypoint))
+    || (packageName === 'pubmed-search-mcp' && version === '0.7.4' && entrypoint === 'pubmed-search-mcp'
+      && integrity === 'sha256:efd0eade81d23b531273df54dfd2a87d873d709737e2a37167727529b5dd1b59')
+    || (packageName === 'nature-academic-search' && version === '0.3.1' && entrypoint === 'nature-academic-search-mcp'
+      && integrity === 'sha256:40a8c860fcaf67dfa932fd916c2de32c0095d818c4c549124d6eeedcfba466bf')
 }
 
 /** Runtime dependency requirements for exact reviewed PyPI MCP artifacts. */
@@ -26,14 +43,10 @@ export function reviewedPypiMcpRequirements(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): string[] {
-  if (artifact.type === 'mcp' && reviewedOmicverseMcpArtifact(artifact)) return [...OMICVERSE_MCP_REQUIREMENTS]
-  // Both consoles import mcp.server.fastmcp, which MCP SDK 2 removed.
-  if (artifact.type === 'mcp' && artifact.version === '0.1.4' && (
-    (artifact.packageName === 'pubmedmcp' && artifact.entrypoint === 'pubmedmcp'
-      && artifact.integrity === 'sha256:2ca828e1353f4b7858d8a6077e585e9c80aab9c1be05c971ad9008c2a291a709')
-    || (artifact.packageName === 'paper-search-mcp' && artifact.entrypoint === 'paper-search-mcp'
-      && artifact.integrity === 'sha256:3942b91391093d6b818ac3e15878adc80cb72a7c61c33152c1e57e5eefee6676')
-  )) return ['mcp==1.24.0']
+  if (artifact.type === 'mcp' && isOmicverseMcpArtifact(artifact)) return [...OMICVERSE_MCP_REQUIREMENTS]
+  if (artifact.type === 'mcp' && artifact.entrypoint === PAPER_SEARCH_SOURCE.packageName && reviewedPaperSearchArtifact(artifact)) return [PAPER_SEARCH_MCP_REQUIREMENT]
+  if (artifact.type === 'mcp' && artifact.version === '0.1.4' && artifact.packageName === 'pubmedmcp'
+    && artifact.entrypoint === 'pubmedmcp' && artifact.integrity === 'sha256:2ca828e1353f4b7858d8a6077e585e9c80aab9c1be05c971ad9008c2a291a709') return ['mcp==1.24.0']
   // Nexonco 0.1.17 fixes mcp[cli]==1.6.0. That SDK imports the private
   // eval_type_backport symbol removed in Pydantic 2.14; retain the root SDK
   // pin and use 2.13.4, whose fixed wheel still contains eval_type_backport.
@@ -67,7 +80,8 @@ export function reviewedPypiCliArtifactRequirements(
   arch: string = process.arch,
 ): string[] {
   // 数据：原wheel的mcp依赖组；算法：保留原组并固定已核对SDK，不把--help通过当成服务启动通过。
-  if (reviewedPypiCliUsesStdioMcp(artifact)) return [...OMICVERSE_MCP_REQUIREMENTS]
+  if (artifact.type === 'cli' && isOmicverseMcpArtifact(artifact)) return [...OMICVERSE_MCP_REQUIREMENTS]
+  if (artifact.type === 'cli' && reviewedPaperSearchArtifact(artifact)) return [PAPER_SEARCH_MCP_REQUIREMENT]
   // 数据：原docs_scraper显式要求requests与BeautifulSoup；算法：只为该固定Skill命令补齐网页读取依赖。
   if (artifact.type === 'cli' && artifact.packageName === 'omicverse' && artifact.version === '2.3.1'
     && artifact.entrypoint === 'ov-skill-seeker'

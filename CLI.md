@@ -73,6 +73,8 @@ sagemed-cli uninstall "<installation-id>"                 # uninstall by install
 
 Installation receipts record four verification stages: `installation` (files/package landed), `activation` (Skill directory / plugin profile / CLI command active), `startup` (startup check), and `business` (real tool call). Receipts only mark stages actually executed; unrun stages remain `unverified`. `install --list` and `--status` do not re-verify—they only report whether recorded paths still exist.
 
+If a CLI starts an MCP server, a dry run can list tools from its pinned entry point or a reviewed alternative. JSON output exposes the list under `plan.details.mcpEntryAlternatives`. Select the `mcp:` Entry you need and preview its own installation and configuration. The workbench's **Check current setup** action also opens the matching tool details.
+
 When a component requires an API key, `install` returns `configure` with setup instructions. Configure it with `sagemed-cli metaharness edit api configure NAME --base-url URL --key-env ENV` and re-run.
 
 ## Run a task
@@ -84,6 +86,8 @@ sagemed-cli metaharness "Organize the lung-cancer papers in this directory into 
 The agent discovers and selects components for the task, assembles and runs the workflow in the current working directory, and records outcomes and feedback. For longer prompts, use `sagemed-cli metaharness --prompt-file task.md`.
 
 See the [Meta Harness guide](README.metaharness.md), or use the [Agent workbench](docs/ecosystem-release.md#install-the-agent-workbench) to run tasks directly through conversation.
+
+Run `sagemed-cli check --scope metaharness` for the baseline loop, or add `--id ID` to check the current Preset revision. Use `--runtime DIR` to select the installed DSH runtime. [Check reference](docs/cli-reference.zh.md#meta-harness-基础检查与试跑)
 
 ## Create components
 

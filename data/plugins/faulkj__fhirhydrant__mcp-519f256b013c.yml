@@ -1,0 +1,54 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:faulkj/fhirhydrant
+name: FHIR Hydrant
+description:
+  en: Configured stdio connection to a FHIR service for capabilities, terminology and resource operations.
+  zh: 通过 stdio 连接已配置的 FHIR 服务，提供能力声明、术语和资源操作。
+source:
+  repository: https://github.com/faulkj/fhirhydrant
+  revision: 1a2437691e3bfc676d343ab669cd386c5b0dc492
+install:
+  kind: mcp
+  selector: mcp-519f256b013c
+  specifier: npm:fhirhydrant@0.17.3?bin=fhirhydrant
+  integrity: sha512-dHolSX7gDnmV0BxdQC/aJbMWjAmtCpjiv4TrWYnV+KpFym6V1BBlK+sbla4AVDEo5r/yi1k7JkGf9m/AgP2h+Q==
+  lock_file: npm/faulkj__fhirhydrant__mcp-519f256b013c/0.17.3.package-lock.json
+  lock_sha256: sha256:24fe4d68fb809a3cacee9323edcdbc0c7e10de953232e494b211171f7b2d9178
+  server_name: fhirhydrant
+  args: []
+  env_refs:
+    - FHIR_AUTH
+    - FHIR_SERVER_URL
+    - FHIR_BASE_URL
+    - FHIR_VERSION
+    - FHIR_CLIENT_ID
+    - FHIR_ACTIVE_KEY
+    - FHIR_RETIRED_KEYS
+    - FHIR_TOKEN_URL
+    - FHIR_JWKS_URL
+    - FHIR_TERMINOLOGY_BASE_URL
+    - FHIR_BUNDLE_CAPABILITIES
+    - FHIR_METADATA_MODE
+    - FHIR_OPERATIONS
+    - FHIR_PAGINATION_PATHS
+  required_env_refs:
+    - FHIR_SERVER_URL
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - bundle
+    - capabilities
+    - code_search
+    - operate
+    - organization
+    - paginate
+    - system_history
+    - terminology_lookup
+  evidence:
+    - The fixed npm distribution initialized and enumerated its stdio tools against a synthetic local FHIR CapabilityStatement.
+    - The native installer checked each catalog tool name with explicitly configured unauthenticated access and optional features.

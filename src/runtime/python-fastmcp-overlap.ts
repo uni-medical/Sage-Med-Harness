@@ -1,4 +1,5 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run } from '../shared/process.js'
 
@@ -32,19 +33,20 @@ export async function repairLegacyFastMcpSlimOverlap(python: string, requirement
     const result = await runner([python, '-m', 'pip', ...args], { cwd: options.cwd, env: options.env, timeoutMs: 600_000 })
     if (result.exitCode !== 0) throw new Error(`FastMCP overlap repair failed: ${result.stderr.trim() || result.stdout.trim()}`)
   }
-  const constraintDirectory = await mkdtemp(join(options.cwd, 'fastmcp-overlap-'))
+  // Preparation and startup retries can reuse the provider. The generated
+  // constraints belong to this repair attempt and must not travel with it.
+  const scratch = await mkdtemp(join(tmpdir(), 'dsh-med-fastmcp-'))
   try {
-    const constraintPath = join(constraintDirectory, 'constraints.txt')
+    const constraintPath = join(scratch, 'constraints.txt')
     await writeFile(constraintPath, `${constraints.join('\n')}\n`, { flag: 'wx' })
-    // Both distributions own overlapping fastmcp files. Remove slim first, then
-    // remove the old metadata so pip restores all old files with normal resolution.
+    // Remove slim first so pip restores all files from the selected FastMCP 2.
     await pip(['uninstall', '-y', 'fastmcp-slim'])
     await pip(['uninstall', '-y', 'fastmcp'])
     await pip(['install', '--no-compile', '--disable-pip-version-check', '--no-input', '--no-user', '--constraint', constraintPath,
       `fastmcp==${evidence.fastmcpVersion}`, ...(reinstall as string[])])
     await pip(['check', '--disable-pip-version-check'])
+    return true
   } finally {
-    await rm(constraintDirectory, { recursive: true, force: true })
+    await rm(scratch, { recursive: true, force: true })
   }
-  return true
 }

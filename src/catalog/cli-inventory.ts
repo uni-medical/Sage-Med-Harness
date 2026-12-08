@@ -1,5 +1,5 @@
 // LOCKED: false
-import {nativePluginEntries, nativeSourcePath, withNativePluginRegistry} from './dsh-native-entries.js'
+import {missingPublishedImplementations, nativePluginEntries, nativeSourcePath, withNativePluginRegistry} from './dsh-native-entries.js'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {lstat} from 'node:fs/promises'
@@ -7,7 +7,7 @@ import {dirname, resolve} from 'node:path'
 import {statDataFile} from '../shared/data-file.js'
 import {defaultEntryIndexPath, loadEntryIndex, type EntryIndex} from '../entry/entry-index.js'
 import {defaultCapabilityRegistryPath, loadCapabilityRegistry, parseCapabilityRegistry, type CapabilityRegistry} from '../relations/capability-registry.js'
-import {assertIntakePath, assertNoIntakePublication, readIntakeFile} from '../entry/entry-intake-state.js'
+import {INTAKE_DECISIONS, assertIntakePath, assertNoIntakePublication, publishedIntakeIds, readIntakeFile} from '../entry/entry-intake-state.js'
 import {defaultUserInventoryRoot, loadUserInventory, userInventoryPath, withUserInventory, type UserInventory, type UserInventoryReadOptions} from '../inventory/user-inventory.js'
 import {snapshotDigest, freezeDigestSnapshot} from '../shared/snapshot-digest.js'
 
@@ -17,18 +17,21 @@ export const inventoryScopeVersion = 1
 /** 数据：原生能力档案和当前产品；算法：只接受来源/具体实现/能力完全一致的当前版本，信任与安装资格另读当前产品。 */
 export async function loadCliNativeRegistry(path = defaultCapabilityRegistryPath()): Promise<CapabilityRegistry> {
   if (resolve(path) !== defaultCapabilityRegistryPath()) return loadCapabilityRegistry(path)
-  return loadValidatedNativeRegistry(path)
+  return (await loadValidatedNativeRegistry(path)).native
 }
-async function loadValidatedNativeRegistry(path: string, productIndex?: EntryIndex): Promise<CapabilityRegistry> {
+async function loadValidatedNativeRegistry(path: string, productIndex?: EntryIndex) {
   const root = resolve(dirname(path), '../..')
   await (await import('./catalog-maintenance.js')).assertNoCliCatalogPublication(root)
+  await assertNoIntakePublication(root)
   const bytes = (await readIntakeFile(path))!, native = parseCapabilityRegistry(JSON.parse(bytes.toString('utf8')))
   const semantics = (await readIntakeFile(resolve(root, 'data/standardization/entries.jsonl')))!
   assert(createHash('sha256').update(semantics).digest('hex') === native.semanticsSha256, 'CLI semantic data changed; rebuild the capability registry')
   const index = productIndex ?? await loadEntryIndex(resolve(root, 'data/entry-index.json')), products = new Map(index.entries.map(entry => [entry.id, entry]))
+  const intakeIds = publishedIntakeIds(index, await readIntakeFile(resolve(root, INTAKE_DECISIONS), true))
+  const intake = missingPublishedImplementations(native, index.entries, intakeIds)
   const claims = new Map<string, CapabilityRegistry['capabilities']>()
   for (const capability of native.capabilities) {const list = claims.get(capability.implementationId) ?? []; list.push(capability); claims.set(capability.implementationId, list)}
-  assert(products.size === native.implementations.length, 'CLI inventory scope changed; rebuild the capability registry')
+  assert(products.size === native.implementations.length + intake.length, 'CLI inventory scope changed; rebuild the capability registry')
   for (const entry of native.implementations) {
     const product = products.get(entry.id)
     assert(product && entry.type === product.type && entry.componentId === product.componentId && entry.source.repository.toLowerCase() === product.source.repository.toLowerCase() && entry.source.revision === product.source.revision && entry.selection === (product.selection ?? null), 'CLI native source identity changed: ' + entry.id)
@@ -38,13 +41,13 @@ async function loadValidatedNativeRegistry(path: string, productIndex?: EntryInd
     }
   }
   // Preserve the archived registry bytes/digest for all historical relation and interface proofs.
-  return native
+  return {native, intake}
 }
 /** 数据：标准目录与用户独立集合；算法：只在读取时联合，两份源文件和原生关系均不写回。 */
 export async function loadCliCapabilityRegistry(path = defaultCapabilityRegistryPath(), userRoot = defaultUserInventoryRoot(), options: UserInventoryReadOptions = {}): Promise<CapabilityRegistry> {
-  const native = await loadCliNativeRegistry(path)
-  if (resolve(path) !== defaultCapabilityRegistryPath()) return native
-  return withUserInventory(withNativePluginRegistry(native), await loadUserInventory(userRoot, options), userInventoryPath(userRoot))
+  if (resolve(path) !== defaultCapabilityRegistryPath()) return loadCapabilityRegistry(path)
+  const {native, intake} = await loadValidatedNativeRegistry(path)
+  return withUserInventory(withNativePluginRegistry(native, undefined, intake), await loadUserInventory(userRoot, options), userInventoryPath(userRoot))
 }
 /** 数据：标准 Entry 索引和用户集合；算法：联合详情/安装/规划查找范围，保持各自来源与 Candidate 状态。此视图不能交给目录发布写入器。 */
 export async function loadCliEntryIndex(path = defaultEntryIndexPath(), userRoot = defaultUserInventoryRoot(), options: UserInventoryReadOptions = {}): Promise<EntryIndex> {
@@ -73,7 +76,7 @@ function mergeCliEntries(native: EntryIndex, added: Pick<UserInventory, 'entries
 export function createCliInventoryReader(root = resolve(dirname(defaultCapabilityRegistryPath()), '../..')) {
   root = resolve(root)
   const registryPath = resolve(root, 'data/capabilities/index.json'), entryPath = resolve(root, 'data/entry-index.json')
-  const files = [registryPath, resolve(root, 'data/standardization/entries.jsonl'), entryPath, resolve(root, 'data/cli-entry-migrations.json'), nativeSourcePath(root)]
+  const files = [registryPath, resolve(root, 'data/standardization/entries.jsonl'), entryPath, resolve(root, 'data/cli-entry-migrations.json'), nativeSourcePath(root), resolve(root, INTAKE_DECISIONS)]
   type EntriesSnapshot = {fingerprint: string; entries: EntryIndex; runtime: EntryIndex['entries']; view: EntryIndex}
   type Snapshot = {fingerprint: string; registry: CapabilityRegistry}
   let cached: Snapshot | undefined, pending: Promise<Snapshot> | undefined
@@ -87,7 +90,7 @@ export function createCliInventoryReader(root = resolve(dirname(defaultCapabilit
       try {
         const stat = (await statDataFile(path)).info
         assert(stat.isFile(), 'CLI inventory requires a regular file: ' + path)
-        const maximum = i === 2 ? 64 : i >= 3 ? 1 : 512
+        const maximum = i === 2 ? 64 : i === 3 || i === 4 ? 1 : 512
         assert(stat.size <= maximum * 1024 * 1024, 'CLI inventory file exceeds its size bound: ' + path)
         return [stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeMs, stat.ctimeMs].map(String).join(':')
       } catch (error) {
@@ -118,7 +121,8 @@ export function createCliInventoryReader(root = resolve(dirname(defaultCapabilit
         if (cached?.fingerprint === before) return cached
         cached = undefined
         const {entries, runtime} = await entriesSnapshot()
-        const registry = withNativePluginRegistry(await loadValidatedNativeRegistry(registryPath, entries), runtime)
+        const {native, intake} = await loadValidatedNativeRegistry(registryPath, entries)
+        const registry = withNativePluginRegistry(native, runtime, intake)
         assert(await fingerprint() === before, 'CLI inventory changed while loading; retry against the current catalog')
         cached = {fingerprint: before, registry: freezeDigestSnapshot(registry)}
         return cached

@@ -1,5 +1,5 @@
 // LOCKED: false
-import {nativePluginEntries, nativeSourcePath, withNativePluginRegistry} from '../catalog/dsh-native-entries.js'
+import {missingPublishedImplementations, nativePluginEntries, nativeSourcePath, withNativePluginRegistry} from '../catalog/dsh-native-entries.js'
 import {isHarnessRole, type HarnessRole, type EntryHarness} from '../authoring/entry-harness.js'
 import assert from 'node:assert/strict'
 import {createHash, randomUUID} from 'node:crypto'
@@ -13,7 +13,7 @@ import {buildCapabilityRetrievalIndex, retrieveCapabilities, type CapabilityRetr
 import {semanticDirectoryNeighbors, type DirectorySemanticNeighbor} from '../directory/directory-semantic-neighbors.js'
 import {parseDirectoryTaskSpec} from '../directory/directory-task-spec.js'
 import {applyRegistryEdits, defaultEntryEditPolicyPath, legacyEntryEditPolicyPath, loadEntryEditPolicy, type EntryEditPolicy} from '../entry/entry-edit-policy.js'
-import {assertIntakePath, assertNoIntakePublication, readIntakeFile} from '../entry/entry-intake-state.js'
+import {INTAKE_DECISIONS, assertIntakePath, assertNoIntakePublication, publishedIntakeIds, readIntakeFile} from '../entry/entry-intake-state.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
 import {my_logger} from '../shared/my-logger.js'
 import {rankSearchResults} from './search.js'
@@ -44,7 +44,7 @@ limit 为统一结果的最高数量，1..50，默认 50，按相关度裁剪。
 neighbors 从前 5 个直接命中项扩展一层，合并去重后统一应用 limit；精确 ID 查询保持精确匹配。
 关联来源在 match.neighbors 中说明，只表示目录能力匹配，不代表接口已联调。
 终端显示可读结果；程序调用自动返回 JSON，无需格式开关或分页参数。
-queryId、total、entries 对应同一 Formal Entry 集合，供 metaharness build SEARCH_ID 复用。
+queryId、total、entries 对应同一 Formal Entry 集合。使用所选 Entry 的 id 生成或编辑 Harness。
 领域写进 query；Formal 不表示业务已验证。
 `
 
@@ -135,7 +135,7 @@ export function projectSearchEntries(products: CatalogUnitEntry[], registry: Cap
 export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath = defaultEntryEditPolicyPath(), scope: 'formal' | 'all' = 'formal', qualityPath = resolve(root, 'data/capabilities/retrieval-quality.json')): Promise<SearchSnapshot> {
   const paths = ['data/entry-index.json', 'data/capabilities/index.json', 'data/standardization/entries.jsonl', 'data/entry-qa-policy.json', 'data/entry-support.json'].map(p => resolve(root, p))
   paths.push(resolve(policyPath))
-  const intakePath = resolve(root, 'data/entry-intake-decisions.json'); paths.push(intakePath)
+  paths.push(resolve(root, INTAKE_DECISIONS))
   paths.push(nativeSourcePath(root))
   if (!process.env.DSH_MED_ENTRY_POLICY) paths.push(legacyEntryEditPolicyPath())
   const statKeys = async () => Promise.all(paths.map(async (p, n) => {
@@ -163,23 +163,13 @@ export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath 
   ])
   const registry = parseCapabilityRegistry(JSON.parse(rawBuffers[1]!.toString('utf8')))
   assert(registry.semanticsSha256 === before[2], 'search semantic data changed; rebuild the capability registry')
-  const intakeBytes = rawBuffers[6] ?? null
-  let intakeIds = new Set<string>()
-  if (intakeBytes) {
-    const intake = JSON.parse(intakeBytes.toString('utf8'))
-    assert(intake.schemaVersion === 1 && intake._locked === false, 'invalid search intake provenance')
-    const accepted = parseEntryIndex(intake.index), active = new Map(products.entries.map(entry => [entry.id, entry]))
-    for (const entry of accepted.entries) {
-      const current = active.get(entry.id)
-      if (current) assert(current.type === entry.type && current.componentId === entry.componentId && snapshotDigest(current.source) === snapshotDigest(entry.source) && current.selection === entry.selection, 'intake provenance identity mismatch')
-    }
-    intakeIds = new Set(accepted.entries.map(entry => entry.id))
-  }
+  const intakeIds = publishedIntakeIds(products, rawBuffers[6])
+  const publishedIntake = missingPublishedImplementations(registry, products.entries, intakeIds)
   const runtime = nativePluginEntries(root)
   // 检索只绑定 Formal 视图。Candidate 的登记或检查不应使无关的正式能力查询失效。
   const readUser = async () => userInventoryView(await loadUserInventory(), scope)
   const user = await readUser(), userDigest = snapshotDigest({locked: user._locked, digest: user.digest})
-  const union = withUserInventory(withNativePluginRegistry(registry, runtime), user)
+  const union = withUserInventory(withNativePluginRegistry(registry, runtime, publishedIntake), user)
   const quality = await loadRetrievalQuality(union, qualityPath)
   if (union.userInventory) union.userInventory.scope = scope
   const entries = projectSearchEntries([...products.entries, ...runtime, ...user.entries.map(row => row.entry)], union, policy, intakeIds), sources = Object.fromEntries(paths.map((p, n) => [p, before[n]!]))

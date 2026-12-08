@@ -9,7 +9,7 @@ import {loadPaperPlugin} from '../paper2plugin/index.js'
 import {editEntry} from '../entry/entry-edit-policy.js'
 import {loadCliEntryIndex} from '../catalog/cli-inventory.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
-import {selectedHarnessEntries, text, type HarnessManifest} from './manifest.js'
+import {MAX_HARNESS_ENTRIES, selectedHarnessEntries, text, type HarnessManifest} from './manifest.js'
 import {atomicWrite, harnessDirectory, harnessStoreRoot, loadHarnessRevision, loadStoredHarness, reconcileInterruptedRun, withHarnessLock} from './store.js'
 import {assessEfficiency, parseFeedbackDecision} from './review.js'
 import {readEvaluation, stageComponents, type componentParticipation} from './participation.js'
@@ -73,7 +73,7 @@ export async function recordHarnessFeedback(id: string, options: {runId: string;
     assert(run.status !== 'running', 'wait for execution to finish before recording feedback')
     const gaps = options.gaps ?? []; gaps.forEach(g => text(g, 'gap', 2000))
     const failedEntries = options.failedEntries ?? []
-    assert(new Set(failedEntries).size === failedEntries.length && failedEntries.length <= 50, 'invalid failed Entry selection')
+    assert(new Set(failedEntries).size === failedEntries.length && failedEntries.length <= MAX_HARNESS_ENTRIES, 'invalid failed Entry selection')
     assert(options.outcome !== 'pass' || run.status !== 'invalid-output', 'pass requires valid structured output')
     assert(options.outcome !== 'pass' || run.status === 'completed', 'pass requires completed execution; record fail or partial for an interrupted run')
     assert(options.outcome !== 'pass' || failedEntries.length === 0, 'pass feedback cannot exclude Entries')

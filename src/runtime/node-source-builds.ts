@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto'
 // LOCKED: false
 import { lstat, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { providerTreeIntegrity } from '../install/shared.js'
 import { npmArgv, remainingProcessTimeout, type run } from '../shared/process.js'
 import { verifyReviewedNodeSourceEntrypoint, type ReviewedNodeSourceEntrypoint } from './node-source-entrypoints.js'
+import { TAIWAN_HEALTH_MCP, TAIWAN_HEALTH_STDIO } from './taiwan-health-mcp.js'
 
 const BUILD_RECEIPT = 'dsh-med-node-build.json'
 const digest = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
@@ -18,6 +20,7 @@ export interface ReviewedNodeBuildEvidence {
   compilerSha256: string
   sourceEvidence: Readonly<Record<string, string>>
   generatedOutputs?: Record<string, string>
+  generatedTreeIntegrity?: string
   runtimeAdaptation?: { recipe: string; originalSha256: string; adaptedSha256: string }
 }
 
@@ -29,6 +32,12 @@ const HEALTHCLAW_ORIGINAL = 'dsh-med-healthclaw-original-tools.js'
 function healthclawSeedBuild(policy: ReviewedNodeSourceEntrypoint): boolean {
   return policy.build?.id === HEALTHCLAW_BUILD && policy.packageName === 'fhir-mcp-guardrails' && policy.version === '1.10.0'
     && policy.sourceEvidence['services/agent-orchestrator/src/tools.ts'] === HEALTHCLAW_TOOLS_INPUT
+}
+
+function taiwanHealthBuild(policy: ReviewedNodeSourceEntrypoint): boolean {
+  const pin = TAIWAN_HEALTH_MCP
+  return policy.build?.id === pin.buildPolicy && policy.packageName === pin.packageName && policy.version === pin.version
+    && policy.entrypoint === pin.entrypoint && policy.sourceEvidence[pin.manifest] === pin.sourceEvidence[pin.manifest]
 }
 
 /** 数据：固定源码及锁定编译器输出；算法：纠正seed摘要与写入错误传播，其他字节保持，未知构建拒绝套用。 */
@@ -92,7 +101,7 @@ async function ordinaryFile(root: string, path: string): Promise<Buffer> {
 function buildRoot(work: string, policy: ReviewedNodeSourceEntrypoint): string {
   const build = policy.build
   if (build === undefined || build.kind !== 'locked-typescript') throw new Error('source npm package has no reviewed locked build')
-  const parts = build.projectDirectory.split('/')
+  const parts = build.projectDirectory === '.' ? [] : build.projectDirectory.split('/')
   if (parts.some(part => !/^[a-zA-Z0-9_.-]+$/.test(part) || part === '.' || part === '..')) throw new Error('reviewed npm build project path is unsafe')
   const root = resolve(work, ...parts.map(() => '..'))
   if (resolve(root, build.projectDirectory) !== resolve(work)) throw new Error('reviewed npm build project differs from the selected package directory')
@@ -105,8 +114,9 @@ async function verifiedInputs(work: string, policy: ReviewedNodeSourceEntrypoint
   await verifyReviewedNodeSourceEntrypoint(policy, async path => await ordinaryFile(root, resolve(root, path)))
   const manifest = JSON.parse((await ordinaryFile(root, resolve(work, 'package.json'))).toString('utf8')) as { name?: unknown; version?: unknown }
   const lock = JSON.parse((await ordinaryFile(root, resolve(work, policy.build!.lockFile))).toString('utf8')) as { lockfileVersion?: unknown; packages?: Record<string, { name?: unknown; version?: unknown }> }
+  const lockRootVersion = taiwanHealthBuild(policy) ? TAIWAN_HEALTH_MCP.lockRootVersion : policy.version
   if (manifest.name !== policy.packageName || manifest.version !== policy.version
-    || lock.lockfileVersion !== 3 || lock.packages?.['']?.name !== manifest.name || lock.packages['']?.version !== manifest.version
+    || lock.lockfileVersion !== 3 || lock.packages?.['']?.name !== manifest.name || lock.packages['']?.version !== lockRootVersion
     || lock.packages['node_modules/typescript']?.version !== policy.build!.compilerVersion) {
     throw new Error('reviewed npm build lock identity or compiler differs from its fixed source')
   }
@@ -141,9 +151,15 @@ export async function buildReviewedNodeSource(work: string, policy: ReviewedNode
     await writeFile(resolve(work, 'dist/tools.js'), adapted, 'utf8')
     runtimeAdaptation = { recipe: 'healthclaw-seed-and-write-v1', originalSha256: digest(original), adaptedSha256: digest(Buffer.from(adapted)) }
   }
+  const taiwanHealth = taiwanHealthBuild(policy)
+  if (taiwanHealth) {
+    await writeFile(resolve(work, TAIWAN_HEALTH_MCP.entrypoint), TAIWAN_HEALTH_STDIO, { flag: 'wx' })
+    await writeFile(resolve(work, TAIWAN_HEALTH_MCP.dotenvFile), '', { flag: 'wx' })
+  }
   const outputSha256 = digest(await ordinaryFile(root, resolve(work, policy.entrypoint)))
   const evidence: ReviewedNodeBuildEvidence = { schemaVersion: 1, policyId: policy.build!.id, packageName: policy.packageName, version: policy.version, entrypoint: policy.entrypoint, outputSha256, compilerVersion: policy.build!.compilerVersion, compilerSha256: compiler.sha256, sourceEvidence: policy.sourceEvidence,
-    ...(runtimeAdaptation === undefined ? {} : { runtimeAdaptation, generatedOutputs: await generatedOutputs(root, work) }) }
+    ...(runtimeAdaptation === undefined ? {} : { runtimeAdaptation, generatedOutputs: await generatedOutputs(root, work) }),
+    ...(taiwanHealth || policy.build!.projectDirectory === '.' ? { generatedTreeIntegrity: await providerTreeIntegrity(resolve(work, 'dist')) } : {}) }
   await writeFile(resolve(work, BUILD_RECEIPT), JSON.stringify(evidence, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' })
   return evidence
 }
@@ -170,6 +186,15 @@ export async function inspectReviewedNodeBuild(work: string, policy: ReviewedNod
       || JSON.stringify(evidence.generatedOutputs) !== JSON.stringify(await generatedOutputs(root, work))) {
       throw new Error('reviewed npm generated dependencies differ from their build evidence')
     }
+  }
+  const taiwanHealth = taiwanHealthBuild(policy)
+  if ((taiwanHealth || policy.build!.projectDirectory === '.')
+    && evidence.generatedTreeIntegrity !== await providerTreeIntegrity(resolve(work, 'dist'))) {
+    throw new Error('reviewed npm generated dependencies differ from their build evidence')
+  }
+  if (taiwanHealth && (outputSha256 !== digest(Buffer.from(TAIWAN_HEALTH_STDIO))
+    || (await ordinaryFile(root, resolve(work, TAIWAN_HEALTH_MCP.dotenvFile))).length !== 0)) {
+    throw new Error('Taiwan Health MCP generated launcher or dependencies differ from their build evidence')
   }
   return { entrypoint, evidence }
 }

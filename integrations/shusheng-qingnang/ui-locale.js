@@ -5,6 +5,13 @@
  Object.assign(dictionary, {'模型阶段':'Model stage','模型已切换，本阶段重新配对比较':'Model changed; fresh paired comparison in this stage','旧版未绑定具体收费工具，本次确认覆盖工具派发；建议补充绑定。':'This legacy version has no exact paid-tool bindings. Consent covers tool dispatches; add precise bindings.','次数按工具派发计，工具内部请求不逐笔计数。':'Counts cover tool dispatches, not individual requests inside a tool.'});
  Object.assign(dictionary, {'同批任务 · 同模型配对 · 仅保留有效提升':'Same tasks · Same-model pairs · Accept valid improvements only','只在同一批冻结任务和验收标准上比较；每次只改一个干预范围，其他组件冻结。每次配对使用相同模型，切换后记录新阶段并重新配对；不同阶段分数不作同模型提升。只接受有效且正向提升的候选。轮次和超时不是金额上限；外部付费服务在调用前另行确认。此设置仅加入草稿，不会发送、启动评测或授权服务；普通创建、试用和保存不要求基线评测。':'Compare the same frozen tasks and acceptance criteria. Change one intervention family while keeping other components fixed. Pair parent and candidate under the same model; model changes start a recorded stage and a fresh pair. Scores across stages are not same-model gains. Accept only valid positive improvements. Round and time settings are not spending limits; external paid services require separate confirmation before use. These preferences only enter the draft; they do not send a message, start evaluation, or authorize services. Ordinary creation, trials and saving need no baseline evaluation.'});
  Object.assign(dictionary,{'工具报告失败 ':'Tool-reported failures: ','正在读取智能体…':'Loading agents…','待安装':'Ready to install'});
+ Object.assign(dictionary,{
+  '组件设置':'Component settings',
+  '配置组件':'Configure component',
+  '请选择 MCP 工具':'Select an MCP tool',
+  '有组件需要配置':'Some components need configuration',
+  '填写本地 YAML 文件的绝对路径':'Enter the absolute path to the local YAML file',
+ });
  let locale='zh';try{if(global.localStorage.getItem(key)==='en')locale='en';}catch{}
  const valid=value=>value==='en'||value==='zh';
  const escape=value=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -108,6 +115,12 @@
  });
  Object.assign(dictionary,{'提升证据不足，保留当前版本。':'Insufficient evidence of improvement. The current version is retained.','评分器校准未通过，任务尚未开始。':'Evaluator calibration did not pass. No task has started.','每例重复次数':'Runs per case','每例重复须为 2–5 次。':'Choose 2–5 runs per case.','重复测量会增加模型调用。':'Repeated measurements increase model calls.','审查未通过':'Review blocked','审查失败':'Review failed','探索组件':'Explore components'});
  Object.assign(dictionary,{'创造你的医学智能体':'Create your medical agent'});
+ Object.assign(dictionary,{
+  '此版本不可安装':'This version cannot be installed',
+  '命令已安装':'Command installed',
+  '已找到对应版本的正式制品。可用 create install 安装到指定的 Profile。':'The matching Formal artifact is available. Use create install to install it into a named Profile.',
+  '导入对应版本的正式制品后，可用 create install 安装到指定的 Profile。':'Import the matching Formal artifact, then use create install to install it into a named Profile.',
+ });
  const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);
  const pattern=new RegExp(keys.map(value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
  Object.assign(dictionary,{

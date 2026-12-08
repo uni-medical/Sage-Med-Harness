@@ -48,9 +48,7 @@ const detailedHelp = `sagemed-cli：完整帮助（日常、高级及维护功�
   sagemed-cli metaharness edit restore ID
 
    Harness 组合与运行
-  sagemed-cli metaharness plan TASK [--out DIR]
-  sagemed-cli metaharness build SEARCH_ID [SEARCH_ID...] [--out DIR]
-  sagemed-cli metaharness generate --id ID --query TEXT
+  sagemed-cli metaharness generate --id ID --query TEXT [--entry ENTRY_ID] [--preset ID]
   sagemed-cli metaharness show --id ID [--json]
   sagemed-cli metaharness list [--json]
   sagemed-cli metaharness edit --id ID --revision N --reason TEXT [--patch FILE] [--add-entry ID]
@@ -65,9 +63,8 @@ inspect 完整读取方式
   sagemed-cli inspect ID --material ID [--start N --length N] [--query TASK]
   sagemed-cli inspect --evidence EVIDENCE_ID [TO_ID] [--json]
 
-search 返回 queryId，记录在 runs/search/queries/；metaharness build 用编号复用候选集。
+search 返回 queryId，记录在 runs/search/queries/。
 组件安装、查看已安装与卸载：sagemed-cli install --help（install --list 列出回执与安装路径）。
-metaharness plan 缺 Entry 时复用 create 的调研与草稿流程，由 AI 判断采纳，最多三轮；输出目录内 profile.json。
 search 统一检索原生与用户 Formal Entry，包含准入后的论文生成组件。
 queryId/total/entries 对应同一 Entry 集合，能力用 metaharness edit --add-entry 接入。
 用户目录默认 ~/.dsh-med/user-inventory/，可用 DSH_MED_USER_INVENTORY 指定。
@@ -81,12 +78,13 @@ metaharness edit update 只带 ID 查看字段，带 name/description/tags 修�
 const advancedHelp = `高级功能：
   sagemed-cli run [原 workflow 参数；真实执行需 --install --execute --contract --dsh-profile 等]
   sagemed-cli run api NAME --path PATH [--query JSON --method GET|POST --input FILE]
-  sagemed-cli run tool --installed-manifest FILE --entry ID --args FILE --workdir EMPTY_DIR [--harness FILE]
+  sagemed-cli run tool --installed-manifest FILE --entry ID --args FILE --workdir EMPTY_DIR --runtime-root DIR
   sagemed-cli run context|result|assessment STATE.json [对应原参数]
   sagemed-cli run trajectory analyze --trace FILE --out NEW_DIRECTORY [--json]
   sagemed-cli check --contract FILE --report FILE --manifest FILE --artifact-root DIR [--json]
   sagemed-cli check --scope evidence [原 verify-evidence 参数]
   sagemed-cli check --scope entry --id ENTRY_ID [--id ENTRY_ID] [--checks FILE]
+  sagemed-cli check --scope metaharness [--runtime DIR] [--id ID]   # 基础闭环或当前 Preset 修订试跑
 
 `
 
@@ -181,7 +179,7 @@ export const installationHelp = `sagemed-cli metaharness：安装与卸载
   sagemed-cli metaharness uninstall INSTALLATION_ID [--dry-run --json]
   sagemed-cli metaharness install --list [--json]            列出已安装组件、安装路径是否仍在、安装时间
   sagemed-cli metaharness install --status INSTALLATION_ID   查看单个安装回执
-安装与原准入检查保持；--list / --status 读取 DSH_HOME/dsh-med/receipts 回执，只报告路径是否存在，不重新验证启动与业务效果；任务选集装配优先使用 metaharness build。
+--list 和 --status 读取 DSH_HOME/dsh-med/receipts 回执，报告记录的安装状态及路径是否仍存在。任务 Harness 使用 metaharness assemble 装配。
 `
 
 export const catalogValidationHelp = `sagemed-cli catalog validate [--json]
@@ -210,9 +208,9 @@ export const runRecordHelp: Record<string, string> = {
 
 export const runHelp = `sagemed-cli run：执行工具或任务，读取运行记录
   sagemed-cli run api NAME --path PATH [--query JSON --method GET|POST --input FILE]
-  sagemed-cli run --contract FILE [--harness FILE] --install --execute --dsh-home DIR --dsh-profile NAME
+  sagemed-cli run --contract FILE --install --execute --dsh-home DIR --dsh-profile NAME
               --artifact-root DIR --evidence-report FILE --evidence-manifest FILE --out FILE [原 workflow 参数]
-  sagemed-cli run tool --installed-manifest FILE --entry ID --args FILE --workdir EMPTY_DIR [--harness FILE]
+  sagemed-cli run tool --installed-manifest FILE --entry ID --args FILE --workdir EMPTY_DIR --runtime-root DIR
   sagemed-cli run context STATE.json [--field KEY | --artifact ID] [--pointer JSON_POINTER] [--out NEW_DIRECTORY] [--json]
   sagemed-cli run result STATE.json [--assessment FILE --sha256 HASH] [--delivery FILE --delivery-sha256 HASH] [--json]
   sagemed-cli run assessment STATE.json [--template | --assessment FILE --sha256 HASH | --input FILE --out NEW_DIRECTORY] [--json]

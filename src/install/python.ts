@@ -662,7 +662,11 @@ export async function verifyGithubPythonReceipt(root: string, plan: InstallPlan)
   const receiptInfo = await lstat(receiptPath).catch(() => undefined)
   if (receiptInfo?.isFile() !== true || receiptInfo.isSymbolicLink()) throw new Error('existing reviewed GitHub MCP provider has no safe integrity receipt')
   const receipt = JSON.parse(await readFile(receiptPath, 'utf8')) as Record<string, unknown>
-  if (receipt.kind !== 'github-python-mcp' || receipt.revision !== plan.revision || receipt.sourceIntegrity !== plan.details.sourceIntegrity || JSON.stringify(receipt.pythonRequirements) !== JSON.stringify(plan.details.pythonRequirements) || typeof receipt.treeIntegrity !== 'string') throw new Error('existing reviewed GitHub MCP receipt does not match the catalog plan')
+  if (receipt.kind !== 'github-python-mcp' || receipt.revision !== plan.revision || receipt.sourceIntegrity !== plan.details.sourceIntegrity
+    || receipt.installedSourceIntegrity !== plan.details.installedSourceIntegrity
+    || JSON.stringify(receipt.pythonRequirements) !== JSON.stringify(plan.details.pythonRequirements) || typeof receipt.treeIntegrity !== 'string') {
+    throw new Error('existing reviewed GitHub MCP receipt does not match the catalog plan')
+  }
   if (receipt.treeIntegrity !== await providerTreeIntegrity(root)) throw new Error('existing reviewed GitHub MCP provider content changed after installation')
 }
 

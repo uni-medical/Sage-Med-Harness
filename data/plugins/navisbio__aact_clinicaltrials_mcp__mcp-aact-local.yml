@@ -1,0 +1,29 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:navisbio/aact_clinicaltrials_mcp
+name: AACT local PostgreSQL
+description:
+  en: AACT 0.5.0 server connected to a local PostgreSQL Unix socket.
+  zh: 使用本机 PostgreSQL Unix 套接字的 AACT 0.5.0 服务。
+source:
+  repository: https://github.com/navisbio/AACT_clinicaltrials_MCP
+  revision: 7999a7a03e4972bdb59bd5c7961f6a5388a28e72
+install:
+  kind: mcp
+  selector: mcp-aact-local
+  specifier: github:navisbio/AACT_clinicaltrials_MCP#7999a7a03e4972bdb59bd5c7961f6a5388a28e72
+  server_name: mcp-aact-local
+  args: []
+  env_refs:
+    - AACT_DB_SOCKET_DIR
+    - AACT_DB_USER
+  required_env_refs:
+    - AACT_DB_SOCKET_DIR
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The installed MCP initialized and discovered seven tools against a local PostgreSQL Unix socket using a synthetic database.

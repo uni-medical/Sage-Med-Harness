@@ -1,0 +1,59 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:the-momentum/apple-health-mcp-server
+name: Apple Health XML MCP
+description:
+  en: Search an Apple Health XML export, list its element and record types, or extract matching records.
+  zh: 检索 Apple Health XML 导出文件，列出元素与记录类型，或按类型提取记录。
+source:
+  repository: https://github.com/the-momentum/apple-health-mcp-server
+  revision: 638e05a2451a6fb6e5e619e9f49a3052e0e99985
+install:
+  kind: mcp
+  selector: mcp-xml-638e05a2
+  specifier: github:the-momentum/apple-health-mcp-server?path=.#638e05a2451a6fb6e5e619e9f49a3052e0e99985
+  server_name: apple-health-xml
+  args: []
+  source_paths:
+    - LICENSE
+    - app/__init__.py
+    - app/config.py
+    - app/mcp/__init__.py
+    - app/mcp/v1/__init__.py
+    - app/mcp/v1/tools/__init__.py
+    - app/mcp/v1/tools/xml_reader.py
+    - app/schemas/__init__.py
+    - app/schemas/record.py
+    - app/services/__init__.py
+    - app/services/health/__init__.py
+    - app/services/health/direct_xml.py
+    - app/utils/__init__.py
+    - app/utils/config_utils.py
+  source_integrity: sha256:3e923ac8cdc4e2a0a0ae3ef61551f08d83568b0881a895706d4c2e49a358c30b
+  python_path: .
+  python_module: app.mcp.v1.tools.xml_reader
+  python_object: xml_reader_router
+  python_requirements:
+    - cryptography==51.0.1
+    - fastmcp==2.14.7
+    - mcp==1.30.0
+    - pydantic==2.14.4
+    - pydantic-settings==2.16.4
+  env_refs:
+    - RAW_XML_PATH
+  required_env_refs: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - get_xml_by_type
+    - get_xml_structure
+    - search_xml_content
+  evidence:
+    - The selected source tree and direct Python requirements are pinned. The source contains the upstream XML router and its imports.
+    - The XML router reads RAW_XML_PATH when a tool is called. Its imports do not initialize the DuckDB, ClickHouse or Elasticsearch routers.
+    - A cold Linux x64 installation with CPython 3.13.7 completed stdio initialize and tools/list without database configuration.
+    - All three listed tools read a synthetic XML fixture in an isolated Linux x64 environment with networking disabled.

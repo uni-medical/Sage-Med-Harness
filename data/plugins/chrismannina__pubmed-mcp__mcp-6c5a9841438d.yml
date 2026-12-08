@@ -15,13 +15,18 @@ install:
   server_name: pubmed-mcp-6c5a9841
   args: []
   env_refs:
+    - PUBMED_EMAIL
     - PUBMED_API_KEY
+  required_env_refs:
+    - PUBMED_EMAIL
 verification:
-  status: source-reviewed
-  checked_at: 2026-09-19
-  runtime_tested: false
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
   evidence:
     - 05 QA configure for entry:chrismannina/pubmed-mcp:mcp:pypi:pubmed-mcp-server:advanced_search.
     - Landed source github:chrismannina/pubmed-mcp#dc33e3c301aeafb817aea99825e1d74e9ae81f6f.
-    - Secrets are prompted at install time and are not stored in the catalog.
+    - The fixed 1.0.0 server enumerates 12 tools with MCP SDK 1.30.0 and PUBMED_EMAIL. PUBMED_API_KEY is optional.
     - Scientific or clinical validity is not claimed by this record.

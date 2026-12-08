@@ -104,7 +104,7 @@ const RECIPES: readonly ReviewedWheelRecipe[] = Object.freeze([
   Object.freeze({
     policy: 'gget-0.3.1-win-unicode-console-0.5-reviewed-wheel-v1' as const,
     root: Object.freeze({ packageName: 'gget-mcp', version: '0.3.1', integrity: 'sha256:a7a4e28df2614d9e59940a269b36de9f4972a6c011c6b90090189219c6ff63bb' }),
-    platform: 'win32' as const, arch: 'x64', type: 'cli' as const,
+    platform: 'win32' as const, arch: 'x64',
     entrypoints: Object.freeze(['gget-mcp', 'server', 'stdio', 'sse']),
     source: Object.freeze({
       filename: 'win_unicode_console-0.5.zip',

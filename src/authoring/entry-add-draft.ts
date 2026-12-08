@@ -10,7 +10,7 @@ import {callOriginalEntryApi, originalEntryApiUrl, registerProducedEntries} from
 import {defaultUserInventoryRoot} from '../inventory/user-inventory.js'
 import {my_logger} from '../shared/my-logger.js'
 import {loadApiProfile} from '../cli/api-config-cli.js'
-import {capturePaperInput, parsePaperInput, researchPaperEntry, defaultPaperQuery, type PaperInput} from './entry-add-paper.js'
+import {capturePaperInput, parsePaperInput, researchPaperEntry, defaultPaperQuery, isPaperPluginDraft, type PaperInput} from './entry-add-paper.js'
 import {entryAddReviewGuidance} from '../metaharness/guidance.js'
 
 export interface ResearchSource {kind: 'paper' | 'repository' | 'documentation'; title: string; url: string; revision?: string}
@@ -163,6 +163,10 @@ async function saveMaterialFiles(draft: EntryAddDraft, directory: string): Promi
     draft.materialFiles.push({path, sha256: sha(content)})
   }
 }
+export function inspectFormalEntryAction(id: string) {
+  return {action: 'inspect-entry', args: ['inspect', id], description: '读取当前 Entry，确认仍为可检索 Formal 后接入 Harness。'}
+}
+
 /** 数据：草稿、回执及实际检查；算法：区分登记完成与准入通过，返回宿主可继续调用的结构化动作。 */
 function view(draft: EntryAddDraft) {
   const analysisFile = [draft.input].flat(16).find((item): item is {filename: string; content: string} => !!item && typeof item === 'object' && 'filename' in item && item.filename === 'mechanisms.json' && 'content' in item && typeof item.content === 'string')
@@ -183,12 +187,23 @@ function view(draft: EntryAddDraft) {
         input: '追加独立宿主检查文件路径。', description: '绑定外部验收标准，执行安装、真实行为及完整回合检查。'})
     }
   }
-  if (!ready && (draft.status === 'produced' || draft.status === 'awaiting-confirmation' && !!draft.apiUrl)) nextActions.push({
-    action: completed ? 'retry-checks' : draft.status === 'produced' ? 'accept' : 'produce', args: ['create', 'build', '--draft', draft.draftId, '--accept', digest],
-    description: completed ? '排除检查失败原因后重试准入，不重复生成。' : draft.status === 'produced' ? '确认本次 Entry，登记并执行准入检查。' : '确认生产材料，返回实际 Entry 后重新审阅。'
-  })
+  if (!ready && (draft.status === 'produced' || draft.status === 'awaiting-confirmation' && !!draft.apiUrl)) {
+    const args = ['create', 'build', '--draft', draft.draftId, '--accept', digest]
+    nextActions.push({
+      action: completed ? 'retry-checks' : draft.status === 'produced' ? 'accept' : 'produce', args,
+      description: completed ? '排除检查失败原因后重试准入，不重复生成。' : draft.status === 'produced' ? '确认本次 Entry，登记并执行准入检查。' : '确认生产材料，返回实际 Entry 后重新审阅。'
+    })
+    if (draft.status === 'produced' && isPaperPluginDraft(draft)) {
+      nextActions.push({
+        action: 'accept-with-repair',
+        args: [...args, '--repair', '--checks'],
+        input: '在 args 末尾追加已审阅的独立验收文件路径。',
+        description: '采纳并执行准入检查。遇到可修复的实现问题时，每个论文 Plugin 默认最多修复五轮，通过即结束。',
+      })
+    }
+  }
   if (!ready && status !== 'recovery-required') nextActions.push({action: 'revise', args: ['create', 'revise', '--draft', draft.draftId, '--feedback'], input: '在 args 末尾追加具体修改意见字符串。', description: '继承冻结材料和角色，保留原稿并生成子草稿。'})
-  if (ready) for (const id of inventory!.entryIds ?? []) nextActions.push({action: 'inspect-entry', args: ['inspect', id], description: '读取当前 Entry，确认仍为可检索 Formal 后接入 Harness。'})
+  if (ready) for (const id of inventory!.entryIds ?? []) nextActions.push(inspectFormalEntryAction(id))
   return {completed, ready, status, inventoryRoot: defaultUserInventoryRoot(), nextActions, ...(mechanisms ? {mechanisms} : {}), materialFiles: draft.materialFiles ?? [], resumeCommand: 'sagemed-cli create draft --draft ' + draft.draftId, draft,
     review: {revision: draft.revision, digest, phase: draft.status === 'produced' ? 'add' : 'produce', guidance: entryAddReviewGuidance, entries: draft.status === 'produced' ? (draft.receipt as {entries?: unknown[]})?.entries ?? [] : [], request: draft.status !== 'produced' && draft.apiUrl ? {method: 'POST', url: new URL('/entries/produce', draft.apiUrl).href, body: {input: draft.input}} : null},
     next: ready ? '本次准入通过。读取当前 Formal Entry 后可接入 Harness，任务效果需另行验证。' : completed ? 'Entry 已登记，但准入尚未通过。检查 installationChecks/verificationError，修复后重试检查或生成新稿。' : draft.status === 'produced' ? '审阅实际 Entry 后使用 --accept 确认当前摘要，或 --feedback 提出修改。登记失败时先排除原因，复用原稿重试。' : draft.status === 'awaiting-confirmation' ? '审阅来源、材料和 API 请求，使用 --accept 仅确认生产。返回实际 Entry 后重新审阅并采纳。缺少服务配置时先配置。' : status === 'recovery-required' ? '生产结果未知，停止并报告，核查服务回执前禁止重复生产。' : '查看研究记录、错误与缺项，使用 --feedback 提出具体改进并生成新稿。'}

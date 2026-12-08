@@ -1,0 +1,23 @@
+schema_version: 1
+type: cli
+provider_ref: cli:navisbio/aact_clinicaltrials_mcp
+name: mcp-server-aact-local
+description:
+  en: AACT 0.5.0 stdio console for a local PostgreSQL Unix socket.
+  zh: 使用本机 PostgreSQL Unix 套接字的 AACT 0.5.0 stdio 控制台。
+source:
+  repository: https://github.com/navisbio/AACT_clinicaltrials_MCP
+  revision: 7999a7a03e4972bdb59bd5c7961f6a5388a28e72
+install:
+  kind: cli
+  selector: cli-aact-local
+  specifier: github:navisbio/AACT_clinicaltrials_MCP?bin=mcp-server-aact#7999a7a03e4972bdb59bd5c7961f6a5388a28e72
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The installed console initialized MCP and discovered seven tools against a local PostgreSQL Unix socket.
+    - The no-network PostgreSQL test used a synthetic record and verified a read-only peer-authenticated connection.

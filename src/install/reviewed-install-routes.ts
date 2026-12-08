@@ -1,7 +1,9 @@
 import { lstatSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { catalogLocatorKey } from '../catalog/catalog-locator.js'
 import type { CatalogUnitEntry } from '../entry/entry-index.js'
+import { medikodeInstall } from '../adapters/medikode-install.js'
 
 interface RouteBinding {
   repository: string
@@ -9,6 +11,7 @@ interface RouteBinding {
   componentId: string
   source: string
   registrySource: string
+  catalogSource?: string
   installability: 'inspect' | 'configure' | 'unsupported'
   manifest: string
   entryIds: string[]
@@ -36,7 +39,7 @@ export function parseReviewedInstallRoutes(value: unknown): RouteBinding[] {
   const seen = new Set<string>()
   return root.bindings.map(value => {
     const row = object(value)
-    fields(row, ['repository', 'revision', 'componentId', 'source', 'registrySource', 'installability', 'manifest', 'entryIds'])
+    fields(row, ['repository', 'revision', 'componentId', 'source', 'registrySource', 'catalogSource', 'installability', 'manifest', 'entryIds'])
     const repository = text(row.repository), revision = text(row.revision), componentId = text(row.componentId)
     const source = text(row.source), registrySource = text(row.registrySource), manifest = text(row.manifest)
     if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(repository) || !/^[a-f0-9]{40}$/.test(revision)
@@ -61,7 +64,14 @@ export function parseReviewedInstallRoutes(value: unknown): RouteBinding[] {
       seen.add(id)
       return id
     })
+    const catalogSource = row.catalogSource === undefined ? undefined : text(row.catalogSource)
+    if (catalogSource !== undefined) {
+      const locator = /^(github:[\w.-]+\/[\w.-]+)\?(cli|mcp)=[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.exec(catalogSource)
+      if (locator === null || catalogLocatorKey(locator[1]!) !== catalogLocatorKey(repository)
+        || entryIds.some(id => !id.startsWith(`${locator[2]}:`))) throw new Error('reviewed install route has an invalid catalog target')
+    }
     return { repository, revision, componentId, source, registrySource, manifest, entryIds,
+      ...(catalogSource === undefined ? {} : { catalogSource }),
       installability: installability as RouteBinding['installability'] }
   })
 }
@@ -77,14 +87,19 @@ export function reviewedInstallRoutes(): RouteBinding[] {
 
 /** Keep an exact reviewed route through regeneration; changed identities need a new review. */
 export function applyReviewedInstallRoute(entry: CatalogUnitEntry): CatalogUnitEntry {
+  const publisherRelease = medikodeInstall(entry)
+  if (publisherRelease !== undefined) return { ...entry, install: publisherRelease }
   const binding = reviewedInstallRoutes().find(row => row.entryIds.includes(entry.id)
     && row.repository.toLowerCase() === entry.source.repository.toLowerCase() && row.revision === entry.source.revision
     && row.componentId === entry.componentId)
   // A separately reviewed Formal catalog target owns its installation decision.
   if (binding === undefined || entry.trust === 'formal') return entry
-  if (!entry.evidence.includes(binding.manifest) || entry.install === undefined
-    || ![binding.source, binding.registrySource].includes(entry.install.source)) throw new Error(`reviewed install route conflicts with current source facts: ${entry.id}`)
-  return { ...entry, install: { ...entry.install, source: binding.source, installability: binding.installability } }
+  const { install } = entry
+  if (!entry.evidence.includes(binding.manifest) || install === undefined) throw new Error(`reviewed install route conflicts with current source facts: ${entry.id}`)
+  // The selected distribution can outlive an Entry's current startup verification.
+  if (binding.catalogSource !== undefined && catalogLocatorKey(install.source) === catalogLocatorKey(binding.catalogSource)) return entry
+  if (![binding.source, binding.registrySource].includes(install.source)) throw new Error(`reviewed install route conflicts with current source facts: ${entry.id}`)
+  return { ...entry, install: { ...install, source: binding.source, installability: binding.installability } }
 }
 
 /** Check published bytes, rather than allowing runtime normalization to hide drift. */

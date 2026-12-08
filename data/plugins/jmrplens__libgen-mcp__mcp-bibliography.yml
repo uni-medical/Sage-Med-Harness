@@ -1,0 +1,33 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:jmrplens/libgen-mcp
+name: LibGen bibliography
+description:
+  en: Find published works and look up bibliographic records and citation metadata.
+  zh: 检索出版物并查询书目、引用元数据。
+source:
+  repository: https://github.com/jmrplens/libgen-mcp
+  revision: 3b6991de83c833949197a16fe23c6c88ae0dcd8d
+install:
+  kind: mcp
+  selector: mcp-bibliography
+  specifier: npm:@jmrp.io/libgen-mcp@1.7.3?bin=libgen-mcp
+  integrity: sha512-kMMwYjCavp27xFt3h1DC9hzRYTq74OhxHItkA1SASzA+/G+x8uyt4IxwmwZv2yM0xQmNJfI0Cb+vmYYKl93NxA==
+  server_name: libgen-bibliography
+  args: []
+  lock_file: npm/jmrplens__libgen-mcp__bibliography/1.7.3.package-lock.json
+  lock_sha256: sha256:38f5e0d8c288d3d31e32582adaf2ef78c8afaeb713c482d4b6b8f30322b87360
+  lock_integrity: sha256:f978158c8945f723710bf9742321c2ea33367fa15e06b82765f14dd3bfd2d5e2
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - get_details
+    - search
+  evidence:
+    - The fixed Linux x64 npm binary matches the checksum of the immutable upstream 1.7.3 release.
+    - Both bibliographic tools registered in a named DSH Profile and returned metadata for a public-domain work.

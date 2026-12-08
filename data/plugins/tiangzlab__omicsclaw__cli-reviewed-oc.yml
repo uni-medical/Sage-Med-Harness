@@ -1,0 +1,23 @@
+schema_version: 1
+type: cli
+provider_ref: cli:tiangzlab/omicsclaw
+name: oc
+description:
+  en: Short command for the OmicsClaw CLI built from the fixed Python source.
+  zh: 从固定 Python 源码构建的 OmicsClaw 简写命令。
+source:
+  repository: https://github.com/tiangzlab/omicsclaw
+  revision: 6fbd79f262e3fd3552efe9f675574ffb165019ab
+install:
+  kind: cli
+  selector: cli-reviewed-oc
+  specifier: github:tiangzlab/omicsclaw?bin=oc#6fbd79f262e3fd3552efe9f675574ffb165019ab
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The pinned Python manifest and the npm launcher select the same console entry function.
+    - A fresh isolated Linux installation of version 0.1.2 completed its console help check.

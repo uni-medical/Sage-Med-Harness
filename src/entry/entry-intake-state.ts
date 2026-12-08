@@ -12,6 +12,7 @@ import { gunzipSync } from 'node:zlib'
 import { parseEntryIndex, replaceEntryIndexEntries, type CatalogUnitEntry, type EntryIndex } from './entry-index.js'
 import { catalogLocatorKey } from '../catalog/catalog-locator.js'
 import {withProcessLock} from '../shared/process.js'
+import {snapshotDigest} from '../shared/snapshot-digest.js'
 
 export const INTAKE_DECISIONS = 'data/entry-intake-decisions.json'
 export const INTAKE_MARKER = 'data/entry-intake-publishing.json'
@@ -305,14 +306,36 @@ export async function withManagedProcessLock<T>(path: string, operation: (assert
   } finally {await guard.close()}
 }
 
+function acceptedIntakeIndex(bytes: Buffer): EntryIndex {
+  const document = JSON.parse(bytes.toString('utf8'))
+  if (document?.schemaVersion !== 1 || document._locked !== false) throw new Error('Invalid entry intake decisions')
+  return parseEntryIndex(document.index)
+}
+
+/** Bind published additions to the current product identities before projecting them for discovery. */
+export function publishedIntakeIds(index: EntryIndex, bytes?: Buffer): Set<string> {
+  if (bytes === undefined) return new Set()
+  const current = new Map(index.entries.map(entry => [entry.id, entry]))
+  const ids = new Set<string>()
+  for (const accepted of acceptedIntakeIndex(bytes).entries) {
+    const entry = current.get(accepted.id)
+    if (entry === undefined) continue
+    if (entry.type !== accepted.type || entry.componentId !== accepted.componentId
+      || snapshotDigest(entry.source) !== snapshotDigest(accepted.source)
+      || entry.selection !== accepted.selection || (entry.sourceName ?? entry.name) !== (accepted.sourceName ?? accepted.name)) {
+      throw new Error(`Published intake identity conflicts with the current Entry: ${entry.id}`)
+    }
+    ids.add(entry.id)
+  }
+  return ids
+}
+
 /** 数据：重新生成的产品索引与已审核补录决定；算法：按同一 ID 合并，身份冲突阻止发布，最新 QA 仍由调用者统一执行。 */
 export async function mergeAcceptedEntryIntake(index: EntryIndex, root: string): Promise<EntryIndex> {
   await assertNoIntakePublication(root)
   const bytes = await readIntakeFile(resolve(root, INTAKE_DECISIONS), true)
   if (bytes === undefined) return index
-  const document = JSON.parse(bytes.toString('utf8'))
-  if (document.schemaVersion !== 1 || document._locked !== false) throw new Error('Invalid entry intake decisions')
-  const accepted = parseEntryIndex(document.index)
+  const accepted = acceptedIntakeIndex(bytes)
   const activeBytes = await readIntakeFile(resolve(root, 'data/entry-index.json'))
   const active = new Map(parseEntryIndex(JSON.parse(activeBytes!.toString('utf8'))).entries.map(entry => [entry.id, entry]))
   const entries = new Map(index.entries.map(entry => [entry.id, entry]))
@@ -332,7 +355,11 @@ export async function mergeAcceptedEntryIntake(index: EntryIndex, root: string):
       ...(entry.install === undefined ? {} : { install: { ...entry.install, requiresAllowUnreviewed: true, verification: 'listed', installability: 'inspect' } }),
     } : entry)
   }
-  return replaceIntakeEntries(index, [...entries.values()], {
+  const acceptedTargets = new Set(accepted.entries.flatMap(entry => entry.install === undefined ? [] : [catalogLocatorKey(entry.install.source)]))
+  return replaceIntakeEntries({
+    ...index,
+    unmappedInstallTargets: index.unmappedInstallTargets.filter(target => !acceptedTargets.has(catalogLocatorKey(target))),
+  }, [...entries.values()], {
     sourceDigest: index.provenance.catalogSourceDigest, installTargets: index.counts.installTargets,
     installTargetsByType: index.counts.installTargetsByType,
   })
@@ -374,9 +401,7 @@ export async function preserveAcceptedIntakeCatalogs(root: string, directory: st
   // 数据：已接受决定及活动Catalog；算法：同时保留原文件名上的已验证更新，重建不能回退到旧安装定义。
   const decisions = await readIntakeFile(resolve(root, INTAKE_DECISIONS), true)
   if (decisions) {
-    const accepted = JSON.parse(decisions.toString('utf8'))
-    if (accepted.schemaVersion !== 1 || accepted._locked !== false) throw new Error('Invalid entry intake decisions')
-    const ids = new Set(parseEntryIndex(accepted.index).entries.map(entry => entry.install?.source).filter(Boolean))
+    const ids = new Set(acceptedIntakeIndex(decisions).entries.map(entry => entry.install?.source).filter(Boolean))
     const catalog = JSON.parse((await readIntakeFile(resolve(root, 'data/catalog-index.json')))!.toString('utf8'))
     if (!Array.isArray(catalog.entries)) throw new Error('Invalid catalog index')
     for (const row of catalog.entries) if (ids.has(parseCatalogEntry(row.entry).id)) {

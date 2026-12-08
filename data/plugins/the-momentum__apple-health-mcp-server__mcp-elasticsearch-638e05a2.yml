@@ -1,0 +1,66 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:the-momentum/apple-health-mcp-server
+name: Apple Health Elasticsearch Reader
+description:
+  en: Query an existing Elasticsearch Apple Health index through the pinned read-only tools.
+  zh: 使用固定工具查询已有的 Elasticsearch Apple Health 索引。
+source:
+  repository: https://github.com/the-momentum/apple-health-mcp-server
+  revision: 638e05a2451a6fb6e5e619e9f49a3052e0e99985
+install:
+  kind: mcp
+  selector: mcp-elasticsearch-638e05a2
+  specifier: github:the-momentum/apple-health-mcp-server?path=.&bin=es_reader_router#638e05a2451a6fb6e5e619e9f49a3052e0e99985
+  server_name: apple-health-elasticsearch
+  args: []
+  env_refs:
+    - ES_HOST
+    - ES_INDEX
+    - ES_PASSWORD
+    - ES_PORT
+    - ES_USER
+  required_env_refs: []
+  source_paths:
+    - LICENSE
+    - app/__init__.py
+    - app/config.py
+    - app/mcp/__init__.py
+    - app/mcp/v1/__init__.py
+    - app/mcp/v1/tools/__init__.py
+    - app/mcp/v1/tools/es_reader.py
+    - app/schemas/__init__.py
+    - app/schemas/record.py
+    - app/services/__init__.py
+    - app/services/es_client.py
+    - app/services/health/__init__.py
+    - app/services/health/elasticsearch.py
+    - app/utils/__init__.py
+    - app/utils/config_utils.py
+  source_integrity: sha256:b184bedf1e5a22a00ce9d61e0aba57ab3320b354995e12d8d460d1088160052a
+  python_requirements:
+    - elasticsearch==9.6.0
+    - elastic-transport==9.6.0
+    - fastmcp==2.14.7
+    - mcp==1.30.0
+    - pydantic==2.14.4
+    - pydantic-settings==2.16.4
+  python_path: .
+  python_module: app.mcp.v1.tools.es_reader
+  python_object: es_reader_router
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - get_health_summary_es
+    - get_statistics_by_type_es
+    - get_trend_data_es
+    - search_health_records_es
+    - search_values_es
+  evidence:
+    - The pinned es_reader_router uses the Elasticsearch index configured by the caller.
+    - Native stdio installation and tool discovery passed without service configuration.
+    - All five tools returned the expected results on synthetic records imported into an isolated Elasticsearch 9.0.3 instance.

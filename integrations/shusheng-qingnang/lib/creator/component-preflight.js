@@ -1,3 +1,12 @@
+import {matchesLocalAactMarketPlan} from './aact-local.js'
+import {matchesFirecrawlMarketPlan} from './firecrawl.js'
+import {matchesScholarlyMarketPlan} from './scholarly-mcp.js'
+import {matchesDeepResearchMarketPlan} from './deep-research-mcp.js'
+import {isOmicverseRegistryPlan} from './omicverse-mcp.js'
+import {isReviewedFhirDslPlan,matchesFhirDslMarketPlan} from './fhir-dsl.js'
+import {reviewedLongevityMetadataQuery} from './longevity-mcp-queries.js'
+import {matchesPathwayCommonsMarketPlan} from './tooluniverse-pathway-commons.js'
+
 /** Validate the selected Entry on the receipt from the native CLI. */
 export function matchesComponentEntry(data, entryId) {
   const {entry, plan} = data ?? {}
@@ -20,9 +29,11 @@ function matchesMcpTool(plan, tool) {
   const details = plan.details
   if (details?.catalogMcpTool !== tool || (details.selectedTool ?? tool) !== tool) return false
   const expected = details.expectedTool ?? tool
-  return expected === tool || (plan.verification === 'catalog-reviewed' && !plan.requiresAllowUnreviewed &&
-    details.selectionAdapter === 'tooluniverse-structured-config-v1' && details.selectedTool === tool &&
-    /^[A-Za-z0-9_-]{1,80}$/.test(expected))
+  if (expected === tool) return true
+  if (plan.verification !== 'catalog-reviewed' || plan.requiresAllowUnreviewed || typeof expected !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(expected)) return false
+  const alias = details.catalogMcpToolAlias
+  return (alias?.sourceName === tool && alias.protocolName === expected) ||
+    (details.selectionAdapter === 'tooluniverse-structured-config-v1' && details.selectedTool === tool)
 }
 
 function matchesGitTarget(target, plan) {
@@ -49,9 +60,17 @@ export function matchesMarketPlan(data, entry) {
 
   const target = entry.install?.specifier
   if (typeof target !== 'string') return false
+  const metadataQuery = reviewedLongevityMetadataQuery(plan)
+  const matchesMetadata = metadataQuery !== undefined && metadataQuery.id === entry.id
+    && metadataQuery.target === target && metadataQuery.tool === entry.name
   const matchesTarget = /^github:.*#[a-f0-9]{40}$/i.test(target) ? matchesGitTarget(target, plan) : target === plan.resolvedSource
-  if (!matchesTarget) return false
-  if (entry.type === 'mcp' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.name ?? '')) {
+  if (!matchesTarget && !matchesMetadata && !matchesLocalAactMarketPlan(plan, selected.installSource, target)
+    && !matchesFirecrawlMarketPlan(plan, selected.installSource, target)
+    && !matchesPathwayCommonsMarketPlan(plan, selected.installSource, target, entry.name)
+    && !matchesFhirDslMarketPlan(plan, selected.installSource, target, entry.name)
+    && !matchesDeepResearchMarketPlan(plan, selected.installSource, target)
+    && !matchesScholarlyMarketPlan(plan, selected.installSource, target)) return false
+  if (entry.type === 'mcp' && (/^[A-Za-z0-9_-]{1,80}$/.test(entry.name ?? '') || isOmicverseRegistryPlan(plan) || isReviewedFhirDslPlan(plan))) {
     if (!matchesMcpTool(plan, entry.name)) return false
   }
   return entry.type !== 'skill' || matchesSkillPath(target, plan)

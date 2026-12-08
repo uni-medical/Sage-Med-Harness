@@ -11,10 +11,24 @@ import { parse, Scalar, stringify } from 'yaml'
 import { dshArgv, npmArgv, run } from '../shared/process.js'
 import { isLocalMcpEnvReference } from '../ecosystem/pipeline-fields.js'
 import { reviewedNodeSourceEntrypoint } from '../runtime/node-source-entrypoints.js'
-import { reviewedGithubPythonCompatibilityRequirements } from '../runtime/python-source-dependencies.js'
+import { reviewedAutosearchMcpSdk1, reviewedDeepCellLayout, reviewedGithubPythonCompatibilityRequirements, reviewedPubmedSearchSdk1 } from '../runtime/python-source-dependencies.js'
+import { isReviewedPubmedMcpPublicLaunch } from '../adapters/pubmed-mcp-runtime.js'
 import { tuConnectedSelectionName } from '../adapters/tooluniverse-connected-runtime.js'
 import { repairLegacyFastMcpSlimOverlap } from '../runtime/python-fastmcp-overlap.js'
+import { medicalMcpsPredecessorPaths } from '../runtime/python-mcp-native-object.js'
+import { prepareAppleHealthDuckDbQueries } from '../runtime/apple-health-duckdb-queries.js'
+import { PDB_MCP, preparePdbMcpSource } from '../runtime/pdb-mcp-source.js'
+import { OPEN_GENES_MCP, prepareOpenGenesMcpSource } from '../runtime/opengenes-mcp-source.js'
+import { APPLE_HEALTH_MCP_SOURCE } from '../adapters/apple-health-mcp-runtime.js'
+import { appleHealthClickHouseQueryPolicy, isFixedAppleHealthClickHouse } from '../runtime/apple-health-clickhouse-queries.js'
 import { toolUniverseCensusPackageEnvironment } from '../adapters/tooluniverse-census-runtime.js'
+import { prepareToolUniverseOxoConfig } from '../adapters/tooluniverse-oxo-runtime.js'
+import { reviewedFhirHydrantArtifact } from '../adapters/fhirhydrant-runtime.js'
+import { oathCompactEnvironment } from '../adapters/oath-mcp-runtime.js'
+import { BIOMCP_R_MIRROR, isReviewedBiomcpSqliteLaunch, reviewedBiomcpAnalysisLaunch, reviewedBiomcpRMirrorPath } from '../adapters/biomcp-analysis-runtime.js'
+import { isReviewedPaperSearchAcmRuntime } from '../adapters/paper-search-runtime.js'
+import { PAPER_SEARCH_MCP_REQUIREMENT, reviewedPaperSearchArtifact } from '../runtime/pypi-mcp-compatibility.js'
+import { isMedicalTerminologiesSnomedArtifact, isMedicalTerminologiesSnomedTool, isReviewedPancrePalFulltextLaunch, MEDICAL_TERMINOLOGIES_SNOMED } from './mcp-source-entrypoints.js'
 import { ExistingMcpIdentity, InstallOptions, InstallPlan, McpToolSelectionState, PreparedMcp, RemoteMcpLookup, RemoteMcpResolution, SmitheryRequiredConfig } from './types.js'
 import { HTTP_HEADER_NAME, LEGACY_FASTMCP_IMPORT, PYTHON_SOURCE_MCP_LAUNCHER, SAFE_COMMAND, USER_AGENT, boundedJson, composedDshRows, dshEnvironment, dshHome, ensureManagedDirectory, installationId, missingNativeBinding, missingNodePackageName, parseRemoteHeaderRefs, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, rejectRemoteEndpointSuffix, replaceTextFile, safeProfile, slug, validateRemoteHeaderBindings, validateReviewedSourceTree, withInstallStateLock } from './shared.js'
 import { assertPythonImportSyntax, ensureVenvPip, fastMcpStandalonePinForError, hasFastMcpOnDisk, hasLegacyFastMcp, hasStandaloneFastMcpPackage, hasWorkingStandaloneFastMcp, isFastMcpIncompatibility, isPythonStdioMcp, isStandaloneFastMcpFailure, isolatedVenvCwd, legacyFastMcpResolutionRequirements, missingPythonModuleSpec, probeStdioMcpToolsOrConfigure, providerVenvEnvironment, pydanticAiPinForError, pythonCommand, pythonCompatibilityConstraints, pythonProxyRequirements, requiresModernStandaloneFastMcp, venvPipCommand, venvPython, venvSitePackages, verifyGithubPythonReceipt, verifyProxyWheel } from './python.js'
@@ -243,7 +257,11 @@ export function mcpProviderEnvironment(plan: InstallPlan): NodeJS.ProcessEnv {
     if (directory === undefined || !/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) throw new Error('MCP plan contains an invalid runtime directory environment')
     env[name] = directory
   }
-  Object.assign(env, toolUniverseCensusPackageEnvironment(plan))
+  Object.assign(env, toolUniverseCensusPackageEnvironment(plan), oathCompactEnvironment(plan.details), reviewedBiomcpAnalysisLaunch(plan.details)?.environment)
+  if (plan.details.providerKind === 'npm' && reviewedFhirHydrantArtifact(plan.details)) env.MCP_TRANSPORT = 'stdio'
+  if (isReviewedBiomcpSqliteLaunch(plan.details)) env.DB_TYPE = 'sqlite'
+  const rMirror = reviewedBiomcpRMirrorPath(plan.details)
+  if (rMirror !== undefined) env[BIOMCP_R_MIRROR.environment] ||= rMirror
   return env
 }
 
@@ -262,7 +280,9 @@ export async function prepareMcpRuntimeDirectory(plan: InstallPlan, options: Ins
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
       throw error
     })
-    if (existing === undefined) await mkdir(cursor, { mode: 0o700 })
+    if (existing === undefined) await mkdir(cursor, { mode: 0o700 }).catch(error => {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    })
     const info = existing ?? await lstat(cursor)
     if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('MCP runtime directory path must not contain a symbolic link or junction')
   }
@@ -289,10 +309,14 @@ export async function probeNpmMcpOrInstallMissing(
     }
     const native = missingNativeBinding(error)
     if (native === undefined) throw error
-    const rebuilt = await runner(npmArgv('rebuild', native), { cwd: root, env: providerEnvironment(), timeoutMs: 300_000 })
-    if (rebuilt.exitCode !== 0) throw new Error(`native npm dependency ${native} rebuild failed: ${rebuilt.stderr.trim() || rebuilt.stdout.trim()}`, { cause: error })
+    await rebuildNpmNativeDependency(root, native, runner, error)
     return await probeStdioMcpToolsOrConfigure(command, args, options)
   }
+}
+
+export async function rebuildNpmNativeDependency(root: string, dependency: string, runner: typeof run, cause?: unknown): Promise<void> {
+  const rebuilt = await runner(npmArgv('rebuild', dependency), { cwd: root, env: providerEnvironment(), timeoutMs: 300_000 })
+  if (rebuilt.exitCode !== 0) throw new Error(`native npm dependency ${dependency} rebuild failed: ${rebuilt.stderr.trim() || rebuilt.stdout.trim()}`, { cause })
 }
 
 export function isOfficialMcpDistInfo(name: string): boolean {
@@ -557,7 +581,7 @@ export async function probeStdioMcpToolsPinned(
  * or rebuilding native packages outside the original dependency contract. */
 export async function probeGithubNpmMcp(work: string, launch: { command: string; args: string[] }, args: string[], plan: InstallPlan, runner: typeof run): Promise<{ tools: string[] }> {
   const options = { cwd: work, env: mcpProviderEnvironment(plan) }
-  const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')
+  const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '', plan.type)
   if (policy?.build !== undefined) return await probeStdioMcpToolsOrConfigure(launch.command, [...launch.args, ...args], options)
   return await probeNpmMcpOrInstallMissing(work, launch.command, [...launch.args, ...args], options, runner)
 }
@@ -585,6 +609,7 @@ export async function prepareMcpToolSelection(plan: InstallPlan, options: Instal
   const selectedName = await tuConnectedSelectionName({ ...plan.details, revision: plan.revision }, selectedTool, plan.details.expectedTool)
   const selectedTools = [...new Set([...current, selectedName])].sort((left, right) => left.localeCompare(right))
   if (selectedTools.length > 5_000) throw new Error('MCP Tool selection exceeds the managed limit')
+  await prepareToolUniverseOxoConfig(plan, selectedTools)
   await replaceTextFile(selectionFile, `${selectedTools.join('\n')}\n`)
   plan.details.selectedTools = selectedTools
   return { path: selectionFile, existed: info !== undefined, previous }
@@ -625,11 +650,13 @@ export function mcpManagedBlock(plan: InstallPlan, prepared: PreparedMcp) {
     value.tag = 'tag:yaml.org,2002:js'
     return [binding.name, value]
   }))
+  const rMirror = reviewedBiomcpRMirrorPath(plan.details)
   const localEnvironment: Record<string, string | Scalar<string>> = Object.fromEntries((plan.details.envRefs ?? []).map(name => {
     if (!isLocalMcpEnvReference(name)) throw new Error('MCP plan contains an invalid environment reference')
     const expression = name === 'NODE_ENV'
       ? '(value => { if (value !== undefined && !["production", "development", "test"].includes(value)) throw new Error("NODE_ENV must be production, development or test"); return value; })(process.env.NODE_ENV)'
-      : `process.env.${name}`
+      : name === BIOMCP_R_MIRROR.environment && rMirror !== undefined
+        ? `process.env.${name} || ${JSON.stringify(rMirror)}` : `process.env.${name}`
     const value = new Scalar(expression)
     value.tag = 'tag:yaml.org,2002:js'
     return [name, value]
@@ -641,7 +668,9 @@ export function mcpManagedBlock(plan: InstallPlan, prepared: PreparedMcp) {
       localEnvironment[key] = value
     }
   }
-  Object.assign(localEnvironment, toolUniverseCensusPackageEnvironment(plan))
+  Object.assign(localEnvironment, toolUniverseCensusPackageEnvironment(plan), oathCompactEnvironment(plan.details), reviewedBiomcpAnalysisLaunch(plan.details)?.environment)
+  if (plan.details.providerKind === 'npm' && reviewedFhirHydrantArtifact(plan.details)) localEnvironment.MCP_TRANSPORT = 'stdio'
+  if (isReviewedBiomcpSqliteLaunch(plan.details)) localEnvironment.DB_TYPE = 'sqlite'
   if (plan.details.runtimeDirectoryEnv !== undefined) {
     if (plan.details.runtimeDirectory === undefined || !/^[A-Z][A-Z0-9_]{1,63}$/.test(plan.details.runtimeDirectoryEnv)) throw new Error('MCP plan contains an invalid runtime directory environment')
     localEnvironment[plan.details.runtimeDirectoryEnv] = plan.details.runtimeDirectory
@@ -704,15 +733,90 @@ export function locateManagedMcpBlock(existing: string, serverName: string): { s
 }
 
 export async function mayReplaceOwnedMcpBlock(plan: InstallPlan, options: InstallOptions, managed: { content: string }): Promise<boolean> {
-  const id = installationId(plan)
-  const path = join(dshHome(options), 'dsh-med', 'receipts', `${id}.json`)
-  const info = await lstat(path).catch(() => undefined)
-  if (info?.isFile() !== true || info.isSymbolicLink()) return false
-  const { receipt } = await readInstallationReceipt(id, options)
-  return receipt.plan.type === 'mcp'
-    && resolve(receipt.plan.destination ?? '') === resolve(plan.destination ?? '')
-    && receipt.plan.details.serverName === plan.details.serverName
-    && receipt.plan.details.managedBlockSha256 === createHash('sha256').update(managed.content).digest('hex')
+  const home = dshHome(options)
+  const digest = createHash('sha256').update(managed.content).digest('hex')
+  const matchesReceipt = async (candidate: InstallPlan, unlocked = false): Promise<boolean> => {
+    const id = installationId(candidate)
+    const info = await lstat(join(home, 'dsh-med', 'receipts', `${id}.json`)).catch(() => undefined)
+    if (info?.isFile() !== true || info.isSymbolicLink()) return false
+    const { receipt } = await readInstallationReceipt(id, options)
+    return receipt.plan.type === 'mcp'
+      && resolve(receipt.plan.destination ?? '') === resolve(plan.destination ?? '')
+      && receipt.plan.details.serverName === plan.details.serverName
+      && receipt.plan.details.managedBlockSha256 === digest
+      && (candidate.details.providerKind !== 'pypi' || JSON.stringify(receipt.plan.details.pythonRequirements ?? []) === JSON.stringify(candidate.details.pythonRequirements ?? []))
+      && (!unlocked || receipt.plan.details.lockFileSha256 === undefined && resolve(receipt.installedPath) === resolve(plan.destination ?? ''))
+  }
+  if (await matchesReceipt(plan)) return true
+  for (const providerPath of medicalMcpsPredecessorPaths(plan.details, join(home, 'dsh-med', 'providers', 'mcp'))) {
+    if (await matchesReceipt({ ...plan, details: { ...plan.details, providerPath } }, true)) return true
+  }
+  const { previousProviderPath, repository, packageName, version, subpath, sourceBuildPolicy } = plan.details
+  if (isReviewedPancrePalFulltextLaunch(plan.details) && previousProviderPath !== undefined
+    && /^npm-mcp-pubmed-llm-server-[a-f\d]{16}-fulltext$/.test(relative(join(home, 'dsh-med', 'providers', 'mcp'), previousProviderPath))) {
+    if (await matchesReceipt({ ...plan, details: { ...plan.details, providerPath: previousProviderPath } })) return true
+  }
+  if (plan.details.providerKind === 'github-pypi' && previousProviderPath !== undefined
+    && repository !== undefined && plan.revision !== undefined && packageName !== undefined && version !== undefined) {
+    if (!isAbsolute(previousProviderPath)) return false
+    const previousDirectory = relative(join(home, 'dsh-med', 'providers', 'mcp'), previousProviderPath)
+    if (isReviewedPaperSearchAcmRuntime(plan)) {
+      return /^github-pypi-paper-search-mcp-[a-f0-9]{16}$/.test(previousDirectory)
+        && await matchesReceipt({ ...plan, details: { ...plan.details, providerPath: previousProviderPath } }, true)
+    }
+    if (reviewedPubmedSearchSdk1(plan.details)) {
+      return /^github-pypi-pubmed-search-[a-f0-9]{16}$/.test(previousDirectory)
+        && await matchesReceipt({ ...plan, details: { ...plan.details, providerPath: previousProviderPath } }, true)
+    }
+    if (reviewedAutosearchMcpSdk1(plan.details)) {
+      return /^github-pypi-autosearch-[a-f0-9]{16}$/.test(previousDirectory)
+        && await matchesReceipt({ ...plan, details: { ...plan.details, providerPath: previousProviderPath } }, true)
+    }
+    if (isReviewedPubmedMcpPublicLaunch(plan.details)) {
+      return /^github-pypi-pubmed-mcp-server-[a-f0-9]{16}$/.test(previousDirectory)
+        && await matchesReceipt({ ...plan, details: { ...plan.details, providerPath: previousProviderPath } }, true)
+    }
+    if (isFixedAppleHealthClickHouse(repository, plan.revision) && sourceBuildPolicy === appleHealthClickHouseQueryPolicy
+      && packageName === APPLE_HEALTH_MCP_SOURCE.packageName && version === APPLE_HEALTH_MCP_SOURCE.version && subpath === undefined) {
+      return /^github-pypi-apple-health-mcp-server-[a-f0-9]{16}$/.test(previousDirectory)
+        && await matchesReceipt({ ...plan, details: { ...plan.details, providerPath: previousProviderPath } }, true)
+    }
+    const deepCell = reviewedDeepCellLayout(repository, plan.revision, packageName, version, subpath)
+    if (deepCell === undefined || sourceBuildPolicy !== deepCell.policy || !/^github-pypi-mcp-deepcell-[a-f0-9]{16}$/.test(previousDirectory)) return false
+    return matchesReceipt({ ...plan, details: { ...plan.details, providerPath: previousProviderPath } }, true)
+  }
+  if (plan.details.providerKind === 'pypi' && reviewedPaperSearchArtifact(plan.details)
+      && JSON.stringify(plan.details.pythonRequirements) === JSON.stringify([PAPER_SEARCH_MCP_REQUIREMENT])) {
+    const {packageName, version, integrity, entrypoint} = plan.details
+    const providerPath = pypiMcpProviderPath(home, {packageName: packageName!, version: version!, integrity: integrity!, entrypoint: entrypoint!})
+    return matchesReceipt({ ...plan, details: { ...plan.details, providerPath, pythonRequirements: [] } })
+  }
+  const { providerKind, lockFileSha256, npmRuntimeRequirements, npmRuntimePolicy, integrity, bin } = plan.details
+  if (providerKind !== 'npm' || lockFileSha256 === undefined || npmRuntimeRequirements?.length || npmRuntimePolicy !== undefined
+    || !packageName || !version || !integrity || !bin) return false
+  // A newly reviewed lock changes the provider directory. Reuse only the
+  // unchanged global block owned by this exact release's unlocked receipt.
+  const unlockedProviderPath = npmMcpProviderPath(home, { packageName, version, integrity, bin })
+  const isSnomed = plan.details.serverName === 'medical-terminologies-snomed' && plan.details.mcpToolOptInEnv === MEDICAL_TERMINOLOGIES_SNOMED.env
+    && isMedicalTerminologiesSnomedArtifact(plan.details) && isMedicalTerminologiesSnomedTool(plan.details.expectedTool)
+  const providerPath = isSnomed ? `${unlockedProviderPath}-snomed`
+    : isReviewedPancrePalFulltextLaunch(plan.details) ? `${unlockedProviderPath}-fulltext` : unlockedProviderPath
+  return matchesReceipt({ ...plan, details: { ...plan.details, providerPath } }, true)
+}
+
+export function pypiMcpProviderPath(home: string, artifact: { packageName: string; version: string; integrity: string; entrypoint: string },
+  requirements: readonly string[] = [], censusRepair = ''): string {
+  const identity = `${artifact.packageName}\0${artifact.version}\0${artifact.integrity}\0${artifact.entrypoint}\0${requirements.join('\0')}`
+    + (censusRepair === '' ? '' : '\0census-repair:' + censusRepair)
+  const hash = createHash('sha256').update(identity).digest('hex').slice(0, 16)
+  return join(home, 'dsh-med', 'providers', 'mcp', `pypi-${slug(artifact.entrypoint)}-${hash}`)
+}
+
+export function npmMcpProviderPath(home: string, artifact: { packageName: string; version: string; integrity: string; bin: string },
+  lockSha256 = '', runtimeIdentity: readonly string[] = []): string {
+  const identity = [artifact.packageName, artifact.version, artifact.integrity, artifact.bin, lockSha256, ...runtimeIdentity]
+  const hash = createHash('sha256').update(identity.join('\0')).digest('hex').slice(0, 16)
+  return join(home, 'dsh-med', 'providers', 'mcp', `npm-${slug(artifact.bin)}-${hash}`)
 }
 
 /** Preserve a block-style global patch while rejecting roots that cannot be appended safely. */
@@ -742,7 +846,8 @@ async function githubPythonMcpCommand(root: string, plan: InstallPlan): Promise<
   if (commandInfo?.isFile() !== true || commandInfo.isSymbolicLink()) throw new Error('reviewed GitHub MCP virtual environment is missing or unsafe')
   const sourceRoot = join(root, 'source')
   await validateReviewedSourceTree(sourceRoot)
-  if (await providerTreeIntegrity(sourceRoot) !== plan.details.sourceIntegrity) throw new Error('reviewed GitHub MCP installed source changed after review')
+  const expectedSource = plan.details.installedSourceIntegrity ?? plan.details.sourceIntegrity
+  if (await providerTreeIntegrity(sourceRoot) !== expectedSource) throw new Error('reviewed GitHub MCP installed source changed after review')
   const cwd = resolve(sourceRoot, ...plan.details.pythonPath!.split('/'))
   if (cwd !== sourceRoot && !cwd.startsWith(`${resolve(sourceRoot)}${sep}`)) throw new Error('reviewed GitHub MCP Python path escapes its source tree')
   const cwdInfo = await lstat(cwd).catch(() => undefined)
@@ -777,8 +882,14 @@ export async function prepareGithubPythonMcp(plan: InstallPlan, options: Install
     await mkdir(sourceStaging)
     await mkdir(artifacts)
     await checkoutReviewedGithubSource(plan, sourceStaging, runner)
-    await rename(join(sourceStaging, 'selected'), join(prepared, 'source'))
-    const basePython = await pythonCommand(runner, staging)
+    const selected = join(sourceStaging, 'selected')
+    const installedSourceIntegrity = plan.details.installedSourceIntegrity
+    const pdb = plan.resolvedSource === PDB_MCP.specifier
+    if (pdb) await preparePdbMcpSource(selected, plan)
+    else if (plan.resolvedSource === OPEN_GENES_MCP.specifier) await prepareOpenGenesMcpSource(selected, plan)
+    else if (installedSourceIntegrity !== undefined) await prepareAppleHealthDuckDbQueries(selected, plan)
+    await rename(selected, join(prepared, 'source'))
+    const basePython = await pythonCommand(runner, staging, undefined, pdb ? '>=3.12,<3.14' : undefined)
     const compatibilityRequirements = [...reviewedGithubPythonCompatibilityRequirements(plan.details.repository!, plan.revision!, plan.details.sourceIntegrity!, plan.details.pythonRequirements!),
       ...legacyFastMcpResolutionRequirements(plan.details.pythonRequirements!), ...pythonProxyRequirements(mcpProviderEnvironment(plan))]
     const installRequirements = [...plan.details.pythonRequirements!, ...compatibilityRequirements]
@@ -801,7 +912,9 @@ export async function prepareGithubPythonMcp(plan: InstallPlan, options: Install
       const probe = await probeStdioMcpToolsOrConfigure(launch.command, launch.args, { cwd: launch.cwd, env: mcpProviderEnvironment(plan) })
       const artifactIntegrities = Object.fromEntries(await Promise.all((await readdir(join(provider, 'artifacts'))).sort().map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(provider, 'artifacts', name))).digest('hex')}`])))
       const treeIntegrity = await providerTreeIntegrity(provider)
-      await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'github-python-mcp', repository: plan.details.repository, revision: plan.revision, sourceIntegrity: plan.details.sourceIntegrity, pythonRequirements: plan.details.pythonRequirements, compatibilityRequirements, artifactIntegrities, treeIntegrity, module: plan.details.pythonModule, object: plan.details.pythonObject, tools: probe.tools }, null, 2)}\n`, 'utf8')
+      await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'github-python-mcp', repository: plan.details.repository, revision: plan.revision, sourceIntegrity: plan.details.sourceIntegrity,
+        ...(installedSourceIntegrity === undefined ? {} : { installedSourceIntegrity }),
+        pythonRequirements: plan.details.pythonRequirements, compatibilityRequirements, artifactIntegrities, treeIntegrity, module: plan.details.pythonModule, object: plan.details.pythonObject, tools: probe.tools }, null, 2)}\n`, 'utf8')
       return { command: launch.command, args: launch.args, tools: probe.tools, createdProvider: provider }
     } catch (error) {
       await rm(provider, { recursive: true, force: true })

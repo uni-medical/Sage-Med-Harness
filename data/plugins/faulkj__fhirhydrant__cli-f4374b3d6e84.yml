@@ -1,0 +1,23 @@
+schema_version: 1
+type: cli
+provider_ref: cli:faulkj/fhirhydrant
+name: fhirhydrant
+description:
+  en: Start the fixed FHIR Hydrant CLI with the environment of the calling process.
+  zh: 用调用进程提供的运行配置启动固定版本的 FHIR Hydrant 命令。
+source:
+  repository: https://github.com/faulkj/fhirhydrant
+  revision: 1a2437691e3bfc676d343ab669cd386c5b0dc492
+install:
+  kind: cli
+  selector: cli-f4374b3d6e84
+  specifier: npm:fhirhydrant@0.17.3?bin=fhirhydrant
+  integrity: sha512-dHolSX7gDnmV0BxdQC/aJbMWjAmtCpjiv4TrWYnV+KpFym6V1BBlK+sbla4AVDEo5r/yi1k7JkGf9m/AgP2h+Q==
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The native installed command completed the stdio protocol handshake against synthetic loopback metadata.

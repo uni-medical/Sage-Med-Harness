@@ -113,6 +113,8 @@ sagemed-cli uninstall "<installation-id>"
 
 Installation receipts record only verification stages actually executed; see the [CLI guide](CLI.md#install-components) for details.
 
+Installation prepares a GitHub Skill's `SKILL.md` from the pinned source. It normalizes the filename and manifest for DSH, preserves the body and invocation settings, and fills missing fields from reviewed catalog metadata. Ambiguous metadata requires review. Use `plan.details.skillRuntimeName` in the install receipt to find the Skill in DSH.
+
 #### 2. Give an agent a task (`metaharness`)
 
 After one-time [runtime & model setup](README.metaharness.md#getting-started), run a task directly in natural language:

@@ -5,18 +5,20 @@ import { spawnSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 import * as tar from 'tar'
-import { inspectArchive, stageDependencies, stagePaperReferences, filesUnder } from './release-staging.mjs'
+import { inspectArchive, stageDependencies, stagePaperReferences, stagePaperFormalTransfer, filesUnder } from './release-staging.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const plugin = path.join(root, 'integrations/shusheng-qingnang')
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const json = async file => JSON.parse(await fs.readFile(file, 'utf8'))
 const writeJson = (file, value) => fs.writeFile(file, JSON.stringify(value, null, 2) + '\n')
-const args = process.argv.slice(2)
-assert(args.length === 2 && args[0] === '--out', 'Use npm run release:prepare -- --out <NEW absolute output directory>')
-assert(path.isAbsolute(args[1]), '--out must be absolute')
-const out = path.resolve(args[1])
+const { values: args, tokens } = parseArgs({ options: { out: { type: 'string' }, 'formal-inventory': { type: 'string' } }, tokens: true })
+assert(new Set(tokens.map(token => token.name)).size === tokens.length, 'Release options must be unique')
+assert(args.out && path.isAbsolute(args.out), 'Use npm run release:prepare -- --out <NEW absolute output directory>')
+assert(args['formal-inventory'] === undefined || path.isAbsolute(args['formal-inventory']), '--formal-inventory must be absolute')
+const out = path.resolve(args.out)
 const relativeOutput = path.relative(root, out)
 assert(relativeOutput.startsWith('..' + path.sep) || path.isAbsolute(relativeOutput), 'Output must be outside the source checkout')
 assert(path.parse(out).root !== out, 'Output cannot be a volume root')
@@ -102,13 +104,13 @@ await fs.copyFile(pluginPack.file, path.join(portable, 'plugin', path.basename(p
 // Fail on version collisions rather than silently substituting a different package.
 const dependencies = await stageDependencies(root, core, corePackage)
 
-// This public source/QC subset has no Formal index or installation receipts.
+// Keep the public source and QC subset separate from the optional local transfer.
 // Export Git blobs: Windows autocrlf must not break the published evidence hashes.
 const { inventory, checkedReferences, checkedReceipts } = await stagePaperReferences(out, core, gitHead, run)
 for (const [source, target] of [['docs/ecosystem-release.zh.md', 'README.zh.md'], ['docs/ecosystem-release.md', 'README.md']]) {
   const guide = await fs.readFile(path.join(root, source), 'utf8')
   // These guides live under docs/ in source, but at the portable root after assembly.
-  const relocated = guide.replace(/\]\((ecosystem-qc(?:\.zh)?\.md|\.\.\/README\.metaharness\.zh\.md)(#[^)]*)?\)/g,
+  const relocated = guide.replace(/\]\((ecosystem-qc(?:\.zh)?\.md|metaharness-reference\.zh\.md|\.\.\/README\.metaharness\.zh\.md)(#[^)]*)?\)/g,
     (_, file, anchor = '') => `](${file.startsWith('../') ? 'dsh-med/' + file.slice(3) : 'dsh-med/docs/' + file}${anchor})`)
   await fs.writeFile(path.join(portable, target), relocated)
 }
@@ -152,5 +154,6 @@ await fs.writeFile(path.join(portable, 'SHA256SUMS'), sums.join('\n') + '\n')
 const archive = path.join(out, 'dsh-med-ecosystem-' + pluginPackage.version + '.tar.gz')
 await tar.c({ file: archive, cwd: out, gzip: true, portable: true, noMtime: true, strict: true }, ['dsh-med-ecosystem'])
 await inspectArchive(archive, name => (name === 'dsh-med-ecosystem' || name.startsWith('dsh-med-ecosystem/')) && !forbidden.test(name))
-await writeJson(path.join(out, 'release-result.json'), { archive: path.basename(archive), bytes: (await fs.stat(archive)).size, sha256: hash(await fs.readFile(archive)), files: files.length + 1, manifest })
-console.log(JSON.stringify({ archive, bytes: (await fs.stat(archive)).size, files: files.length + 1, sourceRevision: gitHead, pluginVersion: pluginPackage.version }))
+const transfer = args['formal-inventory'] === undefined ? {} : { paperFormalTransfer: await stagePaperFormalTransfer(out, args['formal-inventory'], inventory) }
+await writeJson(path.join(out, 'release-result.json'), { archive: path.basename(archive), bytes: (await fs.stat(archive)).size, sha256: hash(await fs.readFile(archive)), files: files.length + 1, manifest, ...transfer })
+console.log(JSON.stringify({ archive, bytes: (await fs.stat(archive)).size, files: files.length + 1, sourceRevision: gitHead, pluginVersion: pluginPackage.version, ...transfer }))

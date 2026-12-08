@@ -1,0 +1,24 @@
+schema_version: 1
+type: cli
+provider_ref: cli:tiangzlab/omicsclaw
+name: omicsclaw-chat
+description:
+  en: OmicsClaw interactive terminal built from the fixed Python source.
+  zh: 从固定 Python 源码构建的 OmicsClaw 交互命令。
+source:
+  repository: https://github.com/tiangzlab/omicsclaw
+  revision: 6fbd79f262e3fd3552efe9f675574ffb165019ab
+install:
+  kind: cli
+  selector: cli-reviewed-omicsclaw-chat
+  specifier: github:tiangzlab/omicsclaw?bin=omicsclaw-chat#6fbd79f262e3fd3552efe9f675574ffb165019ab
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - Clean installation verified the fixed interactive dependency recipe and console entrypoint.
+    - An owned launcher from the prior installation was migrated using its receipt.
+    - The terminal reached its prompt and exited cleanly on EOF in a Linux sandbox with networking disabled.

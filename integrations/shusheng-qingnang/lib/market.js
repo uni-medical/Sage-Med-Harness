@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {marketMetadata,materialScore} from './market-metadata.js'
-import {createReferenceMarket} from './market-reference.js'
+import {createReferenceMarket, loadMarketInstallEntries, marketInstallFingerprint} from './market-reference.js'
 import {readDataJson} from './data-file.js'
 const pick = (obj, keys) => Object.fromEntries(keys.filter(k => obj?.[k] !== undefined).map(k => [k,obj[k]]))
 export const USER_CARD_METHODS=new Set(['cli_npm_package_bin_selection','cli_dot_root_command_selection_install','cli_exact_source_root_entryfile_command','exact_component_identity','plugin_unique_root_package_name','mcp_unique_closure_member_selection_tool','card_source_service_exact_closure_member','card_source_exact_unit_root_selection','service_card_exact_tool_closure_member','placeholder_component_exact_skill_root'])
@@ -27,9 +27,24 @@ export function currentUserCard(row, card) {
  }
  return p?.alignmentSha256===LEGACY_ALIGNMENT&&USER_CARD_METHODS.has(b.method)&&src.unitId?.startsWith('install:')&&['component','component-shared','tool'].includes(b.normalizedScope)&&(row.type!=='mcp'||(b.normalizedScope==='component-shared'&&(!e?.toolRoot||(e.toolRoot.tool_name===row.name&&e.toolRoot.entry_id===e.sourceEntryId))))
 }
-export function createMarket(catalog) {
- return createReferenceMarket(catalog,createLegacyMarket(catalog))
+export function createMarket(catalog,installEntries) {
+ return createReferenceMarket(catalog,createLegacyMarket(catalog),installEntries)
 }
+export function createMarketLoader(catalog, cfg, inventoryRoot) {
+  let service, version
+  return () => {
+    const fingerprint = marketInstallFingerprint(cfg, inventoryRoot)
+    if (!service || version !== fingerprint) {
+      version = fingerprint
+      service = loadMarketInstallEntries(cfg, inventoryRoot).catch(error => {
+        console.warn('[qingnang] could not load current market install entries:', error.message)
+        return new Map()
+      }).then(entries => createMarket(catalog, entries))
+    }
+    return service
+  }
+}
+
 function createLegacyMarket(catalog) {
   let cardData={}
   try {cardData=readDataJson(catalog.dataDir,'market-user-cards.json')} catch {}

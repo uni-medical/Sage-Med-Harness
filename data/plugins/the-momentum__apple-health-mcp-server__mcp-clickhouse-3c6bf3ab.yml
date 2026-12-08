@@ -1,0 +1,36 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:the-momentum/apple-health-mcp-server
+name: Apple Health ClickHouse MCP
+description:
+  en: Query Apple Health records in a local chDB directory using the five ClickHouse tools from the pinned historical source.
+  zh: 使用固定历史源码中的五个 ClickHouse 工具查询本地 chDB 目录中的 Apple Health 记录。
+source:
+  repository: https://github.com/the-momentum/apple-health-mcp-server
+  revision: 3c6bf3aba687c8d02284ab8eae41b6a1e74289c9
+install:
+  kind: mcp
+  selector: mcp-clickhouse-3c6bf3ab
+  specifier: github:the-momentum/apple-health-mcp-server#3c6bf3aba687c8d02284ab8eae41b6a1e74289c9
+  server_name: apple-health-clickhouse
+  args: []
+  env_refs:
+    - CH_DIRNAME
+  required_env_refs: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - get_health_summary_ch
+    - get_statistics_by_type_ch
+    - get_trend_data_ch
+    - search_health_records_ch
+    - search_values_ch
+  evidence:
+    - The pinned app/mcp/v1/mcp.py mounts the ClickHouse router.
+    - The ClickHouse tool and query modules match their Git blobs at the inventory revision.
+    - The reviewed installation copy binds query parameters and opens the local directory in read-only mode at query time.
+    - Native stdio tool discovery passed without CH_DIRNAME. All five tools returned the expected results on a synthetic chDB fixture that matched the pinned importer schema.

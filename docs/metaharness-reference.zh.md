@@ -398,8 +398,6 @@ sagemed-cli metaharness assemble --id native-context-demo
 
 原生 Entry 直接复用固定版本的 DSH 基线实例，不运行普通 install 或重复加载 Plugin。装配回执中的 `nativeBindings` 记录原生绑定，`installations` 记录新增安装，二者分别核对。装配及 run 前验证原生发布文件，版本或内容漂移会拒绝继续。`sdk-minimal` 缺少的原生服务不能通过此绑定凭空启用，应选择 `sdk`。更换实现时移除原生 Entry 并选择声明 replaces 的替代 Entry。未显式选入的基线机制仍沿用现有默认配置，单纯移除 Entry 不等于停用基线服务。
 
-原生机制的绑定与参数配置使用上述单声明流程。旧 `plan/build` 的四文件交付不执行原生绑定，普通 `install` 会提示改用 `generate/edit/assemble`。
-
 本次已验证七个原生机制与两个导入组件的混合装配、真实上下文注入和合成队列工具调用，见统一生态验证。没有追加模型任务，未将装配成功视为模型实际使用或效果提升。
 
 ### 8.4、标准化检查与复查
@@ -554,11 +552,29 @@ sagemed-cli metaharness run --id cohort-audit --prompt-file task.md --cwd "$PWD"
 cat answer.json
 ```
 
-`assemble` 生成真正的 Bundle 和命名 Profile，并调用原安装器处理选中的 Entry。支持 `sdk` 和 `sdk-minimal` 基线。默认 `sdk` 包含完整权限服务。SDK 子进程使用 Host 组合，当前 `preset=null`，未实现独立 Preset 选择或 in-process 执行。
+默认 `assemble` 生成 Bundle 和命名 Profile，并调用原安装器处理选中的 Entry。支持 `sdk` 和 `sdk-minimal` 基线。默认 `sdk` 包含完整权限服务。SDK 子进程使用 Host 组合，对应 `preset=null`。要在青囊试用，按下文导出原生 Preset Bundle。
 
 修改指令或机制后可再次装配。已有原生 GitHub Skill 会与固定源码重新核对，来源、所有权和内容一致时复用原目录。内容被修改或目录属于其他来源时明确报错，不覆盖。此过程仍需要访问固定来源。
 
 `run` 新建真实 DSH SDK 子进程。运行记录含声明修订、模型、事件、已上报 token 和最终响应。它不会自动把“运行完成”判为“答案正确”。`launch.providerName/toolName` 是声明字段，当前不会为每个 Harness 自动注册一个原生 spawn 工具，实际执行入口是 `med_cli` 调用 `metaharness run`。
+
+### 导出 Preset 到青囊工作台
+
+```bash
+sagemed-cli metaharness generate --id evidence-summary --preset med-evidence-summary \
+  --query '对给定材料按来源逐条整理证据，只概述材料中可核对的内容。'
+sagemed-cli metaharness assemble --id evidence-summary
+```
+
+`--preset` 写入 `dsh.preset`，并将 `launch.mode` 设为 `in-process`。修改现有声明时，可在同一个 `metaharness edit` 补丁中填写 `{"dsh":{"preset":"med-evidence-summary"},"launch":{"mode":"in-process"}}`。装配读取任务指令及所选 Formal Skill 和生成的环境 Plugin。默认的宿主机制从接收方 Profile 获得，自定义宿主机制和其他 Entry 类型需要使用相应的 Profile 装配流程。
+
+装配返回 `bundleDirectory`、`bundleDigest` 和 `presetId`。在青囊所在的 DSH Profile，通过原生 `plugin_manager` 的 `install_bundle` 安装 `bundleDirectory`，也可以用 `dsh plugin --profile <Profile> add <Bundle 绝对路径>`。如收到重启提示，重新加载该 Profile。在空白对话的原生智能体选择器中选中 `presetId`，然后提交试用任务。模型、权限和工作目录来自目标会话。
+
+导出无需配置 CLI 模型。每个声明修订的 Bundle 保存在 `preset-bundles/vN/`，`assembly.json` 记录导出的版本与摘要。`exported` 表示文件已生成，安装和实际试用由目标 DSH 宿主完成。CLI 的任务审阅和反馈记录仍保存在声明及其运行目录中。
+
+交付前可用 `sagemed-cli check --scope metaharness --id evidence-summary --runtime "$MED_RUNTIME"` 对当前修订做试跑检查。命令复用装配器，在临时 Profile 中核对原生安装、Preset 选择和实际 Agent 回合，最多五轮。失败按回执修订并重验，通过才得到 `trial-ready` 和该版本的 Bundle 路径。 [试跑及失败处理](cli-reference.zh.md#meta-harness-基础检查与试跑)
+
+本地验收在 Linux x86_64、Node.js 24.11.1 和 DSH 0.2.2-rc.2 上完成。在新建命名 Profile 中原生安装 Wavelet Skill 与合成队列环境 Plugin 各自的 Bundle，再按 Preset ID 创建原生会话。确定性模型回合实际通过 `skill` 获取随包正文，并通过另一 Preset 的 `cohort_analyze` 核对空合成队列的返回。独立工作台包另作无宿主离线烟测，覆盖包内 CLI 的 Preset 导出。
 
 ## 11. 独立核对，再把反馈回写到两处
 

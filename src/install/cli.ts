@@ -3,7 +3,7 @@
 import { GithubHttpError } from '../shared/github-request-budget.js'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { chmod, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
@@ -14,32 +14,42 @@ import { ConfigureRequiredError, githubIdentity, isExactPythonVersion, type Sour
 import type { CatalogEntry, ComponentType } from '../catalog/marketplace-types.js'
 import { npmArgv, remainingProcessTimeout, resolveStandaloneNode, run } from '../shared/process.js'
 import { extractCliZip, inspectCliZip } from './cli-zip.js'
-import { reviewedPythonMcpExtras, reviewedPythonMcpModule, reviewedPythonMcpPreloads, reviewedPythonSetupIdentity, reviewedInventoryMcpArguments, reviewedInventoryMcpCommand } from './mcp-source-entrypoints.js'
+import { isReviewedPancrePalPubmedArtifact, reviewedPythonMcpExtras, reviewedPythonMcpModule, reviewedPythonMcpPreloads, reviewedPythonSetupIdentity, reviewedInventoryMcpArguments, reviewedInventoryMcpCommand } from './mcp-source-entrypoints.js'
+import { preparePancrePalFulltextRuntime } from '../adapters/pancrepal-fulltext-runtime.js'
 import { reviewedRwaResultStore, rwaResultStoreLaunch } from '../adapters/rwa-result-store-runtime.js'
+import { reviewedFhirHydrantArtifact } from '../adapters/fhirhydrant-runtime.js'
 import { dedaNativeLaunch, reviewedDedaNativeObject } from '../adapters/deda-mcp-native.js'
-import { medicalMcpsNativeLaunch, reviewedPythonMcpNativeObject } from '../runtime/python-mcp-native-object.js'
+import { EVERYCURE_MCP, MEDICAL_MCPS_GWAS_POLICY, medicalMcpsNativeLaunch, medicalMcpsPredecessorPaths, reviewedPythonMcpNativeObject } from '../runtime/python-mcp-native-object.js'
 import { reviewedNodeSourceEntrypoint, verifyReviewedNodeSourceEntrypoint } from '../runtime/node-source-entrypoints.js'
 import { inspectReviewedNodeBuild } from '../runtime/node-source-builds.js'
-import { reviewedCliAlias, reviewedPypiCliRequirements, reviewedCargoPolicy, reviewedCliPythonLauncher, reviewedCliBuildKind, reviewedCliUsesStdioMcp, reviewedRegistryBinStartsStdioMcp, reviewedRegistryCliUsesStdioMcp } from './cli-source-adapters.js'
+import { HEALTHCARE_DICOM_PARSER_VERSION, reviewedCargoPolicy, reviewedCliAlias, reviewedCliBuildKind, reviewedCliPythonLauncher, reviewedCliRequiresExactConsole, reviewedCliUsesStdioMcp, reviewedHealthcareNpmArtifact, reviewedPypiCliRequirements, reviewedRegistryBinStartsStdioMcp, reviewedRegistryCliUsesStdioMcp } from './cli-source-adapters.js'
 import { togoHttpSourceRecipe, verifyTogoHttpInstalledSource } from '../runtime/python-togo-http.js'
+import { isFixedAppleHealthClickHouse, verifyAppleHealthClickHouseQueries } from '../runtime/apple-health-clickhouse-queries.js'
 import { reviewedPythonPackagingModule } from '../runtime/python-source-packaging.js'
+import { OMICSCLAW_INTERACTIVE_POLICY, reviewedAutosearchMcpSdk1, reviewedDeepCellLayout, reviewedOmicsClawInteractive, reviewedPubmedSearchSdk1, verifyInstalledDeepCellLayout } from '../runtime/python-source-dependencies.js'
+import { isReviewedPubmedMcpPublicLaunch } from '../adapters/pubmed-mcp-runtime.js'
 import { pythonVersionsEquivalent } from '../runtime/python-version-equivalence.js'
-import { reviewedPythonSourceDependencyConflict, verifyReviewedPythonSourceDependencyConflict } from '../runtime/python-source-conflicts.js'
 import { assertCliHelpOutput } from './cli-smoke.js'
-import { medplumInitializerRecipe, prepareMedplumInitializer, assertMedplumInitializerReady, MEDPLUM_INITIALIZER_NPM } from '../adapters/medplum-initializer.js'
+import { medplumInitializerRecipe, prepareMedplumInitializer, assertMedplumInitializerReady, MEDPLUM_INITIALIZER_NPM, MEDPLUM_INITIALIZER_SSH_RECIPE } from '../adapters/medplum-initializer.js'
 import { toolUniverseCensusPackageEnvironment, applyToolUniverseCensusRepair } from '../adapters/tooluniverse-census-runtime.js'
 import { langcareMcpLaunch } from '../adapters/langcare-mcp-runtime.js'
-import { biomcpAnalysisRootPeers, verifyBiomcpAnalysisPeer } from '../adapters/biomcp-analysis-runtime.js'
+import { fhirDslLaunch } from '../adapters/fhir-dsl-runtime.js'
+import { dicomMcpConfiguredLaunch } from '../adapters/dicom-mcp-runtime.js'
+import { omicverseRegistryLaunch } from '../runtime/omicverse-mcp-source.js'
+import { longevityMetadataLaunch } from '../runtime/longevity-mcp-queries.js'
+import { pathwayCommonsLaunch } from '../adapters/tooluniverse-pathway-commons.js'
+import { BIOMCP_R_MIRROR, biomcpAnalysisRootPeers, reviewedBiomcpRMirrorPath, verifyBiomcpAnalysisPeer } from '../adapters/biomcp-analysis-runtime.js'
 import { prepareBiomcpBedRuntime } from '../adapters/biomcp-bed-runtime.js'
+import { isReviewedBiomcpWhoRuntime } from '../adapters/biomcp-who-runtime.js'
 import { prepareReviewedPythonWheels } from '../runtime/reviewed-python-wheels.js'
-import { reviewedPypiCliArtifactRequirements, reviewedPypiCliUsesStdioMcp } from '../runtime/pypi-mcp-compatibility.js'
+import { PAPER_SEARCH_MCP_REQUIREMENT, reviewedPaperSearchArtifact, reviewedPypiCliArtifactRequirements, reviewedPypiCliUsesStdioMcp } from '../runtime/pypi-mcp-compatibility.js'
 import { probePythonHttpCli, reviewedPythonHttpCli, reviewedPythonHttpCliPath, pythonHttpCliLaunch } from '../runtime/python-http-cli.js'
 import { applyPythonCliLookupRepair } from '../runtime/python-cli-lookup-repair.js'
 import { CliActivationRollbackError, CliSelectionRequired, GithubLocator, GithubReleaseLocator, InstallOptions, InstallPlan, InstallationReceipt, NpmResolution, PreparedMcp, PypiResolution, RemoteMcpLookup, ResolvedCliArtifact, ResolvedGithub } from './types.js'
-import { CLI_FETCH_ATTEMPTS, CLI_RETRY_DELAYS_MS, COMPONENT_TYPES, FRAMEWORK_CONSOLE_SCRIPTS, NPM_PACKAGE, SAFE_COMMAND, USER_AGENT, VERSION, assertOwnedPath, beginStartupCheck, boundedBody, boundedJson, clearIncompleteProvider, completeStartupCheck, defaultFetch, describeFetchError, dshHome, exactCatalogMatch, installExecution, isSafeRegularFile, missingNativeBinding, missingNodePackageName, packageJsonSourceIdentity, parseAllowBuildKey, parsePypiLocator, platformAssetMatch, providerEnvironment, npmDependencyEnvironment, providerTreeIntegrity, publishPreparedDirectory, replaceTextFile, runtimePlatform, sha256Bytes, slug, sourceNodeInterpreter, startupRequested, stripCollisionHint, toolUniverseDependencyRequirements, verifyProviderReceipt, withInstallStateLock } from './shared.js'
+import { assertOwnedPath, beginStartupCheck, boundedBody, boundedJson, clearIncompleteProvider, CLI_FETCH_ATTEMPTS, CLI_RETRY_DELAYS_MS, completeStartupCheck, COMPONENT_TYPES, defaultFetch, describeFetchError, dshHome, exactCatalogMatch, FRAMEWORK_CONSOLE_SCRIPTS, installationId, installExecution, isSafeRegularFile, missingNodePackageName, NPM_PACKAGE, npmDependencyEnvironment, packageJsonSourceIdentity, parseAllowBuildKey, parsePypiLocator, platformAssetMatch, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, replaceTextFile, runtimePlatform, SAFE_COMMAND, sha256Bytes, slug, sourceNodeInterpreter, startupRequested, stripCollisionHint, toolUniverseDependencyRequirements, USER_AGENT, verifyProviderReceipt, VERSION, withInstallStateLock } from './shared.js'
 import { cloneEnvGroupVenv, currentPythonWheelTags, ensureVenvPip, groupingPythonRequirements, inspectPythonWheelRequirements, inspectWheelConsoleScripts, installPythonDependencyWheels, legacyFastMcpResolutionRequirements, listPackageConsoleScripts, listVenvConsoleScripts, probeStdioMcpToolsOrConfigure, providerVenvEnvironment, pyprojectConsoleScripts, pyprojectProjectIdentity, pythonCommand, pythonConsoleLaunch, pythonModuleLaunch, pythonProxyRequirements, selectPypiCliWheel, validateResolvedPythonWheels, venvEntrypoint, venvPipCommand, venvPython, verifyProxyWheel, wheelMatchesTags } from './python.js'
-import { catalogMatch, compileGithubNpmTypescript, detectGithubType, fetchJson, githubGitTreeEntries, githubLocalUnitTreePaths, githubRaw, githubSourcePackagePlan, githubTree, inspectGithubLocalUnits, isRetryableGithubFetchError, parseGithubLocator, parseGithubReleaseLocator, recoverGithubNpmEntrypoint, resolveGithub, resolvePackageEntrypoint, safeGithubSubpath, tryGithubRaw, verifyGithubSourceCliReceipt } from './github.js'
-import { ensureLegacyFastMcp, mcpArgs, mcpProviderEnvironment, prepareMcpRuntimeDirectory, probeNpmMcpOrInstallMissing, probeStdioMcpToolsPinned, smitheryName, validateRemoteMcpHost } from './mcp.js'
+import { catalogMatch, compileGithubNpmTypescript, detectGithubType, fetchJson, githubGitTreeEntries, githubLocalUnitTreePaths, githubRaw, githubSourcePackagePlan, githubTree, inspectGithubLocalUnits, isRetryableGithubFetchError, parseGithubLocator, parseGithubReleaseLocator, recoverGithubNpmEntrypoint, resolveGithub, resolvePackageEntrypoint, safeGithubSubpath, tryGithubRaw, verifyGithubSourcePackageReceipt } from './github.js'
+import { ensureLegacyFastMcp, mcpArgs, mcpProviderEnvironment, prepareMcpRuntimeDirectory, probeNpmMcpOrInstallMissing, probeStdioMcpToolsPinned, rebuildNpmNativeDependency, smitheryName, validateRemoteMcpHost } from './mcp.js'
 
 function normalizeCommand(value: string): string {
   return stripCollisionHint(value).toLowerCase().replaceAll('_', '-').replace(/^@[^/]+\//, '')
@@ -313,7 +323,14 @@ export async function resolvePypi(input: string, fetcher: typeof fetch, catalog:
   const info = body.info !== null && typeof body.info === 'object' && !Array.isArray(body.info) ? body.info as Record<string, unknown> : {}
   const version = typeof info.version === 'string' ? info.version : parsed.requestedVersion
   if (version === undefined || !isExactPythonVersion(version)) throw new Error('PyPI did not return an exact supported version')
-  if (parsed.requestedVersion !== undefined && version !== parsed.requestedVersion) throw new Error('PyPI returned a different version than requested')
+  if (parsed.requestedVersion !== undefined && version !== parsed.requestedVersion) {
+    const runner = options.run ?? run
+    const cwd = resolve(options.cwd ?? process.cwd())
+    const python = await pythonCommand(runner, cwd)
+    if (!await pythonVersionsEquivalent(python, parsed.requestedVersion, version, { cwd, env: providerEnvironment(), run: runner })) {
+      throw new Error('PyPI returned a different version than requested')
+    }
+  }
   const wheels = Array.isArray(body.urls) ? body.urls.filter(raw => raw !== null && typeof raw === 'object' && (raw as { packagetype?: unknown }).packagetype === 'bdist_wheel') as Record<string, unknown>[] : []
   let inspectedWheelBytes: Uint8Array | undefined
   let wheel: Record<string, unknown> | undefined
@@ -482,20 +499,18 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
         : declaredFallbackBin('python', identity.name, identity.version, scripts)
       // Read the explicit immutable manifest before optional layout discovery. npm/Cargo never need this tree.
       // Preserve shared/common closure; permission, quota and timeout failures cannot mean an empty tree.
-      const tree = await githubTree(fetcher, github).catch(async (error: unknown) => {
+      const layoutPaths = githubLocalUnitTreePaths(pythonManifest!.directory)
+      const tree = await githubTree(fetcher, github, layoutPaths, runner).catch(async (error: unknown) => {
         // Preserve the HTTP body limit; only its size failure permits a narrow same-commit Git layout lookup.
         if (error instanceof Error && error.message === 'api.github.com response exceeds 12 MiB') {
-          const entries = await githubGitTreeEntries(github, githubLocalUnitTreePaths(pythonManifest!.directory), runner)
+          const entries = await githubGitTreeEntries(github, layoutPaths, runner)
           return new Set(entries.filter(entry => entry.type === 'blob').map(entry => entry.path))
         }
         if (error instanceof GithubHttpError && error.status === 404) return new Set<string>()
         throw error
       })
       const localUnits = inspectGithubLocalUnits(pyproject, tree, pythonManifest!.directory)
-      const pythonExtras = reviewedPythonMcpExtras(github.repositoryUrl, github.revision, identity.name, identity.version ?? '')
-      const sourceConflict = reviewedPythonSourceDependencyConflict(`${github.owner}/${github.repo}`, github.revision, identity.name, identity.version ?? '', pythonManifest!.directory)
-      if (sourceConflict !== undefined) await verifyReviewedPythonSourceDependencyConflict(sourceConflict, path =>
-        path === pythonManifest!.path ? Promise.resolve(pyproject) : tryGithubRaw(fetcher, github, path))
+      const pythonExtras = reviewedPythonMcpExtras(github.repositoryUrl, github.revision, identity.name, identity.version ?? '', type === 'mcp' ? 'mcp' : 'cli')
       const pythonRequirements = groupingPythonRequirements(pyproject, pythonExtras)
       const module = type === 'mcp' && scripts.length === 0
         ? await reviewedPythonMcpModule(`${github.owner}/${github.repo}`, github.revision, identity.name, identity.version,
@@ -513,7 +528,7 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
         ...(localUnits.length === 0 ? {} : { localUnits }),
         ...(pythonRequirements.length === 0 ? {} : { pythonRequirements }),
         sourceManifest: pythonManifest!.path,
-        sourceEvidence: { [pythonManifest!.path]: createHash('sha256').update(pyproject).digest('hex'), ...sourceConflict?.sourceEvidence },
+        sourceEvidence: { [pythonManifest!.path]: createHash('sha256').update(pyproject).digest('hex') },
         ...(type === 'mcp' ? { requiredArgs: reviewedInventoryMcpArguments(`${github.owner}/${github.repo}`, github.revision, identity.name, identity.version ?? '', locator.bin ?? preferredBin ?? scripts[0], declarations) } : {}),
         ...module,
       }
@@ -695,6 +710,16 @@ function npmDependencyLockIntegrity(lock: unknown): string {
   return `sha256:${createHash('sha256').update(JSON.stringify(rows)).digest('hex')}`
 }
 
+function reviewedNpmMcpDependencies(plan: InstallPlan): Record<string, string> {
+  const details = plan.details
+  return {
+    [details.packageName!]: details.version!,
+    ...biomcpAnalysisRootPeers(details, details.npmRuntimeRequirements ?? []),
+    ...(reviewedHealthcareNpmArtifact(details.packageName, details.version, details.integrity, details.bin)
+      ? { 'dicom-parser': HEALTHCARE_DICOM_PARSER_VERSION } : {}),
+  }
+}
+
 function validateReviewedNpmLock(content: string, plan: InstallPlan): unknown {
   let lock: unknown
   try {
@@ -712,7 +737,7 @@ function validateReviewedNpmLock(content: string, plan: InstallPlan): unknown {
   const dependencies = (root as { dependencies?: unknown }).dependencies
   if (dependencies === null || typeof dependencies !== 'object' || Array.isArray(dependencies)) throw new Error('reviewed npm MCP lockfile has no root dependency')
   const dependencyEntries = Object.entries(dependencies as Record<string, unknown>)
-  const expectedRoot = { [plan.details.packageName!]: plan.details.version!, ...biomcpAnalysisRootPeers(plan.details, plan.details.npmRuntimeRequirements ?? []) }
+  const expectedRoot = reviewedNpmMcpDependencies(plan)
   if (JSON.stringify(dependencyEntries.sort(([a],[b]) => a.localeCompare(b))) !== JSON.stringify(Object.entries(expectedRoot).sort(([a],[b]) => a.localeCompare(b)))) {
     throw new Error('reviewed npm MCP lockfile root does not match the catalog package')
   }
@@ -747,7 +772,7 @@ async function readReviewedNpmLock(plan: InstallPlan): Promise<string | undefine
 }
 
 function npmStdioLaunch(entrypoint: string, extraArgs: readonly string[] = [], plan?: InstallPlan): { command: string; args: string[] } {
-  const configured = plan?.type === 'mcp' ? langcareMcpLaunch(plan.details, entrypoint, extraArgs) : undefined
+  const configured = plan?.type === 'mcp' ? fhirDslLaunch(plan, entrypoint) ?? langcareMcpLaunch(plan.details, entrypoint, extraArgs) : undefined
   if (configured !== undefined) return configured
   if (/\.(?:js|mjs|cjs|ts)$/i.test(entrypoint)) return { command: (plan && directNodes.get(plan)) ?? process.execPath, args: [entrypoint, ...extraArgs] }
   return { command: entrypoint, args: [...extraArgs] }
@@ -781,6 +806,18 @@ async function rejectNpmLifecycleScripts(root: string, packageName: string, requ
   if (blocked !== undefined && required) throw new Error(`dependency ${packageName} declares blocked ${blocked} script`)
 }
 
+async function prepareAppleHealthDuckDb(root: string, plan: InstallPlan, runner: typeof run, installing: boolean): Promise<void> {
+  const { packageName, version, bin, lockFileSha256 } = plan.details
+  if (packageName !== '@neiltron/apple-health-mcp' || version !== '1.4.5' || bin !== 'apple-health-mcp'
+    || lockFileSha256 !== 'sha256:6364cbdcc179fcb47e3cb87e70b82fa0a51c32f34230d2202c816d7f2372ccf9') return
+  // Preparation leaves startup to the Agent. Complete this fixed release's
+  // locked native dependency before hashing the provider, even without a probe.
+  const binding = join(root, 'node_modules', 'duckdb', 'lib', 'binding', 'duckdb.node')
+  if (await isSafeRegularFile(binding)) return
+  if (installing) await rebuildNpmNativeDependency(root, 'duckdb', runner)
+  if (!await isSafeRegularFile(binding)) throw new Error('Apple Health MCP requires the DuckDB native binding in its owned provider')
+}
+
 // Data: one planned npm MCP and an isolated DSH home.
 // Algorithm: install into a fresh staging provider with a staging-local npm cache, audit it, probe it, then atomically publish it.
 export async function prepareNpmMcp(plan: InstallPlan, options: InstallOptions): Promise<PreparedMcp> {
@@ -788,17 +825,33 @@ export async function prepareNpmMcp(plan: InstallPlan, options: InstallOptions):
   const args = mcpArgs(plan)
   const reviewedLock = await readReviewedNpmLock(plan)
   await prepareMcpRuntimeDirectory(plan, options)
+  const rMirrorPath = reviewedBiomcpRMirrorPath(plan.details)
+  const pubmedRuntime = isReviewedPancrePalPubmedArtifact(plan.details) ? plan.details.runtimeDirectory : undefined
+  let replaceLegacyPubmedProvider = false
   const existing = await lstat(provider).catch(() => undefined)
   if (existing !== undefined) {
     if (!existing.isDirectory() || existing.isSymbolicLink()) throw new Error('npm MCP provider target is not a safe directory')
     if (!(await clearIncompleteProvider(provider))) {
-      await verifyProviderReceipt(provider, plan, 'npm-mcp')
-      await prepareBiomcpBedRuntime(provider, plan.details, plan.details.npmRuntimePolicy, 'verify')
-      await verifyBiomcpAnalysisPeer(provider, plan.details, plan.details.npmRuntimeRequirements ?? [])
-      const entrypoint = await inspectNpmProvider(provider, plan)
-      const launch = npmStdioLaunch(entrypoint, args, plan)
-      const probe = await probeNpmMcpOrInstallMissing(provider, launch.command, launch.args, { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), timeoutMs: plan.details.browserLogin === true ? 300_000 : 120_000 }, options.run ?? run)
-      return { ...launch, tools: probe.tools }
+      try {
+        await verifyProviderReceipt(provider, plan, 'npm-mcp')
+      } catch (error) {
+        if (pubmedRuntime === undefined || reviewedLock === undefined || !(error instanceof Error)
+          || !('code' in error) || error.code !== 'PROVIDER_TREE_CHANGED'
+          || !('runtimeDirectoryIsolated' in error) || error.runtimeDirectoryIsolated !== false) throw error
+        const cache = await lstat(join(provider, 'cache')).catch(() => undefined)
+        if (cache?.isDirectory() !== true || cache.isSymbolicLink()) throw error
+        replaceLegacyPubmedProvider = true
+      }
+      if (!replaceLegacyPubmedProvider) {
+        await preparePancrePalFulltextRuntime(provider, plan.details, 'verify')
+        await prepareBiomcpBedRuntime(provider, plan.details, plan.details.npmRuntimePolicy, 'verify')
+        await verifyBiomcpAnalysisPeer(provider, plan.details, plan.details.npmRuntimeRequirements ?? [])
+        const entrypoint = await inspectNpmProvider(provider, plan)
+        await prepareAppleHealthDuckDb(provider, plan, options.run ?? run, false)
+        const launch = npmStdioLaunch(entrypoint, args, plan)
+        const probe = await probeNpmMcpOrInstallMissing(provider, launch.command, launch.args, { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), timeoutMs: plan.details.browserLogin === true ? 300_000 : 120_000 }, options.run ?? run)
+        return { ...launch, tools: probe.tools }
+      }
     }
   }
   const stagingRoot = join(dshHome(options), 'dsh-med', 'staging')
@@ -808,7 +861,10 @@ export async function prepareNpmMcp(plan: InstallPlan, options: InstallOptions):
   const runner = options.run ?? run
   try {
     await mkdir(prepared)
-    await writeFile(join(prepared, 'package.json'), `${JSON.stringify(reviewedLock === undefined ? { private: true } : { name: 'dsh-med-reviewed-npm-provider', private: true, dependencies: { [plan.details.packageName!]: plan.details.version!, ...biomcpAnalysisRootPeers(plan.details, plan.details.npmRuntimeRequirements ?? []) } }, null, 2)}\n`, 'utf8')
+    const manifest = reviewedLock === undefined ? { private: true } : {
+      name: 'dsh-med-reviewed-npm-provider', private: true, dependencies: reviewedNpmMcpDependencies(plan),
+    }
+    await writeFile(join(prepared, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
     if (reviewedLock !== undefined) await writeFile(join(prepared, 'package-lock.json'), reviewedLock, 'utf8')
     const installArgs = reviewedLock === undefined
       ? npmArgv('install', '--save-exact', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--no-input', `${plan.details.packageName}@${plan.details.version}`, ...(plan.details.npmRuntimeRequirements ?? []))
@@ -816,24 +872,43 @@ export async function prepareNpmMcp(plan: InstallPlan, options: InstallOptions):
     const install = await runner(installArgs, { cwd: prepared, env: await npmDependencyEnvironment(options), timeoutMs: remainingProcessTimeout() || 600_000 })
     if (install.exitCode !== 0) throw new Error(`npm MCP installation failed: ${install.stderr.trim() || install.stdout.trim()}`)
     await rejectNpmLifecycleScripts(prepared, plan.details.packageName!, false)
+    await preparePancrePalFulltextRuntime(prepared, plan.details, 'prepare')
     await prepareBiomcpBedRuntime(prepared, plan.details, plan.details.npmRuntimePolicy, 'install')
     await verifyBiomcpAnalysisPeer(prepared, plan.details, plan.details.npmRuntimeRequirements ?? [])
+    const preparedEnvironment = mcpProviderEnvironment(plan)
+    if (rMirrorPath !== undefined) {
+      const mirror = await downloadCliArtifact(BIOMCP_R_MIRROR.url, options.fetch ?? defaultFetch(), options.lookup, 'BioMCP WebR mirror')
+      if (mirror.byteLength !== BIOMCP_R_MIRROR.bytes || createHash('sha256').update(mirror).digest('hex') !== BIOMCP_R_MIRROR.sha256) {
+        throw new Error('BioMCP WebR mirror does not match its pinned artifact')
+      }
+      const preparedMirror = join(prepared, BIOMCP_R_MIRROR.filename)
+      await writeFile(preparedMirror, mirror, { flag: 'wx' })
+      if (preparedEnvironment[BIOMCP_R_MIRROR.environment] === rMirrorPath) preparedEnvironment[BIOMCP_R_MIRROR.environment] = preparedMirror
+    }
     const preparedEntrypoint = await inspectNpmProvider(prepared, plan)
+    await prepareAppleHealthDuckDb(prepared, plan, runner, true)
     const preparedLaunch = npmStdioLaunch(preparedEntrypoint, args, plan)
-    await probeNpmMcpOrInstallMissing(prepared, preparedLaunch.command, preparedLaunch.args, { cwd: plan.details.runtimeDirectory ?? prepared, env: mcpProviderEnvironment(plan), timeoutMs: plan.details.browserLogin === true ? 300_000 : 120_000 }, runner)
+    await probeNpmMcpOrInstallMissing(prepared, preparedLaunch.command, preparedLaunch.args, { cwd: plan.details.runtimeDirectory ?? prepared, env: preparedEnvironment, timeoutMs: plan.details.browserLogin === true ? 300_000 : 120_000 }, runner)
     await mkdir(resolve(provider, '..'), { recursive: true })
-    await publishPreparedDirectory(prepared, provider)
+    // Keep the prior cache and package available without executing that tree.
+    const previousProvider = replaceLegacyPubmedProvider ? join(await mkdtemp(join(pubmedRuntime!, 'previous-provider-')), 'provider') : undefined
+    if (previousProvider !== undefined) await rename(provider, previousProvider)
+    let published = false
     try {
+      await publishPreparedDirectory(prepared, provider)
+      published = true
+      await preparePancrePalFulltextRuntime(provider, plan.details, 'verify')
       await verifyBiomcpAnalysisPeer(provider, plan.details, plan.details.npmRuntimeRequirements ?? [])
       await prepareBiomcpBedRuntime(provider, plan.details, plan.details.npmRuntimePolicy, 'verify')
       const finalEntrypoint = await inspectNpmProvider(provider, plan)
       const launch = npmStdioLaunch(finalEntrypoint, args, plan)
       const probe = await probeNpmMcpOrInstallMissing(provider, launch.command, launch.args, { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), timeoutMs: plan.details.browserLogin === true ? 300_000 : 120_000 }, runner)
       const treeIntegrity = await providerTreeIntegrity(provider)
-      await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'npm-mcp', packageName: plan.details.packageName, version: plan.details.version, integrity: plan.details.integrity, ...(plan.details.npmRuntimeRequirements === undefined ? {} : { npmRuntimeRequirements: plan.details.npmRuntimeRequirements }), ...(plan.details.npmRuntimePolicy === undefined ? {} : { npmRuntimePolicy: plan.details.npmRuntimePolicy }), lockIntegrity: npmDependencyLockIntegrity(JSON.parse(await readFile(join(provider, 'package-lock.json'), 'utf8'))), ...(plan.details.lockFileSha256 === undefined ? {} : { lockFileSha256: plan.details.lockFileSha256 }), treeIntegrity, bin: plan.details.bin, tools: probe.tools }, null, 2)}\n`, 'utf8')
-      return { ...launch, tools: probe.tools, createdProvider: provider }
+      await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'npm-mcp', packageName: plan.details.packageName, version: plan.details.version, integrity: plan.details.integrity, ...(plan.details.npmRuntimeRequirements === undefined ? {} : { npmRuntimeRequirements: plan.details.npmRuntimeRequirements }), ...(plan.details.npmRuntimePolicy === undefined ? {} : { npmRuntimePolicy: plan.details.npmRuntimePolicy }), lockIntegrity: npmDependencyLockIntegrity(JSON.parse(await readFile(join(provider, 'package-lock.json'), 'utf8'))), ...(plan.details.lockFileSha256 === undefined ? {} : { lockFileSha256: plan.details.lockFileSha256 }), ...(pubmedRuntime === undefined ? {} : { runtimeDirectoryIsolated: true }), treeIntegrity, bin: plan.details.bin, tools: probe.tools }, null, 2)}\n`, 'utf8')
+      return { ...launch, tools: probe.tools, ...(previousProvider === undefined ? { createdProvider: provider } : {}) }
     } catch (error) {
-      await rm(provider, { recursive: true, force: true })
+      if (published) await rm(provider, { recursive: true, force: true })
+      if (previousProvider !== undefined) await rename(previousProvider, provider)
       throw error
     }
   } finally {
@@ -853,7 +928,7 @@ async function inspectGithubNpmEntrypoint(work: string, plan: InstallPlan): Prom
     : bins !== null && typeof bins === 'object' && !Array.isArray(bins)
       ? Object.fromEntries(Object.entries(bins).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
       : {}
-  const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', String(manifest.name), String(manifest.version))
+  const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', String(manifest.name), String(manifest.version), plan.type)
   if (policy !== undefined) {
     const subpath = plan.details.subpath
     const sourceRoot = subpath === undefined || subpath === '.' ? resolve(work) : resolve(work, ...subpath.split('/').map(() => '..'))
@@ -866,6 +941,9 @@ async function inspectGithubNpmEntrypoint(work: string, plan: InstallPlan): Prom
     if (policy.kind === 'library') throw new Error(policy.diagnostic)
     if (plan.details.bin !== undefined && plan.details.bin !== policy.bin) throw new Error('selected npm source command differs from the reviewed command')
     if (policy.build !== undefined) {
+      if (policy.build.upstreamBinDeclared && binMap[policy.bin]?.replace(/^\.\//, '') !== policy.entrypoint) {
+        throw new Error('declared npm command differs from the reviewed build entrypoint')
+      }
       const built = await inspectReviewedNodeBuild(work, policy)
       plan.details.bin = policy.bin
       plan.details.binEntrypoint = policy.entrypoint
@@ -887,12 +965,12 @@ async function inspectGithubNpmEntrypoint(work: string, plan: InstallPlan): Prom
 }
 
 export async function resolveGithubNpmEntrypoint(work: string, plan: InstallPlan, runner: typeof run): Promise<string> {
-  const reviewedBuild = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')?.build
+  const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '', plan.type)
+  const reviewedBuild = policy?.build
   if (reviewedBuild !== undefined) return await inspectGithubNpmEntrypoint(work, plan)
   let recovered: string | undefined
   try {
     recovered = await inspectGithubNpmEntrypoint(work, plan)
-    const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')
     if (!recovered.endsWith('.ts') || policy !== undefined) return recovered
   } catch (error) {
     if (!(error instanceof Error) || !/entrypoint is missing or unsafe/.test(error.message)) throw error
@@ -920,6 +998,7 @@ export async function sourceNpmWorkdir(root: string, plan: InstallPlan): Promise
 
 /** 数据：实际安装包与固定源码摘要；算法：模块原文一致后生成启动命令，否则使用声明的 console 入口。 */
 export async function sourcePythonLaunch(root: string, plan: InstallPlan, runner: typeof run): Promise<{ command: string; args: string[] }> {
+  if (isFixedAppleHealthClickHouse(plan.details.repository ?? '', plan.revision ?? '')) await verifyAppleHealthClickHouseQueries(root)
   if (plan.type === 'cli' && togoHttpSourceRecipe(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '', plan.details.bin) !== undefined) {
     await verifyTogoHttpInstalledSource(root)
   }
@@ -945,7 +1024,7 @@ export async function sourcePythonLaunch(root: string, plan: InstallPlan, runner
     return { command: venvPython(root), args: [launch] }
   }
   if (plan.type === 'mcp' && reviewedPythonMcpNativeObject(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')) {
-    const launch = await medicalMcpsNativeLaunch(root)
+    const launch = await medicalMcpsNativeLaunch(root, plan.details.sourceBuildPolicy === EVERYCURE_MCP.policy)
     plan.details.sourceEvidence = { ...plan.details.sourceEvidence, ...launch.sourceEvidence }
     return { command: venvPython(root), args: launch.args }
   }
@@ -1003,6 +1082,9 @@ export async function sourcePythonLaunch(root: string, plan: InstallPlan, runner
     const file = join(site, relativeModule)
     if (!await isSafeRegularFile(file)) continue
     if (createHash('sha256').update(await readFile(file)).digest('hex') !== expected) throw new Error('installed Python MCP module differs from its pinned source')
+    if (reviewedDeepCellLayout(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '', plan.details.subpath) !== undefined) {
+      await verifyInstalledDeepCellLayout(site)
+    }
     return launch
   }
   throw new Error('reviewed Python MCP module was not included in the installed package')
@@ -1042,6 +1124,14 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
   const provider = plan.details.providerPath!
   const args = mcpArgs(plan)
   const runner = options.run ?? run
+  const launchAt = (root: string) => {
+    const python = venvPython(root)
+    const reviewed = omicverseRegistryLaunch(python, plan) ?? longevityMetadataLaunch(python, plan) ?? pathwayCommonsLaunch(python, plan)
+      ?? dicomMcpConfiguredLaunch(python, plan.details, args)
+    if (reviewed !== undefined) return reviewed
+    const launch = pythonConsoleLaunch(root, plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!, plan.details.packageName)
+    return { command: launch.command, args: [...launch.args, ...args] }
+  }
   const existing = await lstat(provider).catch(() => undefined)
   if (existing !== undefined) {
     if (!existing.isDirectory() || existing.isSymbolicLink()) throw new Error('Python MCP provider target is not a safe directory')
@@ -1049,9 +1139,9 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
       await verifyProviderReceipt(provider, plan, 'pypi-mcp')
       await applyToolUniverseCensusRepair(provider, plan)
       await validatePythonProvider(provider, plan, runner)
-      const launch = pythonConsoleLaunch(provider, plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!, plan.details.packageName)
-      const probe = await probeStdioMcpToolsPinned(launch.command, [...launch.args, ...args], { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: plan.details.pythonRequirements ?? [] })
-      return { command: launch.command, args: [...launch.args, ...args], tools: probe.tools }
+      const launch = launchAt(provider)
+      const probe = await probeStdioMcpToolsPinned(launch.command, launch.args, { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: plan.details.pythonRequirements ?? [] })
+      return { ...launch, tools: probe.tools }
     }
   }
   const stagingRoot = join(dshHome(options), 'dsh-med', 'staging')
@@ -1116,8 +1206,8 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
         cwd: prepared, env: providerVenvEnvironment(venvPython(prepared)), timeoutMs: 120_000 })
       if (checked.exitCode !== 0) throw new Error(`CELLxGENE runtime imports failed: ${checked.stderr.trim() || checked.stdout.trim()}`)
     }
-    const preparedLaunch = pythonConsoleLaunch(prepared, plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!, plan.details.packageName)
-    await probeStdioMcpToolsPinned(preparedLaunch.command, [...preparedLaunch.args, ...args], { cwd: prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: runtimeRequirements })
+    const preparedLaunch = launchAt(prepared)
+    await probeStdioMcpToolsPinned(preparedLaunch.command, preparedLaunch.args, { cwd: prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: runtimeRequirements })
     await mkdir(resolve(provider, '..'), { recursive: true })
     await publishPreparedDirectory(prepared, provider)
     try {
@@ -1136,12 +1226,12 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
       }
       await applyToolUniverseCensusRepair(provider, plan)
       await validatePythonProvider(provider, plan, runner)
-      const finalLaunch = pythonConsoleLaunch(provider, plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!, plan.details.packageName)
-      const probe = await probeStdioMcpToolsPinned(finalLaunch.command, [...finalLaunch.args, ...args], { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements })
+      const finalLaunch = launchAt(provider)
+      const probe = await probeStdioMcpToolsPinned(finalLaunch.command, finalLaunch.args, { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements })
       await validatePythonProvider(provider, plan, runner)
       const artifacts = Object.fromEntries(await Promise.all((await readdir(finalArtifacts)).sort().map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(finalArtifacts, name))).digest('hex')}`])))
       await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'pypi-mcp', packageName: plan.details.packageName, version: plan.details.version, integrity: plan.details.integrity, pythonRequirements: plan.details.pythonRequirements ?? [], compatibilityRequirements, relocation, ...(plan.details.pythonDependencyPolicy === undefined ? {} : { pythonDependencyPolicy: plan.details.pythonDependencyPolicy }), sourceBuilds, verificationMode: 'python-artifact-and-runtime-v1', entrypoint: plan.details.entrypoint, artifacts, tools: probe.tools }, null, 2)}\n`, 'utf8')
-      return { command: finalLaunch.command, args: [...finalLaunch.args, ...args], tools: probe.tools, createdProvider: provider }
+      return { ...finalLaunch, tools: probe.tools, createdProvider: provider }
     } catch (error) {
       await rm(provider, { recursive: true, force: true })
       throw error
@@ -1274,10 +1364,85 @@ function cliShimOwnedBy(content: string, owner: string): boolean {
   return content.split(/\r?\n/).slice(0, 3).some(line => line.trim().toLowerCase() === `${process.platform === 'win32' ? 'rem' : '#'} dsh-med owner: ${owner}`.toLowerCase())
 }
 
-async function writeCliShim(path: string, owner: string, {command,args}: { command: string; args: string[] }, disablePythonBytecode: boolean): Promise<string> {
-  if ([command, ...args].some(value => /[\r\n"]/.test(value))) throw new Error('CLI launch path or argument contains unsupported characters')
+export function pypiCliProviderId(artifact: { packageName: string; version: string; integrity: string; entrypoint: string }, runtimeIdentity = ''): string {
+  const fingerprint = `${artifact.packageName}\0${artifact.version}\0${artifact.integrity}\0${artifact.entrypoint}${runtimeIdentity}`
+  const hash = createHash('sha256').update(fingerprint).digest('hex').slice(0, 12)
+  return `cli-${slug(artifact.entrypoint).slice(0, 30)}-${hash}`
+}
+
+export function npmCliProviderId(artifact: { packageName: string; integrity: string; bin: string }, recipe?: string): string {
+  const packageId = createHash('sha256').update(artifact.packageName).digest('hex').slice(0, 8)
+  const integrityId = createHash('sha256').update(artifact.integrity).digest('hex').slice(0, 8)
+  const binId = artifact.bin.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 35)
+  return `cli-${binId}-${packageId}-${integrityId}${recipe === undefined ? '' : `-${recipe.slice(0, 12)}`}`
+}
+
+/** Only migrate a launcher whose bytes still match the previous installation of this release. */
+async function reviewedCliLauncherReplacement(plan: InstallPlan, shim: string, previous: Buffer, options: InstallOptions): Promise<string | undefined> {
+  const details = plan.details
+  const { packageName, version, integrity, entrypoint, bin } = details
+  const home = dshHome(options)
+  const providers = join(home, 'dsh-med', 'providers', 'cli')
+  let providerId: string
+  let directory: string
+  const pubmedSearch = reviewedPubmedSearchSdk1(details)
+  const pubmedPublic = isReviewedPubmedMcpPublicLaunch(details)
+  const autosearch = reviewedAutosearchMcpSdk1(details)
+  const sdk1 = pubmedSearch || pubmedPublic || autosearch
+  const sdk1Predecessor = autosearch ? /^github-pypi-autosearch-[a-f0-9]{16}$/
+    : pubmedPublic ? /^github-pypi-pubmed-mcp-server-[a-f0-9]{16}$/ : /^github-pypi-pubmed-search-[a-f0-9]{16}$/
+  const omicsClawInteractive = details.sourceBuildPolicy === OMICSCLAW_INTERACTIVE_POLICY
+    && reviewedOmicsClawInteractive(details.repository, plan.revision, packageName, bin)
+  const whoWorkspace = isReviewedBiomcpWhoRuntime(plan)
+  const medicalPredecessor = medicalMcpsPredecessorPaths(details, providers)
+    .find(path => cliShimOwnedBy(previous.toString(), basename(path)))
+  if (sdk1 && details.previousProviderPath && isAbsolute(details.previousProviderPath)
+    && sdk1Predecessor.test(relative(providers, details.previousProviderPath))) {
+    providerId = directory = basename(details.previousProviderPath)
+  } else if (omicsClawInteractive && details.previousProviderPath && isAbsolute(details.previousProviderPath)
+    && /^github-pypi-omicsclaw-[a-f0-9]{16}$/.test(relative(providers, details.previousProviderPath))) {
+    providerId = directory = basename(details.previousProviderPath)
+  } else if (whoWorkspace && details.previousProviderPath && isAbsolute(details.previousProviderPath)
+    && /^github-pypi-who-vaccines-and-apis-spike-[a-f0-9]{16}$/.test(relative(providers, details.previousProviderPath))) {
+    providerId = directory = basename(details.previousProviderPath)
+  } else if (medicalPredecessor !== undefined) {
+    providerId = directory = basename(medicalPredecessor)
+  } else if (packageName && version && integrity && details.providerKind === 'pypi-cli' && entrypoint && reviewedPaperSearchArtifact(details)
+    && JSON.stringify(details.pythonRequirements) === JSON.stringify([PAPER_SEARCH_MCP_REQUIREMENT])) {
+    providerId = pypiCliProviderId({ packageName, version, integrity, entrypoint })
+    directory = `pypi-${providerId}`
+  } else if (packageName && version && integrity && details.providerKind === 'npm' && bin && medplumInitializerRecipe(details) !== undefined) {
+    providerId = npmCliProviderId({ packageName, integrity, bin }, MEDPLUM_INITIALIZER_SSH_RECIPE)
+    directory = `npm-${providerId}-${version}`
+  } else return undefined
+  if (!cliShimOwnedBy(previous.toString(), providerId)) return undefined
+  const providerPath = join(providers, directory)
+  const id = installationId({ ...plan, destination: providerPath, details: { ...details, providerId, providerPath } })
+  const info = await lstat(join(home, 'dsh-med', 'receipts', `${id}.json`)).catch(() => undefined)
+  if (info?.isFile() !== true || info.isSymbolicLink()) return undefined
+  const { receipt } = await readInstallationReceipt(id, options)
+  const prior = receipt.plan.details
+  const digest = intakeHash(previous)
+  if (!prior.shimPath || !sameCliPath(shim, prior.shimPath) || prior.shimSha256 !== digest) return undefined
+  if (medicalPredecessor !== undefined) {
+    return (prior.sourceBuildPolicy === undefined || prior.sourceBuildPolicy === MEDICAL_MCPS_GWAS_POLICY)
+      && prior.entrypoint === entrypoint && prior.version === version
+      && JSON.stringify(prior.pythonRequirements ?? []) === JSON.stringify(details.pythonRequirements ?? []) ? digest : undefined
+  }
+  if ((omicsClawInteractive || whoWorkspace || pubmedPublic || autosearch)
+    && (prior.sourceBuildPolicy !== undefined || prior.entrypoint !== entrypoint || prior.version !== version)) return undefined
+  if (sdk1 ? prior.sourceBuildPolicy !== undefined || prior.pythonRequirements?.includes('mcp==1.30.0')
+    : prior.pythonRequirements?.length) return undefined
+  return digest
+}
+
+async function writeCliShim(path: string, owner: string, target: string, launch: { command: string; args: string[] } | undefined, disablePythonBytecode: boolean,
+  replaceIfDigest?: string): Promise<string> {
+  const command = launch?.command ?? target
+  const args = launch?.args ?? []
+  if ([target, command, ...args].some(value => /[\r\n"]/.test(value))) throw new Error('CLI launch path or argument contains unsupported characters')
   const previous = (await readIntakeFile(path,true,1024*1024))?.toString()
-  if (previous !== undefined && !cliShimOwnedBy(previous, owner)) throw new Error(`CLI command '${basename(path)}' is already managed by another installation`)
+  if (previous !== undefined && !cliShimOwnedBy(previous, owner) && intakeHash(previous) !== replaceIfDigest) throw new Error(`CLI command '${basename(path)}' is already managed by another installation`)
   const windowsArgs = args.map(arg => ` "${arg.replace(/\^/g, '^^').replace(/%/g, '%%')}"`).join('')
   const posixArgs = args.map(arg => ` '${arg.replace(/'/g, "'\\''")}'`).join('')
   const windowsGuard = disablePythonBytecode ? 'set PYTHONDONTWRITEBYTECODE=1\r\n' : ''
@@ -1454,7 +1619,9 @@ export async function activateCli(plan: InstallPlan, target: string, options: In
     let digest: string | undefined
     let previousMode: number | undefined
     try {
-      if (previous !== undefined && !cliShimOwnedBy(previous.toString(), owner) && !isolated && options.allowUnreviewed === true) {
+      const foreignOwner = previous !== undefined && !cliShimOwnedBy(previous.toString(), owner)
+      const replaceIfDigest = foreignOwner ? await reviewedCliLauncherReplacement(plan, shim, previous, options) : undefined
+      if (foreignOwner && replaceIfDigest === undefined && !isolated && options.allowUnreviewed === true) {
         plan.warnings.push(`CLI command '${name}' is already managed; the isolated provider was still installed.`)
         plan.details.activationScope = 'provider-only'
       } else {
@@ -1473,7 +1640,7 @@ export async function activateCli(plan: InstallPlan, target: string, options: In
         }
         const direct = isolated && !disablePythonBytecode ? await attestCliInvocation(plan, invocation) : undefined
         if (direct) plan.details.cliInvocation = direct
-        digest = await writeCliShim(shim, owner, invocation, disablePythonBytecode)
+        digest = await writeCliShim(shim, owner, target, invocation, disablePythonBytecode, replaceIfDigest)
         try {
           await configureCliPath(binDirectory, options)
         } catch (error) {
@@ -1555,9 +1722,19 @@ async function smokeNpmCli(root: string, plan: InstallPlan, launch: { command: s
     completeStartupCheck('cli-interactive-prompt-ready')
     return
   }
-  if (reviewedRegistryCliUsesStdioMcp(plan.details.packageName ?? '', plan.details.version ?? '', plan.details.integrity ?? '', plan.details.bin ?? '')) {
+  if (reviewedFhirHydrantArtifact(plan.details)
+    || reviewedRegistryCliUsesStdioMcp(plan.details.packageName ?? '', plan.details.version ?? '', plan.details.integrity ?? '', plan.details.bin ?? '')) {
     const args = launch.args.at(-1) === '--help' ? launch.args.slice(0, -1) : launch.args
-    const probe = await probeStdioMcpToolsOrConfigure(launch.command, args, { cwd: root, env: mcpProviderEnvironment(plan) })
+    const probeOptions = { cwd: root, env: mcpProviderEnvironment(plan) }
+    const probe = await probeStdioMcpToolsOrConfigure(launch.command, args, probeOptions).catch(async error => {
+      const missing = error instanceof Error ? missingNodePackageName(error.message) : undefined
+      const { packageName, version, integrity, bin } = plan.details
+      if (!allowRepair || missing !== 'dicom-parser' || !reviewedHealthcareNpmArtifact(packageName, version, integrity, bin)) throw error
+      const fixed = await runner(npmArgv('install', '--save-exact', '--ignore-scripts', '--no-audit', '--no-fund', `dicom-parser@${HEALTHCARE_DICOM_PARSER_VERSION}`),
+        { cwd: root, env: providerEnvironment(), timeoutMs: 300_000 })
+      if (fixed.exitCode !== 0) throw new Error(`reviewed npm CLI dependency repair failed: ${fixed.stderr.trim()}\n${fixed.stdout.trim()}`)
+      return probeStdioMcpToolsOrConfigure(launch.command, args, probeOptions)
+    })
     if (probe.tools.length === 0) throw new Error('npm CLI MCP smoke check returned no tools')
     plan.details.tools = probe.tools
     completeStartupCheck('cli-stdio-mcp-tools')
@@ -1573,33 +1750,10 @@ async function smokeNpmCli(root: string, plan: InstallPlan, launch: { command: s
     plan.details.tools = probe.tools
     return
   }
-  const repaired = new Set<string>()
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const result = await runner([launch.command, ...launch.args], { cwd: root, env: providerEnvironment(), timeoutMs: 120_000 })
-    if (result.exitCode === 0) {
-      const help = assertCliHelpOutput(plan.details.packageName!, `${result.stdout}\n${result.stderr}`)
-      completeStartupCheck(help ? `cli-help:${launch.command}` : undefined)
-      return
-    }
-    const message = `${result.stderr.trim()}\n${result.stdout.trim()}`.trim()
-    if (!allowRepair) throw new Error(`npm CLI smoke check failed: ${message}`)
-    const missing = missingNodePackageName(message)
-    const native = missingNativeBinding(message)
-    let argv: string[] | undefined
-    let repair: string | undefined
-    if (plan.details.packageName === 'healthcare-mcp' && plan.details.version === '2.1.1' && missing === 'dicom-parser') {
-      repair = 'dicom-parser@1.8.21'
-      argv = npmArgv('install', '--save-exact', '--ignore-scripts', '--no-audit', '--no-fund', repair)
-    } else if (plan.details.packageName === '@neiltron/apple-health-mcp' && plan.details.version === '1.4.5' && native === 'duckdb') {
-      repair = 'duckdb-native-binding'
-      argv = npmArgv('rebuild', 'duckdb')
-    }
-    if (argv === undefined || repair === undefined || repaired.has(repair)) throw new Error(`npm CLI smoke check failed: ${message}`)
-    repaired.add(repair)
-    const fixed = await runner(argv, { cwd: root, env: providerEnvironment(), timeoutMs: 300_000 })
-    if (fixed.exitCode !== 0) throw new Error(`reviewed npm CLI dependency repair failed: ${fixed.stderr.trim()}\n${fixed.stdout.trim()}`)
-  }
-  throw new Error('npm CLI smoke check did not pass after reviewed dependency repairs')
+  const result = await runner([launch.command, ...launch.args], { cwd: root, env: providerEnvironment(), timeoutMs: 120_000 })
+  if (result.exitCode !== 0) throw new Error(`npm CLI smoke check failed: ${result.stderr.trim()}\n${result.stdout.trim()}`)
+  const help = assertCliHelpOutput(plan.details.packageName!, `${result.stdout}\n${result.stderr}`)
+  completeStartupCheck(help ? `cli-help:${launch.command}` : undefined)
 }
 
 export async function prepareNpmCli(plan: InstallPlan, options: InstallOptions): Promise<string> {
@@ -1832,10 +1986,37 @@ export async function locateCargoBin(root: string, name: string): Promise<string
   throw new Error(`cargo CLI binary '${name}' is missing`)
 }
 
-/** 数据：实际源码 CLI 启动参数；算法：普通命令执行 --help；已审 stdio MCP 入口验证握手和工具列表。 */
+/** Check the installed source CLI using its reviewed startup mode. */
 export async function smokeSourceCli(plan: InstallPlan, command: string, args: string[], options: InstallOptions): Promise<void> {
   if (!startupRequested()) return
   beginStartupCheck()
+  const nodeSource = plan.details.providerKind === 'github-npm'
+    ? reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')
+    : undefined
+  if (nodeSource?.cdkSynthesisTemplate !== undefined && plan.details.bin === nodeSource.bin) {
+    await smokeCdkSynthesis(plan, command, args, nodeSource.cdkSynthesisTemplate, options.run ?? run)
+    completeStartupCheck('source-cli-cdk-synthesis')
+    return
+  }
+  if (plan.details.sourceBuildPolicy === OMICSCLAW_INTERACTIVE_POLICY
+    && reviewedOmicsClawInteractive(plan.details.repository, plan.revision, plan.details.packageName, plan.details.bin)) {
+    // This entrypoint starts the interactive loop even with --help. Load its console entry and terminal backend without starting a model session.
+    const check = [
+      'import sys',
+      'from importlib.metadata import distribution',
+      'from omicsclaw.surfaces.cli import interactive',
+      'entries = {entry.name: entry for entry in distribution("omicsclaw").entry_points if entry.group == "console_scripts"}',
+      'entry = entries[sys.argv[1]]',
+      'assert entry.value == "omicsclaw.surfaces.cli:main" and callable(entry.load())',
+      'assert interactive._HAS_PROMPT_TOOLKIT',
+    ].join('\n')
+    const result = await (options.run ?? run)([venvPython(plan.details.providerPath!), '-I', '-B', '-c', check, plan.details.bin!], {
+      cwd: plan.details.providerPath!, env: providerEnvironment(), timeoutMs: 120_000,
+    })
+    if (result.exitCode !== 0) throw new Error(`OmicsClaw interactive CLI import check failed: ${result.stderr.trim() || result.stdout.trim()}`)
+    completeStartupCheck(`source-cli-interactive-import:${plan.details.bin}`)
+    return
+  }
   const httpTransport = reviewedPythonHttpCli({ ...plan.details, revision: plan.revision })
   if (httpTransport !== undefined) {
     const probe = await probePythonHttpCli(venvPython(plan.details.providerPath!), [command, ...args], httpTransport,
@@ -1845,13 +2026,14 @@ export async function smokeSourceCli(plan: InstallPlan, command: string, args: s
     completeStartupCheck(`cli-http-mcp-tools:${httpTransport}`)
     return
   }
-  if (['github-pypi', 'github-npm'].includes(plan.details.providerKind ?? '') && reviewedCliUsesStdioMcp(
+  const forceStdio = plan.details.providerKind === 'github-pypi' && reviewedCliRequiresExactConsole(plan.details.repository ?? '', plan.revision ?? '')
+  if (forceStdio || ['github-pypi', 'github-npm'].includes(plan.details.providerKind ?? '') && reviewedCliUsesStdioMcp(
     plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '',
     plan.details.entrypoint ?? plan.details.bin ?? '',
   )) {
     const probe = plan.details.providerKind === 'github-npm'
       ? await probeStdioMcpToolsOrConfigure(command, args, { cwd: plan.details.providerPath!, env: mcpProviderEnvironment(plan) })
-      : await probeStdioMcpToolsPinned(command, args, {
+      : await probeStdioMcpToolsPinned(command, forceStdio ? [...args, '--transport', 'stdio'] : args, {
       cwd: plan.details.providerPath!, env: mcpProviderEnvironment(plan), python: venvPython(plan.details.providerPath!),
       runner: options.run ?? run, pythonRequirements: plan.details.pythonRequirements ?? [],
     })
@@ -1870,10 +2052,38 @@ export async function smokeSourceCli(plan: InstallPlan, command: string, args: s
       cwd: plan.details.providerPath!, env: providerEnvironment(), timeoutMs: 120_000,
     })
     if (checked.exitCode !== 0) throw new Error(`source CLI smoke check failed: ${checked.stderr.trim() || checked.stdout.trim()}`)
-    const verified = probe !== undefined || assertCliHelpOutput(plan.details.packageName ?? '', `${checked.stdout}\n${checked.stderr}`)
+    if (isReviewedBiomcpWhoRuntime(plan) && !checked.stdout.includes('BIOMCP_WHO_WORKSPACE')) throw new Error('BioMCP WHO CLI did not return its workspace help')
+    const verified = probe !== undefined || isReviewedBiomcpWhoRuntime(plan) || assertCliHelpOutput(plan.details.packageName ?? '', `${checked.stdout}\n${checked.stderr}`)
     completeStartupCheck(verified ? `source-cli-smoke:${command}` : undefined)
   } finally {
     if (temporary !== undefined) await rm(temporary, { recursive: true, force: true })
+  }
+}
+
+/** Synthesize the fixed sample under a temporary home with a synthetic AWS environment. */
+async function smokeCdkSynthesis(plan: InstallPlan, command: string, args: string[], templateName: string, runner: typeof run): Promise<void> {
+  const temporary = await mkdtemp(join(tmpdir(), 'dsh-cdk-synthesis-'))
+  const assembly = join(temporary, 'assembly')
+  try {
+    const inherited = Object.fromEntries(Object.entries(providerEnvironment())
+      .filter(([key]) => /^(?:PATH|SystemRoot|WINDIR|COMSPEC|PATHEXT|LANG|LC_ALL|LC_CTYPE)$/i.test(key)))
+    const checked = await runner([command, ...args], {
+      cwd: await sourceNpmWorkdir(plan.details.providerPath!, plan), timeoutMs: 120_000,
+      env: { ...inherited, HOME: temporary, USERPROFILE: temporary, TMP: temporary, TEMP: temporary, TMPDIR: temporary,
+        AWS_EC2_METADATA_DISABLED: 'true', CDK_DEFAULT_ACCOUNT: '000000000000', CDK_DEFAULT_REGION: 'us-east-1',
+        CDK_CONTEXT_JSON: JSON.stringify({ 'aws:cdk:disable-asset-staging': true }), CDK_OUTDIR: assembly },
+    })
+    if (checked.exitCode !== 0) throw new Error(`reviewed CDK synthesis failed: ${checked.stderr.trim() || checked.stdout.trim()}`)
+    const bytes = await readIntakeFile(join(assembly, templateName), false, 1024 * 1024)
+    const template = JSON.parse(bytes!.toString('utf8')) as { Resources?: Record<string, { Type?: unknown }> } | null
+    const resources = template?.Resources
+    if (resources === null || typeof resources !== 'object' || Array.isArray(resources)) throw new Error('reviewed CDK synthesis produced an invalid resource map')
+    const types = new Set(Object.values(resources).map(resource => resource?.Type))
+    if (!types.has('AWS::ECS::TaskDefinition') || !types.has('AWS::ECS::Service')) {
+      throw new Error('reviewed CDK synthesis did not produce the expected Fargate resources')
+    }
+  } finally {
+    await rm(temporary, { recursive: true, force: true })
   }
 }
 
@@ -1932,7 +2142,7 @@ export async function inspectCliOwnedFiles(receipt: InstallationReceipt, options
     await verifyProviderReceipt(provider, plan, 'npm-cli')
     await inspectNpmProvider(provider, plan)
   } else if (plan.details.providerKind === 'github-npm' || plan.details.providerKind === 'github-pypi' || plan.details.providerKind === 'github-cargo') {
-    await verifyGithubSourceCliReceipt(provider, plan)
+    await verifyGithubSourcePackageReceipt(provider, plan)
   } else await verifyFixedCliProvider(provider, plan)
   return { provider }
 }

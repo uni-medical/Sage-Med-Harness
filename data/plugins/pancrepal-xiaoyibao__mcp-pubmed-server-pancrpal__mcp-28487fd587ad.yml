@@ -19,9 +19,20 @@ install:
   lock_file: npm/pancrepal-xiaoyibao__mcp-pubmed-server-pancrpal__mcp-28487fd587ad/3.0.0.package-lock.json
   lock_sha256: sha256:ec62ce61b0a46d368d6fc026f7f7ecab40f0d39962cdc50033ce192bd56a63a2
 verification:
-  status: listed
-  checked_at: 2026-09-08
-  runtime_tested: false
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - pubmed_detect_fulltext
+    - pubmed_download_fulltext
+    - pubmed_extract_info
+    - pubmed_find_related
+    - pubmed_get_details
+    - pubmed_manage_cache
+    - pubmed_search
+    - pubmed_system_status
   evidence:
-    - The exact npm dependency lock was refreshed automatically and requires runtime verification before promotion.
-    - Dependency resolution does not establish scientific or clinical validity.
+    - Native stdio startup with the reviewed dependency lock discovered five default tools.
+    - Three additional tools were discovered using FULLTEXT_MODE=enabled in a separate local runtime.

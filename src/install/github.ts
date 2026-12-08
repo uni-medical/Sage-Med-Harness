@@ -1,6 +1,6 @@
 // LOCKED: false
 
-import { fetchGithubWithinBudget, GithubHttpError } from '../shared/github-request-budget.js'
+import { fetchGithubWithinBudget, GithubHttpError, GithubRequestBudgetError } from '../shared/github-request-budget.js'
 import { createHash } from 'node:crypto'
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -10,18 +10,23 @@ import { x as extractTar } from 'tar'
 import { githubIdentity, isExactPythonVersion, type SourceFallbackPin } from './source-fallback.js'
 import type { CatalogEntry, ComponentType } from '../catalog/marketplace-types.js'
 import { npmArgv, run } from '../shared/process.js'
-import { isLikelySkillAsset, SKILL_HTTP_TIMEOUT_MS, SKILL_MAX_FILES, SKILL_MAX_FILE_BYTES, SKILL_TREE_MAX_RESPONSE_BYTES } from './skill-limits.js'
+import { isOptionalSkillDataset, SKILL_HTTP_TIMEOUT_MS, SKILL_MAX_FILES, SKILL_MAX_FILE_BYTES, SKILL_TREE_MAX_RESPONSE_BYTES } from './skill-limits.js'
 import { safeSkillSourcePath } from './skill-source-paths.js'
 import { reviewedHttpMcpSetup, reviewedPythonSetupAuxiliaryManifest } from './mcp-source-entrypoints.js'
 import { reviewedRwaResultStore, RWA_RESULT_STORE_RECIPE } from '../adapters/rwa-result-store-runtime.js'
 import { reviewedDedaNativeObject, dedaNativeRecipeKey } from '../adapters/deda-mcp-native.js'
-import { reviewedPythonMcpNativeObject, medicalMcpsSourceRecipeKey } from '../runtime/python-mcp-native-object.js'
+import { BIOMCP_WHO, isBiomcpWhoSource } from '../adapters/biomcp-who-runtime.js'
+import { EVERYCURE_MCP, MEDICAL_MCPS_API_POLICY, everyCureSourceRecipeKey, isEveryCureMcpDistribution, reviewedPythonMcpNativeObject, medicalMcpsSourceRecipeKey, previousMedicalMcpsSourceRecipeKeys } from '../runtime/python-mcp-native-object.js'
+import { appleHealthClickHouseQueryPolicy, previousAppleHealthClickHouseQueryPolicy } from '../runtime/apple-health-clickhouse-queries.js'
 import { nodeSourceLaunch, nodeSourceRuntime, reviewedNodeSourceEntrypoint, type NodeSourceRuntime } from '../runtime/node-source-entrypoints.js'
-import { reviewedNpmWorkspace, reviewedCliSourcePaths } from './cli-source-adapters.js'
-import { reviewedPythonSourcePolicy, pyomopHttpSourceRecipe } from '../runtime/python-source-dependencies.js'
+import { isTaiwanHealthMcpDistribution, TAIWAN_HEALTH_MCP } from '../runtime/taiwan-health-mcp.js'
+import { reviewedNpmWorkspace, reviewedCliSourcePaths, reviewedCliPythonLauncher } from './cli-source-adapters.js'
+import { AUTOSEARCH_MCP_SDK1, OMICSCLAW_INTERACTIVE_POLICY, PUBMED_SEARCH_SDK1_POLICY, reviewedDeepCellLayout, reviewedPyomopArchiveVersion, reviewedPythonSourcePolicy, pyomopHttpSourceRecipe } from '../runtime/python-source-dependencies.js'
+import { PUBMED_MCP_PUBLIC } from '../adapters/pubmed-mcp-runtime.js'
+import { AACT_LOCAL } from '../adapters/aact-local-runtime.js'
 import { togoHttpSourceRecipe } from '../runtime/python-togo-http.js'
-import { reviewedPythonSourceDependencyConflict } from '../runtime/python-source-conflicts.js'
 import { pythonCliLookupRecipeKey } from '../runtime/python-cli-lookup-repair.js'
+import { reviewedVendoredScanpyBuild } from '../runtime/python-source-version-evidence.js'
 import { reviewedCandidateCliSourceFailure } from '../catalog/candidate-cli-source-channels.js'
 import { GithubLocator, GithubReleaseLocator, GithubTreeEntry, InstallOptions, InstallPlan, PluginInspection, ResolvedGithub, SourcePackageMissingError } from './types.js'
 import { GITHUB_FETCH_ATTEMPTS, GITHUB_NAME, GITHUB_RETRY_DELAYS_MS, LEGACY_CATALOG_LOCATORS, NPM_PACKAGE, SAFE_COMMAND, SHA, USER_AGENT, VERSION, boundedBody, boundedJson, declaredProjectReadme, defaultFetch, defaultProxyFetch, describeFetchError, exactCatalogMatch, findSourceWorkdir, githubGitTreeCache, githubTreeJsonCache, isSafeRegularFile, nodeEntrypointArgs, normalizedCatalogLocator, platformBinaryCandidates, pluginRepoPath, providerEnvironment, providerTreeIntegrity, readVerifiedSourceBlob, safeRelativeSourcePaths, slug, sourceFallbackPin, sourceNodeInterpreter, startupRequested, validateReviewedSourceTree } from './shared.js'
@@ -193,6 +198,7 @@ export async function githubRawBytes(fetcher: typeof fetch, source: ResolvedGith
 }
 
 export async function githubGitTreeEntries(source: ResolvedGithub, paths: readonly string[] = [], runner: typeof run = run): Promise<GithubTreeEntry[]> {
+  if (!GITHUB_NAME.test(source.owner) || !GITHUB_NAME.test(source.repo) || !SHA.test(source.revision)) throw new Error('GitHub tree inspection requires a fixed commit')
   if (paths.some(path => path === '.' || safeGithubSubpath(path) !== path)) throw new Error('pinned GitHub layout path is unsafe')
   const key = `${source.owner}/${source.repo}#${source.revision}${paths.length === 0 ? '' : '\0' + JSON.stringify(paths)}`
   let pending = runner === run ? githubGitTreeCache.get(key) : undefined
@@ -207,15 +213,18 @@ export async function githubGitTreeEntries(source: ResolvedGithub, paths: readon
         return Math.max(1, Math.ceil(Math.min(limit, remaining)))
       }
       try {
+        const env = { ...providerEnvironment(), GIT_TERMINAL_PROMPT: '0', GIT_NO_REPLACE_OBJECTS: '1' }
         for (const argv of [
-          ['git', 'init', '--bare', directory],
-          ['git', '-C', directory, 'fetch', '--depth', '1', '--filter=blob:none', `https://github.com/${source.owner}/${source.repo}.git`, source.revision],
+          ['git', 'init', '--bare', '--template=', directory],
+          ['git', '-C', directory, 'fetch', '--no-recurse-submodules', '--depth', '1', '--filter=blob:none', `https://github.com/${source.owner}/${source.repo}.git`, source.revision],
         ]) {
-          const result = await runner(argv, { cwd: directory, timeoutMs: timeout(600_000) })
+          const result = await runner(argv, { cwd: directory, env, timeoutMs: timeout(600_000) })
           if (result.exitCode !== 0) throw new Error(`could not fetch pinned GitHub tree: ${result.stderr.trim() || result.stdout.trim()}`)
         }
-        const tree = await runner(['git', '-C', directory, 'ls-tree', '-r', '-z', '--full-tree', 'FETCH_HEAD', ...(paths.length === 0 ? [] : ['--', ...paths])], {
-          cwd: directory, timeoutMs: timeout(120_000), maxOutputBytes: paths.length === 0 ? SKILL_TREE_MAX_RESPONSE_BYTES : 12 * 1024 * 1024,
+        const commit = await runner(['git', '-C', directory, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}'], { cwd: directory, env, timeoutMs: timeout(10_000) })
+        if (commit.exitCode !== 0 || commit.stdout.trim().toLowerCase() !== source.revision.toLowerCase()) throw new Error('GitHub tree does not match the requested commit')
+        const tree = await runner(['git', '-C', directory, 'ls-tree', '-r', '-z', '--full-tree', source.revision, ...(paths.length === 0 ? [] : ['--', ...paths])], {
+          cwd: directory, env, timeoutMs: timeout(120_000), maxOutputBytes: paths.length === 0 ? SKILL_TREE_MAX_RESPONSE_BYTES : 12 * 1024 * 1024,
         })
         if (tree.exitCode !== 0) throw new Error(`could not list pinned GitHub tree: ${tree.stderr.trim()}`)
         const entries: GithubTreeEntry[] = []
@@ -241,16 +250,35 @@ export async function githubGitTreeEntries(source: ResolvedGithub, paths: readon
   return await pending
 }
 
-export async function githubTreeEntries(fetcher: typeof fetch, source: ResolvedGithub): Promise<GithubTreeEntry[]> {
-  if (process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && (fetcher === globalThis.fetch || fetcher === defaultProxyFetch)) {
-    return await githubGitTreeEntries(source)
-  }
+function nativeGithubTransport(fetcher: typeof fetch): boolean {
+  return fetcher === globalThis.fetch || fetcher === defaultProxyFetch
+}
+
+function githubTreeRateLimited(error: unknown): boolean {
+  return error instanceof GithubHttpError && error.status === 429
+    || error instanceof GithubRequestBudgetError && (error.status === 429 || error.status === 403 && error.requiredWaitMs !== undefined)
+}
+
+async function fetchGithubTreeJson(fetcher: typeof fetch, source: ResolvedGithub, maximum = 12 * 1024 * 1024, timeoutMs = 10_000): Promise<unknown[]> {
   const url = new URL(`https://api.github.com/repos/${source.owner}/${source.repo}/git/trees/${source.revision}`)
   url.searchParams.set('recursive', '1')
-  const body = await fetchJson(fetcher, url, SKILL_HTTP_TIMEOUT_MS, SKILL_TREE_MAX_RESPONSE_BYTES) as { truncated?: unknown; tree?: unknown }
+  const body = await fetchJson(fetcher, url, timeoutMs, maximum) as { truncated?: unknown; tree?: unknown }
   if (body.truncated === true || !Array.isArray(body.tree)) throw new Error('GitHub tree is missing or truncated')
+  return body.tree
+}
+
+export async function githubTreeEntries(fetcher: typeof fetch, source: ResolvedGithub): Promise<GithubTreeEntry[]> {
+  const nativeTransport = nativeGithubTransport(fetcher)
+  if (process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && nativeTransport) return await githubGitTreeEntries(source)
+  let tree: unknown[]
+  try {
+    tree = await fetchGithubTreeJson(fetcher, source, SKILL_TREE_MAX_RESPONSE_BYTES, SKILL_HTTP_TIMEOUT_MS)
+  } catch (error) {
+    if (!nativeTransport || !githubTreeRateLimited(error)) throw error
+    return await githubGitTreeEntries(source)
+  }
   const entries: GithubTreeEntry[] = []
-  for (const raw of body.tree) {
+  for (const raw of tree) {
     if (raw !== null && typeof raw === 'object' && ['blob', 'commit'].includes(String((raw as { type?: unknown }).type)) && typeof (raw as { path?: unknown }).path === 'string' && typeof (raw as { mode?: unknown }).mode === 'string') {
       const sha = (raw as { sha?: unknown }).sha
       entries.push({ path: (raw as { path: string }).path, mode: (raw as { mode: string }).mode, type: String((raw as { type?: unknown }).type), ...(typeof sha === 'string' ? { sha } : {}) })
@@ -259,16 +287,20 @@ export async function githubTreeEntries(fetcher: typeof fetch, source: ResolvedG
   return entries
 }
 
-export async function githubTree(fetcher: typeof fetch, source: ResolvedGithub): Promise<Set<string>> {
-  if (process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && (fetcher === globalThis.fetch || fetcher === defaultProxyFetch)) {
-    return new Set((await githubGitTreeEntries(source)).map(entry => entry.path))
+export async function githubTree(fetcher: typeof fetch, source: ResolvedGithub, gitPaths: readonly string[] = [], runner: typeof run = run): Promise<Set<string>> {
+  const nativeTransport = nativeGithubTransport(fetcher)
+  const readGitPaths = async (): Promise<Set<string>> =>
+    new Set((await githubGitTreeEntries(source, gitPaths, runner)).filter(entry => entry.type === 'blob').map(entry => entry.path))
+  if (process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && nativeTransport) return await readGitPaths()
+  let tree: unknown[]
+  try {
+    tree = await fetchGithubTreeJson(fetcher, source)
+  } catch (error) {
+    if (!nativeTransport || !githubTreeRateLimited(error)) throw error
+    return await readGitPaths()
   }
-  const url = new URL(`https://api.github.com/repos/${source.owner}/${source.repo}/git/trees/${source.revision}`)
-  url.searchParams.set('recursive', '1')
-  const body = await fetchJson(fetcher, url) as { truncated?: unknown; tree?: unknown }
-  if (body.truncated === true || !Array.isArray(body.tree)) throw new Error('GitHub tree is missing or truncated')
   const paths = new Set<string>()
-  for (const raw of body.tree) {
+  for (const raw of tree) {
     if (raw !== null && typeof raw === 'object' && (raw as { type?: unknown }).type === 'blob' && typeof (raw as { path?: unknown }).path === 'string') {
       paths.add((raw as { path: string }).path)
     }
@@ -281,16 +313,26 @@ export async function inspectPlugin(fetcher: typeof fetch, source: ResolvedGithu
   if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error('package.json must be an object')
   const value = manifest as Record<string, unknown>
   const packageName = typeof value.name === 'string' ? value.name : ''
+  const version = typeof value.version === 'string' && VERSION.test(value.version) ? value.version : undefined
   const dsh = value.dsh as { bundle?: { patch?: unknown } } | undefined
   const declared = typeof dsh?.bundle?.patch === 'string' ? dsh.bundle.patch.replace(/^\.\//, '') : ''
   const patch = declared === '' ? 'cordis.patch.yml' : declared
   if (!NPM_PACKAGE.test(packageName)) throw new Error('DSH Plugin package.json has an invalid package name')
+  const peers = value.peerDependencies
+  if (peers !== undefined && (peers === null || typeof peers !== 'object' || Array.isArray(peers))) throw new Error('DSH Plugin peerDependencies must be an object')
+  const peerDependencies: Record<string, string> = Object.fromEntries(Object.entries(peers ?? {}).map(([name, range]) => {
+    if (!NPM_PACKAGE.test(name) || typeof range !== 'string' || range.trim() === '' || range.length > 256 || /[\x00-\x1f\x7f]/.test(range)) {
+      throw new Error('DSH Plugin package.json has an invalid peer dependency')
+    }
+    return [name, range]
+  }))
   if (patch.includes('\\') || patch.split('/').some(segment => segment === '' || segment === '.' || segment === '..')) {
     throw new Error('package.json does not declare a safe dsh.bundle.patch')
   }
   const patchText = await githubRaw(fetcher, source, pluginRepoPath(source, patch))
   if (!patchText.includes('insert:')) throw new Error('DSH bundle patch has no insert operation')
-  return { packageName, patch }
+  return { packageName, patch, ...(version === undefined ? {} : { version }),
+    ...(Object.keys(peerDependencies).length === 0 ? {} : { peerDependencies }) }
 }
 
 export async function detectGithubType(fetcher: typeof fetch, source: ResolvedGithub): Promise<ComponentType> {
@@ -387,26 +429,60 @@ export function githubSourcePackagePlan(
   const identity = githubIdentity(pin.repository, pin.revision)!
   const directory = pin.directory !== undefined && pin.directory !== '' && pin.directory !== '.' ? pin.directory : undefined
   const packageName = pin.packageName ?? catalog?.install.specifier.replace(/^(?:npm|pypi):/, '').split('@')[0]
-  const version = pin.version
+  const scanpyBuild = kind === 'python' ? reviewedVendoredScanpyBuild(type, pin) : undefined
+  const version = scanpyBuild?.version ?? pin.version
   if (packageName === undefined || packageName === '' || version === undefined || !(kind === 'python' ? isExactPythonVersion(version) : VERSION.test(version))) {
     throw new Error('source fallback needs the source package name and exact source version')
   }
+  // Keep the provider identity of archives created while the version was resolved during installation.
+  const archiveVersion = type === 'mcp' && kind === 'python' && version === '0.0.0-src' && directory === undefined && pin.sourceManifest === 'pyproject.toml'
+    ? reviewedPyomopArchiveVersion(identity.repositoryUrl, identity.revision, packageName, pin.sourceEvidence?.[pin.sourceManifest]) : undefined
   const medicalSource = kind === 'python' && reviewedPythonMcpNativeObject(identity.repositoryUrl, identity.revision, packageName, version)
+  const everyCure = type === 'mcp' && medicalSource && catalog !== undefined && isEveryCureMcpDistribution(catalog)
   const dedaSource = type === 'mcp' && kind === 'python' && reviewedDedaNativeObject(identity.repositoryUrl, identity.revision, packageName, version)
   const serverName = catalog?.install.serverName ?? (dedaSource ? 'deda' : slug(pin.bin ?? packageName).slice(0, 32))
   const nativePythonMcp = type === 'mcp' && (medicalSource || dedaSource)
   const rwaRegistrationHost = type === 'mcp' && kind === 'python'
     && reviewedRwaResultStore(identity.repositoryUrl, identity.revision, packageName, version, directory)
-  const localUnits = rwaRegistrationHost ? [...new Set([...(pin.localUnits ?? []), 'mcp-servers/_shared'])] : pin.localUnits
+  const deepCell = type === 'mcp' && kind === 'python' ? reviewedDeepCellLayout(identity.repositoryUrl, identity.revision, packageName, version, directory) : undefined
+  const localUnits = rwaRegistrationHost ? [...new Set([...(pin.localUnits ?? []), 'mcp-servers/_shared'])]
+    : deepCell === undefined ? pin.localUnits : pin.localUnits?.filter(path => path !== 'shared')
   const pyomopHttpRecipe = type === 'cli' && kind === 'python' ? pyomopHttpSourceRecipe(identity.repositoryUrl, identity.revision, packageName, version, pin.bin) : undefined
   const togoHttpRecipe = type === 'cli' && kind === 'python' ? togoHttpSourceRecipe(identity.repositoryUrl, identity.revision, packageName, version, pin.bin) : undefined
   // 数据：同包的不同命令及各自安装收据；算法：Python CLI 与 Cargo 一样将入口绑定到 Provider，避免互用单入口收据。
   const lookupRecipe = kind === 'python' ? pythonCliLookupRecipeKey({ type, revision: identity.revision, details: { providerKind: 'github-pypi', repository: identity.repositoryUrl, packageName, version, entrypoint: pin.bin ?? packageName } }) : undefined
   const selectedCliBinary = kind === 'cargo' || (kind === 'python' && type === 'cli')
-  const nodePolicy = kind === 'npm' ? reviewedNodeSourceEntrypoint(identity.repositoryUrl, identity.revision, packageName, version) : undefined
-  const providerHash = createHash('sha256').update(`${identity.repositoryUrl}\0${identity.revision}\0${directory ?? '.'}\0${packageName}\0${version}\0${(localUnits ?? []).join('\0')}\0${(pin.pythonRequirements ?? []).join('\0')}${pin.pythonModule === undefined ? '' : '\0module:' + pin.pythonModule}${selectedCliBinary ? '\0bin:' + (pin.bin ?? packageName) : ''}${medicalSource ? '\0medical-recipe:' + medicalMcpsSourceRecipeKey(nativePythonMcp) : ''}${dedaSource ? '\0deda-native:' + dedaNativeRecipeKey() : ''}${pyomopHttpRecipe === undefined ? '' : '\0pyomop-http-recipe:' + pyomopHttpRecipe}${togoHttpRecipe === undefined ? '' : '\0togo-http-recipe:' + togoHttpRecipe}${nodePolicy?.build === undefined ? '' : '\0node-build:' + nodePolicy.build.id}${lookupRecipe === undefined ? '' : '\0lookup-recipe:' + lookupRecipe}${rwaRegistrationHost ? '\0registration-host:' + RWA_RESULT_STORE_RECIPE : ''}`).digest('hex').slice(0, 16)
+  const whoWorkspace = type === 'cli' && kind === 'python' && isBiomcpWhoSource({
+    ...pin, repository: identity.repositoryUrl, revision: identity.revision, directory, packageName, version,
+  })
+  const fixedNodePolicy = kind === 'npm' ? reviewedNodeSourceEntrypoint(identity.repositoryUrl, identity.revision, packageName, version, type) : undefined
+  const taiwanHealthStdio = fixedNodePolicy?.build?.id === TAIWAN_HEALTH_MCP.buildPolicy
+    && catalog !== undefined && isTaiwanHealthMcpDistribution(catalog)
+  const nodePolicy = fixedNodePolicy?.build?.id === TAIWAN_HEALTH_MCP.buildPolicy && !taiwanHealthStdio ? undefined : fixedNodePolicy
+  const dependencyPolicy = kind === 'python'
+    ? reviewedPythonSourcePolicy(identity.repositoryUrl, identity.revision, packageName, type === 'cli' ? pin.bin : undefined) : undefined
+  const mcpSdk1Policy = dependencyPolicy !== undefined
+    && [PUBMED_SEARCH_SDK1_POLICY, PUBMED_MCP_PUBLIC.policy, AUTOSEARCH_MCP_SDK1.policy].includes(dependencyPolicy.name) ? dependencyPolicy : undefined
+  const interactivePolicy = dependencyPolicy?.name === OMICSCLAW_INTERACTIVE_POLICY ? dependencyPolicy : undefined
+  const aactLocalPolicy = dependencyPolicy?.name === AACT_LOCAL.policy ? dependencyPolicy : undefined
+  const clickHousePolicy = type === 'mcp' && dependencyPolicy?.name === appleHealthClickHouseQueryPolicy ? dependencyPolicy : undefined
+  const explicitPolicy = mcpSdk1Policy ?? interactivePolicy ?? aactLocalPolicy
+  const pythonRequirements = explicitPolicy === undefined ? pin.pythonRequirements
+    : [...new Set([...(pin.pythonRequirements ?? []), ...explicitPolicy.constraints])]
+  const dependencyIdentity = dependencyPolicy?.auxiliaryFiles === undefined ? '' : '\0python-source-policy:' + JSON.stringify(dependencyPolicy)
+  const medicalRecipe = medicalSource ? '\0medical-recipe:' + medicalMcpsSourceRecipeKey(nativePythonMcp) : undefined
+  const providerIdentity = `${identity.repositoryUrl}\0${identity.revision}\0${directory ?? '.'}\0${packageName}\0${version}\0${(localUnits ?? []).join('\0')}\0${(pin.pythonRequirements ?? []).join('\0')}${pin.pythonModule === undefined ? '' : '\0module:' + pin.pythonModule}${selectedCliBinary ? '\0bin:' + (pin.bin ?? packageName) : ''}${medicalRecipe ?? ''}${dedaSource ? '\0deda-native:' + dedaNativeRecipeKey() : ''}${pyomopHttpRecipe === undefined ? '' : '\0pyomop-http-recipe:' + pyomopHttpRecipe}${togoHttpRecipe === undefined ? '' : '\0togo-http-recipe:' + togoHttpRecipe}${nodePolicy?.build === undefined ? '' : '\0node-build:' + nodePolicy.build.id}${lookupRecipe === undefined ? '' : '\0lookup-recipe:' + lookupRecipe}${rwaRegistrationHost ? '\0registration-host:' + RWA_RESULT_STORE_RECIPE : ''}`
+  const everyCureIdentity = everyCure ? '\0everycure-recipe:' + everyCureSourceRecipeKey() : ''
+  const providerHash = (policy?: string, identitySuffix = dependencyIdentity, sourceIdentity = providerIdentity) => createHash('sha256')
+    .update(sourceIdentity + (policy === undefined ? '' : '\0' + policy) + identitySuffix + everyCureIdentity).digest('hex').slice(0, 16)
   const providerKind = kind === 'npm' ? 'github-npm' : kind === 'cargo' ? 'github-cargo' : 'github-pypi'
-  const providerPath = join(home, 'dsh-med', 'providers', type === 'cli' ? 'cli' : 'mcp', `${providerKind}-${slug(packageName)}-${providerHash}`)
+  const providerId = `${providerKind}-${slug(packageName)}-${providerHash(deepCell?.policy ?? (whoWorkspace ? BIOMCP_WHO.policy : undefined))}`
+  const providerRoot = join(home, 'dsh-med', 'providers', type === 'cli' ? 'cli' : 'mcp')
+  const providerPath = join(providerRoot, providerId)
+  const previousMedicalProviderPaths = medicalRecipe === undefined || everyCure ? undefined : previousMedicalMcpsSourceRecipeKeys(nativePythonMcp).map(recipe => {
+    const previousIdentity = providerIdentity.replace(medicalRecipe, '\0medical-recipe:' + recipe)
+    return join(providerRoot, `${providerKind}-${slug(packageName)}-${providerHash(undefined, dependencyIdentity, previousIdentity)}`)
+  })
   // 数据：固定来源、子目录和已选 CLI；算法：保留命令身份，避免同包不同入口共享业务验证来源。
   const sourceQuery = [
     ...(directory === undefined ? [] : [`path=${encodeURIComponent(directory)}`]),
@@ -414,63 +490,97 @@ export function githubSourcePackagePlan(
     ...(rwaRegistrationHost ? ['bin=mcp'] : []),
   ].join('&')
   const pathQuery = sourceQuery === '' ? '' : `?${sourceQuery}`
-  const httpSetup = type === 'mcp' && !nativePythonMcp ? reviewedHttpMcpSetup(identity.repositoryUrl, identity.revision, packageName, version) : undefined
-  const sourceConflict = kind === 'python' ? reviewedPythonSourceDependencyConflict(identity.repositoryUrl, identity.revision, packageName, version, directory) : undefined
+  const httpSetup = type === 'mcp' && !nativePythonMcp && !taiwanHealthStdio ? reviewedHttpMcpSetup(identity.repositoryUrl, identity.revision, packageName, version) : undefined
   const nonExecutableMcp = type === 'mcp' && nodePolicy?.kind === 'library'
+  const dshPluginEntry = nonExecutableMcp ? nodePolicy?.dshPluginEntry : undefined
+  const dshPluginAction = dshPluginEntry === undefined ? undefined : `Install ${dshPluginEntry} into an explicitly named DSH Profile.`
   const httpApplicationMcp = type === 'mcp' && nodePolicy?.kind === 'http-service-app'
   const sourceCliFailure = type === 'cli' ? reviewedCandidateCliSourceFailure({ ...pin, kind, packageName, version }) : undefined
+  const cliRequiredEnv = type === 'cli' && kind === 'python' && pin.bin === 'start'
+    ? reviewedCliPythonLauncher(identity.repositoryUrl, identity.revision, packageName)?.requiredEnvRefs : undefined
+  const envRefs = catalog?.install.envRefs ?? cliRequiredEnv
+  const requiredEnvRefs = catalog?.install.requiredEnvRefs ?? cliRequiredEnv
   if (httpApplicationMcp && pin.sourceManifest !== undefined && pin.sourceEvidence?.[pin.sourceManifest] !== undefined
     && pin.sourceEvidence[pin.sourceManifest] !== nodePolicy!.sourceEvidence[pin.sourceManifest]) {
     throw new Error('reviewed HTTP application source manifest differs from its fixed source')
   }
   return {
     type,
-    ...(sourceConflict !== undefined || sourceCliFailure !== undefined ? { installability: 'unsupported' } : httpSetup === undefined && !nonExecutableMcp ? {} : { installability: 'configure' }),
+    ...(sourceCliFailure !== undefined || dshPluginEntry !== undefined ? { installability: 'unsupported' }
+      : httpSetup === undefined && !nonExecutableMcp ? {} : { installability: 'configure' }),
     requestedSource,
     resolvedSource: `github:${identity.owner}/${identity.repo}${pathQuery}#${identity.revision}`,
     revision: identity.revision,
     destination: type === 'mcp' ? join(home, 'cordis.patch.yml') : providerPath,
     verification: catalog === undefined ? 'provider-metadata' : 'catalog-reviewed',
     requiresAllowUnreviewed: catalog === undefined,
-    actions: sourceCliFailure !== undefined ? ['select a separately reviewed source revision containing the declared CLI entrypoint'] : nonExecutableMcp ? ['provide an explicit application MCP service entrypoint for this protocol library'] : httpApplicationMcp ? ['provide the actual deployed HTTP MCP endpoint before connection'] : [
+    actions: dshPluginAction !== undefined ? [dshPluginAction]
+      : sourceCliFailure !== undefined ? ['select a separately reviewed source revision containing the declared CLI entrypoint'] : nonExecutableMcp ? ['provide an explicit application MCP service entrypoint for this protocol library'] : httpApplicationMcp ? ['provide the actual deployed HTTP MCP endpoint before connection'] : [
       `fetch exact Git commit ${identity.revision}`,
-      `install source ${packageName}@${version} from ${identity.owner}/${identity.repo}`,
+      `install source ${packageName}@${archiveVersion ?? version} from ${identity.owner}/${identity.repo}`,
       ...(type === 'mcp' ? [httpSetup === undefined ? 'require MCP initialize and tools/list over stdio' : 'configure the actual HTTP MCP endpoint before connection'] : ['activate the source CLI entrypoint']),
     ],
-    warnings: [...(rwaRegistrationHost ? ['Reviewed DSH stdio host invokes the original RWA shared registration function; mcp is a managed adapter selector, not an upstream declared console script.'] : []), ...(sourceConflict === undefined ? [] : [sourceConflict.diagnostic]), ...(sourceCliFailure === undefined ? [] : [sourceCliFailure.diagnostic]), ...(httpSetup === undefined ? [] : [httpSetup]), ...(nodePolicy?.diagnostic === undefined ? [] : [nodePolicy.diagnostic]), 'Source-pin installation is an exact git SHA plus the source manifest version; it does not use a registry latest of a colliding name.'],
+    warnings: [...(rwaRegistrationHost ? ['Reviewed DSH stdio host invokes the original RWA shared registration function; mcp is a managed adapter selector, not an upstream declared console script.'] : []), ...(deepCell === undefined ? [] : ['DeepCell uses Python 3.10 and its fixed shared source modules as in the upstream container.']), ...(sourceCliFailure === undefined ? [] : [sourceCliFailure.diagnostic]), ...(httpSetup === undefined ? [] : [httpSetup]), ...(nodePolicy?.diagnostic === undefined ? [] : [nodePolicy.diagnostic]),
+      scanpyBuild === undefined ? 'Source-pin installation is an exact git SHA plus the source manifest version; it does not use a registry latest of a colliding name.'
+        : `Scanpy will be built from the pinned vendored source as ${scanpyBuild.version}. The matched upstream commit ${scanpyBuild.upstreamRevision} derives ${scanpyBuild.upstreamVersion}.`],
     details: {
       providerKind,
       providerPath,
-      ...(sourceConflict === undefined ? {} : { unsupportedReason: sourceConflict.diagnostic }),
       ...(sourceCliFailure === undefined ? {} : { unsupportedReason: sourceCliFailure.diagnostic, sourceEntrypointKind: sourceCliFailure.kind, missingSourceFiles: sourceCliFailure.missingSourceFiles }),
+      ...(dshPluginEntry === undefined ? {} : { dshPluginEntry, unsupportedReason: `The fixed source is a DSH Plugin. ${dshPluginAction}` }),
+      ...(dshPluginEntry === undefined || nodePolicy?.dshPluginTools === undefined ? {} : { dshPluginTools: [...nodePolicy.dshPluginTools] }),
       repository: identity.repositoryUrl,
       revision: identity.revision,
       packageName,
-      version,
+      version: archiveVersion ?? version,
       ...(directory === undefined ? {} : { subpath: directory, sourcePaths: [directory] }),
       ...(directory === undefined ? { sourcePaths: ['.'] } : {}),
       ...(pin.bin === undefined || httpApplicationMcp ? {} : { bin: pin.bin, entrypoint: pin.bin }),
       ...(rwaRegistrationHost ? { bin: 'mcp', entrypoint: 'mcp', sourceEntrypointKind: 'reviewed-shared-registration-host' } : {}),
       ...(dedaSource ? { bin: 'mcp-server', entrypoint: 'mcp-server', sourceEntrypointKind: 'reviewed-native-fastmcp-object' } : {}),
-      ...(type === 'mcp' ? { transport: httpSetup === undefined ? 'stdio' : 'http', serverName, args: [...(catalog?.install.args ?? pin.requiredArgs ?? [])] } : { providerId: `${providerKind}-${providerHash}` }),
-      ...(catalog?.install.envRefs === undefined ? {} : { envRefs: catalog.install.envRefs }),
-      ...(catalog?.install.requiredEnvRefs === undefined ? {} : { requiredEnvRefs: catalog.install.requiredEnvRefs }),
+      ...(type === 'mcp' ? { transport: httpSetup === undefined ? 'stdio' : 'http', serverName, args: [...(catalog?.install.args ?? pin.requiredArgs ?? [])] } : { providerId }),
+      ...(envRefs === undefined ? {} : { envRefs }),
+      ...(requiredEnvRefs === undefined ? {} : { requiredEnvRefs }),
       ...(localUnits === undefined || localUnits.length === 0 ? {} : { localUnits }),
-      ...(pin.pythonRequirements === undefined || pin.pythonRequirements.length === 0 ? {} : { pythonRequirements: pin.pythonRequirements }),
+      ...(pythonRequirements === undefined || pythonRequirements.length === 0 ? {} : { pythonRequirements }),
       ...(pin.pythonModule === undefined ? {} : { pythonModule: pin.pythonModule }),
       ...(pin.sourceManifest === undefined ? {} : { sourceManifest: pin.sourceManifest }),
       ...(pin.sourceEvidence === undefined ? {} : { sourceEvidence: pin.sourceEvidence }),
+      ...(previousMedicalProviderPaths === undefined ? {} : { sourceBuildPolicy: MEDICAL_MCPS_API_POLICY, previousProviderPaths: previousMedicalProviderPaths }),
+      ...(everyCure ? { sourceBuildPolicy: EVERYCURE_MCP.policy } : {}),
+      ...(mcpSdk1Policy === undefined ? {} : {
+        sourceBuildPolicy: mcpSdk1Policy.name,
+        previousProviderPath: join(providerRoot, `${providerKind}-${slug(packageName)}-${providerHash(undefined, '')}`),
+      }),
+      ...(interactivePolicy === undefined ? {} : {
+        sourceBuildPolicy: interactivePolicy.name,
+        previousProviderPath: join(providerRoot, `${providerKind}-${slug(packageName)}-${providerHash(undefined,
+          '\0python-source-policy:' + JSON.stringify(reviewedPythonSourcePolicy(identity.repositoryUrl, identity.revision, packageName)))}`),
+      }),
+      ...(aactLocalPolicy === undefined ? {} : { sourceBuildPolicy: aactLocalPolicy.name }),
+      ...(clickHousePolicy === undefined ? {} : {
+        sourceBuildPolicy: clickHousePolicy.name,
+        previousProviderPath: join(providerRoot, `${providerKind}-${slug(packageName)}-${providerHash(undefined,
+          '\0python-source-policy:' + JSON.stringify({ ...clickHousePolicy, name: previousAppleHealthClickHouseQueryPolicy }))}`),
+      }),
+      ...(whoWorkspace ? {
+        sourceBuildPolicy: BIOMCP_WHO.policy,
+        previousProviderPath: join(providerRoot, `${providerKind}-${slug(packageName)}-${providerHash()}`),
+      } : {}),
+      ...(deepCell === undefined ? {} : { sourcePaths: deepCell.sourcePaths, pythonModule: deepCell.pythonModule,
+        sourceEvidence: { ...pin.sourceEvidence, ...deepCell.sourceEvidence }, sourceBuildPolicy: deepCell.policy,
+        previousProviderPath: join(providerRoot, `${providerKind}-${slug(packageName)}-${providerHash(deepCell.previousPolicy)}`) }),
       ...(nodePolicy === undefined ? {} : {
         nodeRuntime: nodePolicy.runtime,
         sourceEntrypointKind: nodePolicy.kind,
-        ...(nodePolicy.build === undefined ? {} : { sourceBuildPolicy: nodePolicy.build.id, upstreamBinDeclared: false }),
+        ...(nodePolicy.build === undefined ? {} : { sourceBuildPolicy: nodePolicy.build.id, upstreamBinDeclared: nodePolicy.build.upstreamBinDeclared ?? false }),
         sourceEvidence: { ...pin.sourceEvidence, ...nodePolicy.sourceEvidence },
         ...(nodePolicy.sourcePaths === undefined ? {} : { sourcePaths: [...nodePolicy.sourcePaths] }),
         ...(pin.bin !== undefined || nodePolicy.bin === '' ? {} : { bin: nodePolicy.bin, entrypoint: nodePolicy.bin }),
       }),
       ...(pin.requiredArgs === undefined || pin.requiredArgs.length === 0 ? {} : { requiredArgs: pin.requiredArgs }),
       ...(httpSetup === undefined ? {} : { requiredArgs: ['endpoint_url'] }),
-      ...(nonExecutableMcp ? { requiredArgs: ['mcp_server_entrypoint'] } : {}),
+      ...(nonExecutableMcp && dshPluginEntry === undefined ? { requiredArgs: ['mcp_server_entrypoint'] } : {}),
     },
   }
 }
@@ -480,15 +590,17 @@ export function githubSourcePackagePlan(
 // instead of rejecting an otherwise valid Skill in a large monorepo.
 export async function githubSelectedSkillEntries(fetcher: typeof fetch, source: ResolvedGithub, prefix: string): Promise<GithubTreeEntry[]> {
   safeSkillSourcePath(prefix, true)
-  if (process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && (fetcher === globalThis.fetch || fetcher === defaultProxyFetch)) {
-    const result = (await githubTreeEntries(fetcher, source)).filter(entry => {
+  const nativeTransport = nativeGithubTransport(fetcher)
+  const readGitSelection = async (): Promise<GithubTreeEntry[]> => {
+    const result = (await githubGitTreeEntries(source, prefix === '' ? [] : [prefix])).filter(entry => {
       if (prefix !== '' && !entry.path.startsWith(`${prefix}/`)) return false
       const relativePath = prefix === '' ? entry.path : entry.path.slice(prefix.length + 1)
-      return !isLikelySkillAsset(relativePath)
+      return !isOptionalSkillDataset(relativePath)
     })
     if (result.length > SKILL_MAX_FILES) throw new Error('Skill exceeds the file-count limit')
     return result
   }
+  if (process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && nativeTransport) return await readGitSelection()
   const queue = [prefix]
   const directories = new Set(queue)
   const result: GithubTreeEntry[] = []
@@ -496,7 +608,13 @@ export async function githubSelectedSkillEntries(fetcher: typeof fetch, source: 
     const current = queue.shift()!
     const url = new URL(`https://api.github.com/repos/${source.owner}/${source.repo}/contents/${current.split('/').map(encodeURIComponent).join('/')}`)
     url.searchParams.set('ref', source.revision)
-    const body = await fetchJson(fetcher, url, SKILL_HTTP_TIMEOUT_MS, SKILL_TREE_MAX_RESPONSE_BYTES)
+    let body: unknown
+    try {
+      body = await fetchJson(fetcher, url, SKILL_HTTP_TIMEOUT_MS, SKILL_TREE_MAX_RESPONSE_BYTES)
+    } catch (error) {
+      if (!nativeTransport || !githubTreeRateLimited(error)) throw error
+      return await readGitSelection()
+    }
     if (!Array.isArray(body)) throw new Error(`GitHub Skill path is not a directory: ${current}`)
     for (const raw of body) {
       if (raw === null || typeof raw !== 'object' || typeof (raw as { path?: unknown }).path !== 'string' || typeof (raw as { type?: unknown }).type !== 'string') continue
@@ -505,7 +623,7 @@ export async function githubSelectedSkillEntries(fetcher: typeof fetch, source: 
       if (!item.path.startsWith(prefix === '' ? '' : `${prefix}/`) && item.path !== prefix) throw new Error('GitHub Contents API returned a path outside the selected Skill')
       if (item.type === 'dir') {
         const relativePath = prefix === '' || item.path === prefix ? item.path : item.path.startsWith(`${prefix}/`) ? item.path.slice(prefix.length + 1) : item.path
-        if (isLikelySkillAsset(relativePath) || isLikelySkillAsset(basename(item.path))) continue
+        if (isOptionalSkillDataset(relativePath) || isOptionalSkillDataset(basename(item.path))) continue
         safeSkillSourcePath(item.path)
         const parent = item.path.slice(0, Math.max(0, item.path.lastIndexOf('/')))
         if (parent !== current || directories.has(item.path)) throw new Error('GitHub Skill directory traversal did not advance to a new direct child')
@@ -804,14 +922,16 @@ export async function pipInstallGithubPython(
   // source targets participate together in the same pip resolver invocation.
   // 数据：导出的固定源码根；算法：阻止动态版本插件向上读取编排仓的 Git 元数据。
   const buildEnvironment = { ...providerVenvEnvironment(python), GIT_CEILING_DIRECTORIES: selected }
-  const selectedRequirements = pyprojectDependencySpecs(manifest, [...extras, ...optionalInstallGroups])
+  const selectedExtras = [...new Set([...extras, ...optionalInstallGroups.filter(group => pyprojectOptionalSpecs(manifest, group).length > 0)])]
+  const selectedRequirements = pyprojectDependencySpecs(manifest, selectedExtras)
   const effectiveConstraints = [...new Set([...constraints, ...pythonCompatibilityConstraints(selectedRequirements), ...sourceFastMcpConstraints(selectedRequirements)])]
   const constraintFile = join(cwd, 'dsh-med-source-constraints.txt')
   if (effectiveConstraints.length > 0) await writeFile(constraintFile, effectiveConstraints.join('\n') + '\n')
   const install = async (targets: string[]) => runner(venvPipCommand(python, ['install', '--disable-pip-version-check', '--no-input', '--no-user', ...(effectiveConstraints.length === 0 ? [] : ['--constraint', constraintFile]), ...targets]), { cwd, env: buildEnvironment, timeoutMs: 2_400_000 })
-  const installTarget = withPythonExtras(target, extras)
-  const sourceTargets = ordered.length === 0 ? [installTarget] : [...ordered, installTarget]
-  const localTargets = [...requirements, ...sourceTargets]
+  // Resolve all selected extras alongside the source and its local dependencies.
+  const installTarget = withPythonExtras(target, selectedExtras)
+  const sourceTargets = [...ordered, installTarget]
+  let localTargets = [...requirements, ...sourceTargets]
   const identity = await install(['--no-deps', ...sourceTargets])
   if (identity.exitCode !== 0) throw new Error(`github-pypi installation failed: ${identity.stderr.trim() || identity.stdout.trim()}`)
   let result = await install(localTargets)
@@ -821,19 +941,14 @@ export async function pipInstallGithubPython(
       .map(name => locals.get(normalizePythonName(name)))
       .filter((directory): directory is string => directory !== undefined)
     if (extraDirs.length > 0) {
-      result = await install([...new Set([...ordered, ...extraDirs]), target])
+      localTargets = [...requirements, ...new Set([...ordered, ...extraDirs].filter(directory => directory !== target)), installTarget]
+      result = await install(localTargets)
     }
   }
   if (result.exitCode !== 0) throw new Error(`github-pypi installation failed: ${result.stderr.trim() || result.stdout.trim()}`)
-  const targetManifest = await readFile(join(target, 'pyproject.toml'), 'utf8').catch(() => '')
-  for (const spec of [...new Set(optionalInstallGroups.flatMap(extra => pyprojectOptionalSpecs(targetManifest, extra)))]) {
-    const optional = await install([spec])
-    if (optional.exitCode !== 0) throw new Error(`source-python-selected-dependency-installation-failed: ${spec}: ${optional.stderr.trim() || optional.stdout.trim()}`)
-  }
-  const effectiveRequirements = pyprojectDependencySpecs(targetManifest, [...extras, ...optionalInstallGroups])
-  if (effectiveRequirements.some(requirement => /^fastmcp\b/i.test(requirement.trim()))
-      && !effectiveRequirements.some(requirement => /^fastmcp\s*@\s*git\+/i.test(requirement.trim()))
-      && !requiresModernStandaloneFastMcp(effectiveRequirements)) {
+  if (selectedRequirements.some(requirement => /^fastmcp\b/i.test(requirement.trim()))
+      && !selectedRequirements.some(requirement => /^fastmcp\s*@\s*git\+/i.test(requirement.trim()))
+      && !requiresModernStandaloneFastMcp(selectedRequirements)) {
     // Resolve with the source projects and their declared dependencies together;
     // standalone range installs can replace a valid exact FastMCP/MCP pairing.
     const capped = await install([...localTargets, 'mcp<2', 'fastmcp<3'])
@@ -896,8 +1011,8 @@ export async function compileGithubNpmTypescript(work: string, runner: typeof ru
 }
 
 export async function githubNodeSourceLaunch(work: string, entrypoint: string, plan: InstallPlan, runner: typeof run): Promise<{ command: string; args: string[] }> {
-  const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')
-  if (startupRequested() && policy?.kind === 'deployment-app') {
+  const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '', plan.type)
+  if (startupRequested() && policy?.kind === 'deployment-app' && policy.cdkSynthesisTemplate === undefined) {
     throw new Error('the selected cdk-app is a deployment application; use installation verification to install its files without executing deployment logic')
   }
   const text = await readFile(entrypoint, 'utf8')
@@ -921,9 +1036,15 @@ export async function githubNodeSourceLaunch(work: string, entrypoint: string, p
     executables.tsxLoader = loader
     plan.details.nodeRuntimeVersion = '4.20.5'
   } else if (runtime === 'bun' || runtime === 'bash') {
-    const interpreter = await sourceNodeInterpreter(runtime)
+    const managed = runtime === 'bun' && plan.type === 'cli' && policy?.managedLiteratureBun === true
+      ? await (await import('./literature-bun.js')).prepareLiteratureBun(work, runner) : undefined
+    const interpreter = managed?.command ?? await sourceNodeInterpreter(runtime)
     plan.details.runtimeRequirements = [runtime]
     plan.details.runtimeExecutablePresent = interpreter !== undefined
+    if (managed !== undefined) {
+      plan.details.nodeRuntimeVersion = managed.version
+      plan.details.nodeRuntimeArtifact = managed.evidence
+    }
     if (interpreter === undefined && startupRequested()) throw new Error(`source npm entrypoint requires the ${runtime === 'bun' ? 'Bun (bun)' : 'Bash (bash)'} runtime; installed source files do not prove runtime readiness`)
     // Installation scope records the unresolved command as a requirement. The
     // command is never run in that scope, and startup remains unverified.
@@ -1016,15 +1137,15 @@ export async function checkoutReviewedGithubSource(plan: InstallPlan, destinatio
   if (integrity !== plan.details.sourceIntegrity) throw new Error('reviewed GitHub MCP source tree no longer matches the catalog')
 }
 
-export async function verifyGithubSourceCliReceipt(provider: string, plan: InstallPlan): Promise<void> {
+export async function verifyGithubSourcePackageReceipt(provider: string, plan: InstallPlan): Promise<void> {
   const expectedKind = plan.details.providerKind === 'github-npm' ? 'github-npm-mcp'
     : plan.details.providerKind === 'github-pypi' ? 'github-pypi-mcp'
       : 'github-cargo-cli'
   const path = join(provider, 'dsh-med-receipt.json')
   const info = await lstat(path).catch(() => undefined)
-  if (info?.isFile() !== true || info.isSymbolicLink()) throw new Error('GitHub source CLI provider has no safe receipt')
+  if (info?.isFile() !== true || info.isSymbolicLink()) throw new Error('GitHub source provider has no safe receipt')
   const recorded = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>
   if (recorded.schemaVersion !== 1 || recorded.kind !== expectedKind || recorded.packageName !== plan.details.packageName || recorded.version !== plan.details.version || recorded.repository !== plan.details.repository || recorded.revision !== plan.revision) {
-    throw new Error('GitHub source CLI provider receipt does not match the installation')
+    throw new Error('GitHub source provider receipt does not match the installation')
   }
 }

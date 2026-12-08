@@ -1,0 +1,33 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:longevity-genie/gget-mcp
+name: Open Targets drug association metadata
+description:
+  en: Read public Open Targets drug association records for a human Ensembl gene identifier.
+  zh: 按人类 Ensembl 基因标识查询 Open Targets 的公开药物关联元数据。
+source:
+  repository: https://github.com/longevity-genie/gget-mcp
+  revision: f3c63125e29954c20b3a81d1d5df70405ddf5896
+install:
+  kind: mcp
+  selector: mcp-drug-metadata
+  specifier: pypi:gget-mcp@0.3.1?entrypoint=stdio
+  server_name: gget-drug-metadata
+  integrities:
+    linux-x64: sha256:a7a4e28df2614d9e59940a269b36de9f4972a6c011c6b90090189219c6ff63bb
+  python_requirements:
+    - fastmcp==4.1.0
+    - gget==0.30.8
+    - mcp==2.3.0
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - gget_opentargets_drug_metadata
+  evidence:
+    - The Open Targets handler is byte-identical in the fixed source revision and audited wheel.
+    - A fresh Linux x64 installation registered the tool and returned public metadata in a named DSH Profile.

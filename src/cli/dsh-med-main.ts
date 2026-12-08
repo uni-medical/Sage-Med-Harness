@@ -14,6 +14,8 @@ import type { ComponentType } from '../catalog/marketplace-types.js'
 import { assertRevisionReviewMatchesDecisions, assertRevisionReviewMatchesEntryIndex, loadRevisionReview, loadRevisionReviewDecisions } from '../catalog/revision-review.js'
 import { loadEntrySupport, excludedRepositoryReason } from '../entry/entry-support.js'
 import { configurationGuidance } from './configuration-guidance.js'
+import { isOmicverseRegistryEntry } from '../runtime/omicverse-mcp-source.js'
+import { isFhirDslEntry } from '../adapters/fhir-dsl-runtime.js'
 import { planProfile, writeProfilePlan, type ProfileMode, type ScientificTask } from '../workflow/profile-planner.js'
 import { runProfileWorkflow, writeWorkflow, type WorkflowResult } from '../workflow/profile-workflow.js'
 import { readTaskContract, taskFromContract } from '../metaharness/task-contract.js'
@@ -100,7 +102,6 @@ async function verifyEvidence(args: string[]): Promise<void> {
 }
 
 interface ParsedOptions {
-  noUserPath?: boolean
   list?: boolean
   status?: string
   types: ComponentType[]
@@ -118,11 +119,12 @@ interface ParsedOptions {
   json: boolean
   dryRun: boolean
   installOnly: boolean
+  noUserPath: boolean
   allowUnreviewed: boolean
 }
 
 function parseOptions(args: string[]): ParsedOptions {
-  const options: ParsedOptions = { types: [], headerEnvs: [], headerPrefixes: [], json: false, dryRun: false, installOnly: false, allowUnreviewed: false }
+  const options: ParsedOptions = { types: [], headerEnvs: [], headerPrefixes: [], json: false, dryRun: false, installOnly: false, noUserPath: false, allowUnreviewed: false }
   for (let index = 0; index < args.length; index += 1) {
     const option = args[index]!
     if (option === '--json') options.json = true
@@ -263,7 +265,8 @@ async function install(source: string, args: string[]): Promise<void> {
   }
   const serverName = options.serverName ?? entryRequest?.serverName
   const headerBindings = remoteHeaderBindings(options)
-  const catalogMcpTool = entry?.type === 'mcp' && typeof entry.sourceName === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) ? entry.sourceName : undefined
+  const catalogMcpTool = entry?.type === 'mcp' && entry.sourceName !== undefined
+    && (/^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) || isOmicverseRegistryEntry(entry) || isFhirDslEntry(entry)) ? entry.sourceName : undefined
   const outcome = await installComponent(resolvedSource, {
     ...generatedOptions,
     ...(options.types[0] === undefined && entryRequest === undefined ? {} : { type: options.types[0] ?? entryRequest!.type }),
@@ -277,6 +280,7 @@ async function install(source: string, args: string[]): Promise<void> {
     ...(options.stripComponents === undefined ? {} : { stripComponents: options.stripComponents }),
     ...(serverName === undefined ? {} : { serverName }),
     ...(entryRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: entryRequest.mcpToolSelection }),
+    ...(entryRequest?.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: entryRequest.mcpExpectedTool }),
     ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
     ...(headerBindings === undefined ? {} : { headerBindings }),
     dryRun: options.dryRun,
@@ -287,8 +291,8 @@ async function install(source: string, args: string[]): Promise<void> {
     verificationMode: options.installOnly ? 'installation' : 'startup',
     allowUnreviewed: options.allowUnreviewed || (generatedEntry && entry?.trust === 'formal'),
     ...(entry === undefined ? {} : { entryTrust: entry.trust }),
-    ...(options.noUserPath && process.env.DSH_HOME ? { dshHome: process.env.DSH_HOME } : {}),
     configureUserPath: !options.noUserPath,
+    ...(options.noUserPath ? {dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh'))} : {}),
   })
   const support = entry === undefined ? undefined : loadEntrySupport(entry)
   if (options.json) process.stdout.write(`${JSON.stringify(entry === undefined ? outcome : { ...outcome,
@@ -310,6 +314,10 @@ async function install(source: string, args: string[]): Promise<void> {
       for (const line of configurationGuidance(support.configuration)) process.stdout.write(`${line}\n`)
     }
     if (outcome.tools !== undefined) process.stdout.write(`tools: ${outcome.tools.join(', ')}\n`)
+    if (outcome.plan.details.mcpEntryAlternatives?.length) {
+      process.stdout.write('This command starts an MCP server. To use it in a preset, select a tool below.\n')
+      for (const id of outcome.plan.details.mcpEntryAlternatives) process.stdout.write(`  - ${id}\n`)
+    }
     for (const action of outcome.plan.actions) process.stdout.write(`  - ${action}\n`)
     if (outcome.plan.installability === 'configure' && outcome.plan.type === 'cli') {
       for (const command of outcome.plan.details.candidateCommands ?? []) process.stdout.write(`candidate: ${command}\n`)
@@ -346,7 +354,6 @@ interface PlanCliOptions {
   contract?: string
   trajectoryOut?: string
   seed?: string
-  harness?: string
 }
 
 function parsePlanOptions(args: string[], options: { defaultMode?: ProfileMode; allowInstall?: boolean } = {}): PlanCliOptions {
@@ -365,14 +372,9 @@ function parsePlanOptions(args: string[], options: { defaultMode?: ProfileMode; 
   let contract: string | undefined
   let trajectoryOut: string | undefined
   let seed: string | undefined
-  let harness: string | undefined
   for (let index = 0; index < args.length; index += 1) {
     const value = args[index]!
     if (value === '--json') json = true
-    else if (value === '--harness') {
-      if (!options.allowInstall || harness !== undefined) throw Error('--harness is available once for workflow/execute only')
-      const next = args[++index]; if (!next || next.startsWith('--')) throw Error('--harness requires a saved Harness file'); harness = next
-    }
     else if (value === '--seed') {
       if(options.allowInstall!==true)throw new Error('--seed is only available for sagemed-cli workflow')
       const next=args[++index];if(!next||next.startsWith('--'))throw new Error('--seed requires a path');seed=next
@@ -433,7 +435,7 @@ function parsePlanOptions(args: string[], options: { defaultMode?: ProfileMode; 
   if (execute && contract === undefined) throw new Error('--execute requires --contract so field-level verification has a task specification')
   if (execute && (evidenceReport === undefined || evidenceManifest === undefined || artifactRoot === undefined)) throw new Error('--execute requires --evidence-report, --evidence-manifest, and --artifact-root')
   if (!execute && (evidenceReport !== undefined || evidenceManifest !== undefined || artifactRoot !== undefined)) throw new Error('evidence output paths are only valid with --execute')
-  return { question: normalized, mode, limit, ...(harness === undefined ? {} : {harness}), ...(out === undefined ? {} : { out }), ...(trajectoryOut===undefined?{}:{trajectoryOut}), ...(seed===undefined?{}:{seed}), ...(contract === undefined ? {} : { contract }), json, install, execute, ...(dshProfile === undefined ? {} : { dshProfile }), ...(dshHome === undefined ? {} : { dshHome }), ...(evidenceReport === undefined ? {} : { evidenceReport }), ...(evidenceManifest === undefined ? {} : { evidenceManifest }), ...(artifactRoot === undefined ? {} : { artifactRoot }) }
+  return { question: normalized, mode, limit, ...(out === undefined ? {} : { out }), ...(trajectoryOut===undefined?{}:{trajectoryOut}), ...(seed===undefined?{}:{seed}), ...(contract === undefined ? {} : { contract }), json, install, execute, ...(dshProfile === undefined ? {} : { dshProfile }), ...(dshHome === undefined ? {} : { dshHome }), ...(evidenceReport === undefined ? {} : { evidenceReport }), ...(evidenceManifest === undefined ? {} : { evidenceManifest }), ...(artifactRoot === undefined ? {} : { artifactRoot }) }
 }
 
 /** 数据：命名 Profile、可选空 home 与制品根；算法：复用统一的隔离环境初始化。 */
@@ -508,20 +510,6 @@ async function workflow(args: string[], defaultMode: ProfileMode = 'all'): Promi
   const task: ScientificTask = contract === undefined
     ? { question: options.question }
     : taskFromContract(contract)
-  let harnessPlan: Awaited<ReturnType<typeof planProfile>> | undefined
-  let harnessEnvironment: {home: string; profile: string} | undefined
-  if (options.harness) {
-    const {validateMetaHarness} = await import('../metaharness/meta-harness-cli.js'), {loadCliCapabilityRegistry: loadCapabilityRegistry} = await import('../catalog/cli-inventory.js'), {createHash} = await import('node:crypto')
-    const harness = validateMetaHarness(JSON.parse(await readFile(options.harness, 'utf8')), await loadCapabilityRegistry(), options.contract ? createHash('sha256').update(await readFile(options.contract)).digest('hex') : undefined)
-    if (harness.gaps.length || harness.status === 'blocked') throw Error('Harness has unresolved requirements')
-    if (JSON.stringify(harness.profile.task) !== JSON.stringify(task)) throw Error('Harness task differs from execution task')
-    if (options.execute && harness.environment) {
-      if (options.dshProfile !== harness.environment.profile || !options.dshHome || resolve(options.dshHome) !== resolve(harness.environment.home)) throw Error('execution must explicitly reuse the saved Harness --dsh-profile and --dsh-home')
-      if (harness.status !== 'installed' || harness.installations.length !== harness.entryIds.length || harness.installations.some(row => row.outcome.status !== 'installed')) throw Error('Harness environment was not completely installed')
-      harnessEnvironment = harness.environment
-    }
-    harnessPlan = harness.profile
-  }
   if (options.execute) {
     // Fail before installation if output names collide or already hold evidence.
     const outputs = [options.evidenceReport!, options.evidenceManifest!].map(path => resolve(path))
@@ -534,9 +522,8 @@ async function workflow(args: string[], defaultMode: ProfileMode = 'all'): Promi
       await ensureWorkflowDirectory(resolve(path, '..'))
     }
   }
-  const isolatedDsh = options.execute ? harnessEnvironment ?? await initializeDedicatedDshHome(options) : undefined
+  const isolatedDsh = options.execute ? await initializeDedicatedDshHome(options) : undefined
   const result = await runProfileWorkflow(task, {
-    ...(harnessPlan ? {plan: async () => harnessPlan!} : {}),
     mode: options.mode,
     limit: options.limit,
     ...(options.install ? {

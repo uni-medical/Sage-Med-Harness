@@ -3,40 +3,65 @@
 import { planGeneratedSkill, installGeneratedSkill } from '../authoring/generated-skill-install.js'
 import { planGeneratedPlugin, installGeneratedPlugin, removeGeneratedPlugin } from '../authoring/generated-plugin-install.js'
 import { planGeneratedMcp, prepareGeneratedMcp, generatedMcpDsh } from '../authoring/generated-mcp-install.js'
-import { reviewedSourcePythonVersionFailure } from '../runtime/python-source-version-evidence.js'
+import { prepareVendoredScanpyBuildManifest, reviewedSourcePythonVersionFailure, reviewedVendoredScanpyBuild } from '../runtime/python-source-version-evidence.js'
+import { reviewedAppleHealthWindowsManifest } from '../runtime/apple-health-windows-packaging.js'
+import { bindReviewedPaperSearchRuntime, preparePaperSearchSource, verifyPaperSearchRuntime } from '../adapters/paper-search-runtime.js'
+import { medicalGwasToolDescription } from '../adapters/medical-gwas-api.js'
+import { medicalPathwayCommonsGraphTool } from '../adapters/medical-pathway-commons.js'
+import { EVERYCURE_MCP, MEDICAL_MCPS_NATIVE_SOURCE, isEveryCureMcpDistribution, isRepairedMedicalMcpsSource } from '../runtime/python-mcp-native-object.js'
+import { prepareReviewedEveryCure } from '../adapters/medical-everycure.js'
+import { prepareBiomcpWhoSource, verifyBiomcpWhoRuntime } from '../adapters/biomcp-who-runtime.js'
+import { APPLE_HEALTH_CLICKHOUSE, APPLE_HEALTH_DUCKDB, APPLE_HEALTH_MCP_SOURCE, appleHealthClickHousePlatformProblem, isAppleHealthClickHouseDistribution, isAppleHealthDuckDbDistribution } from '../adapters/apple-health-mcp-runtime.js'
+import { isPdbMcpDistribution, PDB_MCP } from '../runtime/pdb-mcp-source.js'
+import { isOpenGenesMcpDistribution, OPEN_GENES_MCP } from '../runtime/opengenes-mcp-source.js'
+import { isOpenMedMcpDistribution, OPENMED_MCP } from '../runtime/openmed-mcp-source.js'
+import { deepResearchLoopbackUrl, DEEP_RESEARCH_MCP, isDeepResearchMcpSelection } from '../runtime/deep-research-mcp-source.js'
 import { createHash } from 'node:crypto'
 import { dshPluginLocalSourceArgument } from '../catalog/dsh-plugin-source-argument.js'
-import { access, cp, lstat, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { access, cp, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
-import { parse, stringify } from 'yaml'
+import { parse } from 'yaml'
 import { x as extractTar } from 'tar'
 import { defaultCatalogDirectory, loadCatalog } from '../catalog/catalog.js'
+import type { CatalogEntry } from '../catalog/marketplace-types.js'
 import { loadEntryIndex } from '../entry/entry-index.js'
-import { requiresReviewedPluginManifest, reviewedPluginManifest } from '../catalog/dsh-plugin-compatibility.js'
+import { reviewedPluginManifest, reviewedPluginManifestPolicies, reviewedPluginSourceEdits } from '../catalog/dsh-plugin-compatibility.js'
 import { inspectRemoteMcpAccess, probeRemoteMcpTools } from '../runtime/mcp.js'
 import { readIntakeFile } from '../entry/entry-intake-state.js'
 import { ConfigureRequiredError, configureEnvNames, githubIdentity, isConfigureFailure, isRegistryMiss, isSkillSizeLimitError, missingRequiredArgs } from './source-fallback.js'
 import { dshArgv, npmArgv, remainingProcessTimeout, run, withProcessDeadline, withProcessRecovery } from '../shared/process.js'
 import { SKILL_IGNORED_DIRECTORIES, SKILL_TREE_MAX_RESPONSE_BYTES } from './skill-limits.js'
 import { isPlaceholderVersion, isUsableEnvName, isLocalMcpEnvReference } from '../ecosystem/pipeline-fields.js'
-import { reviewedPythonMcpExtras } from './mcp-source-entrypoints.js'
+import { isMedicalTerminologiesSnomedArtifact, isMedicalTerminologiesSnomedTool, isReviewedPancrePalFulltextLaunch, isReviewedPancrePalFulltextTool, isReviewedPancrePalPubmedArtifact, isSnowstormBaseUrl, mcpToolOptInEnabled, MEDICAL_TERMINOLOGIES_SNOMED, PANCREPAL_PUBMED_FULLTEXT, PAPER_SEARCH_ACM_TARGET, PAPER_SEARCH_SOURCE, reviewedInactiveMcpTool, reviewedPythonMcpExtras, reviewedTogoKeggMcpTool, TOGO_KEGG_OPT_IN, TOGO_MCP_SOURCE } from './mcp-source-entrypoints.js'
+import { FIRECRAWL_MCP, firecrawlToolNeedsEndpoint, isReviewedFirecrawlMcp } from './mcp-source-entrypoints.js'
 import { reviewedNodeSourceEntrypoint } from '../runtime/node-source-entrypoints.js'
+import { SCHOLARLY_MCP } from '../runtime/scholarly-mcp.js'
+import { isTaiwanHealthMcpDistribution, TAIWAN_HEALTH_MCP } from '../runtime/taiwan-health-mcp.js'
 import { buildReviewedNodeSource } from '../runtime/node-source-builds.js'
-import { reviewedCliPythonPolicy, reviewedPythonBuildManifest, reviewedNpmWorkspace, reviewedCargoPolicy, reviewedCliRequiresExactConsole, reviewedPubmedCliEnvironment } from './cli-source-adapters.js'
-import { reviewedPythonSourcePolicy, verifyReviewedPythonSourcePolicy, reviewedPythonLocalWheelRequirements, prepareReviewedPythonLocalPackaging } from '../runtime/python-source-dependencies.js'
+import { reviewedCliPythonPolicy, reviewedPythonBuildManifest, reviewedNpmWorkspace, reviewedCargoPolicy, reviewedPubmedCliEnvironment } from './cli-source-adapters.js'
+import { prepareDeepCellLayout, reviewedDeepCellLayout, reviewedPythonSourcePolicy, verifyReviewedPythonSourcePolicy, reviewedPythonLocalWheelRequirements, prepareReviewedPythonLocalPackaging } from '../runtime/python-source-dependencies.js'
+import { isReviewedPubmedMcpPublicLaunch, PUBMED_MCP_PUBLIC } from '../adapters/pubmed-mcp-runtime.js'
+import { AACT_LOCAL, isAactLocalDistribution } from '../adapters/aact-local-runtime.js'
 import { TU_CONNECTED_SOURCE, reviewedTuConnectedTool } from '../adapters/tooluniverse-connected-runtime.js'
+import { TOOLUNIVERSE_PATHWAY_COMMONS, isPathwayCommonsDistribution, isPathwayCommonsPlan, isPathwayCommonsTool } from '../adapters/tooluniverse-pathway-commons.js'
 import { reviewedPythonPackagingManifest, reviewedPythonPackagingPolicy } from '../runtime/python-source-packaging.js'
 import { projectRequiresPython } from '../runtime/python-interpreter-selection.js'
 import { bootstrapReviewedSourcePythonPip } from '../runtime/python-source-pip-bootstrap.js'
 import { pythonVersionsEquivalent } from '../runtime/python-version-equivalence.js'
-import { diagnoseReviewedNativeWindowsPythonFailure } from '../runtime/python-platform-failure.js'
+import { diagnoseReviewedMultiomicsMissingR, diagnoseReviewedNativeWindowsPythonFailure, multiomicsRCompatibilityRequirements, reviewedMultiomicsRequiresR } from '../runtime/python-platform-failure.js'
 import { medplumInitializerRecipe } from '../adapters/medplum-initializer.js'
 import { reviewedToolUniverseCensusRequirements, toolUniverseCensusRepairKey } from '../adapters/tooluniverse-census-runtime.js'
+import { reviewedToolUniverseOxoTool, TOOLUNIVERSE_OXO, toolUniverseOxoArgs } from '../adapters/tooluniverse-oxo-runtime.js'
 import { langcareMcpConfigEnvironment } from '../adapters/langcare-mcp-runtime.js'
-import { biomcpAnalysisPeerRequirements, biomcpAnalysisPeerIdentity, biomcpAnalysisEnvironment } from '../adapters/biomcp-analysis-runtime.js'
+import { fhirHydrantConfiguration, reviewedFhirHydrantArtifact, reviewedFhirHydrantSpecifier } from '../adapters/fhirhydrant-runtime.js'
+import { FHIR_DSL, isFhirDslDistribution, isFhirDslPlan, isFhirDslTool } from '../adapters/fhir-dsl-runtime.js'
+import { isReviewedOathArtifact, isReviewedOathCompactTool, oathCompactEnvironment, OATH_MCP } from '../adapters/oath-mcp-runtime.js'
+import { BIOMCP_R_MIRROR, BIOMCP_SQLITE, biomcpAnalysisPeerRequirements, biomcpAnalysisPeerIdentity, biomcpAnalysisEnvironment, biomcpOptionalPeerLock, biomcpAnalysisCoreLock, biomcpAnalysisEntryMode, isReviewedBiomcpSqliteEntry, isReviewedBiomcpSqliteLaunch, reviewedBiomcpAnalysisLaunch } from '../adapters/biomcp-analysis-runtime.js'
 import { biomcpBedRuntimePolicy, biomcpBedRuntimeIdentity } from '../adapters/biomcp-bed-runtime.js'
 import { reviewedPypiMcpRequirements, reviewedPypiCliArtifactRequirements } from '../runtime/pypi-mcp-compatibility.js'
+import { isOmicverseRegistryDistribution, isOmicverseRegistryEntry, isOmicverseRegistryPlan, isOmicverseRegistryTool, OMICVERSE_REGISTRY } from '../runtime/omicverse-mcp-source.js'
+import { longevityMetadataTarget, reviewedLongevityMetadataDistribution, reviewedLongevityMetadataPlan } from '../runtime/longevity-mcp-queries.js'
 import { pythonHttpCliLaunch } from '../runtime/python-http-cli.js'
 import { applyPythonCliLookupRepair, pythonCliLookupRecipeKey } from '../runtime/python-cli-lookup-repair.js'
 import { captureInstallationEnvironment, isInstallationTimeout, recordInstallationEvidence } from './installation-evidence.js'
@@ -44,12 +69,14 @@ import type { RuntimeEvidenceRecord } from './runtime-evidence.js'
 import { createInstallStageReport } from './install-stage-tracker.js'
 import { configuredSourcePackagePolicy } from './configured-source-packages.js'
 import { CliActivationRollbackError, CliSelectionRequired, InstallOptions, InstallOutcome, InstallPlan, InstallationReceipt, McpToolSelectionState, NpmResolution, PreparedMcp, PypiResolution, ResolvedCliArtifact, ResolvedGithub, UninstallOutcome } from './types.js'
-import { GITHUB_NAME, GIT_LOCK_NAMES, MCP_REMOTE, SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, assertOwnedPath, beginStartupCheck, completeStartupCheck, composedDshRows, defaultFetch, dshEnvironment, dshHome, emitInstallStages, ensureManagedDirectory, installExecution, installationId, installationStatePath, isSafeRegularFile, isTransientGitFetchError, materializeReviewedBuildLfs, omitExportedSourceLinks, parsePypiLocator, pinnedSourceTreeCache, pluginStagingRoot, profileDependencyValue, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, remoteProbeHeaders, removeProfilePackage, replaceTextFile, reportProgress, runtimePlatform, safeProfile, npmDependencyEnvironment, sha256Bytes, slug, sourceFallbackPin, sourcePinWithIdentity, startupRequested, toolUniverseSelectionPlan, validateTypeOptions, verifyProviderReceipt, withInstallStateLock, writeReceipt } from './shared.js'
-import { cloneEnvGroupVenv, completeSourcePythonCliPackage, ensureVenvPip, legacyFastMcpResolutionRequirements, mergedPythonRequirements, preferredPythonRetry, providerVenvEnvironment, pyprojectDependencySpecs, pythonCommand, pythonProxyRequirements, sourcePythonContractEnvironment, sourcePythonContractLedgers, venvPipCommand, venvPython } from './python.js'
-import { githubNodeSourceLaunch, githubSourcePackagePlan, inspectPlugin, locateGithubNpmDirectory, materializePinnedGithubPaths, parseGithubLocator, parseGithubReleaseLocator, pinnedGithubSourcePaths, pinnedGithubSourcePlan, pipInstallGithubPython, resolveGithub, safeGithubArchivePath, safeGithubSubpath, sourcePythonComponentDirectory, sourcePythonWorkdir } from './github.js'
-import { containsComposedMcp, ensureLegacyFastMcp, existingMcpIdentities, locateManagedMcpBlock, mayReplaceOwnedMcpBlock, mcpArgs, mcpManagedBlock, mcpProviderEnvironment, mergeGlobalMcpPatch, prepareGithubPythonMcp, prepareMcpToolSelection, probeGithubNpmMcp, probeStdioMcpToolsPinned, removeMcpConfiguration, removeMcpToolSelection, resolveMcp, restoreMcpToolSelection, validateMcpEnvironmentValue, validateRemoteMcpHost } from './mcp.js'
-import { activateCli, cliProtocol, deactivateCli, inferType, inspectCliOwnedFiles, inspectGithubMcpSourcePlan, locateCargoBin, parseNpmLocator, persistSourceCliLaunch, planIsolatedCliRuntime, pnpmBlockedBuildKeys, prepareFixedCli, prepareNpmCli, prepareNpmMcp, preparePypiCli, preparePypiMcp, removeCliOwnedFiles, resolveFixedUrlCli, resolveGithubNpmEntrypoint, resolveGithubReleaseCli, resolveNpm, resolvePypi, smokeSourceCli, sourceCliPackageRollbackPending, sourceCliPackageRolledBack, sourceNpmWorkdir, sourcePythonLaunch, writePnpmAllowBuilds } from './cli.js'
-import { assertRegularSkillGitExport, collectSkillFiles, findSkill, materializeGitTreeOverHttp, materializeGithubSkill, skillDirectoryName, sourceTreeHasInstallManifest } from './skill.js'
+import { assertOwnedPath, beginStartupCheck, completeStartupCheck, composedDshRows, defaultFetch, DSH_PLUGIN_SKIP_BUILD_FLAGS, dshEnvironment, dshHome, emitInstallStages, ensureManagedDirectory, GIT_LOCK_NAMES, GITHUB_NAME, installationId, installationStatePath, installExecution, isSafeRegularFile, isTransientGitFetchError, materializeReviewedBuildLfs, MCP_REMOTE, npmDependencyEnvironment, omitExportedSourceLinks, parsePypiLocator, pinnedSourceTreeCache, pluginStagingRoot, profileDependencyValue, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, remoteProbeHeaders, removeProfilePackage, replaceTextFile, reportProgress, runtimePlatform, safeProfile, sha256Bytes, slug, SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, sourceFallbackPin, sourcePinWithIdentity, startupRequested, toolUniverseSelectionPlan, validateTypeOptions, verifyProviderReceipt, withInstallStateLock, writeReceipt } from './shared.js'
+import { cloneEnvGroupVenv, completeSourcePythonCliPackage, ensureVenvPip, legacyFastMcpResolutionRequirements, mergedPythonRequirements, preferredPythonRetry, providerVenvEnvironment, pyprojectDependencySpecs, pythonCommand, pythonProxyRequirements, sourcePythonContractEnvironment, sourcePythonContractLedgers, venvPipCommand, venvPython, verifyGithubPythonReceipt } from './python.js'
+import { githubNodeSourceLaunch, githubSourcePackagePlan, inspectPlugin, locateGithubNpmDirectory, materializePinnedGithubPaths, parseGithubLocator, parseGithubReleaseLocator, pinnedGithubSourcePaths, pinnedGithubSourcePlan, pipInstallGithubPython, resolveGithub, safeGithubArchivePath, safeGithubSubpath, sourcePythonComponentDirectory, sourcePythonWorkdir, verifyGithubSourcePackageReceipt } from './github.js'
+import { containsComposedMcp, ensureLegacyFastMcp, existingMcpIdentities, locateManagedMcpBlock, mayReplaceOwnedMcpBlock, mcpArgs, mcpManagedBlock, mcpProviderEnvironment, mergeGlobalMcpPatch, npmMcpProviderPath, prepareGithubPythonMcp, prepareMcpRuntimeDirectory, prepareMcpToolSelection, probeGithubNpmMcp, probeStdioMcpToolsPinned, pypiMcpProviderPath, removeMcpConfiguration, removeMcpToolSelection, resolveMcp, restoreMcpToolSelection, validateMcpEnvironmentValue, validateRemoteMcpHost } from './mcp.js'
+import { activateCli, cliProtocol, deactivateCli, inferType, inspectCliOwnedFiles, inspectGithubMcpSourcePlan, locateCargoBin, npmCliProviderId, parseNpmLocator, persistSourceCliLaunch, planIsolatedCliRuntime, pnpmBlockedBuildKeys, prepareFixedCli, prepareNpmCli, prepareNpmMcp, preparePypiCli, preparePypiMcp, pypiCliProviderId, removeCliOwnedFiles, resolveFixedUrlCli, resolveGithubNpmEntrypoint, resolveGithubReleaseCli, resolveNpm, resolvePypi, smokeSourceCli, sourceCliPackageRollbackPending, sourceCliPackageRolledBack, sourceNpmWorkdir, sourcePythonLaunch, writePnpmAllowBuilds } from './cli.js'
+import { assertRegularSkillGitExport, collectSkillFiles, findSkill, materializeGithubSkill, materializeGitTreeOverHttp, prepareSkillManifest, skillDirectoryName, sourceTreeHasInstallManifest } from './skill.js'
+import { materializeSkillArchive, reviewedSkillArchive } from './skill-archives.js'
+import { reviewedCliMcpAlternative } from './reviewed-mcp-alternatives.js'
 
 function catalogLockPath(file: string, catalogDirectory?: string): string {
   const root = resolve(catalogDirectory ?? defaultCatalogDirectory(), '..', 'locks')
@@ -58,17 +85,32 @@ function catalogLockPath(file: string, catalogDirectory?: string): string {
   return path
 }
 
-/** Suggest concrete tools from the same pinned artifact and console entrypoint. */
-async function alternateMcpEntries(plan: InstallPlan, options: InstallOptions): Promise<string[]> {
+/** Suggest Formal tools from the same pinned launcher or an explicitly reviewed alternative. */
+async function alternateMcpEntries(plan: InstallPlan, options: InstallOptions, cli: CatalogEntry | undefined): Promise<string[]> {
   const d = plan.details
-  if (d.cliProtocol !== 'stdio-mcp' || plan.verification !== 'catalog-reviewed' || !d.integrity
-    || !['npm', 'pypi-cli'].includes(d.providerKind ?? '')
+  if (plan.verification !== 'catalog-reviewed' || plan.requiresAllowUnreviewed
+    || options.entryTrust === 'candidate' || cli === undefined || (d.args?.length ?? 0) > 0
     || resolve(options.catalogDirectory ?? defaultCatalogDirectory()) !== defaultCatalogDirectory()) return []
+  const reviewed = reviewedCliMcpAlternative(plan, cli, runtimePlatform())
+  if (reviewed === undefined && d.cliProtocol !== 'stdio-mcp') return []
+  const git = ['github-npm', 'github-pypi'].includes(d.providerKind ?? '') && /^[a-f0-9]{40}$/.test(plan.revision ?? '')
+    ? parseGithubLocator(plan.resolvedSource) : undefined
+  if (reviewed === undefined && git === undefined && (!d.integrity || !['npm', 'pypi-cli'].includes(d.providerKind ?? ''))) return []
   const matching = (await loadCatalog()).filter(entry => {
-    if (entry.type !== 'mcp' || (entry.install.args?.length ?? 0) > 0) return false
+    if (entry.type !== 'mcp' || JSON.stringify(entry.install.args ?? []) !== JSON.stringify(reviewed?.arguments ?? [])
+      || entry.source.repository.toLowerCase() !== cli.source.repository.toLowerCase()
+      || entry.source.revision !== (reviewed?.distributionRevision ?? cli.source.revision)) return false
+    if (reviewed !== undefined) return reviewed.distribution(entry)
     const install = entry.install
+    if (git !== undefined) {
+      const mcp = parseGithubLocator(install.specifier)
+      return git.bin !== undefined && git.ref === cli.source.revision && mcp !== undefined
+        && mcp.skill === undefined && mcp.ref === git.ref && mcp.bin === git.bin
+        && mcp.owner.toLowerCase() === git.owner.toLowerCase() && mcp.repo.toLowerCase() === git.repo.toLowerCase()
+        && (mcp.subpath ?? '.') === (git.subpath ?? '.')
+    }
     if (d.providerKind === 'npm') return install.specifier === plan.resolvedSource && install.integrity === d.integrity
-      && !!install.lockFile && !!install.lockIntegrity && !!install.lockSha256
+      && !!install.lockFile && !!install.lockSha256
     const pypi = parsePypiLocator(install.specifier)
     return pypi?.packageName === d.packageName && pypi?.requestedVersion === d.version && pypi?.entrypoint === d.entrypoint
       && !pypi?.args.length && (install.integrity === d.integrity || Object.values(install.integrities ?? {}).includes(d.integrity!))
@@ -78,9 +120,11 @@ async function alternateMcpEntries(plan: InstallPlan, options: InstallOptions): 
   return (await loadEntryIndex()).entries.filter(entry => {
     const target = entry.install
     const distribution = target && distributions.get(target.source)
-    return entry.type === 'mcp' && entry.trust === 'formal' && /^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName ?? '')
-      && !!distribution && distribution.source.revision === entry.source.revision
+    return entry.type === 'mcp' && entry.trust === 'formal' && !!distribution
+      && (/^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName ?? '') || isOmicverseRegistryDistribution(distribution) && isOmicverseRegistryEntry(entry))
+      && (entry.source.revision === cli.source.revision || entry.source.revision === reviewed?.distributionRevision)
       && distribution.source.repository.toLowerCase() === entry.source.repository.toLowerCase()
+      && (reviewed === undefined || reviewed.tool(entry))
       && !target.requiresAllowUnreviewed && ['ready', 'configure'].includes(target.installability)
   }).map(entry => entry.id).sort()
 }
@@ -102,12 +146,117 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
     }
     if (binding.envRefs.includes('NODE_ENV')) validateMcpEnvironmentValue('NODE_ENV', process.env.NODE_ENV)
   }
-  const plan = await resolveInstallPlan(input, options)
+  const entryTool = options.mcpExpectedTool ?? (options.mcpToolSelection === undefined ? options.catalogMcpTool : undefined)
+  if (entryTool !== undefined && (typeof entryTool !== 'string' || entryTool.length === 0 || entryTool.length > 512
+    || entryTool !== entryTool.trim() || /[\x00-\x1f\x7f]/.test(entryTool) || options.mcpToolSelection !== undefined)) {
+    throw new Error('Invalid expected MCP Entry Tool')
+  }
+  const requestedSource = input.trim()
+  if (requestedSource === '') throw new Error('install source must not be empty')
+  const fetcher = options.fetch ?? defaultFetch()
+  const inferred = await inferType(requestedSource, options, await loadCatalog(options.catalogDirectory), fetcher)
+  const plan = await resolveInstallPlan(requestedSource, options, inferred, fetcher)
+  if (inferred.catalog?.id === OMICVERSE_REGISTRY.target
+    && (!isOmicverseRegistryPlan(plan) || entryTool !== undefined && !isOmicverseRegistryTool(entryTool))) {
+    throw new Error('OmicVerse registry queries require the reviewed wheel and one of its three directory tools')
+  }
+  if (inferred.catalog?.id === FHIR_DSL.target
+    && (!isFhirDslPlan(plan) || entryTool !== undefined && !isFhirDslTool(entryTool))) {
+    throw new Error('FHIR DSL requires the reviewed release and a declared FHIR DSL tool')
+  }
+  if (inferred.catalog?.id === TOOLUNIVERSE_PATHWAY_COMMONS.target
+    && (!isPathwayCommonsPlan(plan) || entryTool !== undefined && !isPathwayCommonsTool(entryTool))) {
+    throw new Error('Pathway Commons requires the reviewed ToolUniverse release and a declared Pathway Commons tool')
+  }
+  const longevityQuery = longevityMetadataTarget(inferred.catalog?.id)
+  if (longevityQuery !== undefined
+    && (reviewedLongevityMetadataPlan(plan) !== longevityQuery || entryTool !== undefined && entryTool !== longevityQuery.tool)) {
+    throw new Error(`The ${longevityQuery.packageName} metadata route requires the reviewed wheel and ${longevityQuery.tool}`)
+  }
+  if (entryTool !== undefined) {
+    if (plan.type !== 'mcp') throw new Error('An expected MCP Entry Tool requires an MCP installation')
+    const aliases = inferred.catalog?.verification.runtimeToolAliases
+    const serverName = plan.details.serverName
+    const providerPath = plan.details.providerPath
+    const alias = aliases !== undefined && Object.hasOwn(aliases, entryTool) ? aliases[entryTool] : undefined
+    plan.details.expectedTool = alias ?? entryTool
+    if (plan.details.dshPluginEntry !== undefined && plan.details.dshPluginTools?.includes(plan.details.expectedTool) === false) {
+      const { dshPluginEntry, ...details } = plan.details
+      return { ...plan, actions: [], details: { ...details,
+        unsupportedReason: `The pinned DSH Plugin ${dshPluginEntry} does not register ${plan.details.expectedTool}.` } }
+    }
+    if (alias !== undefined && plan.verification === 'catalog-reviewed' && !plan.requiresAllowUnreviewed) {
+      plan.details.catalogMcpToolAlias = { sourceName: entryTool, protocolName: alias }
+    }
+    if (isRepairedMedicalMcpsSource(plan.details) && (plan.details.expectedTool === medicalPathwayCommonsGraphTool
+      || medicalGwasToolDescription(plan.details.repository ?? '', plan.revision ?? '', plan.details.expectedTool) !== undefined)) {
+      // NCI credentials are optional for these public tools on the shared server.
+      plan.details.requiredEnvRefs = []
+    }
+    const paperSearch = PAPER_SEARCH_SOURCE
+    if (plan.details.providerKind === 'pypi' && plan.details.packageName === paperSearch.packageName
+      && plan.details.version === paperSearch.version && plan.details.integrity === paperSearch.integrity) {
+      const reason = reviewedInactiveMcpTool(paperSearch.repository, paperSearch.revision, plan.details.expectedTool)
+      if (reason !== undefined) return { ...plan, installability: 'unsupported', actions: [], details: { ...plan.details, unsupportedReason: reason } }
+    }
+    const keggTool = reviewedTogoKeggMcpTool(plan.details.expectedTool)
+    if (keggTool !== undefined && providerPath !== undefined && plan.details.repository?.toLowerCase() === `https://github.com/${TOGO_MCP_SOURCE.repository}`
+      && plan.revision === TOGO_MCP_SOURCE.revision && plan.details.packageName === TOGO_MCP_SOURCE.packageName
+      && plan.details.version === TOGO_MCP_SOURCE.version && plan.details.transport === 'stdio'
+      && plan.details.entrypoint === 'togo-mcp-local') {
+      plan.details.expectedTool = keggTool
+      plan.details.serverName = options.serverName ?? 'togo-mcp-kegg'
+      plan.details.providerPath = `${providerPath}-kegg`
+      plan.details.mcpToolOptInEnv = TOGO_KEGG_OPT_IN
+      plan.actions.push(`Enable ${TOGO_KEGG_OPT_IN}=1 for local stdio if you meet KEGG academic-use terms`)
+    }
+    const fulltext = PANCREPAL_PUBMED_FULLTEXT
+    if (providerPath !== undefined && isReviewedPancrePalFulltextTool(inferred.catalog?.source.repository, inferred.catalog?.source.revision, plan.details.expectedTool)
+      && isReviewedPancrePalFulltextLaunch({ ...plan.details, serverName: fulltext.serverName })) {
+      plan.details.serverName = fulltext.serverName
+      plan.details.previousProviderPath = `${providerPath}-fulltext`
+      plan.details.providerPath = providerPath + fulltext.providerSuffix
+      plan.details.runtimeDirectory = join(dshHome(options), 'dsh-med', 'runtime', 'mcp', plan.details.serverName)
+      plan.details.mcpToolOptInEnv = fulltext.env
+      plan.details.requiredEnvRefs ??= []
+    }
+    const snomed = MEDICAL_TERMINOLOGIES_SNOMED
+    if (providerPath !== undefined && isMedicalTerminologiesSnomedTool(plan.details.expectedTool)
+      && plan.details.providerKind === 'npm' && plan.details.transport === 'stdio' && isMedicalTerminologiesSnomedArtifact(plan.details)) {
+      plan.details.serverName = 'medical-terminologies-snomed'
+      plan.details.providerPath = `${providerPath}-snomed`
+      plan.details.mcpToolOptInEnv = snomed.env
+      plan.details.envRefs = [...(plan.details.envRefs ?? []), snomed.urlEnv, 'SNOMED_LANGUAGE']
+      plan.details.requiredEnvRefs = [...(plan.details.requiredEnvRefs ?? []), snomed.urlEnv]
+      plan.actions.push(`Set ${snomed.env}=true and ${snomed.urlEnv} to your licensed Snowstorm service`)
+    }
+    if (plan.details.providerKind === 'npm' && isReviewedFirecrawlMcp(plan.details)
+      && firecrawlToolNeedsEndpoint(plan.details.expectedTool)) {
+      plan.details.requiredEnvRefs = [...new Set([...(plan.details.requiredEnvRefs ?? []), FIRECRAWL_MCP.urlEnv])]
+      plan.actions.push(`Set ${FIRECRAWL_MCP.urlEnv} to a Firecrawl API endpoint that implements the selected tool`)
+    }
+    if (inferred.catalog?.id === SCHOLARLY_MCP.target && plan.details.sourceBuildPolicy === SCHOLARLY_MCP.buildPolicy
+      && plan.details.expectedTool === 'web_research') {
+      plan.details.requiredEnvRefs = ['FIRECRAWL_API_KEY']
+      plan.actions.push('Set FIRECRAWL_API_KEY to use web_research')
+    }
+    const optIn = plan.details.mcpToolOptInEnv
+    if (optIn !== undefined) {
+      plan.details.envRefs = [...new Set([...(plan.details.envRefs ?? []), optIn])]
+      if (optIn !== fulltext.env || !isReviewedPancrePalFulltextLaunch(plan.details)) {
+        plan.details.requiredEnvRefs = [...new Set([...(plan.details.requiredEnvRefs ?? []), optIn])]
+      }
+      if (serverName !== undefined && serverName !== plan.details.serverName) {
+        plan.actions = plan.actions.map(action => action.replace(`'${serverName}'`, `'${plan.details.serverName}'`))
+      }
+    }
+  }
+  if (inferred.catalog?.id === PAPER_SEARCH_ACM_TARGET) bindReviewedPaperSearchRuntime(plan, dshHome(options))
   // 数据：已审原CLI的必需联系字段；算法：保留名称引用及缺项诊断，协议检查仅继承显式运行配置。
   if (plan.type === 'cli') {
     plan.details.cliProtocol = cliProtocol(plan)
     if (options.dryRun) {
-      const alternatives = await alternateMcpEntries(plan, options)
+      const alternatives = await alternateMcpEntries(plan, options, inferred.catalog)
       if (alternatives.length > 0) plan.details.mcpEntryAlternatives = alternatives
     }
     if (plan.details.cliProtocol === 'stdio-mcp' && plan.resolvedSource === 'npm:healthcare-mcp@2.1.1?bin=healthcare-mcp') {
@@ -118,6 +267,24 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
     if (refs.length > 0) plan.details = { ...plan.details,
       envRefs: [...new Set([...(plan.details.envRefs ?? []), ...refs])],
       requiredEnvRefs: [...new Set([...(plan.details.requiredEnvRefs ?? []), ...refs])] }
+  }
+  if (isReviewedPubmedMcpPublicLaunch(plan.details)) {
+    const { emailEnv, optionalKeyEnv } = PUBMED_MCP_PUBLIC
+    plan.details.envRefs = [...new Set([...(plan.details.envRefs ?? []), emailEnv, optionalKeyEnv])]
+    plan.details.requiredEnvRefs = [...new Set([...(plan.details.requiredEnvRefs ?? []), emailEnv])]
+  }
+  if (plan.type === 'cli' && inferred.catalog !== undefined && isAactLocalDistribution(inferred.catalog)
+    && plan.details.sourceBuildPolicy === AACT_LOCAL.policy) {
+    plan.details.envRefs = [AACT_LOCAL.socketEnv, AACT_LOCAL.roleEnv]
+    plan.details.requiredEnvRefs = [AACT_LOCAL.socketEnv]
+  }
+  if (plan.details.providerKind === 'npm' && reviewedFhirHydrantArtifact(plan.details)) {
+    const prepareMcp = plan.type === 'mcp' && options.verificationMode === 'installation'
+    const configuration = fhirHydrantConfiguration(process.env, plan.details.expectedTool, prepareMcp)
+    plan.details.envRefs = [...new Set([...(plan.details.envRefs ?? []), ...configuration.envRefs])]
+    const additionalRequirements = (plan.details.requiredEnvRefs ?? []).filter(name => name !== 'FHIR_SERVER_URL')
+    plan.details.requiredEnvRefs = [...new Set([...additionalRequirements, ...configuration.requiredEnvRefs])]
+    plan.actions.push('Set FHIR_SERVER_URL or FHIR_BASE_URL. For an unauthenticated service, set FHIR_AUTH=none.')
   }
   // 数据：已审两个科学服务的Entry选择；算法：显式转发原连接文件名称，缺配置不借共享Provider的信任跳过。
   if (plan.type === 'mcp' && options.mcpToolSelection !== undefined
@@ -132,24 +299,75 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
   }
   if (binding === undefined) return plan
   if (plan.type !== 'mcp' || plan.details.providerKind === 'remote') throw new Error('MCP environment binding requires a local MCP provider')
+  if (isFhirDslPlan(plan) && binding.envRefs.some(name => !FHIR_DSL.envRefs.some(declared => declared === name))) {
+    throw new Error('FHIR DSL accepts only its declared service environment references')
+  }
+  if (binding.envRefs.includes(OATH_MCP.modeEnv) && Object.hasOwn(oathCompactEnvironment(plan.details), OATH_MCP.modeEnv)) {
+    throw new Error('The selected OathMCP Entry uses compact mode. Install the distribution directly to supply OATH_MCP_MODE.')
+  }
+  if (binding.envRefs.some(name => name === 'DB_TYPE' || name.startsWith('ANALYSIS_')) && isReviewedBiomcpSqliteLaunch(plan.details)) {
+    throw new Error('The selected BioMCP Entry uses SQLite. Supply DB_SQLITE_PATH for its local database.')
+  }
+  const analysisMode = reviewedBiomcpAnalysisLaunch(plan.details)
+  if (analysisMode !== undefined && binding.envRefs.some(name => Object.hasOwn(analysisMode.environment, name))) {
+    throw new Error(`The selected BioMCP Entry uses the fixed ${analysisMode.serverName} runtime settings.`)
+  }
   return { ...plan, details: { ...plan.details, envRefs: [...new Set([...(plan.details.envRefs ?? []), ...binding.envRefs])].sort() } }
 }
 
-async function resolveInstallPlan(input: string, options: InstallOptions): Promise<InstallPlan> {
-  const requestedSource = input.trim()
-  if (requestedSource === '') throw new Error('install source must not be empty')
+async function resolveInstallPlan(requestedSource: string, options: InstallOptions, inferred: Awaited<ReturnType<typeof inferType>>, fetcher: typeof fetch): Promise<InstallPlan> {
   const cwd = resolve(options.cwd ?? process.cwd())
   const home = dshHome(options)
-  const fetcher = options.fetch ?? defaultFetch()
-  const catalog = await loadCatalog(options.catalogDirectory)
-  const inferred = await inferType(requestedSource, options, catalog, fetcher)
   const type = inferred.type
   validateTypeOptions(type, options)
+  const catalog = inferred.catalog
+  const taiwanHealthMcp = catalog !== undefined && isTaiwanHealthMcpDistribution(catalog)
+  const fhirDsl = isFhirDslDistribution(catalog)
+  const platformProblem = appleHealthClickHousePlatformProblem(process.platform)
+  if (type === 'mcp' && platformProblem !== undefined) {
+    const pinned = catalog === undefined ? parseGithubLocator(requestedSource) : undefined
+    const fixedClickHouse = catalog !== undefined ? isAppleHealthClickHouseDistribution(catalog)
+      : pinned !== undefined && pinned.subpath === undefined && pinned.skill === undefined
+        && `${pinned.owner}/${pinned.repo}`.toLowerCase() === APPLE_HEALTH_MCP_SOURCE.repository && pinned.ref === APPLE_HEALTH_CLICKHOUSE.revision
+    if (fixedClickHouse) return {
+      type, requestedSource, resolvedSource: catalog?.install.specifier ?? requestedSource, revision: APPLE_HEALTH_CLICKHOUSE.revision,
+      verification: catalog === undefined ? 'provider-metadata' : 'catalog-reviewed', requiresAllowUnreviewed: catalog === undefined,
+      installability: 'unsupported', actions: [], warnings: [],
+      details: { repository: `https://github.com/${APPLE_HEALTH_MCP_SOURCE.repository}`, revision: APPLE_HEALTH_CLICKHOUSE.revision, unsupportedReason: platformProblem },
+    }
+  }
+  if (type === 'mcp' && catalog !== undefined) {
+    if (isDeepResearchMcpSelection(catalog, options.mcpExpectedTool ?? options.catalogMcpTool)) {
+      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('Deep Research catalog connection does not accept launcher or header overrides')
+      const source = DEEP_RESEARCH_MCP
+      const url = deepResearchLoopbackUrl(process.env[source.endpointEnv])
+      return {
+        type, requestedSource, resolvedSource: source.source, revision: source.revision,
+        destination: join(home, 'cordis.patch.yml'), verification: 'catalog-reviewed', requiresAllowUnreviewed: false,
+        actions: ['select the loopback /api/mcp endpoint of a separately deployed Deep Research service', 'register its Streamable HTTP connection in DSH'],
+        warnings: [`Set ${source.endpointEnv} to your running Deep Research /api/mcp endpoint at 127.0.0.1 or [::1]. Configure the model and search service in Deep Research.`],
+        details: {
+          providerKind: 'remote', transport: 'streamable-http', sourceEntrypointKind: source.connection,
+          serverName: source.serverName, repository: source.repository, revision: source.revision,
+          packageName: source.packageName, version: source.version, envRefs: [source.endpointEnv], requiredEnvRefs: [source.endpointEnv],
+          ...(url === undefined ? {} : { url }),
+        },
+      }
+    }
+    const reason = reviewedInactiveMcpTool(catalog.source.repository, catalog.source.revision, (options.mcpExpectedTool ?? options.catalogMcpTool))
+    if (reason !== undefined) return {
+      type, requestedSource, resolvedSource: catalog.install.specifier, revision: catalog.source.revision,
+      verification: 'catalog-reviewed', requiresAllowUnreviewed: false, installability: 'unsupported', actions: [], warnings: [],
+      details: { repository: catalog.source.repository, revision: catalog.source.revision, unsupportedReason: reason },
+    }
+  }
   const requiredEnvRefs = inferred.catalog?.install.requiredEnvRefs ?? []
   const missingEnvRefs = requiredEnvRefs.filter(name => !process.env[name]?.trim())
+  const everyCureMcp = catalog !== undefined && isEveryCureMcpDistribution(catalog)
   const localFileInstallation = options.verificationMode === 'installation' && type === 'mcp'
     && /^(?:github|npm|pypi):/.test(inferred.catalog?.install.specifier ?? requestedSource)
-  if (type === 'mcp' && missingEnvRefs.length > 0 && !localFileInstallation) {
+  if (type === 'mcp' && missingEnvRefs.length > 0 && !localFileInstallation && !everyCureMcp && !taiwanHealthMcp
+    && !fhirDsl && !reviewedFhirHydrantSpecifier(catalog?.install)) {
     return {
       type, requestedSource, resolvedSource: inferred.catalog!.install.specifier,
       revision: inferred.catalog!.source.revision, verification: 'catalog-reviewed',
@@ -183,6 +401,8 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
       warnings: inferred.catalog === undefined ? ['Repository passed structural checks but has not been source-reviewed by this catalog.'] : ['The source commit is reviewed, but the DSH Profile dependency graph is resolved by pnpm at installation time and is not catalog-pinned.'],
       details: {
         packageName: inspection.packageName,
+        ...(inspection.version === undefined ? {} : { declaredVersion: inspection.version }),
+        ...(inspection.peerDependencies === undefined ? {} : { peerDependencies: inspection.peerDependencies }),
         patch: inspection.patch,
         repository: github.repositoryUrl,
         revision: github.revision,
@@ -201,6 +421,7 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
     const selected = options.skill ?? github.skill ?? (github.subpath === undefined ? undefined : github.subpath === '.' ? github.repo : basename(github.subpath))
     const name = skillDirectoryName(selected ?? github.repo)
     const destination = join(home, 'skills', name)
+    const archive = reviewedSkillArchive(github.repositoryUrl, github.revision, github.subpath)
     return {
       type,
       requestedSource,
@@ -209,18 +430,19 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
       destination,
       verification: inferred.catalog === undefined ? 'automatic-inspection' : 'catalog-reviewed',
       requiresAllowUnreviewed: inferred.catalog === undefined,
-      actions: [`fetch exact Git commit ${github.revision}`, `audit and copy one Skill into ${destination}`],
+      actions: [archive === undefined ? `fetch exact Git commit ${github.revision}` : `verify and read the packaged Skill archive ${archive.file}`, `audit and copy one Skill into ${destination}`],
       warnings: inferred.catalog === undefined ? ['Skill files are copied but never executed during installation; their instructions and scripts remain unreviewed.'] : ['Catalog review does not establish medical or clinical validity.'],
       details: {
         repository: github.repositoryUrl,
         revision: github.revision,
+        ...(archive === undefined ? {} : { skillSourceArchive: archive.file, sourceIntegrity: `sha256:${archive.sha256}` }),
         ...(github.subpath === undefined ? {} : { subpath: github.subpath }),
         ...(selected === undefined ? {} : { skill: selected }),
-        ...(inferred.catalog?.install.normalizeSkillManifest === true ? {
-          normalizeSkillManifest: true,
+        ...(inferred.catalog !== undefined && (inferred.catalog.verification.status !== 'listed' || inferred.catalog.install.normalizeSkillManifest === true) ? {
           skillManifestName: inferred.catalog.name,
           skillManifestDescription: inferred.catalog.description.en,
         } : {}),
+        ...(inferred.catalog?.install.normalizeSkillManifest === true ? { normalizeSkillManifest: true } : {}),
       },
     }
   }
@@ -229,11 +451,53 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
     const effectiveSource = inferred.catalog?.install.specifier ?? requestedSource
     const destination = join(home, 'cordis.patch.yml')
     const reviewedGithub = inferred.catalog === undefined ? undefined : parseGithubLocator(effectiveSource)
+    if (taiwanHealthMcp) {
+      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      const pin = TAIWAN_HEALTH_MCP
+      return githubSourcePackagePlan(type, requestedSource, { repository: pin.repository, revision: pin.revision,
+        packageName: pin.packageName, version: pin.version, directory: pin.directory, bin: pin.bin,
+        sourceManifest: pin.manifest, sourceEvidence: { ...pin.sourceEvidence } }, 'npm', home, catalog)
+    }
+    if (catalog !== undefined && isAppleHealthClickHouseDistribution(catalog)) {
+      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      return githubSourcePackagePlan(type, requestedSource, {
+        repository: catalog.source.repository, revision: APPLE_HEALTH_CLICKHOUSE.revision,
+        packageName: APPLE_HEALTH_MCP_SOURCE.packageName, version: APPLE_HEALTH_MCP_SOURCE.version,
+        bin: 'start', pythonRequirements: ['fastmcp>=2.10'], sourceManifest: 'pyproject.toml',
+        sourceEvidence: { 'pyproject.toml': APPLE_HEALTH_CLICKHOUSE.manifestSha256 },
+      }, 'python', home, catalog)
+    }
+    if (catalog !== undefined && isOpenMedMcpDistribution(catalog)) {
+      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      const pin = OPENMED_MCP
+      return githubSourcePackagePlan(type, requestedSource, {
+        repository: pin.repository, revision: pin.revision, packageName: pin.packageName, version: pin.version,
+        bin: pin.entrypoint, pythonRequirements: [...pin.requirements], sourceManifest: 'pyproject.toml', sourceEvidence: { ...pin.files },
+      }, 'python', home, catalog)
+    }
+    if (catalog !== undefined && everyCureMcp) {
+      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      const pin = MEDICAL_MCPS_NATIVE_SOURCE
+      return githubSourcePackagePlan(type, requestedSource, {
+        repository: pin.repository, revision: pin.revision, packageName: pin.packageName, version: pin.version,
+        bin: EVERYCURE_MCP.entrypoint, pythonRequirements: ['neo4j==6.0.3', 'bmt==1.4.6'], sourceManifest: 'pyproject.toml',
+        sourceEvidence: { 'pyproject.toml': pin.manifestSha256, ...EVERYCURE_MCP.originalFiles },
+      }, 'python', home, catalog)
+    }
     if (reviewedGithub !== undefined && inferred.catalog?.install.sourcePaths !== undefined) {
       if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
       if (reviewedGithub.ref !== inferred.catalog.source.revision) throw new Error('catalog GitHub MCP source no longer matches its reviewed revision')
       const serverName = inferred.catalog.install.serverName!
-      const providerHash = createHash('sha256').update(`${effectiveSource}\0${inferred.catalog.install.sourceIntegrity}\0${inferred.catalog.install.pythonRequirements!.join('\0')}\0${inferred.catalog.install.pythonModule}\0${inferred.catalog.install.pythonObject}`).digest('hex').slice(0, 16)
+      const overlay = isPdbMcpDistribution(inferred.catalog)
+        ? { integrity: PDB_MCP.installedSourceIntegrity, action: 'apply the reviewed Protein Data Bank stdio and RCSB readers' }
+        : isAppleHealthDuckDbDistribution(inferred.catalog)
+          ? { integrity: APPLE_HEALTH_DUCKDB.installedSourceIntegrity, action: 'apply the reviewed Apple Health DuckDB query module' }
+          : isOpenGenesMcpDistribution(inferred.catalog)
+            ? { integrity: OPEN_GENES_MCP.installedSourceIntegrity, action: 'prepare the fixed OpenGenes database and documentation for local stdio' }
+            : undefined
+      const installedSourceIntegrity = overlay?.integrity
+      const sourceIdentity = installedSourceIntegrity === undefined ? '' : `\0${installedSourceIntegrity}`
+      const providerHash = createHash('sha256').update(`${effectiveSource}\0${inferred.catalog.install.sourceIntegrity}\0${inferred.catalog.install.pythonRequirements!.join('\0')}\0${inferred.catalog.install.pythonModule}\0${inferred.catalog.install.pythonObject}${sourceIdentity}`).digest('hex').slice(0, 16)
       const providerPath = join(home, 'dsh-med', 'providers', 'mcp', `github-${slug(serverName)}-${providerHash}`)
       return {
         type,
@@ -243,12 +507,15 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
         destination,
         verification: 'catalog-reviewed',
         requiresAllowUnreviewed: false,
-        actions: [`fetch exact Git commit ${inferred.catalog.source.revision} with only the reviewed source paths`, `install exact Python requirements into an isolated provider`, 'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
+        actions: [`fetch exact Git commit ${inferred.catalog.source.revision} with only the reviewed source paths`,
+          ...(overlay === undefined ? [] : [overlay.action]),
+          'install exact Python requirements into an isolated provider', 'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
         warnings: ['The selected source and direct Python requirements are fixed; dependency wheels are resolved and recorded during isolated installation. MCP verification does not establish medical or clinical validity.'],
         details: {
           transport: 'stdio', providerKind: 'github-python', providerPath,
           repository: inferred.catalog.source.repository, sourcePaths: inferred.catalog.install.sourcePaths,
           sourceIntegrity: inferred.catalog.install.sourceIntegrity!, pythonRequirements: inferred.catalog.install.pythonRequirements!,
+          ...(installedSourceIntegrity === undefined ? {} : { installedSourceIntegrity }),
           pythonPath: inferred.catalog.install.pythonPath!, pythonModule: inferred.catalog.install.pythonModule!, pythonObject: inferred.catalog.install.pythonObject!,
           serverName, args: inferred.catalog.install.args ?? [],
           ...(inferred.catalog.install.envRefs === undefined ? {} : { envRefs: inferred.catalog.install.envRefs }), ...(inferred.catalog.install.requiredEnvRefs === undefined ? {} : { requiredEnvRefs: inferred.catalog.install.requiredEnvRefs }),
@@ -277,33 +544,63 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
         throw error
       }
       if (inferred.catalog?.install.integrity !== undefined && inferred.catalog.install.integrity !== npm.integrity) throw new Error('npm MCP integrity no longer matches the reviewed catalog entry')
-      const serverName = inferred.catalog?.install.serverName ?? npmLocator.serverName ?? slug(npm.bin).slice(0, 32)
       const args = inferred.catalog?.install.args ?? npmLocator.args
       const configurationRefs = langcareMcpConfigEnvironment(npm, args)
-      const analysisRefs = biomcpAnalysisEnvironment(npm, process.env)
-      const npmRuntimePolicy = biomcpBedRuntimePolicy(npm, process.env)
-      const reviewedLockFile = inferred.catalog?.install.lockFile
-      const reviewedLockSha256 = inferred.catalog?.install.lockSha256
-      const npmRuntimeRequirements = biomcpAnalysisPeerRequirements(npm, process.env, reviewedLockSha256)
-      const providerHash = createHash('sha256').update(`${npm.packageName}\0${npm.version}\0${npm.integrity}\0${npm.bin}\0${reviewedLockSha256 ?? ''}${npmRuntimeRequirements.length === 0 ? '' : '\0' + biomcpAnalysisPeerIdentity(npmRuntimeRequirements)}${npmRuntimePolicy === undefined ? '' : '\0' + biomcpBedRuntimeIdentity(npmRuntimePolicy)}`).digest('hex').slice(0, 16)
-      const providerPath = join(home, 'dsh-med', 'providers', 'mcp', `npm-${slug(npm.bin)}-${providerHash}`)
+      const catalogInstall = inferred.catalog?.install
+      const analysisCoreLock = args.length === 0 ? biomcpAnalysisCoreLock(npm, catalogInstall?.lockSha256) : undefined
+      const sqliteLock = isReviewedBiomcpSqliteEntry(catalog?.source.repository, catalog?.source.revision, catalog?.id, (options.mcpExpectedTool ?? options.catalogMcpTool))
+        ? analysisCoreLock : undefined
+      const analysisMode = analysisCoreLock === undefined ? undefined
+        : biomcpAnalysisEntryMode(catalog?.source.repository, catalog?.source.revision, catalog?.id, (options.mcpExpectedTool ?? options.catalogMcpTool))
+      const analysisEnvironment = analysisMode?.environment ?? (sqliteLock === undefined ? process.env : {})
+      const analysisRefs = analysisMode === undefined ? biomcpAnalysisEnvironment(npm, analysisEnvironment) : []
+      const npmRuntimePolicy = biomcpBedRuntimePolicy(npm, analysisEnvironment)
+      const lock = sqliteLock ?? analysisMode?.lock ?? biomcpOptionalPeerLock(npm, catalogInstall?.lockSha256, analysisEnvironment) ?? catalogInstall
+      const reviewedLockFile = lock?.lockFile
+      const reviewedLockSha256 = lock?.lockSha256
+      const oathCompact = isReviewedOathCompactTool(catalog?.source.repository, catalog?.source.revision, (options.mcpExpectedTool ?? options.catalogMcpTool))
+        && args.length === 0 && isReviewedOathArtifact(npm, reviewedLockSha256)
+      const serverName = sqliteLock !== undefined ? BIOMCP_SQLITE.serverName : oathCompact ? OATH_MCP.compactServerName
+        : analysisMode?.serverName ?? catalogInstall?.serverName ?? npmLocator.serverName ?? slug(npm.bin).slice(0, 32)
+      const envRefs = sqliteLock !== undefined ? [BIOMCP_SQLITE.pathEnv]
+        : oathCompact ? catalogInstall?.envRefs?.filter(name => name !== OATH_MCP.modeEnv) : analysisMode?.envRefs ?? catalogInstall?.envRefs
+      const requiredEnvRefs = sqliteLock !== undefined ? [BIOMCP_SQLITE.pathEnv]
+        : analysisMode === undefined ? catalogInstall?.requiredEnvRefs : []
+      const managedR = analysisMode?.environment.ANALYSIS_R === '1'
+      const npmRuntimeRequirements = biomcpAnalysisPeerRequirements(npm, analysisEnvironment, reviewedLockSha256)
+      const runtimeIdentity = [
+        ...(npmRuntimeRequirements.length === 0 ? [] : [biomcpAnalysisPeerIdentity(npmRuntimeRequirements)]),
+        ...(npmRuntimePolicy === undefined ? [] : [biomcpBedRuntimeIdentity(npmRuntimePolicy)]),
+        // Keep direct installs and compact Entries independently uninstallable.
+        ...(oathCompact ? [OATH_MCP.compactServerName] : []),
+        ...(sqliteLock !== undefined ? [BIOMCP_SQLITE.serverName] : []),
+        ...(analysisMode === undefined ? [] : [analysisMode.serverName]),
+        ...(managedR ? [BIOMCP_R_MIRROR.sha256] : []),
+      ]
+      const providerPath = npmMcpProviderPath(home, npm, reviewedLockSha256, runtimeIdentity)
       const runtimeDirectoryEnv = inferred.catalog?.install.runtimeDirectoryEnv
-      const runtimeDirectory = runtimeDirectoryEnv === undefined ? undefined : join(home, 'dsh-med', 'runtime', 'mcp', serverName)
+      // Firecrawl loads .env relative to its working directory. Use the owned runtime directory for stdio.
+      const runtimeDirectory = sqliteLock !== undefined || analysisMode !== undefined || runtimeDirectoryEnv !== undefined || isReviewedPancrePalPubmedArtifact(npm)
+        || isReviewedFirecrawlMcp({ ...npm, lockFileSha256: reviewedLockSha256 })
+        ? join(home, 'dsh-med', 'runtime', 'mcp', serverName) : undefined
       return {
         type,
         requestedSource,
         resolvedSource: `npm:${npm.packageName}@${npm.version}?bin=${encodeURIComponent(npm.bin)}`,
+        ...(fhirDsl ? { revision: FHIR_DSL.revision } : {}),
         destination,
         verification: inferred.catalog === undefined ? 'provider-metadata' : 'catalog-reviewed',
         requiresAllowUnreviewed: inferred.catalog === undefined,
-        actions: [`install ${npm.packageName}@${npm.version} into an isolated provider`, 'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
+        actions: [`install ${npm.packageName}@${npm.version} into an isolated provider`,
+          ...(managedR ? ['fetch and verify the pinned WebR package mirror'] : []),
+          'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
         warnings: ['MCP protocol verification does not establish medical or clinical validity.'],
-        details: { transport: 'stdio', providerKind: 'npm', providerPath, packageName: npm.packageName, version: npm.version, bin: npm.bin, binEntrypoint: npm.binEntrypoint, integrity: npm.integrity, ...(inferred.catalog?.install.lockIntegrity === undefined || reviewedLockFile === undefined ? {} : { lockIntegrity: inferred.catalog.install.lockIntegrity }), ...(reviewedLockFile === undefined ? {} : { lockFilePath: catalogLockPath(reviewedLockFile, options.catalogDirectory), lockFileSha256: reviewedLockSha256! }), serverName, args,
-          ...(inferred.catalog?.install.envRefs === undefined && configurationRefs.length === 0 && analysisRefs.length === 0 ? {} : { envRefs: [...new Set([...(inferred.catalog?.install.envRefs ?? []), ...configurationRefs, ...analysisRefs])] }),
+        details: { transport: 'stdio', providerKind: 'npm', providerPath, packageName: npm.packageName, version: npm.version, bin: npm.bin, binEntrypoint: npm.binEntrypoint, integrity: npm.integrity, ...(lock?.lockIntegrity === undefined || reviewedLockFile === undefined ? {} : { lockIntegrity: lock.lockIntegrity }), ...(reviewedLockFile === undefined ? {} : { lockFilePath: catalogLockPath(reviewedLockFile, options.catalogDirectory), lockFileSha256: reviewedLockSha256! }), serverName, args,
+          ...(envRefs === undefined && configurationRefs.length === 0 && analysisRefs.length === 0 ? {} : { envRefs: [...new Set([...(envRefs ?? []), ...configurationRefs, ...analysisRefs])] }),
           ...(npmRuntimeRequirements.length === 0 ? {} : { npmRuntimeRequirements }),
           ...(npmRuntimePolicy === undefined ? {} : { npmRuntimePolicy }),
-          ...(inferred.catalog?.install.requiredEnvRefs === undefined && configurationRefs.length === 0 ? {} : { requiredEnvRefs: [...new Set([...(inferred.catalog?.install.requiredEnvRefs ?? []), ...configurationRefs])] }),
-          ...(runtimeDirectory === undefined ? {} : { runtimeDirectory, runtimeDirectoryEnv: runtimeDirectoryEnv! }) },
+          ...(requiredEnvRefs === undefined && configurationRefs.length === 0 ? {} : { requiredEnvRefs: [...new Set([...(requiredEnvRefs ?? []), ...configurationRefs])] }),
+          ...(runtimeDirectory === undefined ? {} : { runtimeDirectory }), ...(runtimeDirectoryEnv === undefined ? {} : { runtimeDirectoryEnv }) },
       }
     }
     if (options.bin !== undefined) throw new Error('--bin is only valid for an npm MCP source')
@@ -335,9 +632,14 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
       const censusRequirements = reviewedToolUniverseCensusRequirements({ repository: inferred.catalog?.source.repository ?? '',
         revision: inferred.catalog?.source.revision ?? '', packageName: python.packageName, version: python.version,
         integrity: python.integrity }, options.mcpToolSelection?.name ?? '')
+      const oxo = inferred.catalog?.providerRef === 'mcp:mims-harvard/tooluniverse'
+        && inferred.catalog.source.repository.toLowerCase() === TOOLUNIVERSE_OXO.repository
+        && reviewedToolUniverseOxoTool({ ...python, revision: inferred.catalog.source.revision }, options.mcpToolSelection?.name)
       // 数据：原共享Provider与Census依赖闭包；算法：为Census选择独立服务名/选择文件，允许它和原工具同时挂载。
-      const serverName = censusRequirements.length === 0 ? python.serverName : `${python.serverName}-cellxgene`
+      const serverName = oxo ? TOOLUNIVERSE_OXO.serverName
+        : censusRequirements.length === 0 ? python.serverName : `${python.serverName}-cellxgene`
       const toolSelection = toolUniverseSelectionPlan(options.mcpToolSelection, inferred.catalog, home, serverName)
+      if (oxo && toolSelection !== undefined) toolSelection.args.push(...toolUniverseOxoArgs(toolSelection.runtimeDirectory))
       const pin = sourceFallbackPin(options, inferred.catalog)
       const requirements = [...new Set([
         ...(mergedPythonRequirements(inferred.catalog, pin) ?? []),
@@ -346,16 +648,19 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
       ])]
       const pythonRequirements = requirements.length === 0 ? undefined : requirements
       const censusRepair = toolUniverseCensusRepairKey({ details: { packageName: python.packageName, version: python.version, integrity: python.integrity, pythonRequirements: requirements } })
-      const providerHash = createHash('sha256').update(`${python.packageName}\0${python.version}\0${python.integrity}\0${python.entrypoint}\0${(pythonRequirements ?? []).join('\0')}${censusRepair === '' ? '' : '\0census-repair:' + censusRepair}`).digest('hex').slice(0, 16)
-      const providerPath = join(home, 'dsh-med', 'providers', 'mcp', `pypi-${slug(python.entrypoint)}-${providerHash}${inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? '-tucompat' : ''}`)
+      const omicverseRegistry = inferred.catalog !== undefined && isOmicverseRegistryDistribution(inferred.catalog)
+      const longevityMetadata = inferred.catalog !== undefined && reviewedLongevityMetadataDistribution(inferred.catalog) !== undefined
+      const pathwayCommons = isPathwayCommonsDistribution(inferred.catalog)
+      const retainRevision = oxo || omicverseRegistry || longevityMetadata || pathwayCommons || reviewedTuConnectedTool({ providerKind: 'pypi', packageName: python.packageName,
+        version: python.version, integrity: python.integrity, revision: inferred.catalog?.source.revision }, options.mcpToolSelection?.name ?? '') !== undefined
+      const policySuffix = inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? '-tucompat' : ''
+      const scopedSuffix = omicverseRegistry ? '-registry' : longevityMetadata ? '-metadata' : pathwayCommons ? '-pathway-commons' : ''
+      const providerPath = pypiMcpProviderPath(home, python, requirements, censusRepair) + policySuffix + scopedSuffix
       return {
         type,
         requestedSource,
         resolvedSource: `pypi:${python.packageName}@${python.version}?entrypoint=${encodeURIComponent(python.entrypoint)}`,
-        // 数据：两项连接工具的固定Catalog来源；算法：保留真实revision供运行配置和加载器选择核对，其他PyPI计划保持。
-        ...(reviewedTuConnectedTool({ providerKind: 'pypi', packageName: python.packageName, version: python.version,
-          integrity: python.integrity, revision: inferred.catalog?.source.revision }, options.mcpToolSelection?.name ?? '') === undefined
-          ? {} : { revision: inferred.catalog!.source.revision }),
+        ...(retainRevision ? { revision: inferred.catalog!.source.revision } : {}),
         destination,
         verification: inferred.catalog === undefined ? 'provider-metadata' : 'catalog-reviewed',
         requiresAllowUnreviewed: inferred.catalog === undefined,
@@ -524,8 +829,7 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
     ])]
     const lookupRecipe = pythonCliLookupRecipeKey({ type, details: { providerKind: 'pypi-cli', packageName: python.packageName, version: python.version, integrity: python.integrity, entrypoint: python.entrypoint } })
     const runtimeIdentity = (pythonRequirements.length === 0 ? '' : `\0${pythonRequirements.join('\0')}`) + (lookupRecipe === undefined ? '' : '\0lookup-recipe:' + lookupRecipe)
-    const providerHash = createHash('sha256').update(`${python.packageName}\0${python.version}\0${python.integrity}\0${python.entrypoint}${runtimeIdentity}`).digest('hex').slice(0, 16)
-    const providerId = `cli-${slug(python.entrypoint).slice(0, 30)}-${providerHash.slice(0, 12)}`
+    const providerId = pypiCliProviderId(python, runtimeIdentity)
     const providerPath = join(home, 'dsh-med', 'providers', 'cli', `pypi-${providerId}`)
     const destination = providerPath
     return {
@@ -566,11 +870,7 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
   const catalogBin = inferred.catalog === undefined ? undefined : parseNpmLocator(inferred.catalog.install.specifier)?.bin
   if (inferred.catalog !== undefined && options.bin !== undefined && options.bin !== catalogBin) throw new Error('--bin cannot override the reviewed catalog selection')
   if (inferred.catalog?.install.integrity !== undefined && inferred.catalog.install.integrity !== npm.integrity) throw new Error('npm CLI integrity no longer matches the reviewed catalog entry')
-  const packageId = createHash('sha256').update(npm.packageName).digest('hex').slice(0, 8)
-  const integrityId = createHash('sha256').update(npm.integrity).digest('hex').slice(0, 12)
-  const binId = npm.bin.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 35)
-  const initializerRecipe = medplumInitializerRecipe(npm)
-  const providerId = `cli-${binId}-${packageId}-${integrityId.slice(0, 8)}${initializerRecipe === undefined ? '' : `-${initializerRecipe.slice(0, 12)}`}`
+  const providerId = npmCliProviderId(npm, medplumInitializerRecipe(npm))
   const destination = join(home, 'dsh-med', 'providers', 'cli', `npm-${providerId}-${npm.version}`)
   return {
     type,
@@ -585,8 +885,51 @@ async function resolveInstallPlan(input: string, options: InstallOptions): Promi
   }
 }
 
-/** 数据：固定 Plugin 计划与旧回执；算法：核对 Profile 归属，原生装配失败时撤回本次新增。 */
-async function installPlugin(plan: InstallPlan, options: InstallOptions, previousDependency?: string): Promise<string> {
+/** Restore the old Profile package and configuration if a reviewed host upgrade fails. */
+async function snapshotPluginProfile(profileDirectory: string, packageName: string) {
+  const modules = join(profileDirectory, 'node_modules')
+  const readInstalledManifest = async () => {
+    const installed = await realpath(join(modules, ...packageName.split('/')))
+    await assertOwnedPath(modules, installed, 'installed Plugin package')
+    const manifest = join(installed, 'package.json')
+    if (!await isSafeRegularFile(manifest)) throw new Error('installed Plugin manifest is missing or unsafe')
+    return readFile(manifest)
+  }
+  const previousManifest = await readInstalledManifest()
+  const snapshots = await Promise.all(['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'cordis.patch.yml'].map(async name => {
+    const path = join(profileDirectory, name)
+    const info = await lstat(path).catch(error => {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+      throw error
+    })
+    if (info !== undefined && (!info.isFile() || info.isSymbolicLink())) throw new Error(`unsafe Profile package-manager file: ${path}`)
+    return { name, path, bytes: info === undefined ? undefined : await readFile(path) }
+  }))
+  const restoreFiles = async () => {
+    for (const { path, bytes } of snapshots) {
+      if (bytes === undefined) await rm(path, { force: true })
+      else await replaceTextFile(path, bytes)
+    }
+  }
+  return async (reinstall: (lockFlag: string) => ReturnType<typeof run>) => {
+    await restoreFiles()
+    try {
+      const lockfile = snapshots.find(file => file.name === 'pnpm-lock.yaml')?.bytes
+      const result = await reinstall(lockfile === undefined ? '--config.lockfile=false' : '--frozen-lockfile')
+      const manifest = await readInstalledManifest()
+      // During rollback, the newer Host can still reject the restored legacy Plugin at boot.
+      const restoredLegacyPackage = result.stderr.includes(`dsh: installation rejected: Plugin ${packageName}@`)
+      if (!manifest.equals(previousManifest) || (result.exitCode !== 0 && !restoredLegacyPackage)) {
+        throw new Error(`DSH did not restore the previous Plugin resolution: ${result.stderr.trim() || result.stdout.trim()}`)
+      }
+    } finally {
+      await restoreFiles()
+    }
+  }
+}
+
+/** 数据：固定 Plugin 计划与旧回执；算法：核对 Profile 归属，装配失败时恢复已有依赖。 */
+async function installPlugin(plan: InstallPlan, options: InstallOptions, previous: InstallPlan | undefined, persist: (path: string) => Promise<void>): Promise<string> {
   const cwd = resolve(options.cwd ?? process.cwd())
   const dsh = await dshArgv(cwd)
   const profile = plan.profile!
@@ -599,21 +942,56 @@ async function installPlugin(plan: InstallPlan, options: InstallOptions, previou
     const packageName = plan.details.packageName!
     const validate = async () => {
       const dump = await runner([...dsh, '--profile', profile, '--dump-config'], {cwd, env, timeoutMs:120_000})
-      if (dump.exitCode !== 0) throw new Error(`DSH Plugin configuration check failed: ${(dump.stderr.trim() || dump.stdout.trim()).slice(0,400)}`)
+      const skipped = dump.stderr.split('\n').find(line => line.includes(`skipping profile bundle "${packageName}"`))
+      if (dump.exitCode !== 0 || skipped !== undefined) throw new Error(`DSH Plugin configuration check failed: ${(skipped ?? (dump.stderr.trim() || dump.stdout.trim())).slice(0,400)}`)
     }
+    const policies = reviewedPluginManifestPolicies(plan.details.repository ?? '', plan.revision ?? '', packageName)
+    const hostScoped = policies.some(candidate => candidate.dshVersion !== undefined)
+    let policy = policies.find(candidate => candidate.dshVersion === undefined)
+    if (hostScoped) {
+      const host = await runner([...dsh, '--version'], { cwd, env, timeoutMs: 30_000 })
+      if (host.exitCode !== 0 && previous?.details.profileCompatibility !== undefined) throw new Error('could not check the host version for the installed DSH Plugin')
+      if (host.exitCode === 0) policy = policies.find(candidate => candidate.dshVersion === host.stdout.trim()) ?? policy
+    }
+    const needsStaging = plan.details.subpath !== undefined && plan.details.subpath !== '.' || policy !== undefined
     const existing = await profileDependencyValue(options, profile, packageName)
+    let previousLink: string | undefined
+    let restoreProfile: Awaited<ReturnType<typeof snapshotPluginProfile>> | undefined
     if (existing !== undefined) {
-      if (existing !== previousDependency) throw new Error(`profile ${profile} already contains ${packageName}; its existing dependency does not match an installation receipt`)
-      await validate()
-      plan.details.profileDependency = existing
-      return profileDirectory
+      if (existing !== previous?.details.profileDependency) throw new Error(`profile ${profile} already contains ${packageName}; its existing dependency does not match an installation receipt`)
+      if (needsStaging && existing.startsWith('link:')) {
+        const previousSource = resolve(profileDirectory, existing.slice('link:'.length))
+        await assertOwnedPath(pluginStagingRoot(options), previousSource, 'previous Plugin source')
+        if (!await isSafeRegularFile(join(previousSource, 'package.json'))) throw new Error('previous Plugin source is missing its manifest')
+        previousLink = dshPluginLocalSourceArgument(previousSource)
+      } else if (hostScoped && existing.startsWith('file:') && previous?.details.profileCompatibility !== policy?.id) {
+        const previousSource = resolve(profileDirectory, existing.slice('file:'.length))
+        await assertOwnedPath(pluginStagingRoot(options), previousSource, 'previous Plugin source')
+        if (!await isSafeRegularFile(join(previousSource, 'package.json'))) throw new Error('previous Plugin source is missing its manifest')
+        restoreProfile = await snapshotPluginProfile(profileDirectory, packageName)
+      } else {
+        await validate()
+        plan.details.profileDependency = existing
+        if (policy !== undefined) plan.details.profileCompatibility = policy.id
+        await persist(profileDirectory)
+        return profileDirectory
+      }
     }
     let staging: string | undefined
-    let installedDependency: string | undefined
+    let installedDependency = existing
+    let updatingProfile = false
+    const removePackage = async () => {
+      let removed: Awaited<ReturnType<typeof run>>
+      try {
+        removed = await runner([...dsh, 'plugin', '--profile', profile, 'remove', ...DSH_PLUGIN_SKIP_BUILD_FLAGS, packageName], {cwd, env, timeoutMs: 120_000})
+      } finally {
+        installedDependency = await profileDependencyValue(options, profile, packageName)
+      }
+      if (removed.exitCode !== 0 || installedDependency !== undefined) throw new Error('DSH did not remove the Plugin dependency: ' + (removed.stderr.trim() || removed.stdout.trim()))
+    }
     try {
       let installSource = plan.resolvedSource
-      if (plan.details.subpath !== undefined && plan.details.subpath !== '.' ||
-          requiresReviewedPluginManifest(plan.details.repository ?? '', plan.revision ?? '')) {
+      if (needsStaging) {
         const stagingRoot = pluginStagingRoot(options)
         await ensureManagedDirectory(dshHome(options), stagingRoot, 'plugin source staging directory')
         staging = await mkdtemp(join(stagingRoot, 'github-plugin-'))
@@ -623,41 +1001,75 @@ async function installPlugin(plan: InstallPlan, options: InstallOptions, previou
         const pluginSource = join(staging, 'selected', subpath)
         await ensureManagedDirectory(dshHome(options), pluginSource, 'plugin source directory')
         const manifestPath = join(pluginSource, 'package.json'), original = await readFile(manifestPath, 'utf8')
-        const adapted = reviewedPluginManifest(plan.details.repository, plan.revision!, original)
-        if (adapted !== original) {
+        if (policy !== undefined) {
+          const adapted = reviewedPluginManifest(policy, original)
           const originalSha256 = sha256Bytes(original), adaptedSha256 = sha256Bytes(adapted)
+          const inputDigests: Record<string, string> = {}
+          const files = await reviewedPluginSourceEdits(policy, async path => {
+            const sourceFile = join(pluginSource, path)
+            if (!await isSafeRegularFile(sourceFile)) throw new Error(`reviewed DSH Plugin source file is missing or unsafe: ${path}`)
+            const bytes = await readFile(sourceFile, 'utf8')
+            inputDigests[path] = sha256Bytes(bytes)
+            return bytes
+          })
+          for (const [path, bytes] of Object.entries(files)) await writeFile(join(pluginSource, path), bytes)
           await writeFile(join(staging, 'source-package.json'), original)
           await writeFile(manifestPath, adapted)
-          await writeFile(join(staging, 'dsh-med-adaptation.json'), JSON.stringify({repository:plan.details.repository, revision:plan.revision, originalSha256, adaptedSha256, policy:'deep-research-published-peers-v1'},null,2)+'\n')
-          plan.warnings.push(`Applied reviewed DeepResearch peer compatibility; source manifest sha256:${originalSha256}, installation manifest sha256:${adaptedSha256}.`)
+          const outputDigests = Object.fromEntries(Object.entries(files).map(([path, bytes]) => [path, sha256Bytes(bytes)]))
+          await writeFile(join(staging, 'dsh-med-adaptation.json'), JSON.stringify({repository:plan.details.repository, revision:plan.revision, originalSha256, adaptedSha256, policy:policy.id, dshVersion:policy.dshVersion, inputDigests, outputDigests},null,2)+'\n')
+          plan.warnings.push(`Applied reviewed DSH Plugin compatibility ${policy.id}. Source manifest ${originalSha256}, installation manifest ${adaptedSha256}.`)
         }
-        installSource = dshPluginLocalSourceArgument(pluginSource)
+        // A directory locator creates a development link. A package locator installs its dependencies.
+        installSource = dshPluginLocalSourceArgument(pluginSource, process.platform, 'package')
       }
-      await writePnpmAllowBuilds(profileDirectory, [packageName])
+      if (previousLink !== undefined) {
+        // pnpm can retain the old link resolution when an existing specifier is replaced in place.
+        await removePackage()
+      }
+      updatingProfile = true
+      const buildFlags = needsStaging ? DSH_PLUGIN_SKIP_BUILD_FLAGS : ['--ignore-scripts']
+      if (!needsStaging) await writePnpmAllowBuilds(profileDirectory, [packageName])
       const addPackage = async () => {
         let result: Awaited<ReturnType<typeof run>>
         try {
-          result = await runner([...dsh,'plugin','--profile',profile,'add','--ignore-scripts',installSource],{cwd,env,timeoutMs:600_000})
+          result = await runner([...dsh, 'plugin', '--profile', profile, 'add', ...buildFlags, installSource], {cwd, env, timeoutMs: 600_000})
         } finally {
           installedDependency = await profileDependencyValue(options, profile, packageName)
         }
-        await writePnpmAllowBuilds(profileDirectory,pnpmBlockedBuildKeys(result.stderr+'\n'+result.stdout,packageName))
+        if (!needsStaging) await writePnpmAllowBuilds(profileDirectory, pnpmBlockedBuildKeys(result.stderr + '\n' + result.stdout, packageName))
         return result
       }
       let add = await addPackage()
       if (add.exitCode !== 0) add = await addPackage()
       if (add.exitCode !== 0) throw new Error(`DSH Plugin installation failed: ${[add.stderr.trim(),add.stdout.trim()].filter(Boolean).join('\n')}`)
       if (installedDependency === undefined) throw new Error('DSH Plugin add did not persist an exact Profile dependency')
+      if (needsStaging && !installedDependency.startsWith('file:')) throw new Error('DSH Plugin add did not install the staged source as a package')
       await validate()
+      if (needsStaging) {
+        const modules = join(profileDirectory, 'node_modules')
+        const installed = await realpath(join(modules, ...packageName.split('/'))).catch(() => undefined)
+        if (installed === undefined || !await isSafeRegularFile(join(installed, 'package.json'))) throw new Error('DSH Plugin package is missing from the Profile dependency tree')
+        await assertOwnedPath(modules, installed, 'installed Plugin package')
+      }
       plan.details.profileDependency = installedDependency
+      if (policy !== undefined) plan.details.profileCompatibility = policy.id
+      await persist(profileDirectory)
       return profileDirectory
     } catch (error) {
-      if (installedDependency !== undefined) {
+      if (installedDependency !== existing || (restoreProfile !== undefined && updatingProfile)) {
         try {
           if (await profileDependencyValue(options, profile, packageName) !== installedDependency) throw new Error('Profile dependency changed during Plugin verification')
-          const removed = await withProcessRecovery(() => runner([...dsh,'plugin','--profile',profile,'remove',packageName],{cwd,env,timeoutMs:120_000}))
-          if (removed.exitCode !== 0 || await profileDependencyValue(options, profile, packageName) !== undefined) {
-            throw new Error('DSH did not remove the new dependency: '+(removed.stderr.trim() || removed.stdout.trim()))
+          if (restoreProfile !== undefined) {
+            await withProcessRecovery(() => restoreProfile!(lockFlag => runner([...dsh, 'plugin', '--profile', profile, 'install', lockFlag, ...DSH_PLUGIN_SKIP_BUILD_FLAGS], {cwd, env, timeoutMs: 120_000})))
+            if (await profileDependencyValue(options, profile, packageName) !== existing) throw new Error('DSH did not restore the previous Profile dependency')
+          } else {
+            if (installedDependency !== undefined) await withProcessRecovery(removePackage)
+            if (previousLink !== undefined) {
+              const restored = await withProcessRecovery(() => runner([...dsh, 'plugin', '--profile', profile, 'add', ...DSH_PLUGIN_SKIP_BUILD_FLAGS, previousLink!], {cwd, env, timeoutMs: 120_000}))
+              if (restored.exitCode !== 0 || await profileDependencyValue(options, profile, packageName) !== existing) {
+                throw new Error('DSH did not restore the previous Profile dependency: ' + (restored.stderr.trim() || restored.stdout.trim()))
+              }
+            }
           }
         } catch (rollbackError) {
           throw new AggregateError([error,rollbackError], 'DSH Plugin verification failed and its dependency could not be rolled back', {cause:error})
@@ -675,7 +1087,11 @@ async function installSkill(plan: InstallPlan, options: InstallOptions): Promise
   const staging = await mkdtemp(join(tmpdir(), 'dsh-med-skill-'))
   try {
     let source = ''
-    if (options.run !== undefined && options.fetch === undefined) {
+    const archive = reviewedSkillArchive(plan.details.repository!, plan.revision!, plan.details.subpath)
+    if (archive !== undefined) {
+      reportProgress(options, 'download', 'verify the packaged Skill archive for the pinned GitHub commit')
+      source = await findSkill(await materializeSkillArchive(archive, staging), plan)
+    } else if (options.run !== undefined && options.fetch === undefined) {
       // Keep the injected Git path for embedders and tests. The normal CLI path
       // uses bounded HTTPS file downloads, which are more reliable on Windows.
       const repo = join(staging, 'repo')
@@ -756,29 +1172,7 @@ async function installSkill(plan: InstallPlan, options: InstallOptions): Promise
         verbatimSymlinks: true,
         filter: path => path === source || !SKILL_IGNORED_DIRECTORIES.has(basename(path)),
       })
-      if (plan.details.normalizeSkillManifest === true) {
-        const name = plan.details.skillManifestName
-        const description = plan.details.skillManifestDescription
-        if (name === undefined || name.trim() === '' || name.length > 200 || description === undefined || description.trim() === '' || description.length > 4_000) throw new Error('reviewed Skill normalization metadata is invalid')
-        const manifestPath = join(prepared, 'SKILL.md')
-        const content = await readFile(manifestPath, 'utf8')
-        const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)
-        let metadata: Record<string, unknown> = {}
-        let body = content
-        if (match !== null) {
-          try {
-            const parsed = parse(match[1]!) as unknown
-            if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
-              metadata = parsed as Record<string, unknown>
-              body = content.slice(match[0].length)
-            }
-          } catch {
-            // Preserve malformed reviewed source verbatim below the normalized manifest.
-          }
-        }
-        const frontmatter = stringify({ ...metadata, name: name.trim(), description: description.trim() }, { lineWidth: 0, sortMapEntries: true }).trimEnd()
-        await writeFile(manifestPath, `---\n${frontmatter}\n---\n${body}`, 'utf8')
-      }
+      await prepareSkillManifest(prepared, plan)
       await collectSkillFiles(prepared)
       await writeFile(join(prepared, '.dsh-med-owner.json'), `${JSON.stringify({ schemaVersion: 1, installationId: installationId(plan), source: plan.resolvedSource }, null, 2)}\n`, { encoding: 'utf8', flag: 'wx' })
       if (existing) {
@@ -962,7 +1356,7 @@ async function prepareGithubNpmMcp(plan: InstallPlan, options: InstallOptions): 
     const located = await locateGithubNpmDirectory(plan, options.fetch ?? defaultFetch())
     if (located !== undefined) {
       plan.details.subpath = located
-      const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '')
+      const policy = reviewedNodeSourceEntrypoint(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.version ?? '', plan.type)
       plan.details.sourcePaths = [...new Set([located, ...(policy?.sourcePaths ?? [])])]
     }
     reportProgress(options, 'download', 'fetch the pinned GitHub source')
@@ -973,7 +1367,7 @@ async function prepareGithubNpmMcp(plan: InstallPlan, options: InstallOptions): 
     if (typeof manifest.name === 'string' && manifest.name !== plan.details.packageName) throw new Error('source package name does not match the pinned identity')
     if (typeof manifest.version === 'string' && manifest.version !== plan.details.version) throw new Error('source package version does not match the pinned source version')
     const workspace = reviewedNpmWorkspace(plan.details.repository!, plan.revision!, plan.details.packageName!)
-    const nodePolicy = reviewedNodeSourceEntrypoint(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!)
+    const nodePolicy = reviewedNodeSourceEntrypoint(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!, plan.type)
     if (nodePolicy?.build !== undefined) {
       if (workspace !== undefined) throw new Error('reviewed locked npm build conflicts with the workspace policy')
       await buildReviewedNodeSource(work, nodePolicy, runner, await npmDependencyEnvironment(options))
@@ -1017,7 +1411,7 @@ async function prepareGithubNpmMcp(plan: InstallPlan, options: InstallOptions): 
     const probe = plan.type === 'mcp'
       ? await probeGithubNpmMcp(finalWork, finalLaunch, args, plan, runner)
       : { tools: [] as string[] }
-    await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'github-npm-mcp', packageName: plan.details.packageName, version: plan.details.version, repository: plan.details.repository, revision: plan.revision, bin: plan.details.bin, nodeRuntime: plan.details.nodeRuntime ?? 'node', nodeRuntimeVersion: plan.details.nodeRuntimeVersion, runtimeRequirements: plan.details.runtimeRequirements ?? [], runtimeExecutablePresent: plan.details.runtimeExecutablePresent, sourceEvidence: plan.details.sourceEvidence, ...(nodePolicy?.build === undefined ? {} : { upstreamBinDeclared: false, generatedBuild: JSON.parse(String(plan.details.nodeBuildEvidence)) }), tools: probe.tools }, null, 2)}\n`, 'utf8')
+    await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'github-npm-mcp', packageName: plan.details.packageName, version: plan.details.version, repository: plan.details.repository, revision: plan.revision, bin: plan.details.bin, nodeRuntime: plan.details.nodeRuntime ?? 'node', nodeRuntimeVersion: plan.details.nodeRuntimeVersion, runtimeRequirements: plan.details.runtimeRequirements ?? [], runtimeExecutablePresent: plan.details.runtimeExecutablePresent, sourceEvidence: plan.details.sourceEvidence, ...(nodePolicy?.build === undefined ? {} : { upstreamBinDeclared: nodePolicy.build.upstreamBinDeclared ?? false, generatedBuild: JSON.parse(String(plan.details.nodeBuildEvidence)) }), tools: probe.tools }, null, 2)}\n`, 'utf8')
     return { command: finalLaunch.command, args: [...finalLaunch.args, ...args], tools: probe.tools, createdProvider: provider }
   } catch (error) {
     if (published) await rm(provider, { recursive: true, force: true })
@@ -1027,10 +1421,44 @@ async function prepareGithubNpmMcp(plan: InstallPlan, options: InstallOptions): 
   }
 }
 
+async function localRVersion(cwd: string, runner: typeof run): Promise<string | undefined> {
+  const result = await runner(['R', '--vanilla', '--slave', '-e', 'cat(as.character(getRversion()))'], {
+    cwd, env: providerEnvironment(), timeoutMs: 15_000, maxOutputBytes: 16 * 1024,
+  }).catch(error => {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    return undefined
+  })
+  const version = result?.stdout.trim() ?? ''
+  return result?.exitCode === 0 && /^\d+\.\d+\.\d+$/.test(version) ? version : undefined
+}
+
+async function verifyMultiomicsRBridge(provider: string, plan: InstallPlan, runner: typeof run): Promise<void> {
+  const python = venvPython(provider)
+  const result = await runner([python, '-I', '-c', 'from rpy2 import robjects; assert robjects.r("1+1")[0] == 2'], {
+    cwd: provider, env: mcpProviderEnvironment(plan), timeoutMs: 30_000, maxOutputBytes: 64 * 1024,
+  })
+  if (result.exitCode !== 0) throw new Error(`multiomics-r-bridge-unavailable: rpy2 could not initialize and evaluate an expression in the local R runtime.\n${result.stderr.trim() || result.stdout.trim()}`)
+}
+
 async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions): Promise<PreparedMcp> {
   const provider = plan.details.providerPath!
   const args = plan.type === 'mcp' ? mcpArgs(plan) : []
   const runner = options.run ?? run
+  await prepareMcpRuntimeDirectory(plan, options)
+  const needsR = reviewedMultiomicsRequiresR(plan)
+  const scanpyBuild = plan.revision === undefined || plan.details.subpath === undefined ? undefined
+    : reviewedVendoredScanpyBuild(plan.type, { ...plan.details, revision: plan.revision, directory: plan.details.subpath })
+  const buildAdaptationFile = 'dsh-med-build-adaptation.json'
+  const scanpyBuildLedger = scanpyBuild === undefined ? undefined : JSON.stringify({
+    _locked: false,
+    repository: plan.details.repository,
+    revision: plan.revision,
+    originalSha256: scanpyBuild.manifestSha256,
+    adaptedSha256: scanpyBuild.buildManifestSha256,
+    reason: 'supply the recovered local version as a Hatch VCS fallback',
+    sourceVersionEvidence: scanpyBuild,
+  }, null, 2) + '\n'
+  const scanpyLedgerDigest = scanpyBuildLedger === undefined ? undefined : createHash('sha256').update(scanpyBuildLedger).digest('hex')
   const existing = await lstat(provider).catch(() => undefined)
   if (existing !== undefined) {
     if (!existing.isDirectory() || existing.isSymbolicLink()) throw new Error('github-pypi provider target is not a safe directory')
@@ -1040,7 +1468,7 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     if (receipt.kind !== 'github-pypi-mcp' || receipt.repository !== plan.details.repository || receipt.revision !== plan.revision || receipt.packageName !== plan.details.packageName
       || typeof receipt.version !== 'string' || (!isPlaceholderVersion(plan.details.version) && receipt.version !== plan.details.version)) throw new Error('source Python provider receipt does not match the reviewed plan')
     if (isPlaceholderVersion(plan.details.version)) plan.details.version = receipt.version
-    const pythonExtras = reviewedPythonMcpExtras(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!)
+    const pythonExtras = reviewedPythonMcpExtras(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!, plan.type === 'mcp' ? 'mcp' : 'cli')
     const selected = receipt.dependencySelection as Record<string, unknown> | undefined
     const expectedManifest = plan.details.sourceEvidence?.[plan.details.sourceManifest ?? 'pyproject.toml']
     const expectedDirectory = sourcePythonComponentDirectory(plan)
@@ -1056,6 +1484,7 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     const contract = receipt.dependencyContractProof as Record<string, unknown> | undefined
     const expectedGroups = plan.type === 'mcp' ? [] : ['export', 'web', 'cli']
     const sourceEvidence = receipt.sourceEvidence as Record<string, unknown> | undefined
+    const adaptationLedger = await sourcePythonContractLedgers(provider)
     if (receipt.dependencyContractPolicyVersion !== SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION
       || !Array.isArray(receipt.runtimeRequirements)
       || contract?.type !== plan.type || contract?.declarationsPreserved !== true || contract?.pipCheckPassed !== true
@@ -1077,7 +1506,9 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
       || JSON.stringify(contract.pythonExtras) !== JSON.stringify(pythonExtras)
       || JSON.stringify(contract.optionalInstallGroups) !== JSON.stringify(expectedGroups)
       || Object.entries(plan.details.sourceEvidence ?? {}).some(([path, digest]) => sourceEvidence?.[path] !== digest)
-      || JSON.stringify(contract.adaptationLedger) !== JSON.stringify(await sourcePythonContractLedgers(provider))) {
+      || JSON.stringify(contract.adaptationLedger) !== JSON.stringify(adaptationLedger)
+      || (scanpyLedgerDigest !== undefined && !adaptationLedger.some(item =>
+        item.path === buildAdaptationFile && item.sha256 === scanpyLedgerDigest))) {
       throw new Error('cached-source-dependency-contract-unverified: cached provider lacks a matching strict dependency contract proof; use a fresh isolated DSH home to rebuild without changing this provider')
     }
     const version = await runner([venvPython(provider), '-c', 'import importlib.metadata,sys;sys.stdout.write(importlib.metadata.version(sys.argv[1]))', plan.details.packageName!], { cwd: provider, env: providerVenvEnvironment(venvPython(provider)), timeoutMs: 30_000 })
@@ -1086,10 +1517,13 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     if (contractEnvironment.python !== contract.python) throw new Error('cached-source-dependency-contract-unverified: cached provider interpreter differs from its strict dependency proof; use a fresh isolated DSH home to rebuild')
     const dependencies = await runner(venvPipCommand(venvPython(provider), ['check', '--disable-pip-version-check']), { cwd: provider, env: providerVenvEnvironment(venvPython(provider)), timeoutMs: 120_000 })
     if (dependencies.exitCode !== 0) throw new Error(`installed source Python dependencies are inconsistent: ${dependencies.stdout.trim()}\n${dependencies.stderr.trim()}`.trim())
+    if (needsR) await verifyMultiomicsRBridge(provider, plan, runner)
     await applyPythonCliLookupRepair(provider, plan)
+    await verifyPaperSearchRuntime(plan, provider, runner, 'reuse')
+    await verifyBiomcpWhoRuntime(plan, provider, runner, 'reuse')
     const launch = await sourcePythonLaunch(provider, plan, runner)
     if (plan.type !== 'mcp') return { command: launch.command, args: launch.args, tools: [] }
-    const probe = await probeStdioMcpToolsPinned(launch.command, [...launch.args, ...args], { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements })
+    const probe = await probeStdioMcpToolsPinned(launch.command, [...launch.args, ...args], { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements })
     return { command: launch.command, args: [...launch.args, ...args], tools: probe.tools }
   }
   const stagingRoot = join(dshHome(options), 'dsh-med', 'staging')
@@ -1107,31 +1541,45 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     await materializeReviewedBuildLfs(selected, prepared, plan, options.fetch ?? defaultFetch())
     const component = await sourcePythonWorkdir(selected, plan)
     const { work } = component
+    await preparePaperSearchSource(plan, work)
+    await prepareBiomcpWhoSource(plan, work)
     const buildManifestPath = join(work, 'pyproject.toml')
     const originalBuildManifest = await readFile(buildManifestPath, 'utf8').catch(() => '')
     const policy = plan.type === 'cli' ? reviewedCliPythonPolicy(plan.details.repository!, plan.revision!, plan.details.packageName!, originalBuildManifest) : undefined
     if (policy?.runtimeEvidence !== undefined) await writeFile(join(prepared, 'dsh-med-python-runtime-policy.json'), JSON.stringify({ _locked: false,
       requestedPython: policy.python, sourceEvidence: policy.runtimeEvidence }, null, 2) + '\n')
-    const sourcePolicy = reviewedPythonSourcePolicy(plan.details.repository!, plan.revision!, plan.details.packageName!)
+    const sourcePolicy = reviewedPythonSourcePolicy(plan.details.repository!, plan.revision!, plan.details.packageName!,
+      plan.type === 'cli' ? plan.details.bin : undefined)
     if (sourcePolicy !== undefined) await writeFile(join(prepared, 'dsh-med-source-dependency-policy.json'), JSON.stringify(await verifyReviewedPythonSourcePolicy(selected, work, sourcePolicy), null, 2) + '\n')
     const localWheelRequirements = sourcePolicy === undefined ? [] : await reviewedPythonLocalWheelRequirements(selected, work, sourcePolicy)
-    const localPackaging = await prepareReviewedPythonLocalPackaging(plan.details.repository!, plan.revision!, selected, plan.type === 'cli' ? plan.details.bin : undefined)
-    if (localPackaging !== undefined) await writeFile(join(prepared, 'dsh-med-local-packaging.json'), JSON.stringify(localPackaging, null, 2) + '\n')
-    const pythonExtras = reviewedPythonMcpExtras(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!)
-    const runtimeRequirements = [...new Set([...(plan.details.pythonRequirements ?? []), ...pyprojectDependencySpecs(originalBuildManifest, pythonExtras)])]
-    const compatibilityRequirements = [...(sourcePolicy?.constraints ?? []), ...legacyFastMcpResolutionRequirements(runtimeRequirements), ...pythonProxyRequirements(providerEnvironment()),
+    const deepCell = plan.type === 'mcp' ? reviewedDeepCellLayout(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!, plan.details.subpath) : undefined
+    const localPackaging = deepCell === undefined
+      ? await prepareReviewedPythonLocalPackaging(plan.details.repository!, plan.revision!, selected, plan.type === 'cli' ? plan.details.bin : undefined)
+      : await prepareDeepCellLayout(selected, work, deepCell)
+    const everyCurePackaging = plan.details.sourceBuildPolicy === EVERYCURE_MCP.policy ? await prepareReviewedEveryCure(selected) : undefined
+    if (localPackaging !== undefined || everyCurePackaging !== undefined) await writeFile(join(prepared, 'dsh-med-local-packaging.json'), JSON.stringify({ ...localPackaging, ...everyCurePackaging }, null, 2) + '\n')
+    const windowsManifest = await reviewedAppleHealthWindowsManifest(plan.details.repository!, plan.revision!, plan.details.packageName!,
+      originalBuildManifest, path => readFile(join(work, path), 'utf8'))
+    const pythonExtras = reviewedPythonMcpExtras(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!, plan.type === 'mcp' ? 'mcp' : 'cli')
+    const runtimeRequirements = [...new Set([...(plan.details.pythonRequirements ?? []), ...pyprojectDependencySpecs(windowsManifest?.manifest ?? originalBuildManifest, pythonExtras)])]
+    const rVersion = needsR ? await localRVersion(prepared, runner) : undefined
+    const compatibilityRequirements = [...(sourcePolicy?.constraints ?? []), ...(deepCell?.requirements ?? []), ...legacyFastMcpResolutionRequirements(runtimeRequirements), ...pythonProxyRequirements(providerEnvironment()),
+      ...multiomicsRCompatibilityRequirements(rVersion),
       ...(plan.type === 'cli' && plan.details.repository?.toLowerCase() === 'https://github.com/grll/pubmedmcp'
         && plan.revision === 'b50dd67f949876bad0f8ffeee9aab31f8c113149' && plan.details.packageName === 'pubmedmcp'
         ? ['mcp<2'] : [])]
-    const constraints = [...(policy?.constraints ?? []), ...compatibilityRequirements, ...localWheelRequirements]
-    const buildManifest = reviewedPythonPackagingManifest(plan.details.repository!, plan.revision!, plan.details.packageName!,
-      reviewedPythonBuildManifest(plan.details.repository!, plan.revision!, plan.details.packageName!, originalBuildManifest))
+    const constraints = [...(policy?.constraints ?? []), ...compatibilityRequirements, ...localWheelRequirements, ...(deepCell?.constraints ?? [])]
+    const buildManifest = scanpyBuild === undefined
+      ? windowsManifest?.manifest ?? reviewedPythonPackagingManifest(plan.details.repository!, plan.revision!, plan.details.packageName!,
+        reviewedPythonBuildManifest(plan.details.repository!, plan.revision!, plan.details.packageName!, originalBuildManifest))
+      : await prepareVendoredScanpyBuildManifest(work, originalBuildManifest)
     if (buildManifest !== originalBuildManifest) {
       await writeFile(buildManifestPath, buildManifest)
-      await writeFile(join(prepared, 'dsh-med-build-adaptation.json'), JSON.stringify({ _locked: false, repository: plan.details.repository, revision: plan.revision,
+      await writeFile(join(prepared, buildAdaptationFile), scanpyBuildLedger ?? (JSON.stringify({ _locked: false, repository: plan.details.repository, revision: plan.revision,
         originalSha256: sha256Bytes(originalBuildManifest), adaptedSha256: sha256Bytes(buildManifest),
-        reason: reviewedPythonPackagingPolicy(plan.details.repository!, plan.revision!, plan.details.packageName!)?.policy
-          ?? 'remove duplicate self force-include; package files retained' }, null, 2) + '\n')
+        reason: windowsManifest?.reason ?? reviewedPythonPackagingPolicy(plan.details.repository!, plan.revision!, plan.details.packageName!)?.policy
+          ?? 'remove duplicate self force-include; package files retained',
+        ...(windowsManifest === undefined ? {} : { sourceEvidence: windowsManifest.sourceEvidence }) }, null, 2) + '\n'))
     }
     const createGithubPypiVenv = async (prefer?: '3.11' | '3.12' | '3.13') => {
       const basePython = await pythonCommand(runner, staging, prefer, projectRequiresPython(buildManifest))
@@ -1185,24 +1633,27 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     if (sourceVersionIsDynamic) plan.details.version = landed
     const preparedLaunch = await sourcePythonLaunch(prepared, plan, runner)
     const entrypoint = plan.details.pythonModule ?? plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!
-    if (plan.type === 'mcp') await probeStdioMcpToolsPinned(preparedLaunch.command, [...preparedLaunch.args, ...args], { cwd: prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements] })
+    if (plan.type === 'mcp') await probeStdioMcpToolsPinned(preparedLaunch.command, [...preparedLaunch.args, ...args], { cwd: plan.details.runtimeDirectory ?? prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements] })
     await mkdir(resolve(provider, '..'), { recursive: true })
     await publishPreparedDirectory(prepared, provider)
     published = true
     await applyPythonCliLookupRepair(provider, plan)
+    await verifyPaperSearchRuntime(plan, provider, runner, 'install')
+    await verifyBiomcpWhoRuntime(plan, provider, runner, 'install')
     const finalLaunch = await sourcePythonLaunch(provider, plan, runner)
     const probe = plan.type === 'mcp'
-      ? await probeStdioMcpToolsPinned(finalLaunch.command, [...finalLaunch.args, ...args], { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements] })
+      ? await probeStdioMcpToolsPinned(finalLaunch.command, [...finalLaunch.args, ...args], { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements] })
       : { tools: [] as string[] }
     const dependencies = await runner(venvPipCommand(venvPython(provider), ['check', '--disable-pip-version-check']), { cwd: provider, env: providerVenvEnvironment(venvPython(provider)), timeoutMs: 120_000 })
     if (dependencies.exitCode !== 0) throw new Error(`installed source Python dependencies are inconsistent: ${dependencies.stdout.trim()}\n${dependencies.stderr.trim()}`.trim())
+    if (needsR) await verifyMultiomicsRBridge(provider, plan, runner)
     // Only the strict fresh installer may issue this marker, after all selected
     // dependencies and the final pip check succeeded. It is not a business claim.
     const contractEnvironment = await sourcePythonContractEnvironment(venvPython(provider), provider, runner)
     const dependencyContractProof = { type: plan.type, ...contractEnvironment,
       sourceDirectory: component.sourceDirectory, sourceManifest: component.sourceManifest, manifestSha256: component.manifestSha256, runtimeRequirements, pythonExtras,
       optionalInstallGroups: plan.type === 'mcp' ? [] : ['export', 'web', 'cli'],
-      declarationsPreserved: true, pipCheckPassed: true, adaptationLedger: await sourcePythonContractLedgers(provider) }
+      declarationsPreserved: true, pipCheckPassed: true, ...(rVersion === undefined ? {} : { rVersion }), adaptationLedger: await sourcePythonContractLedgers(provider) }
     await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'github-pypi-mcp', dependencyContractPolicyVersion: SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, dependencyContractProof, packageName: plan.details.packageName, version: plan.details.version, repository: plan.details.repository, revision: plan.revision, entrypoint, pythonModule: plan.details.pythonModule, sourceEvidence: plan.details.sourceEvidence, runtimePolicy: policy?.runtimeEvidence, pythonExtras, runtimeRequirements, dependencySelection: { repository: plan.details.repository, revision: plan.revision, packageName: plan.details.packageName, version: plan.details.version, sourceDirectory: component.sourceDirectory, sourceManifest: component.sourceManifest, manifestSha256: component.manifestSha256, pythonExtras }, compatibilityRequirements, tools: probe.tools }, null, 2)}\n`, 'utf8')
     await rm(sourceFetch, { recursive: true, force: true })
     await rm(staging, { recursive: true, force: true })
@@ -1211,6 +1662,15 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     if (published) await rm(provider, { recursive: true, force: true })
     await writeFile(join(staging, 'dsh-med-failed.txt'), error instanceof Error ? error.stack ?? error.message : String(error)).catch(() => undefined)
     throw error
+  }
+}
+
+/** Check the Entry's exact protocol identity after tools/list. */
+function verifyMcpEntryTool(plan: InstallPlan, tools: readonly string[]): void {
+  const expected = plan.details.expectedTool ?? plan.details.selectedTool
+  if (expected !== undefined && !tools.includes(expected)) {
+    beginStartupCheck()
+    throw new Error('MCP server did not expose expected Entry Tool ' + expected)
   }
 }
 
@@ -1227,15 +1687,13 @@ async function installMcpUnderProviderLock(plan: InstallPlan, options: InstallOp
     else if (plan.details.providerKind === 'github-pypi') prepared = await prepareGithubPypiMcp(plan, options)
     else if (plan.details.providerKind === 'remote') prepared = { args: [], tools: [] }
     else throw new Error('MCP plan contains an unsupported provider kind')
-    if (startupRequested() && plan.details.selectedTool !== undefined && !prepared.tools.includes(plan.details.expectedTool ?? plan.details.selectedTool)) {
-      throw new Error(`ToolUniverse did not expose selected Tool ${plan.details.selectedTool} as ${plan.details.expectedTool ?? plan.details.selectedTool}`)
-    }
+    plan.details.tools = prepared.tools
+    if (startupRequested() && plan.details.providerKind !== 'remote') verifyMcpEntryTool(plan, prepared.tools)
   } catch (error) {
     if (prepared?.createdProvider !== undefined) await rm(prepared.createdProvider, { recursive: true, force: true })
     await restoreMcpToolSelection(selectionState)
     throw error
   }
-  plan.details.tools = prepared.tools
   const path = plan.destination!
   await mkdir(resolve(path, '..'), { recursive: true })
   const lockPath = `${path}.dsh-med.lock`
@@ -1278,9 +1736,10 @@ async function installMcpUnderProviderLock(plan: InstallPlan, options: InstallOp
     if (plan.details.providerKind === 'remote' && startupRequested()) {
       beginStartupCheck()
       const probe = await probeRemoteMcpTools(plan.details.url!, options.fetch ?? globalThis.fetch, 30_000, remoteProbeHeaders(plan))
-      completeStartupCheck(`remote-mcp-initialize-tools-list:${plan.details.url!}`)
       prepared.tools = probe.tools
       plan.details.tools = probe.tools
+      verifyMcpEntryTool(plan, probe.tools)
+      completeStartupCheck(`remote-mcp-initialize-tools-list:${plan.details.url!}`)
     }
     const changed = next !== existing
     const existed = existing !== '' || await stat(path).then(() => true, () => false)
@@ -1313,7 +1772,7 @@ async function installMcpUnderProviderLock(plan: InstallPlan, options: InstallOp
     let validation: Awaited<ReturnType<typeof run>>
     try {
       const dsh = plan.details.providerKind==='generated-mcp' ? await generatedMcpDsh(plan) : await dshArgv(cwd)
-      const profile = safeProfile(options.profile)
+      const profile = safeProfile(options.mcpValidationProfile ?? options.profile)
       validation = await (options.run ?? run)([...dsh, '--profile', profile, '--dump-config'], { cwd, env: dshEnvironment(options), timeoutMs: 120_000 })
     } catch (error) {
       // 数据：刚写入的自有挂载块与原配置；算法：启动校验器抛错也回滚，若文件已被他人修改则保留新文件。
@@ -1434,14 +1893,6 @@ async function installCliPrepared(plan: InstallPlan, options: InstallOptions, pe
     if (prepared.command === undefined) throw new Error('github-pypi CLI entrypoint is missing')
     await completeSourcePythonCliPackage(plan, prepared.command, options)
     await smokeSourceCli(plan, prepared.command, prepared.args, options)
-    if (startupRequested() && reviewedCliRequiresExactConsole(plan.details.repository ?? '', plan.revision ?? '')) {
-      const probe = await probeStdioMcpToolsPinned(prepared.command, [...prepared.args, '--transport', 'stdio'], {
-        cwd: plan.details.providerPath!, env: mcpProviderEnvironment(plan), python: venvPython(plan.details.providerPath!),
-        runner: options.run ?? run, pythonRequirements: plan.details.pythonRequirements ?? [],
-      })
-      if (probe.tools.length === 0) throw new Error('reviewed MCP CLI exposed no tools')
-      plan.details.tools = probe.tools
-    }
     const launch = await persistSourceCliLaunch(plan, prepared.command, prepared.args)
     await activate(prepared.command, launch)
     return prepared.command
@@ -1587,9 +2038,14 @@ export async function installComponent(input: string, options: InstallOptions = 
       const outcome = await installComponentPrepared(input, options)
       if (outcome.status === 'installed') reportProgress(options, 'verify', 'record the verified installation')
       const environmentEvidence: string[] = []
-      const environment = outcome.verificationEvidence?.[0]?.environment
-        ?? (outcome.status === 'installed' && outcome.plan.type === 'cli'
-          ? await captureInstallationEnvironment(outcome.plan, options, 'passed', environmentEvidence) : undefined)
+      let environment = outcome.verificationEvidence?.[0]?.environment
+      if (environment === undefined && outcome.status === 'installed' && outcome.plan.type === 'cli') {
+        try {
+          environment = await captureInstallationEnvironment(outcome.plan, options, 'passed', environmentEvidence)
+        } catch (error) {
+          addInstallationEvidenceWarning(outcome.plan, error)
+        }
+      }
       const stages = createInstallStageReport(outcome.plan, {
         mode: options.verificationMode ?? 'startup', status: outcome.status,
         ...(outcome.installationId === undefined ? {} : { installationId: outcome.installationId,
@@ -1637,12 +2093,21 @@ export async function installComponent(input: string, options: InstallOptions = 
   return options.dryRun === true ? await install() : await withProcessDeadline(options.budgetMs ?? 30 * 60_000, install)
 }
 
+function addInstallationEvidenceWarning(plan: InstallPlan, error: unknown): void {
+  const warning = `Installation completed but current-environment verification evidence is incomplete: ${error instanceof Error ? error.message : String(error)}`
+  if (!plan.warnings.includes(warning)) plan.warnings.push(warning)
+}
+
 /** Install a previously resolved plan. Dry-run never mutates the DSH home. */
 async function installComponentPrepared(input: string, options: InstallOptions = {}): Promise<InstallOutcome> {
   if (!options.dryRun) reportProgress(options, 'resolve', 'resolve the exact component distribution')
   let plan = await planInstall(input, options)
   if (plan.type === 'mcp' && options.catalogMcpTool !== undefined) {
-    if (!/^[A-Za-z0-9_-]{1,80}$/.test(options.catalogMcpTool)) throw new Error('Invalid catalog MCP tool identity')
+    const registryTool = isOmicverseRegistryPlan(plan) && isOmicverseRegistryTool(options.catalogMcpTool)
+      && plan.details.expectedTool === options.catalogMcpTool
+    const fhirTool = isFhirDslPlan(plan) && isFhirDslTool(options.catalogMcpTool)
+      && plan.details.expectedTool === options.catalogMcpTool
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(options.catalogMcpTool) && !registryTool && !fhirTool) throw new Error('Invalid catalog MCP tool identity')
     plan.details.catalogMcpTool = options.catalogMcpTool
   }
   // 数据：调用方选择的正式 Entry；算法：重新核对三层证据及固定来源，不能仅凭传入的 trust 绕过审阅。
@@ -1656,7 +2121,27 @@ async function installComponentPrepared(input: string, options: InstallOptions =
     plan = { ...plan, verification: 'provider-metadata', requiresAllowUnreviewed: true, ...(plan.installability === 'ready' ? { installability: 'inspect' as const } : {}) }
   }
   const localInstallOnly = !startupRequested() && plan.type !== 'dsh-plugin' && plan.details.providerKind !== 'remote'
-  const missingRequiredEnv = localInstallOnly ? [] : (plan.details.requiredEnvRefs ?? []).filter(name => !process.env[name]?.trim())
+  const deepResearch = plan.details.sourceEntrypointKind === DEEP_RESEARCH_MCP.connection
+  // Creator dry-runs a preparation before it reads its locally saved endpoint.
+  const deferredEndpoint = deepResearch && options.dryRun === true && !startupRequested()
+  const optIn = plan.details.mcpToolOptInEnv
+  const missingRequiredEnv = localInstallOnly || deferredEndpoint ? [] : (plan.details.requiredEnvRefs ?? []).filter(name => {
+    const value = process.env[name]
+    if (deepResearch && name === DEEP_RESEARCH_MCP.endpointEnv) return plan.details.url === undefined
+    if (optIn === name) return !mcpToolOptInEnabled(optIn, value)
+    if (optIn === MEDICAL_TERMINOLOGIES_SNOMED.env && name === MEDICAL_TERMINOLOGIES_SNOMED.urlEnv) return !isSnowstormBaseUrl(value)
+    return !value?.trim()
+  })
+  const fulltextEnv = PANCREPAL_PUBMED_FULLTEXT.env
+  const requestedFulltextMode = process.env[fulltextEnv]
+  if (!localInstallOnly && optIn === fulltextEnv && requestedFulltextMode
+    && !mcpToolOptInEnabled(fulltextEnv, requestedFulltextMode) && !missingRequiredEnv.includes(fulltextEnv)) {
+    missingRequiredEnv.push(fulltextEnv)
+  }
+  if (reviewedMultiomicsRequiresR(plan)) {
+    plan.details.runtimeRequirements = ['R']
+    plan.warnings.push('This pinned Multiomics manifest depends on rpy2 on non-Windows platforms. Building it from source requires local R and its development files.')
+  }
   installExecution.getStore()!.plan = plan
   if (missingRequiredEnv.length > 0) plan = { ...plan, installability: 'configure' }
   if (options.dryRun === true) return { status: 'planned', plan }
@@ -1698,14 +2183,14 @@ async function installWithReceipt(plan: InstallPlan, options: InstallOptions, id
     installExecution.getStore()!.failureStage = 'installation'
     reportProgress(options, 'prepare', 'prepare the component installation')
     if (plan.details.providerKind === 'generated-plugin') installedPath = await installGeneratedPlugin(plan, options, id)
-    else if (plan.type === 'dsh-plugin') installedPath = await installPlugin(plan, options, previous?.details.profileDependency)
     else if (plan.type === 'skill') installedPath = await installSkill(plan, options)
     else {
       const persist = async (path: string) => {
         persistedId = await writeReceipt(dshHome(options), plan, path)
         receiptWritten = true
       }
-      installedPath = plan.type === 'mcp' ? await installMcp(plan, options, persist) : await installCli(plan, options, persist)
+      if (plan.type === 'dsh-plugin') installedPath = await installPlugin(plan, options, previous, persist)
+      else installedPath = plan.type === 'mcp' ? await installMcp(plan, options, persist) : await installCli(plan, options, persist)
     }
   } catch (error) {
     if (error instanceof ConfigureRequiredError) {
@@ -1727,6 +2212,10 @@ async function installWithReceipt(plan: InstallPlan, options: InstallOptions, id
           warnings: [...plan.warnings, 'Skill exceeds the install file-count or size guardrail; select a smaller Skill directory.'],
         },
       }
+    }
+    const missingR = diagnoseReviewedMultiomicsMissingR(plan, error)
+    if (missingR !== undefined) {
+      return { status: 'configure', error: missingR, plan: { ...plan, installability: 'configure' } }
     }
     if (isConfigureFailure(error, plan.details.envRefs ?? [])) {
       const envRefs = configureEnvNames(error, plan.details.envRefs ?? [])
@@ -1767,7 +2256,7 @@ async function installWithReceipt(plan: InstallPlan, options: InstallOptions, id
     const persistedReceiptPath = join(dshHome(options), 'dsh-med', 'receipts', `${persistedId}.json`)
     verificationEvidence = await recordInstallationEvidence(plan, options, 'passed', { installedPath, receiptPath: persistedReceiptPath, ...(tools === undefined ? {} : { tools }) })
   } catch (evidenceError) {
-    plan.warnings.push(`Installation completed but current-environment verification evidence is incomplete: ${evidenceError instanceof Error ? evidenceError.message : String(evidenceError)}`)
+    addInstallationEvidenceWarning(plan, evidenceError)
   }
   return { status: 'installed', plan, installationId: persistedId, installedPath, verificationEvidence, ...(tools === undefined ? {} : { tools }) }
 }
@@ -1821,8 +2310,11 @@ async function uninstallComponentUnderLock(id: string, options: InstallOptions):
   } else if (plan.type === 'mcp') {
     const providerExists = plan.details.providerPath === undefined ? false : await lstat(plan.details.providerPath).catch(() => undefined) !== undefined
     if (plan.details.providerPath !== undefined && providerExists) {
-      await assertOwnedPath(join(dshHome(options), 'dsh-med', 'providers', 'mcp'), plan.details.providerPath, 'MCP provider')
-      await verifyProviderReceipt(plan.details.providerPath, plan, plan.details.providerKind === 'npm' ? 'npm-mcp' : 'pypi-mcp')
+      const { providerPath, providerKind } = plan.details
+      await assertOwnedPath(join(dshHome(options), 'dsh-med', 'providers', 'mcp'), providerPath, 'MCP provider')
+      if (providerKind === 'github-npm' || providerKind === 'github-pypi') await verifyGithubSourcePackageReceipt(providerPath, plan)
+      else if (providerKind === 'github-python') await verifyGithubPythonReceipt(providerPath, plan)
+      else await verifyProviderReceipt(providerPath, plan, providerKind === 'npm' ? 'npm-mcp' : 'pypi-mcp')
     }
     await removeMcpConfiguration(plan, options)
     await removeMcpToolSelection(plan, options)

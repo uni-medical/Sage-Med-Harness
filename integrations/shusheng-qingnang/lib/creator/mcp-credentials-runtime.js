@@ -1,3 +1,5 @@
+import {deepResearchLoopbackUrl} from './deep-research-mcp.js'
+
 /** Serialized into the generated bundle. Resolves only a native record reference;
  * the native MCP client still owns protocol, tool registration and lifecycle. */
 export async function connectConfiguredMcp(ctx, config, binding, connect, lifecycle={}) {
@@ -6,16 +8,14 @@ export async function connectConfiguredMcp(ctx, config, binding, connect, lifecy
   const configurationError=(message,fields=binding.fields.filter(field=>field.required).map(field=>field.name))=>Object.assign(new Error(message),{code:'MCP_CONFIGURATION_REQUIRED',missingFields:fields})
   const requiresConfiguration = binding.fields.some(field => field.required)
   const provider=ctx.get('credentials')
-  if(typeof provider?.readRecord!=='function') {
-    if(requiresConfiguration)throw configurationError('Native API configuration is unavailable; configure this component in the plugin')
-    return connect(ctx,config)
-  }
+  const canRead=typeof provider?.readRecord==='function'
+  if(!canRead && requiresConfiguration)throw configurationError('Native configuration storage is unavailable; configure this component in the plugin')
   let record
   // Native storage cannot cancel an individual read. Stop awaiting it when the
   // caller ends; late completion must never continue into transport creation.
   let onAbort
   try {
-    const reading=Promise.resolve().then(()=>provider.readRecord(binding.recordKey))
+    const reading=Promise.resolve().then(()=>canRead?provider.readRecord(binding.recordKey):undefined)
     record=lifecycle.signal?await Promise.race([reading,new Promise((_,reject)=>{
       onAbort=()=>reject(Object.assign(new Error('MCP configuration read was cancelled'),{code:'MCP_CONNECTION_CANCELLED'}))
       if(lifecycle.signal.aborted)onAbort();else lifecycle.signal.addEventListener('abort',onAbort,{once:true})
@@ -23,16 +23,29 @@ export async function connectConfiguredMcp(ctx, config, binding, connect, lifecy
   } catch(error) {
     if(lifecycle.signal?.aborted)throw Object.assign(new Error('MCP connection was cancelled'),{code:'MCP_CONNECTION_CANCELLED'})
     if(!requiresConfiguration)return connect(ctx,config)
-    throw configurationError('Unable to read native API configuration')
+    throw configurationError('Unable to read native component configuration')
   } finally {if(onAbort)lifecycle.signal.removeEventListener('abort',onAbort)}
   lifecycle.signal?.throwIfAborted()
   const env={}
   for(const field of binding.fields) {
     const value=record?.kind==='api-key'?record.env?.[field.name]:undefined
     if(typeof value==='string' && value.trim() && value.length<=4096 && !/[\x00-\x1f\x7f]/.test(value))env[field.name]=value
-    else if(field.required)throw configurationError('Configure the component API field in the plugin: '+field.name,[field.name])
+    else if(field.required)throw configurationError('Enter the required component setting '+field.name+' in the plugin',[field.name])
   }
-  const secrets=[...new Set(Object.values(env).flatMap(v=>[v,encodeURIComponent(v)]))].sort((a,b)=>b.length-a.length)
+  if(binding.endpointField!==undefined) {
+    const field=binding.endpointField
+    const url=deepResearchLoopbackUrl(env[field])
+    if(field!=='DEEP_RESEARCH_MCP_URL' || config.transport!=='streamable-http' || !url) {
+      throw configurationError('Enter the loopback /api/mcp address of your Deep Research service',[field])
+    }
+    return connect(ctx,{...config,url})
+  }
+  if(Object.keys(env).length===0)return connect(ctx,config)
+  const publicFields=new Set(binding.publicEnvRefs??[])
+  const secrets=[...new Set(Object.entries(env).filter(([name])=>!publicFields.has(name))
+    .flatMap(([,value])=>[value,encodeURIComponent(value)]))].sort((a,b)=>b.length-a.length)
+  const resolved={...config,env:{...config.env,...env}}
+  if(secrets.length===0)return connect(ctx,resolved)
   const text=value=>secrets.reduce((s,secret)=>s.split(secret).join('[redacted]'),value)
   function redact(value,seen=new WeakMap()) {
     if(typeof value==='string')return text(value)
@@ -46,7 +59,7 @@ export async function connectConfiguredMcp(ctx, config, binding, connect, lifecy
   function protect(inner) {
     const tools=new Proxy(inner.tools,{get(target,key){
       if(key==='register')return (definition,options)=>{
-        const wrapped=redact(definition)
+        const wrapped={...redact(definition),name:definition.name}
         const protectCall=(fn,receiver)=>function(...args){
           try {
             const value=fn.apply(receiver,args)
@@ -75,5 +88,5 @@ export async function connectConfiguredMcp(ctx, config, binding, connect, lifecy
       const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value
     }})
   }
-  try {await connect(protect(ctx),{...config,env:{...config.env,...env}})}catch(error){throw redact(error)}
+  try {await connect(protect(ctx),resolved)}catch(error){throw redact(error)}
 }

@@ -144,6 +144,7 @@ async function defaultQualify(component: ProfileComponent): Promise<{ source: st
     ...(request.profile === undefined ? {} : { profile: request.profile }),
     ...(request.serverName === undefined ? {} : { serverName: request.serverName }),
     ...(request.mcpToolSelection === undefined ? {} : { mcpToolSelection: request.mcpToolSelection }),
+    ...(request.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: request.mcpExpectedTool }),
   }
   const outcome = await installComponent(request.source, options)
   if ((outcome.plan.installability !== undefined && outcome.plan.installability !== 'ready') || outcome.plan.requiresAllowUnreviewed) throw new Error(`install target is ${outcome.plan.installability ?? 'unreviewed'}`)

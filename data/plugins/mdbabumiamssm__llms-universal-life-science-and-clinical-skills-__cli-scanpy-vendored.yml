@@ -1,0 +1,24 @@
+schema_version: 1
+type: cli
+provider_ref: cli:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-
+name: scanpy
+description:
+  en: Scanpy CLI built from the fixed vendored source for single-cell data analysis.
+  zh: 从固定历史源码构建的 Scanpy 单细胞分析命令行。
+source:
+  repository: https://github.com/mdbabumiamssm/llms-universal-life-science-and-clinical-skills-
+  revision: 9b94a3cde1d03e30639d2469d3d8672749898a8a
+install:
+  kind: cli
+  selector: cli-scanpy-vendored
+  specifier: github:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-?path=Skills%2FGenomics%2FSingle_Cell%2Fscverse_Ecosystem%2Fscanpy%2Frepo&bin=scanpy#9b94a3cde1d03e30639d2469d3d8672749898a8a
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The vendored source and upstream Scanpy revision were compared before recording the fixed local build version.
+    - The isolated source install resolved version 1.13.0.dev18+vendored.g9b94a3cd. The command help and pip check completed on Linux x86-64 with Python 3.13.7.
+    - A synthetic two-row matrix produced the expected normalization values.

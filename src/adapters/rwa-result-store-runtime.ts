@@ -14,6 +14,30 @@ export const RWA_RESULT_STORE_SOURCE = {
   moduleSha256: 'e6f087d27135c385bb74eee5c60500a06354098cf8813ff02f449e1124c4e4a5',
 } as const
 
+const RWA_SERVER_DIRECTORIES = {
+  'crossref-server': 'crossref-server',
+  'europe-pmc-server': 'europe-pmc-server',
+  'openalex-server': 'openalex-server',
+  'pubmed-mcp-server': 'pubmed-server',
+  'semantic-scholar-server': 'semantic-scholar-server',
+  'zotero-local-server': 'zotero-local-server',
+  'zotero-server': 'zotero-server',
+} as const
+
+/** Resolve each published Python subpackage to its own fixed manifest and console. */
+export function reviewedRwaServerSpecifier(repository: string, revision: string, componentId: string, evidence: unknown): string | undefined {
+  const pin = RWA_RESULT_STORE_SOURCE
+  const slug = pin.repository.slice('https://github.com/'.length)
+  const prefix = `${slug.toLowerCase()}:mcp:pypi:`
+  if (repository.toLowerCase() !== slug.toLowerCase() || revision !== pin.revision || !componentId.toLowerCase().startsWith(prefix)) return undefined
+  const distribution = componentId.slice(prefix.length)
+  if (!Object.hasOwn(RWA_SERVER_DIRECTORIES, distribution)) return undefined
+  const entrypoint = RWA_SERVER_DIRECTORIES[distribution as keyof typeof RWA_SERVER_DIRECTORIES]
+  const directory = `mcp-servers/${entrypoint}`
+  if (!Array.isArray(evidence) || !evidence.includes(`${directory}/pyproject.toml`)) return undefined
+  return `github:${slug}?path=${encodeURIComponent(directory)}&bin=${entrypoint}#${revision}`
+}
+
 // This is our stdio host. Registration and every tool implementation remain
 // the original library functions; it does not invent an upstream console script.
 export const RWA_RESULT_STORE_HOST = 'from mcp.server.fastmcp import FastMCP;from rwa_result_store import register_result_store_tools;server=FastMCP("DSH reviewed RWA result store");register_result_store_tools(server);server.run(transport="stdio")'

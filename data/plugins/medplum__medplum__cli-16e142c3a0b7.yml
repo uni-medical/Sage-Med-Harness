@@ -3,8 +3,8 @@ type: cli
 provider_ref: cli:medplum/medplum
 name: create-medplum
 description:
-  en: Interactive Medplum project initializer; initialization requires user input and has not been task-validated.
-  zh: Medplum 交互式项目初始化器；需要用户输入，尚未完成初始化任务验证。
+  en: Interactive Medplum project initializer for a user-selected starter, project directory, and server address.
+  zh: 交互式 Medplum 项目初始化器，按用户选择设置模板、项目目录和服务地址。
 source:
   repository: https://github.com/medplum/medplum
   revision: 2fe66c947fc16ce5b5a11f01cafbf9a0c74c8850
@@ -14,13 +14,16 @@ install:
   specifier: npm:create-medplum@5.1.39?bin=medplum
   integrity: sha512-YNdrzJ8zvVu2LOlFGZRHHnA+IL3iRIpIOA3pNQmlq0GiI1WFHnPS6ZQWtRbbDQjlAqJnImgV2nSDqWnVd2jDAQ==
 verification:
-  status: source-reviewed
-  checked_at: 2026-10-09
-  runtime_tested: false
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
   evidence:
     - Source identity is entry:medplum/medplum:cli:packages/create-medplum:medplum only; wrapper and @medplum/cli are different implementations.
     - Historical 2026-09-19 registry_ok receipt is retained in the identity repair report; exit zero after opening the initializer is not a completed help or task check.
-    - Fresh Windows observation on 2026-10-09 opened the initializer for --help. The pinned executable does not parse command-line help or version arguments; end-to-end initialization was not performed.
+    - An isolated Linux run retrieved the pinned Hello World starter over HTTPS, installed its dependencies, and completed its production build.
+    - The earlier Windows check reached the interactive initializer. The current HTTPS starter flow was verified on Linux.
     - Landed source npm:create-medplum@5.1.39?bin=medplum.
     - Secrets are prompted at install time and are not stored in the catalog.
     - Scientific or clinical validity is not claimed by this record.

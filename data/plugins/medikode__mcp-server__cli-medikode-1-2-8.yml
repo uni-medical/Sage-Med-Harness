@@ -1,0 +1,25 @@
+schema_version: 1
+type: cli
+provider_ref: cli:medikode/mcp-server
+name: medikode-mcp-server
+description:
+  en: Medikode's published stdio console for its medical coding service.
+  zh: Medikode 发布的医疗编码服务 stdio 控制台。
+source:
+  repository: https://github.com/medikode/mcp-server
+  revision: 1923b1527b07066940027558219f953a0ce45007
+install:
+  kind: cli
+  selector: cli-medikode-1-2-8
+  specifier: npm:@medikode/mcp-server@1.2.8?bin=medikode-mcp-server
+  integrity: sha512-uKM0uwfS0n0oEu2y9JRQOtxqV0LvDuQwxFqtq0i3nZP+LUSphzrIxSc6HcXGTrieNXbHegbABuFm1XIBoxy8Mw==
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The npm release metadata records the publisher repository and gitHead for the pinned 1.2.8 artifact.
+    - The installed CLI completed MCP initialization and discovered five tools in an offline environment without MEDIKODE_API_KEY.
+    - Service calls require the publisher's API key.

@@ -3,10 +3,11 @@ import { createHash } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { extname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { COMPATIBILITY_RANGE, COMPATIBILITY_TARGET, SOURCE_BASELINE } from './compatibility.js';
-import { resolveSkillImports } from './skill-imports.js';
-import { resolveMcpImports, verifyMcpArtifacts, publicMcpName } from './mcp-imports.js';
-import {resolveCliImports, verifyCliArtifacts} from './cli-imports.js';
+import { MAX_PORTABLE_FILES, resolveSkillImports } from './skill-imports.js';
+import { resolveMcpImports, verifyMcpArtifacts, verifyMcpSourceTree, publicMcpName } from './mcp-imports.js';
+import { resolveCliImports, verifyCliArtifacts } from './cli-imports.js';
 import {connectConfiguredMcp} from './mcp-credentials-runtime.js';
+import {deepResearchLoopbackUrl} from './deep-research-mcp.js';
 import {connectSelectedMcp} from './mcp-selection-runtime.js';
 import {createLazyMcpRuntime} from './mcp-lazy-runtime.js';
 import { CONTEXT_MODULE } from './context-template.js';
@@ -32,6 +33,7 @@ export const ALLOWED_NATIVE_PLUGINS = Object.freeze([
   '@deepseek-ai/dsh-skill-filesystem', '@deepseek-ai/dsh-tool-skill',
 ]);
 const extensions = new Set(['.js', '.mjs', '.json', '.md', '.yml', '.yaml', '.css', '.svg', '.html', '.txt', '.py', '.sh', '.toml', '.csv', '.ts']);
+const skillAssetPath = /^creator-skills\/skill-[a-f0-9]{24}\//;
 const reservedFiles = new Set(['package.json', 'cordis.patch.yml', 'creator-evidence.json', 'creator-runtime.mjs', 'creator-skills.mjs', 'creator-mcps.mjs', 'creator-mcp-credentials.mjs', 'creator-mcp-selection.mjs', 'creator-mcp-lazy.mjs', 'creator-context.mjs', 'creator-clis.mjs', 'creator-cli-runtime.mjs']);
 const forbiddenKeys = new Set(['__proto__', 'prototype', 'constructor']);
 const MAX_BYTES = 16 * 1024 * 1024;
@@ -68,7 +70,7 @@ function text(value, label, max) {
   return value;
 }
 
-function filePath(value) {
+function filePath(value, {skillAssets = false} = {}) {
   assert(typeof value === 'string' && value.length <= 240 && !value.includes('\\') && !isAbsolute(value), 'file path must be relative with forward slashes');
   const parts = value.split('/');
   for (const part of parts) {
@@ -76,8 +78,15 @@ function filePath(value) {
     assert(!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part), 'reserved Windows file path');
     assert(!['node_modules', '.git'].includes(part.toLowerCase()), 'reserved file directory');
   }
-  assert(extensions.has(extname(value).toLowerCase()), 'unsupported file extension');
+  assert((skillAssets && skillAssetPath.test(value)) || extensions.has(extname(value).toLowerCase()), 'unsupported file extension');
   return value;
+}
+
+function omitSkillPackagePath(path) {
+  return path.toLowerCase().split('/').some(part =>
+    // Pack controls and ignored filesystem artifacts remain in the source receipt.
+    /^(?:\.gitignore|\.npmignore|\.npmrc|\.ds_store|npm-debug\.log|\._.*|.*\.orig|\..*\.swp)$/.test(part) ||
+    /^(?:\.netrc|\.pypirc|\.env(?:\..*)?)$/.test(part) && !/\.(?:example|sample|template)$/.test(part));
 }
 
 function packageName(value) {
@@ -264,7 +273,7 @@ async function inventory(directory) {
       assert(!info.isSymbolicLink(), 'bundle cannot contain symlinks or junctions');
       if (info.isDirectory()) { assert(name.split('/').length <= 12, 'bundle directory nesting exceeds 12'); await visit(path, name + '/'); continue; }
       assert(info.isFile() && info.nlink === 1, 'bundle contains a non-regular or hard-linked file');
-      filePath(name); assert(files.length < 103 && info.size <= MAX_BYTES, 'bundle contains too many or oversized files');
+      filePath(name, {skillAssets: true}); assert(files.length < MAX_PORTABLE_FILES + 3 && info.size <= MAX_BYTES, 'bundle contains too many or oversized files');
       const data = await readFile(path); bytes += data.length;
       assert(bytes <= MAX_BYTES, 'bundle exceeds 16 MiB');
       files.push({path: name, size: data.length, sha256: sha256(data)});
@@ -293,7 +302,9 @@ export async function createBundle(root, {experimentId, versionId, spec: input, 
   const skillImports = await resolveSkillImports(root, spec.skills);
   const cliImports = await resolveCliImports(root, spec.clis);
   for (const skill of skillImports) for (const [path, content] of Object.entries(skill.contents)) {
-    const target = filePath('creator-skills/' + skill.installationId + '/' + path);
+    const target = filePath('creator-skills/' + skill.installationId + '/' + path, {skillAssets: true});
+    if (omitSkillPackagePath(path)) continue;
+    assert(!Object.hasOwn(sources, target) || content.equals(sources[target]), 'Conflicting files for the same Skill installation');
     sources[target] = content; // Preserve upstream bytes, including literal "$bundle" in examples.
   }
   if (skillImports.length) sources['creator-skills.mjs'] = `import { apply as applyFilesystem } from '@deepseek-ai/dsh-skill-filesystem';\nimport { fileURLToPath } from 'node:url';\nexport const name = 'qn-med-bundled-skills';\nexport const inject = ['skills'];\nexport function apply(ctx) { return applyFilesystem(ctx, { providerName: '${identity}', includeDefaultRoots: false, customSkillDirs: [fileURLToPath(new URL('./creator-skills/', import.meta.url))], watch: false }); }\n`;
@@ -307,17 +318,23 @@ export async function createBundle(root, {experimentId, versionId, spec: input, 
     activationBoundary:{managedMcp:'lazy-native-discovery',unmanagedMcp:'native-eager',hostWideLazy:false,
       coverage:'Managed spec.mcps and recognizable direct native MCP client declarations only. Arbitrary custom plugins, external managers and existing Host configuration retain their own lifecycle.'},
   }:{};
-  if(mcpImports.some(r=>r.credentials)) sources['creator-mcp-credentials.mjs']='export '+connectConfiguredMcp.toString()+'\n';
+  const hasMcpCredentials=mcpImports.some(r=>r.credentials);
+  const hasMcpSource=mcpImports.some(r=>r.sourceTree);
+  const connectClient=`connectSelectedMcp(child,config,allowed,${hasMcpCredentials?'(scoped, resolved) => connectConfiguredMcp(scoped,resolved,credentials,connect,lifecycle)':'connect'},{pythonNoProxy})`;
+  if(hasMcpCredentials) {
+    const endpointParser=mcpImports.some(r=>r.credentials?.endpointField)?deepResearchLoopbackUrl.toString()+'\n':'';
+    sources['creator-mcp-credentials.mjs']=endpointParser+'export '+connectConfiguredMcp.toString()+'\n';
+  }
   if(mcpImports.length) sources['creator-mcp-selection.mjs']='export '+connectSelectedMcp.toString()+'\n';
   if(mcpImports.length) sources['creator-mcp-lazy.mjs']='export '+createLazyMcpRuntime.toString()+'\n';
-  if(mcpImports.length) sources['creator-mcps.mjs']=`import { apply as applyMcpClient, Config } from '@deepseek-ai/dsh-mcp-client';
-const connect = (scope, config) => applyMcpClient(scope, Config(config));
+  if(mcpImports.length) sources['creator-mcps.mjs']=`import { apply as applyMcp, Config as mcpConfig } from '@deepseek-ai/dsh-mcp-client';
 import {connectSelectedMcp} from './creator-mcp-selection.mjs';
 import {createLazyMcpRuntime} from './creator-mcp-lazy.mjs';
-${mcpImports.some(r=>r.credentials)?"import {connectConfiguredMcp} from './creator-mcp-credentials.mjs';":''}
-export const name='qn-med-prepared-mcps';
+${hasMcpCredentials?"import {connectConfiguredMcp} from './creator-mcp-credentials.mjs';":''}
+${hasMcpSource?verifyMcpSourceTree.toString()+'\n':''}export const name='qn-med-prepared-mcps';
 export const inject=['tools'];
-const clients=${json(mcpImports.map(r=>({entryId:r.entryId,operationId:r.operationId,config:r.config,allowed:r.publicTools,...(r.credentials?{credentials:r.credentials}:{}),...(r.normalizePythonNoProxy?{normalizePythonNoProxy:true}:{})})))};
+const clients=${json(mcpImports.map(r=>({entryId:r.entryId,operationId:r.operationId,config:r.config,allowed:r.publicTools,...(r.credentials?{credentials:r.credentials}:{}),...(r.pythonNoProxy?{pythonNoProxy:true}:{}),...(r.sourceTree?{sourceTree:r.sourceTree}:{})})))};
+const connect=(ctx,config)=>applyMcp(ctx,mcpConfig(config));
 export async function apply(ctx) {
  const runtime=createLazyMcpRuntime(ctx,clients,{
   beforeConnect:(exec,component)=>{
@@ -330,7 +347,11 @@ export async function apply(ctx) {
    if(typeof policy?.configurationRequired!=='function')throw new Error('Native component configuration is unavailable');
    return policy.configurationRequired(exec,component,result);
   },
-  connect:(child,{config,allowed,credentials},lifecycle)=>connectSelectedMcp(child,config,allowed,${mcpImports.some(r=>r.credentials)?'(scoped, resolved) => connectConfiguredMcp(scoped,resolved,credentials,connect,lifecycle)':'connect'}),
+  connect:${hasMcpSource?`async (child,{config,allowed,credentials,pythonNoProxy,sourceTree},lifecycle)=>{
+   if(sourceTree)await verifyMcpSourceTree(sourceTree,lifecycle.signal);
+   lifecycle.signal.throwIfAborted();
+   return ${connectClient};
+  }`:`(child,{config,allowed,credentials,pythonNoProxy},lifecycle)=>${connectClient}`},
  });
  return ()=>runtime.dispose();
 }
@@ -346,7 +367,7 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
 `;
   }
 
-  assert(Object.keys(sources).length <= 100, 'Combined sources and Skills exceed bundle file limit');
+  assert(Object.keys(sources).length <= MAX_PORTABLE_FILES, 'Combined sources and Skills exceed bundle file limit');
   if (sources['client.js'] !== undefined) {
     const client = sources['client.js'];
     assert(/(?:window\.)?__ModuleLoader__\.load\s*\(/.test(client) && /factory\s*(?:\(|:)/.test(client), 'client.js must use the native lazy ModuleLoader factory contract');
@@ -392,7 +413,8 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
   }
   const manifest = {name, version: '1.0.0', private: true, type: 'module', engines: {dsh: COMPATIBILITY_RANGE},
     ...(Object.keys(exports).length ? {exports} : {}),
-    files: [...Object.keys(sources), 'cordis.patch.yml', 'creator-evidence.json'].sort(),
+    files: [...Object.keys(sources).filter(path => !skillAssetPath.test(path)),
+      ...(skillImports.length ? ['creator-skills'] : []), 'cordis.patch.yml', 'creator-evidence.json'].sort(),
     ...(Object.keys(spec.dependencies).length ? {dependencies: spec.dependencies} : {}),
     ...(skillImports.length||mcpImports.length||cliImports.length ? {peerDependencies: {...(skillImports.length?{'@deepseek-ai/dsh-skill-filesystem':COMPATIBILITY_RANGE}:{}),...(mcpImports.length?{'@deepseek-ai/dsh-mcp-client':COMPATIBILITY_RANGE}:{}),...(cliImports.length?{'@deepseek-ai/dsh-subprocess':COMPATIBILITY_RANGE}:{})}} : {}),
     dsh: {bundle: {patch: './cordis.patch.yml'}, ...(sources['client.js'] !== undefined ? {client: {platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation']}} : {})}};

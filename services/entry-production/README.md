@@ -17,11 +17,9 @@ flowchart LR
 ```
 
 
-## metaharness 规划接口
+## 旧版 CLI 规划接口
 
-日常 metaharness plan/build 复用本服务的模型和认证配置。现有 `/entries/research` 接收 `{input:{operation:"metaharness",stage:"decompose"|"assess"|"review",context:{...}}}`，由本地 harness.ts 的固定提示完成任务分解、候选覆盖评估或采纳判断。真实请求和模型回执保存到产物池 research/harness-*/，原 add 研究协议保持兼容。
-
-更新后需重启本服务，CLI 继续使用现有 entry-service 配置，不新增密钥或命令行参数。服务只负责模型判断；CLI 调用原 add 事务完成实际登记、保留摘要校验并控制三轮上限。两者均不启动 dsh-harness 或执行病例预测。
+旧版 CLI 的四文件流程使用 `/entries/research` 提交 `{input:{operation:"metaharness",stage:"decompose"|"assess"|"review",context:{...}}}`。服务调用 `harness.ts` 完成任务分解、候选覆盖评估或采纳判断，并把请求和模型回执保存到产物池的 `research/harness-*/`。
 
 ## 启动与连接
 

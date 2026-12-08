@@ -9,12 +9,15 @@ import {pathToFileURL} from 'node:url';
 
 import { planCli } from './cli-policy.js';
 import { ecosystemCliArgs } from './ecosystem-node.js';
-import { componentHome, snapshotSkill, resolveSkillImports } from './skill-imports.js';
-import { installationSupport, prepareMcpHome, snapshotMcp, resolveMcpImports } from './mcp-imports.js';
-import {snapshotCli, resolveCliImports} from './cli-imports.js';
-import { createInstallationJobs, planIdentity } from './installation-jobs.js';
-import { matchesComponentEntry } from './component-preflight.js';
+import { snapshotSkill, resolveSkillImports } from './skill-imports.js';
+import { componentHome, prepareComponentHome } from './component-home.js';
+import { installationSupport, snapshotMcp, resolveMcpImports } from './mcp-imports.js';
+import { cliCanPrepareBeforeRuntimeConfiguration, snapshotPreparedCli } from './cli-preparation.js';
+import { acceptsPreparationRevision, createInstallationJobs, installationOperationId, planIdentity } from './installation-jobs.js';
+import {resolveCliImports} from './cli-imports.js';
+import {matchesComponentEntry} from './component-preflight.js';
 import {createComponentConfiguration,configurationIdentity} from './component-configuration.js';
+import {deepResearchEndpointEnv,isDeepResearchLoopbackPlan} from './deep-research-mcp.js';
 import {loadEntryProtocol, entryEffects} from './entry-workflow.js';
 import {cliSetupError} from '../cli-readiness.js';
 import {inventoryScope,inventoryEnvironment} from '../inventory-scope.js';
@@ -107,7 +110,7 @@ async function directory(path) {
   await noLinks(path, true); await mkdir(path, {recursive: true}); await noLinks(path);
   assert((await lstat(path)).isDirectory(), 'ecosystem directory is not a directory');
 }
-export async function scanLinks(root, {list=readdir,inspect=lstat} = {}) {
+export async function scanLinks(root, {list=readdir,inspect=lstat,nativePackageCache} = {}) {
   let count = 0;
   async function visit(path, depth) {
     assert(depth <= 16, 'ecosystem storage nesting exceeds 16');
@@ -121,6 +124,10 @@ export async function scanLinks(root, {list=readdir,inspect=lstat} = {}) {
       });
       if(!info)continue;
       assert(!info.isSymbolicLink(), 'ecosystem storage cannot contain symlinks or junctions');
+      if (next === nativePackageCache) {
+        assert(info.isDirectory(), 'native package cache must be a real directory');
+        continue;
+      }
       if (info.isDirectory()) await visit(next, depth + 1);
       else assert(info.isFile() && info.nlink === 1, 'ecosystem storage cannot contain hard links or special files');
     }
@@ -257,31 +264,39 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
     await noLinks(cli); signal?.throwIfAborted();
     assert(info.isFile() && info.size <= 2 * 1024 * 1024, 'DSH-Med CLI must be a bounded regular file');
     signal?.throwIfAborted(); await directory(absoluteRoot); signal?.throwIfAborted(); await directory(inventory); signal?.throwIfAborted(); await directory(formal); signal?.throwIfAborted(); await directory(state);
-    signal?.throwIfAborted(); await scanLinks(inventory); signal?.throwIfAborted(); await scanLinks(formal); signal?.throwIfAborted(); await scanLinks(state); signal?.throwIfAborted();
+    signal?.throwIfAborted(); await scanLinks(inventory); signal?.throwIfAborted(); await scanLinks(formal);
+    // The native installer manages package trees, including virtualenv and npm
+    // links. Each selected home and its launch artifacts are checked on access.
+    signal?.throwIfAborted(); await scanLinks(state, {nativePackageCache:join(state,'component-homes')}); signal?.throwIfAborted();
     try {await writeFile(offlineApi, OFFLINE_CONFIG, {flag: 'wx', mode: 0o600});}
     catch (error) {if (error.code !== 'EEXIST') throw error; assert(await readFile(offlineApi, 'utf8') === OFFLINE_CONFIG, 'offline API configuration changed');}
   }
 
-  async function perform(request, args, exec = {}) {
+  async function perform(request, args, exec = {}, preparationRevision) {
       const signals=[hostSignal,jobs.signal,exec.signal].filter(Boolean);
       exec={...exec,signal:signals.length>1?AbortSignal.any(signals):signals[0]};exec.signal?.throwIfAborted();
       if (request.mutation) {assert(!busy, 'ecosystem mutation already in progress'); busy = true;}
       try {
         await prepare(exec); exec.signal?.throwIfAborted();
         const paperWorkspace = join(state, 'paper-workspace');
-        const operationId = hash(JSON.stringify(request.argv));
+        const operationId = installationOperationId(request.argv, preparationRevision);
         const receiptPath = join(state, operationId + '.json');
-        const componentType = request.install?.entryId.split(':', 1)[0];
-        const installFlags = [];
-        if (componentType === 'mcp' || componentType === 'cli') installFlags.push('--install-only');
-        if (componentType === 'cli') installFlags.push('--no-user-path');
         const previous = request.mutation ? await readOptional(receiptPath) : null;
         if (request.install && previous?.status === 'completed' && previous.cliSnapshot) {
-          const cliBinding={entryId:request.install.entryId,operationId};
-          const protocol=await preparedCliProtocol(cliBinding,previous);
-          if(protocol!=='stdio-mcp'&&protocol!=='http-mcp'){
-            await resolveCliImports(absoluteRoot,[cliBinding]);
-            return {...previous,reused:true,cliBinding,next:'Add cliBinding to spec.clis and the Entry to spec.entries. After bundle installation call the registered cli_<name>_<hash> tool with argv as a string array and verify its task result.'};
+          const cliBinding = {entryId:request.install.entryId, operationId};
+          const protocol = await preparedCliProtocol(cliBinding, previous);
+          const {cliSnapshot} = previous;
+          const cliProtocol = protocol!=='stdio-mcp' && protocol!=='http-mcp';
+          if (cliSnapshot.publicTool && cliProtocol) {
+            await resolveCliImports(absoluteRoot, [cliBinding]);
+            return {status:'completed', reused:true, operationId, data:previous.data, cliSnapshot, cliBinding,
+              executable:false, runtimeVerified:false, next:'Add cliBinding to spec.clis and the Entry to spec.entries. Verify the registered CLI tool after installing the bundle.'};
+          }
+          if (!cliSnapshot.publicTool && cliProtocol) {
+            assert.deepEqual(await snapshotPreparedCli(absoluteRoot, request.install.entryId, previous.data), cliSnapshot,
+              'Installed CLI launch files changed after preparation');
+            return {status:'completed', reused:true, operationId, data:previous.data, cliSnapshot,
+              executable:false, runtimeVerified:false, next:'Use cliSnapshot.launcherPath with the current Host command permissions.'};
           }
         }
         if (request.install && previous?.status === 'completed' && previous.mcpSnapshot) {
@@ -360,8 +375,10 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           // keep create draft/revise offline so localFallbackResearch cannot bypass approval.
           if (!request.modelGeneration && !request.entry?.externalPapers) env.DSH_MED_OFFLINE = '1';
         }
-        let plannedComponent, preparingMcp = false;
-        if (request.install || request.entryEffect === 'admit') {
+        let plannedComponent, preparingMcp = false, installOnlyCli = false;
+        const hostDshEntry=()=>cfg.ecosystemDshEntry??process.argv.find(arg=>/[\\/]@deepseek-ai[\\/]dsh[\\/]lib[\\/]bin\.js$/.test(arg));
+        const installType = request.install?.entryId.split(':')[0];
+        if (request.install || request.entryEffect === 'admit' || request.profileInstall) {
           // The legacy installer must never target Desktop's live Profile or a user home.
           for (const key of Object.keys(env)) if (['DSH_HOME', 'GITHUB_TOKEN', 'GH_TOKEN', 'GIT_ASKPASS', 'SSH_ASKPASS'].includes(key.toUpperCase()) || key.toUpperCase().startsWith('GIT_CONFIG')) delete env[key];
           // Public, pinned material downloads need no account credentials. Keep
@@ -371,22 +388,37 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           env.GIT_CONFIG_COUNT = '1'; env.GIT_CONFIG_KEY_0 = 'credential.helper'; env.GIT_CONFIG_VALUE_0 = '';
         }
         if (request.install) {
-          env.DSH_HOME = /^(?:mcp|cli):/.test(request.install.entryId)
-            ? await prepareMcpHome(absoluteRoot,request.install.entryId) : componentHome(absoluteRoot, request.install.entryId);
-          if(!request.install.entryId.startsWith('mcp:')) {await directory(env.DSH_HOME); await scanLinks(env.DSH_HOME);}
+          delete env[deepResearchEndpointEnv];
+          env.DSH_HOME = installType === 'mcp' || installType === 'cli' && !request.install.dryRun
+            ? await prepareComponentHome(absoluteRoot, request.install.entryId) : componentHome(absoluteRoot, request.install.entryId);
+          if (installType === 'skill') {await directory(env.DSH_HOME); await scanLinks(env.DSH_HOME);}
           if (!request.install.dryRun) {
             exec.signal?.throwIfAborted();
             exec.onPhase?.('preflight');
-            const planned = await runner(process.execPath, ecosystemCliArgs(cli, ['metaharness', 'install', request.install.entryId, '--dry-run', '--json', ...installFlags]),
+            const preflight = async installOnly => {
+              const planned = await runner(process.execPath, ecosystemCliArgs(cli, ['metaharness', 'install', request.install.entryId, '--dry-run', '--json',
+                ...(installType === 'cli' ? ['--no-user-path'] : []), ...(installOnly ? ['--install-only'] : [])]),
               {cwd: absoluteRoot, env, timeout, maxBuffer: MAX_OUTPUT, windowsHide: true, shell: false, signal: exec.signal, encoding: 'utf8', onOutput: exec.onOutput, onChild: exec.onChild});
-            const parsed = parseOutput(String(planned.stdout ?? ''), String(planned.stderr ?? ''));
+              return parseOutput(String(planned.stdout ?? ''), String(planned.stderr ?? ''));
+            };
+            let parsed = await preflight(installType === 'mcp');
+            if (installType === 'cli' && cliCanPrepareBeforeRuntimeConfiguration(parsed.data?.plan)) {
+              installOnlyCli = true;
+              parsed = await preflight(true);
+            }
             assert(parsed.parsed && parsed.data.status === 'planned', 'Installer preflight did not return a plan');
             assert(matchesComponentEntry(parsed.data, request.install.entryId), 'Installer preflight does not match the selected Entry');
             const plan = parsed.data.plan;
-            let support=installationSupport(plan);
+            assert(plan && typeof plan.type === 'string', 'Installer preflight has no component type');
+            assert(plan.type === installType, 'Installer preflight type differs from the selected Entry');
+            assert(acceptsPreparationRevision(plan, preparationRevision), 'Installer preflight no longer matches the reviewed preparation revision');
+            let support=installationSupport(plan,{entryId:request.install.entryId});
             if(support.status==='requires-configuration' && support.configurable) {
               const configured=await configuration.describe(request.install.entryId,plan);
-              if(!configured.writable || !configured.ready)return {status:'requires-configuration',operationPerformed:false,data:parsed.data,adapter:support,configuration:configured,executable:false,runtimeVerified:false,next:'Fill the component API form in the plugin, then continue preparation. This does not authorize paid business calls.'};
+              const localDeepResearch=isDeepResearchLoopbackPlan(plan);
+              const endpoint=localDeepResearch && configured.writable && configured.ready ? await configuration.deepResearchEndpoint(request.install.entryId,plan) : undefined;
+              if(!configured.writable || !configured.ready || localDeepResearch && endpoint===undefined)return {status:'requires-configuration',operationPerformed:false,data:parsed.data,adapter:support,configuration:configured,executable:false,runtimeVerified:false,next:'Fill in the required fields in the component settings to continue preparation. Paid calls require separate authorization.'};
+              if(endpoint!==undefined)env[deepResearchEndpointEnv]=endpoint;
               support=installationSupport(plan,{allowCredentialReferences:true});
             }
             if(!support.supported)return {status:support.status,operationPerformed:false,data:parsed.data,adapter:support,executable:false,runtimeVerified:false,next:support.reason};
@@ -394,21 +426,29 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
             if(plan.type==='mcp') {
               preparingMcp=true;
               assert(resolve(plan.destination)===join(env.DSH_HOME,'cordis.patch.yml'),'MCP plan escaped its isolated home');
-              const entry=cfg.ecosystemDshEntry??process.argv.find(a=>/[\\/]@deepseek-ai[\\/]dsh[\\/]lib[\\/]bin\.js$/.test(a));
+              const entry=hostDshEntry();
               if(!entry||!isAbsolute(entry))return {status:'requires-configuration',operationPerformed:false,data:parsed.data,adapter:support,required:['ecosystemDshEntry (current Harness JavaScript CLI entry for isolated configuration validation)'],executable:false,runtimeVerified:false};
               // Electron's ASAR-backed CLI is a supported read-only entry too.
               assert((await stat(entry)).isFile(),'Configured Harness CLI is missing');
               env.DSH_FORGE_DSH_ENTRY=entry;
-            } else if(plan.type==='skill') {
+            } else if (plan.type === 'skill') {
               assert(/^[a-f0-9]{40}$/i.test(plan.revision), 'Skill preflight requires a pinned revision');
               assert(typeof plan.destination === 'string' && within(join(env.DSH_HOME, 'skills'), resolve(plan.destination)), 'Skill preflight destination escaped the isolated home');
             }
             plannedComponent = plan;
           }
         }
-        const effectiveArgv = [...request.argv, ...installFlags];
-        if (request.profileInstall) effectiveArgv.push('--home', join(state, 'paper-profile-home'));
-        if ((preparingMcp || request.install?.dryRun && request.install.entryId.startsWith('mcp:')) && !effectiveArgv.includes('--install-only')) effectiveArgv.push('--install-only'); // Never pass secrets to dependency preparation.
+        const effectiveArgv = [...request.argv];
+        if (installType === 'cli') effectiveArgv.push('--no-user-path');
+        if (request.profileInstall) {
+          effectiveArgv.push('--home', join(state, 'paper-profile-home'));
+          const entry=hostDshEntry();
+          if (entry !== undefined) {
+            assert(isAbsolute(entry) && (await stat(entry)).isFile(), 'Configured Harness CLI is missing');
+            env.DSH_FORGE_DSH_ENTRY=entry;
+          }
+        }
+        if(preparingMcp || installOnlyCli || request.install?.dryRun && request.install.entryId.startsWith('mcp:'))effectiveArgv.push('--install-only'); // Keep service startup separate from dependency preparation.
         const inputs = [];
         if (preparedInputs.length) {
           const inputsDir = join(state, 'inputs', randomUUID()); await directory(inputsDir);
@@ -435,7 +475,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         if (request.compactDirectory && effectiveArgv[0] === 'neighbors' && !effectiveArgv.includes('--max-bytes')) {
           effectiveArgv.push('--max-bytes', '8192');
         }
-        const observation = {operationId, action: args.action ?? 'med_cli', argv: request.argv, effectiveArgv, inputs, source, startedAt: new Date().toISOString(), status: 'started', timeoutMs: commandTimeout, ...(plannedComponent ? {plan: plannedComponent} : {}), research: !!request.research, ...(grant ? {approval: {outcome: grant.outcome, callId: exec.callId}} : {})};
+        const observation = {operationId, ...(preparationRevision === undefined ? {} : {preparationRevision}), action: args.action ?? 'med_cli', argv: request.argv, effectiveArgv, inputs, source, startedAt: new Date().toISOString(), status: 'started', timeoutMs: commandTimeout, ...(plannedComponent ? {plan: plannedComponent} : {}), research: !!request.research, ...(grant ? {approval: {outcome: grant.outcome, callId: exec.callId}} : {})};
         if (request.mutation) await atomic(receiptPath, observation);
         let result, error;
         exec.signal?.throwIfAborted(); exec.onPhase?.(request.install ? 'installing' : 'running');
@@ -483,27 +523,38 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
             : parsed.data.status === (request.install.dryRun ? 'planned' : 'installed') ? 'completed' : 'invalid-response';
           if (request.install.dryRun && !matchesComponentEntry(parsed.data, request.install.entryId)) status = 'invalid-response';
           if (!request.install.dryRun && status === 'completed') {
-            exec.onPhase?.('binding');
             try {
-              assert(matchesComponentEntry(parsed.data, request.install.entryId) &&
-                (plannedComponent.type==='cli' ? parsed.data.plan.destination : parsed.data.installedPath) === plannedComponent.destination,
-                'Installed component differs from the selected Entry or prepare location');
-              assert.deepEqual(planIdentity(parsed.data.plan),planIdentity(plannedComponent), 'Installed component differs from the preflight plan; reconcile its receipt');
-              if(preparingMcp) mcpSnapshot=await snapshotMcp(absoluteRoot,request.install.entryId,parsed.data,parseYaml);
-              else if(plannedComponent.type==='cli') cliSnapshot=await snapshotCli(absoluteRoot,request.install.entryId,parsed.data);
-              else {
-                const {contents,...snapshot}=await snapshotSkill(absoluteRoot,request.install.entryId,parsed.data);
-                skillSnapshot=snapshot;
+              exec.onPhase?.('binding');
+              const installedPlan = parsed.data.plan;
+              assert(matchesComponentEntry(parsed.data, request.install.entryId), 'Installed component differs from the selected Entry');
+              assert.deepEqual(planIdentity(installedPlan), planIdentity(plannedComponent), 'Installed component differs from the preflight plan; reconcile its receipt');
+              assert(installedPlan?.revision === plannedComponent.revision && installedPlan?.resolvedSource === plannedComponent.resolvedSource &&
+                installedPlan?.destination === plannedComponent.destination &&
+                parsed.data.installedPath === (installType === 'cli' ? installedPlan?.details?.targetPath : plannedComponent.destination),
+                'Installed component differs from the preflight plan');
+              if (preparingMcp) {
+                const actual=parsed.data.plan?.details;
+                const expected=plannedComponent.details;
+                assert((actual?.expectedTool??actual?.selectedTool)===(expected?.expectedTool??expected?.selectedTool), 'Installed MCP Entry Tool differs from preflight');
+                assert(actual?.integrity===expected?.integrity, 'Installed MCP artifact differs from preflight');
+                assert(actual?.sourceIntegrity===expected?.sourceIntegrity, 'Installed MCP source differs from preflight');
+                if(expected.providerKind==='github-npm')assert(actual?.providerKind===expected.providerKind &&
+                  actual.providerPath===expected.providerPath && actual.packageName===expected.packageName && actual.version===expected.version &&
+                  Object.entries(expected.sourceEvidence).every(([path,digest])=>actual.sourceEvidence?.[path]===digest),
+                'Installed GitHub Node MCP differs from its preflight source evidence');
+                mcpSnapshot=await snapshotMcp(absoluteRoot,request.install.entryId,parsed.data,parseYaml);
+              } else if (installType === 'cli') {
+                cliSnapshot = await snapshotPreparedCli(absoluteRoot, request.install.entryId, parsed.data);
+              } else {
+                const {contents, ...snapshot} = await snapshotSkill(absoluteRoot, request.install.entryId, parsed.data);
+                skillSnapshot = snapshot;
               }
-            } catch(error) {
-              status='binding-failed';
-              bindingError={phase:'binding',message:String(error.message).slice(0,1000),nativeInstallationCompleted:true};
-            }
+            } catch(error) {status='binding-failed';bindingError={phase:'binding',message:String(error.message).slice(0,1000),nativeInstallationCompleted:true};}
           }
         }
         const validInstallPlan = request.install && ['completed','requires-configuration'].includes(status) &&
           matchesComponentEntry(parsed.data, request.install.entryId);
-        const adapter = validInstallPlan ? installationSupport(parsed.data.plan, {allowCredentialReferences:!!mcpSnapshot?.credentials}) : undefined;
+        const adapter = validInstallPlan ? installationSupport(parsed.data.plan, {allowCredentialReferences:!!mcpSnapshot?.credentials,entryId:request.install.entryId}) : undefined;
         const output = {exitCode, status, data: parsed.data, ...(stderr ? {diagnostic: stderr.slice(-4000)} : {}), operationId,
           automaticRetryAllowed: false, executable: false, runtimeVerified: false, notice: sourceNotice,
           source, argv: request.argv, inputs, cliSha256: hash(await readFile(cli)), ...(bindingError?{bindingError}:{}),
@@ -511,14 +562,14 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
             adapter,
             ...(skillSnapshot ? {skillBinding: {entryId: request.install.entryId, operationId}, skillSnapshot} : {}),
             ...(mcpSnapshot?{mcpBinding:{entryId:request.install.entryId,operationId},mcpSnapshot}:{}),
-            ...(cliSnapshot?{cliBinding:{entryId:request.install.entryId,operationId},cliSnapshot}:{}),
+            ...(cliSnapshot?{cliSnapshot,...(cliSnapshot.publicTool?{cliBinding:{entryId:request.install.entryId,operationId}}:{})}:{}),
             next: bindingError ? 'Native isolated installation completed, but Creator binding verification failed. No binding or loaded capability was issued. Inspect bindingError and the native receipt before any explicit retry; do not re-download or claim a business result automatically.' : mcpSnapshot ? 'Add mcpBinding to spec.mcps and the Entry to spec.entries. In a task, use medical_mcp_connect to discover the selected tools, then verify a relevant business call. Prepare the local provider again on another machine. Preparation does not grant paid calls.' : skillSnapshot ? 'Add skillBinding to spec.skills and its Entry to spec.entries. Creator copies the verified files into the bundle and mounts native DSH Skill discovery/loading. Scripts and business dependencies are not executed or validated by file installation.' : 'This is an installation plan or configuration result, not a loaded Agent capability. The adapter field states supported scope and the concrete next action; do not offer unsupported installation as a user choice.'} : {}),
           ...(request.searchRecord ? {searchRecords: join(source, 'runs', 'search', 'queries')} : {}),
           ...(request.draft ? {inventory, paperWorkspace, entryEffect:request.entryEffect,
             ...(typeof parsed.data.status === 'string' ? {nativeStatus:parsed.data.status} : {}),
             ...(typeof parsed.data.ready === 'boolean' ? {entryReady:parsed.data.ready} : {}),
             next: unknown ? 'Inspect native history and reconcile the interrupted operation; do not replay automatically.' : parsed.data.next ?? 'Follow the native review.phase, current review.digest and nextActions. Component admission is separate from DSH Preset activation and the human Save decision. Only add history is read-only; resume can research or retry admission.'} : {})};
-        if(cliSnapshot)output.next='Add cliBinding to spec.clis and the Entry to spec.entries. After bundle installation call the registered cli_<name>_<hash> tool with argv as a string array and verify its task result.';
+        if(cliSnapshot)output.next=cliSnapshot.publicTool?'Add cliBinding to spec.clis and the Entry to spec.entries. After bundle installation call the registered cli_<name>_<hash> tool with argv as a string array and verify its task result.':'Use cliSnapshot.launcherPath with the current Host command permissions.';
         if(request.install?.dryRun) {
           if(adapter?.reason)output.next=adapter.reason;
           else if(!adapter)output.next=status==='invalid-response' ? 'The native installer response could not be verified for the selected Entry.'
@@ -531,7 +582,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
       }
   }
   const jobs = createInstallationJobs({root: absoluteRoot, prepare, readOptional, atomic, parseYaml,
-    run: (args, exec) => perform(planCli(args), args, exec),
+    run: (args, exec, revision) => perform(planCli(args), args, exec, revision),
     plan: async (entryId, exec = {}) => {
       const result = await perform(planCli({args:['metaharness','install',entryId,'--dry-run','--json']}), {}, exec);
       assert(result.status==='completed', 'Recovery preflight did not verify the selected Entry');
@@ -572,7 +623,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
     const job=await jobs.control({action:'status',id});
     assertConfigurationOpen();
     const access=configurationOwner(job,sessionId);
-    assert(job.status!=='running','Wait for preparation before changing API configuration');
+    assert(job.status!=='running','Wait for preparation before changing component configuration');
     const result=await perform(planCli({args:['metaharness','install',job.entryId,'--dry-run','--json']}),{},{});
     assertConfigurationOpen();
     const plan=result.data?.plan;
@@ -678,10 +729,11 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
       if (request.searchRecord) {
         assertConfigurationOpen();
         exec.signal?.throwIfAborted();
-        const auditMarket = result.status === 'completed' && result.data?.entries?.length ? loadDiscoveryMarket(market) : undefined;
+        const auditMarket = result.status === 'completed' && result.data?.entries?.length ? await loadDiscoveryMarket(market) : undefined;
         return searchPages.start(result, owner, auditMarket);
       }
-      const view=discoveryView(result, request, {market});
+      const currentMarket = request.install?.dryRun || request.inspectEntry ? await loadDiscoveryMarket(market) : undefined;
+      const view=discoveryView(result, request, {market:()=>currentMarket});
       if (interfaceStamp && !busy && view.status === 'completed' && view.data?.protocol === 'dsh-med-directory-action-v1' &&
           view.data.next === null && (view.interfaceStatus === 'no-static-contract' || view.data.items?.some(item => item.kind === 'record')) &&
           interfaceStamp === await staticInterfaceStamp(source, scope)) {

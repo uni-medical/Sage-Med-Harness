@@ -2,21 +2,21 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { homedir } from 'node:os'
+import { componentHome } from './component-home.js'
+export { componentHome } from './component-home.js'
 import { load } from 'js-yaml'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-export const componentHome = (root, entryId, {platform=process.platform, home=homedir()}={}) =>
-  platform === 'win32' && /^(?:mcp|cli):/.test(entryId)
-    ? join(home, '.dsh-med-creator', 'c', hash(resolve(root)).slice(0,16), hash(entryId).slice(0,24))
-    : join(resolve(root), 'ecosystem-state', 'component-homes', hash(entryId))
+// Match the native installer's file-count limit. Byte limits apply independently.
+export const MAX_PORTABLE_FILES = 8192
+const MAX_SKILL_BYTES = 12 * 1024 * 1024
 
-async function regular(path, directory = false) {
+async function regular(path, directory = false, maxBytes = 2 * 1024 * 1024) {
   let cursor = resolve(path)
   while (true) {
     const s = await lstat(cursor)
     assert(!s.isSymbolicLink(), 'Skill import cannot follow symlinks or junctions')
-    if (cursor === resolve(path)) assert(directory ? s.isDirectory() : s.isFile() && s.nlink === 1 && s.size <= 2 * 1024 * 1024, 'Invalid Skill import file')
+    if (cursor === resolve(path)) assert(directory ? s.isDirectory() : s.isFile() && s.nlink === 1 && s.size <= maxBytes, 'Invalid or oversized Skill import file')
     const parent = dirname(cursor); if (parent === cursor) break; cursor = parent
   }
 }
@@ -48,20 +48,25 @@ export async function snapshotSkill(root, entryId, outcome) {
   assert(rel && rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel) && !rel.includes(sep), 'Skill installation is outside its owned directory')
   const marker = await json(join(directory, '.dsh-med-owner.json'))
   assert(marker.installationId === receipt.installationId && marker.source === receipt.plan.resolvedSource, 'Skill ownership mismatch')
-  const contents = {}, files = []; let bytes = 0
+  const contents = Object.create(null), files = [], names = new Set(); let bytes = 0
   async function visit(folder, prefix = '') {
     await regular(folder, true)
     assert(prefix.split('/').length <= 10, 'Skill nesting exceeds bundle limits')
     for (const entry of (await readdir(folder, { withFileTypes: true })).sort((a,b) => a.name.localeCompare(b.name))) {
       const path = join(folder, entry.name), name = prefix + entry.name
+      const portableName = name.normalize('NFC').toLowerCase()
+      assert(!names.has(portableName), 'Skill import contains colliding portable paths')
+      names.add(portableName)
       if (entry.isDirectory()) { await visit(path, name + '/'); continue }
-      await regular(path)
-      if (name === '.dsh-med-owner.json') continue
+      await regular(path, false, name === 'SKILL.md' ? undefined : MAX_SKILL_BYTES)
+      if (name === '.dsh-med-owner.json' || entry.name === '.DS_Store') continue
       const data = await readFile(path); bytes += data.length
-      assert(files.length < 90 && bytes <= 12 * 1024 * 1024, 'Skill exceeds portable bundle limits; select a smaller component')
-      const content = new TextDecoder('utf-8', { fatal: true }).decode(data)
-      assert(!content.includes('\0') && Buffer.from(content).equals(data), 'Skill has binary assets; explicit asset adaptation is required')
-      files.push({ path: name, size: data.length, sha256: hash(data) }); contents[name] = content
+      assert(files.length < MAX_PORTABLE_FILES && bytes <= MAX_SKILL_BYTES, 'Skill exceeds portable bundle file count or 12 MiB size limit')
+      if (name === 'SKILL.md') {
+        const manifest = new TextDecoder('utf-8', { fatal: true }).decode(data)
+        assert(!manifest.includes('\0'), 'SKILL.md must be UTF-8 text')
+      }
+      files.push({ path: name, size: data.length, sha256: hash(data) }); contents[name] = data
     }
   }
   await visit(directory)

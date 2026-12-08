@@ -43,7 +43,7 @@ export interface CapabilityRelation {
   condition: string | null; observed: false
 }
 export interface CapabilityRegistry {
-  runtimeEntries?: {entryIds: string[]; digest: string; baseDigest: string}
+  runtimeEntries?: {entryIds: string[]; digest: string; baseDigest: string; intakeIds?: string[]}
   userInventory?: {path: string; digest: string; scope?: 'formal' | 'all'; entryIds: string[]; nativeDigest: string; declarations: Array<{id: string; source: string; content: string; sha256: string}>}
   /** Local, version-bound discovery policy; never a source or trust assertion. */
   searchExcludedEntryIds?: string[]
@@ -155,9 +155,18 @@ export function parseCapabilityRegistry(raw: unknown): CapabilityRegistry {
   const r = raw as CapabilityRegistry
   if (r.schemaVersion !== 1 || r.artifact !== 'dsh-med-capability-registry' || ![r.productIndexSha256,r.semanticsSha256].every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x))) throw new Error('invalid capability registry header')
   for (const key of ['implementations','capabilities','relations','unresolved','bindings'] as const) if (!Array.isArray(r[key])) throw new Error(`invalid registry ${key}`)
-  if (r.runtimeEntries) {
+  if (r.runtimeEntries !== undefined) {
     const b = r.runtimeEntries
-    if (![b.digest, b.baseDigest].every(s => /^[a-f0-9]{64}$/.test(s)) || !Array.isArray(b.entryIds) || b.entryIds.some(id => !/^dsh-plugin:deepseek-ai\/deepseek-harness\/dsh-[a-z-]+$/.test(id)) || new Set(b.entryIds).size !== b.entryIds.length) throw Error('invalid native runtime projection')
+    if (!b || typeof b !== 'object' || ![b.digest, b.baseDigest].every(s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s))
+      || !Array.isArray(b.entryIds) || (b.intakeIds !== undefined && !Array.isArray(b.intakeIds))) {
+      throw Error('invalid native runtime projection')
+    }
+    const intake = new Set(b.intakeIds), projected = new Set(b.entryIds)
+    if ((b.intakeIds && intake.size !== b.intakeIds.length) || projected.size !== b.entryIds.length
+      || b.intakeIds?.some(id => typeof id !== 'string' || !/^(?:mcp|cli|skill|dsh-plugin):[a-z0-9_.-]+\/[a-z0-9_.-]+\/[a-z0-9_.-]+$/.test(id) || !projected.has(id))
+      || b.entryIds.some(id => typeof id !== 'string' || (!intake.has(id) && !/^dsh-plugin:deepseek-ai\/deepseek-harness\/dsh-[a-z-]+$/.test(id)))) {
+      throw Error('invalid native runtime projection')
+    }
   }
   if (r.userInventory) {
     const u = r.userInventory

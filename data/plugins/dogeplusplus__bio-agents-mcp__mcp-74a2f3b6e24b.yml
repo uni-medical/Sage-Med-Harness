@@ -3,26 +3,58 @@ type: mcp
 provider_ref: mcp:dogeplusplus/bio-agents-mcp
 name: aggregation_group_provenance
 description:
-  en: MCP servers for Protein Data Bank, ChemBL, and other life science data (WIP), with Ollama client for local testing.
-  zh: MCP servers for Protein Data Bank, ChemBL, and other life science data (WIP), with Ollama client for local testing.
+  en: Read public Protein Data Bank entries, assemblies, entities, and annotations from RCSB over a local stdio MCP.
+  zh: 通过本地 stdio MCP 查询 RCSB 公开的 Protein Data Bank 条目、组装体、实体及相关注释。
 source:
   repository: https://github.com/dogeplusplus/bio-agents-mcp
   revision: dc5928a85de49cf34d1d9f97a5ddd9ea1cede3d1
 install:
   kind: mcp
   selector: mcp-74a2f3b6e24b
-  specifier: github:dogeplusplus/bio-agents-mcp?path=protein_data_bank_mcp&bin=mcp#dc5928a85de49cf34d1d9f97a5ddd9ea1cede3d1
-  server_name: mcp-74a2f3b6
+  specifier: github:dogeplusplus/bio-agents-mcp?path=protein_data_bank_mcp%2Fsrc&bin=mcp_server#dc5928a85de49cf34d1d9f97a5ddd9ea1cede3d1
+  server_name: protein-data-bank
   args: []
-  env_refs:
-    - PDB_MCP_HOST
-    - PDB_MCP_PORT
+  source_paths:
+    - protein_data_bank_mcp/pyproject.toml
+    - protein_data_bank_mcp/src/protein_data_bank_mcp
+    - protein_data_bank_mcp/uv.lock
+  source_integrity: sha256:7ace6f20c09de29e08c3fcd9fbbaf14a164612bcf257ed5f3073451b52253529
+  python_path: protein_data_bank_mcp/src
+  python_module: protein_data_bank_mcp.server
+  python_object: mcp_server
+  python_requirements:
+    - biopython==1.85.0
+    - httpx==0.28.1
+    - mcp==1.30.0
+    - numpy==2.2.3
+    - pydantic==2.12.5
+    - pydantic-settings==2.7.1
 verification:
-  status: source-reviewed
-  checked_at: 2026-09-19
-  runtime_tested: false
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - aggregation_group_provenance
+    - branched_entity
+    - branched_entity_instance
+    - chemical_component
+    - drugbank_annotations
+    - get_residue_chains
+    - non_polymer_entity
+    - non_polymer_entity_instance
+    - pairwise_polymeric_interface_description
+    - pdb_cluster_data_aggregation
+    - pdb_cluster_data_aggregation_method
+    - polymer_entity
+    - polymer_entity_instance
+    - pubmed_annotations
+    - structural_assembly_description
+    - structure
+    - uniprot_annotations
   evidence:
-    - 05 QA configure for entry:dogeplusplus/bio-agents-mcp:mcp:pypi:protein_data_bank_mcp:aggregation_group_provenance.
-    - Landed source github:dogeplusplus/bio-agents-mcp?path=protein_data_bank_mcp#dc5928a85de49cf34d1d9f97a5ddd9ea1cede3d1.
-    - Secrets are prompted at install time and are not stored in the catalog.
+    - Uses the pinned FastMCP object over stdio and a separate managed provider.
+    - Reads public RCSB Data API and archive routes over HTTPS without credentials.
+    - Linux x64 installation, MCP tool discovery, and calls to all listed tools verified with public RCSB fixtures.
     - Scientific or clinical validity is not claimed by this record.

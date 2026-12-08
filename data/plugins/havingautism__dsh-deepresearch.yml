@@ -1,0 +1,23 @@
+schema_version: 1
+type: dsh-plugin
+provider_ref: dsh-plugin:havingautism/dsh-deepresearch
+name: '@deepseek-ai/dsh-deepresearch'
+description:
+  en: DeepResearch workspace and research projects for the DeepSeek Harness Web Profile.
+  zh: DeepSeek Harness Web Profile 中用于管理深度研究项目的工作区。
+source:
+  repository: https://github.com/havingautism/dsh-deepresearch
+  revision: addf906aae8bc5a2daa3fd660d8801b11591b4cf
+install:
+  kind: dsh-plugin
+  specifier: github:havingautism/dsh-deepresearch#addf906aae8bc5a2daa3fd660d8801b11591b4cf
+  profile: web
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - Version 0.2.3 was installed and composed in a fresh named Web Profile with DSH 0.2.2-rc.2.
+    - In an offline runtime check, the active Web Profile loaded the DeepResearch service and returned its empty project list.

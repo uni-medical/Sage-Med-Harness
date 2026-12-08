@@ -144,6 +144,8 @@ node dist/dsh-med.js --help
 
 `npm run release:prepare -- --out <尚不存在的绝对目录>` 生成本地生态包；该操作不发布包或修改 DSH Profile。旧命令 `dsh-med`、`biomed-forge` 和内部路径保留兼容。
 
+本地交付论文插件时，给同一命令加 `--formal-inventory <原 Formal 集合的绝对路径>`。发行工具按论文插件清单核对原索引、制品和准入证据，在输出目录另生成 `paper-formal-transfer.tar.gz`。解包后可运行其中的 `verify.mjs`，再使用其中的 `formal-inventory/` 按 Entry ID 安装。工作台从当前 Profile 的 Formal 集合读取。交付包包含冻结的论文材料，适用于授权的本地交付。[正式集合安装指南](metaharness-reference.zh.md#85接收并安装正式集合)
+
 </details>
 
 [CLI 使用指南](../CLI.zh.md) · [执行任务与复用智能体](../README.metaharness.zh.md) · [许可证](ecosystem-licenses.md)

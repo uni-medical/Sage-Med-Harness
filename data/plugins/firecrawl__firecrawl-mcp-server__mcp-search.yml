@@ -1,0 +1,35 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:firecrawl/firecrawl-mcp-server
+name: firecrawl_search
+description:
+  en: Search the web or query a supported Firecrawl paper index through the MCP server.
+  zh: 通过 Firecrawl MCP 搜索网页，或连接支持论文索引的 Firecrawl API 服务。
+source:
+  repository: https://github.com/firecrawl/firecrawl-mcp-server
+  revision: 9ff895a3cae56fe700c1f0de909be9605145a639
+install:
+  kind: mcp
+  selector: mcp-search
+  specifier: npm:firecrawl-mcp@3.37.0?bin=firecrawl-mcp
+  integrity: sha512-1SVtn+sJnYKmqi8C0WmLOgiVn7UzXKQZwmnoIDGQr5/FW22eI9tHN9eWZLcc6YAtBUxcs7iGrxqbHcmCIcxS8Q==
+  lock_file: npm/firecrawl__firecrawl-mcp-server/3.37.0.package-lock.json
+  lock_sha256: sha256:52b9f3d030574854135984324098592917a1a358dac02563bff9d68083cb0cb6
+  lock_integrity: sha256:5fde4c61b6c2d147f12d6a27f06e8040f8603517177aeffc40434b12bd9753da
+  server_name: firecrawl-search
+  args: []
+  env_refs:
+    - FIRECRAWL_API_URL
+    - FIRECRAWL_API_KEY
+  required_env_refs: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  evidence:
+    - The npm provenance subject digest matches the fixed artifact and identifies the reviewed Git revision.
+    - Clean npm ci installed the reviewed dependency graph with lifecycle scripts disabled.
+    - MCP stdio initialized, listed firecrawl_search, and returned a search result from a loopback fixture without API credentials.
+    - The four paper tools and search feedback exchanged synthetic data with the configured loopback API without credentials.

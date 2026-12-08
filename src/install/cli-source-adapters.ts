@@ -1,5 +1,9 @@
 // LOCKED: false
 import { createHash } from 'node:crypto'
+import { MEDIKODE_RELEASE } from '../adapters/medikode-install.js'
+import { AACT_LOCAL, isAactSource } from '../adapters/aact-local-runtime.js'
+import { isFixedPubmedMcpSource, PUBMED_MCP_PUBLIC } from '../adapters/pubmed-mcp-runtime.js'
+import { SIMPLE_PUBMED_MCP, TOGO_MCP_SOURCE } from './mcp-source-entrypoints.js'
 
 /** Fixed build inputs for the reviewed src-layout wheel; the knowledge-base
  * checkout is application data, not part of this Python distribution. */
@@ -85,7 +89,10 @@ export function reviewedCliPythonPolicy(repository: string, revision: string, pa
 
 /** 数据：固定源码控制台入口；算法：只对确实直接启动 stdio MCP、没有帮助参数的已审命令使用协议验证。 */
 export function reviewedCliUsesStdioMcp(repository: string, revision: string, packageName: string, command: string): boolean {
+  if (isAactSource(repository, revision, packageName) && command === AACT_LOCAL.packageName) return true
   if (reviewedPubmedCliEnvironment(repository, revision, packageName, command).length > 0) return true
+  if (repository.toLowerCase() === `https://github.com/${TOGO_MCP_SOURCE.repository}`
+      && revision === TOGO_MCP_SOURCE.revision && packageName === TOGO_MCP_SOURCE.packageName && command === 'togo-mcp-local') return true
   if (repository.toLowerCase() === 'https://github.com/maziyarpanahi/openmed'
       && revision === 'edf416073589badd76d29b668c70428484152b8b' && packageName === 'openmed' && command === 'openmed-mcp') return true
   if (repository.toLowerCase() === 'https://github.com/dermatologist/pyomop'
@@ -108,17 +115,34 @@ export function reviewedCliUsesStdioMcp(repository: string, revision: string, pa
 
 /** 数据：固定PubMed源码和原控制台；算法：仅转发原声明的联系配置名，不填充邮箱、不替代API密钥。 */
 export function reviewedPubmedCliEnvironment(repository: string, revision: string, packageName: string, command: string): string[] {
-  if (repository.toLowerCase() === 'https://github.com/andybrandt/mcp-simple-pubmed'
-      && revision === '117149e10614e89afc2c8725028702617320df48' && packageName === 'mcp-simple-pubmed' && command === 'mcp-simple-pubmed') return ['PUBMED_EMAIL']
+  if (isFixedPubmedMcpSource(repository, revision, packageName) && command === PUBMED_MCP_PUBLIC.entrypoint) {
+    return [PUBMED_MCP_PUBLIC.emailEnv]
+  }
+  const simple = SIMPLE_PUBMED_MCP
+  if (repository.toLowerCase() === `https://github.com/${simple.repository}`
+      && revision === simple.revision && packageName === simple.packageName && command === simple.packageName) return ['PUBMED_EMAIL']
   if (repository.toLowerCase() === 'https://github.com/wavelovey/pubmed_search'
       && revision === 'f56aa71342adbc3725901532b5f0e464219d27c8' && packageName === 'pubmed-search' && command === 'pubmed-search') return ['ENTREZ_EMAIL']
   return []
 }
 
+export const HEALTHCARE_DICOM_PARSER_VERSION = '1.8.21'
+
+/** The fixed Healthcare entrypoint imports dicom-parser without declaring it. */
+export function reviewedHealthcareNpmArtifact(packageName?: string, version?: string, integrity?: string, command?: string): boolean {
+  return packageName === 'healthcare-mcp' && version === '2.1.1' && command === 'healthcare-mcp'
+    && integrity === 'sha512-9TExoEfriyd05bH5ottLc4eCP0pBtbBa12osxYT8a8wS51QPfnuX0Wlkfq2UwywLhidYl8o/iF87wu8EjgYffg=='
+}
+
 /** 数据：固定 npm 制品及其 bin；算法：只有已核验的 stdio 服务才以 MCP 协议取代无效的 --help。 */
 export function reviewedRegistryCliUsesStdioMcp(packageName: string, version: string, integrity: string, command: string): boolean {
-  if (packageName === '@pharmatools/pubcrawl' && version === '2.5.1' && command === 'pubcrawl'
-    && integrity === 'sha512-3PGx0v3ebrPD62U1Uiw9lsZZ5uVMdo52hNbgtBTuS2SrA1tJnQC5d4My4qaaPXU/838SevlVa/CifGgpZx9DjA==') return true
+  if (packageName === MEDIKODE_RELEASE.packageName && version === MEDIKODE_RELEASE.version && command === MEDIKODE_RELEASE.bin) {
+    return integrity === MEDIKODE_RELEASE.integrity
+  }
+  if (packageName === '@pharmatools/pubcrawl' && version === '2.5.1' && command === 'pubcrawl') {
+    return integrity === 'sha512-3PGx0v3ebrPD62U1Uiw9lsZZ5uVMdo52hNbgtBTuS2SrA1tJnQC5d4My4qaaPXU/838SevlVa/CifGgpZx9DjA=='
+  }
+  if (reviewedHealthcareNpmArtifact(packageName, version, integrity, command)) return true
   if (version !== '0.2.1') return false
   return packageName === 'openevidence-mcp' && command === 'openevidence-mcp'
     && integrity === 'sha512-egEKE/oCgezN1rh6lk2RjcU3dZRdr0DNkaJR1uRi2VYO5dX/me9vTdDOYKO82DQ7VVKBIFvIbMYtQRzQfO6vrQ=='
@@ -155,6 +179,7 @@ export function reviewedPythonBuildManifest(repository: string, revision: string
 
 /** 数据：来源及实际控制台命令；算法：为已知系统命令冲突使用稳定命名空间，不覆盖系统程序。 */
 export function reviewedCliAlias(repository: string, revision: string, packageName: string, command: string): string {
+  if (isAactSource(repository, revision, packageName) && command === AACT_LOCAL.packageName) return AACT_LOCAL.cliAlias
   return repository.toLowerCase() === 'https://github.com/drug-discovery-ai/deda-drug-evaluation-and-discovery-agent'
     && revision === '5efde180de1e0e8311a0415a9d64ccadbb3dde12' && packageName === 'drug-discovery-agent' && command === 'chat'
     ? 'deda-chat' : command
@@ -191,12 +216,13 @@ export function reviewedCliBuildKind(repository: string, revision: string, bin?:
 }
 
 /** 数据：固定源码缺包的 start.py；算法：保留原参数解析，用已安装的同一 venv 启动，避免再由 uv 建环境。 */
-export function reviewedCliPythonLauncher(repository: string, revision: string, packageName: string, original?: string): { sha256: string; content?: string; previousSha256?: string } | undefined {
+export function reviewedCliPythonLauncher(repository: string, revision: string, packageName: string, original?: string): { sha256: string; content?: string; previousSha256?: string; requiredEnvRefs?: string[] } | undefined {
   if (!reviewedCliRequiresExactConsole(repository, revision)) return undefined
   const fhir = repository.toLowerCase().endsWith('/fhir-mcp-server')
   if (packageName !== (fhir ? 'fhir-mcp-server' : 'apple-health-mcp-server')) return undefined
   const sha256 = fhir ? '552eff5c9ce4ce0fb370ba6b8dac3e1a43187bc01951bfd021bbcf2e3b9259f2' : '841b12c2022cce6eb9dbf0b8001a263d6f2e1f81300a70622dec930568f54a62'
-  if (original === undefined) return { sha256 }
+  const configuration = fhir ? {} : { requiredEnvRefs: ['DUCKDB_FILENAME'] }
+  if (original === undefined) return { sha256, ...configuration }
   if (createHash('sha256').update(original).digest('hex') !== sha256) throw new Error('reviewed CLI launcher differs from its pinned source')
   const console = "import sys; from importlib.metadata import distribution; sys.exit(next(e for e in distribution('fastmcp').entry_points if e.group == 'console_scripts' and e.name == 'fastmcp').load()())"
   const content = '# LOCKED: false\nfrom importlib.metadata import distribution\n' + original
@@ -207,7 +233,7 @@ export function reviewedCliPythonLauncher(repository: string, revision: string, 
   if (content.includes('"uv",')) throw new Error('reviewed CLI launcher adaptation is incomplete')
   const managed = content.replace('from importlib.metadata import distribution\n', 'from importlib.metadata import distribution\nimport os\n')
     .replace('result = subprocess.run(cmd)', 'result = subprocess.run(cmd, env={**os.environ, "PYTHONPATH": os.pathsep.join(str(p) for p in (Path(sys.prefix) / "lib" / "site-packages", Path(sys.prefix) / "Lib" / "site-packages") if p.is_dir())})')
-  return { sha256, content: managed, previousSha256: createHash('sha256').update(content).digest('hex') }
+  return { sha256, content: managed, previousSha256: createHash('sha256').update(content).digest('hex'), ...configuration }
 }
 
 /** 数据：固定 Cargo 包与命令；算法：只补齐已审包装命令的同包依赖及编译修正。 */

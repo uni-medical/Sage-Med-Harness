@@ -2,7 +2,7 @@
  * lifecycle; this adapter admits only the selected registrations in its scope.
  * definitions() without a scope is a global view and cannot verify these tools.
  */
-export async function connectSelectedMcp(ctx, config, allowed, connect) {
+export async function connectSelectedMcp(ctx, config, allowed, connect, {pythonNoProxy=false} = {}) {
   const selected = new Set(allowed), registered = new Map()
   let ready = false
   const prefix = 'mcp__' + config.serverName + '__'
@@ -39,6 +39,13 @@ export async function connectSelectedMcp(ctx, config, allowed, connect) {
     const value = Reflect.get(target, key, target)
     return typeof value === 'function' ? value.bind(target) : value
   }})
+  if (pythonNoProxy) {
+    const bracketedHost = /(^|,)([ \t]*)\[([a-f\d:.]*:[a-f\d:.]+)\]([ \t]*)(?=,|$)/gi
+    const env = {...config.env}
+    env.NO_PROXY = (process.env.NO_PROXY ?? process.env.no_proxy ?? '').replace(bracketedHost, '$1$2$3$4')
+    env.no_proxy = (process.env.no_proxy ?? process.env.NO_PROXY ?? '').replace(bracketedHost, '$1$2$3$4')
+    config = {...config, env}
+  }
   await connect(scoped, config)
   const missing = [...selected].filter(name => !registered.has(name))
   if (missing.length) throw Object.assign(new Error('Prepared MCP did not register selected tools in the preset scope: ' + missing.join(', ')), {code:'MCP_SELECTION_MISSING'})

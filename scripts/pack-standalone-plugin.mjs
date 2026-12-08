@@ -7,6 +7,7 @@ import { gzipSync } from 'node:zlib'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as tar from 'tar'
+import { npmArgv } from '../dist/shared/process.js'
 import { filesUnder, inspectArchive, stageDependencies, stagePaperReferences } from './release-staging.mjs'
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -19,8 +20,6 @@ const out = path.resolve(args[1])
 assert(outside(root, out) && path.parse(out).root !== out, 'Use an output directory outside the source checkout')
 await fs.mkdir(out, { recursive: true })
 assert.equal(await fs.realpath(out), out, 'Output directory cannot traverse links')
-const npmCli = process.env.npm_execpath
-assert(npmCli && path.isAbsolute(npmCli), 'Run via npm run release:standalone')
 const run = (exe, argv, cwd = root) => execFileSync(exe, argv, { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: 80 * 1024 * 1024 })
 const temp = await fs.mkdtemp(path.join(out, '.pack-'))
 const stage = path.join(temp, 'package')
@@ -90,7 +89,8 @@ try {
   const head = run('git', ['rev-parse', 'HEAD']).trim()
   const { checkedReferences, checkedReceipts } = await stagePaperReferences(temp, core, head, run)
   // Use npm's existing plugin contract, including automatic metadata; verify every byte against source.
-  const [pack] = JSON.parse(run(process.execPath, [npmCli, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', temp], plugin))
+  const [npm, ...packArgs] = npmArgv('pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', temp)
+  const [pack] = JSON.parse(run(npm, packArgs, plugin))
   assert.equal(path.basename(pack.filename), pack.filename)
   const thin = path.join(temp, pack.filename)
   run(process.execPath, ['scripts/verify-package.mjs', thin], plugin)

@@ -11,9 +11,13 @@ source:
 install:
   kind: mcp
   selector: mcp-1f0d8d6d33f8
-  specifier: github:the-momentum/apple-health-mcp-server?bin=apple-health-mcp-server#638e05a2451a6fb6e5e619e9f49a3052e0e99985
+  specifier: github:the-momentum/apple-health-mcp-server#638e05a2451a6fb6e5e619e9f49a3052e0e99985
   server_name: get_health_summary_ch-1f0d8d6d
   args: []
+  env_refs:
+    - DUCKDB_FILENAME
+  required_env_refs:
+    - DUCKDB_FILENAME
 verification:
   status: source-reviewed
   checked_at: 2026-09-19
@@ -21,5 +25,5 @@ verification:
   evidence:
     - 05 QA configure for entry:the-momentum/apple-health-mcp-server:mcp:pypi:apple-health-mcp-server:get_health_summary_ch.
     - Landed source github:the-momentum/apple-health-mcp-server#638e05a2451a6fb6e5e619e9f49a3052e0e99985.
-    - Secrets are prompted at install time and are not stored in the catalog.
+    - The pinned service opens DuckDB in read-only mode during startup. Configure the deployed server with an existing database path.
     - Scientific or clinical validity is not claimed by this record.

@@ -15,6 +15,13 @@ export interface PaperInput {
   mode?: 'mechanisms'; harness?: EntryHarness; materials: PaperMaterial[]; module?: string; tests?: string; checks?: string
   generatePlugin?: true; literatureQuery?: string
 }
+
+export function isPaperPluginDraft(draft: EntryAddDraft): boolean {
+  const receipt = draft.receipt as {entries?: Array<{type?: string; route?: string}>; reuseEntryIds?: string[]} | undefined
+  return Boolean(draft.paper && Array.isArray(receipt?.entries) && receipt.entries.length && !receipt.reuseEntryIds?.length &&
+    receipt.entries.every(entry => entry?.type === 'dsh-plugin' && entry.route === 'paper'))
+}
+
 /** 数据：草稿中的冻结论文和可选实现；算法：检查数量、摘要、大小及成对源码，续接不重新读取外部文件。 */
 export function parsePaperInput(value: unknown): PaperInput {
   const p = value as PaperInput

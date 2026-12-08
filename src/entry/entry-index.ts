@@ -3,11 +3,13 @@
 import {parseEntryHarness, type EntryHarness} from '../authoring/entry-harness.js'
 import { assertNoIntakePublication } from './entry-intake-state.js'
 import { createHash } from 'node:crypto'
+import { isPathwayCommonsEntry } from '../adapters/tooluniverse-pathway-commons.js'
 import { readDataText, statDataFile } from '../shared/data-file.js'
 import { lstat, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { catalogResult, parseCatalogEntry } from '../catalog/catalog.js'
+import { catalogLocatorKey } from '../catalog/catalog-locator.js'
 import { adaptEntryInventoryV1, isEntryInventoryV1 } from './entry-inventory-v1-adapter.js'
 import type { CatalogEntry, ComponentType, Installability, SearchResult, VerificationStatus } from '../catalog/marketplace-types.js'
 import { stableJson } from '../shared/stable-json.js'
@@ -17,10 +19,21 @@ import { reviewedCandidateCliSourceChannel } from '../catalog/candidate-cli-sour
 import { entrySupportReferences, excludedRepositoryReason, loadEntrySupport, parseEntrySupportReferences } from './entry-support.js'
 import type { EntrySupportReferences } from './entry-support.js'
 import { applyReviewedInstallRoute } from '../install/reviewed-install-routes.js'
+import { isMedikodeReleaseDistribution, medikodeInstall } from '../adapters/medikode-install.js'
+import { AACT_LOCAL, isAactLocalDistribution, isAactLocalEntry } from '../adapters/aact-local-runtime.js'
+import { isMedicalTerminologiesSnomedTool, isReviewedPancrePalFulltextTool, MEDICAL_TERMINOLOGIES_SNOMED, PANCREPAL_PUBMED_FULLTEXT, PAPER_SEARCH_ACM_SPECIFIER, PAPER_SEARCH_ACM_TARGET, paperSearchAcmInstall, paperSearchIeeeInstall, reviewedInactiveMcpTool } from '../install/mcp-source-entrypoints.js'
+import { scholarlySourceInstall } from '../runtime/scholarly-mcp.js'
+import { isReviewedOathCompactTool, OATH_MCP } from '../adapters/oath-mcp-runtime.js'
+import { BIOMCP_SQLITE, biomcpAnalysisEntryMode, isReviewedBiomcpSqliteEntry } from '../adapters/biomcp-analysis-runtime.js'
 import { paper2AgentSource, reviewedGeneratedMcpComponent } from '../authoring/generated-mcp-binding.js'
 import { LANGCARE_MCP_RUNTIME } from '../adapters/langcare-mcp-runtime.js'
-import { reviewedRwaResultStore, RWA_RESULT_STORE_SOURCE } from '../adapters/rwa-result-store-runtime.js'
+import { reviewedRwaResultStore, reviewedRwaServerSpecifier, RWA_RESULT_STORE_SOURCE } from '../adapters/rwa-result-store-runtime.js'
 import {biomcpAnalysisCatalogTarget} from '../adapters/biomcp-analysis-runtime.js'
+import { APPLE_HEALTH_CLICKHOUSE_TARGET, appleHealthCatalogTarget, appleHealthClickHouseInstall, isAppleHealthClickHouseDistribution, isAppleHealthDuckDbDistribution, isAppleHealthElasticsearchDistribution, isAppleHealthXmlDistribution } from '../adapters/apple-health-mcp-runtime.js'
+import { isDeepResearchInstallDistribution, reviewedDeepResearchInstall } from '../catalog/dsh-plugin-compatibility.js'
+import { medicalGwasToolDescription } from '../adapters/medical-gwas-api.js'
+import { medicalPathwayCommonsToolDescription } from '../adapters/medical-pathway-commons.js'
+import { everyCureMcpTools, isEveryCureMcpDistribution } from '../runtime/python-mcp-native-object.js'
 
 const TYPES: ComponentType[] = ['dsh-plugin', 'skill', 'mcp', 'cli']
 const TYPE_SET = new Set<ComponentType>(TYPES)
@@ -67,6 +80,8 @@ export interface EntryInstallRequest {
   serverName?: string
   /** Source-specific Tool selection passed internally to a shared MCP Provider install. */
   mcpToolSelection?: { adapter: 'tooluniverse-structured-config-v1'; name: string }
+  /** Exact protocol name of an ordinary MCP Tool Entry sharing a Provider. */
+  mcpExpectedTool?: string
 }
 
 /** One independently searchable and countable capability unit. Providers and repositories are parents, not Entries. */
@@ -309,10 +324,41 @@ export function replaceEntryIndexEntries(
   const retained = entries.filter(entry => excludedRepositoryReason(entry.source.repository) === undefined)
   const removedByPolicy = retained.length !== entries.length
   const sorted = retained.map(entry => {
-    const { support: _previousSupport, ...base } = applyReviewedInstallRoute(entry)
-    const support = entrySupportReferences(base)
-    return { ...base, ...(support === undefined ? {} : { support,
-      ...(base.install === undefined ? {} : { install: { ...base.install, installability: 'configure' as const } }),
+    const { support: _previousSupport, ...base } = reviewedDeepResearchInstall(applyReviewedInstallRoute(entry))
+    const acmInstall = paperSearchAcmInstall(base)
+    if (acmInstall !== undefined) return { ...base, install: acmInstall }
+    const ieeeInstall = paperSearchIeeeInstall(base)
+    if (ieeeInstall !== undefined) return { ...base, install: ieeeInstall }
+    const scholarlyInstall = scholarlySourceInstall(base)
+    if (scholarlyInstall !== undefined) return { ...base, install: scholarlyInstall }
+    const clickHouseInstall = base.install?.source === APPLE_HEALTH_CLICKHOUSE_TARGET ? appleHealthClickHouseInstall(base) : undefined
+    if (clickHouseInstall === undefined && base.type === 'mcp' && base.install !== undefined
+      && reviewedInactiveMcpTool(base.source.repository, base.source.revision, base.sourceName) !== undefined) {
+      return { ...base, install: { ...base.install, installability: 'unsupported' as const } }
+    }
+    if (base.type === 'mcp' && base.install?.source === `github:PancrePal-xiaoyibao/mcp-pubmed-server-pancrpal?mcp=${PANCREPAL_PUBMED_FULLTEXT.selector}`
+      && isReviewedPancrePalFulltextTool(base.source.repository, base.source.revision, base.sourceName)) {
+      return { ...base, install: { ...base.install, installability: 'ready' as const, serverName: PANCREPAL_PUBMED_FULLTEXT.serverName } }
+    }
+    if (base.type === 'mcp' && base.install?.source === OATH_MCP.target
+      && isReviewedOathCompactTool(base.source.repository, base.source.revision, base.sourceName)) {
+      return { ...base, install: { ...base.install, installability: 'ready' as const, serverName: OATH_MCP.compactServerName } }
+    }
+    if (base.type === 'mcp' && base.install !== undefined
+      && isReviewedBiomcpSqliteEntry(base.source.repository, base.source.revision, base.install.source, base.sourceName)) {
+      return { ...base, install: { ...base.install, installability: 'configure' as const, serverName: BIOMCP_SQLITE.serverName } }
+    }
+    const snomed = MEDICAL_TERMINOLOGIES_SNOMED
+    if (base.type === 'mcp' && base.install !== undefined && base.source.repository.toLowerCase() === snomed.repository
+      && base.source.revision === snomed.revision && isMedicalTerminologiesSnomedTool(base.sourceName)) {
+      return { ...base, install: { ...base.install, installability: 'configure' as const } }
+    }
+    const analysisMode = base.type === 'mcp' ? biomcpAnalysisEntryMode(base.source.repository, base.source.revision, base.install?.source, base.sourceName) : undefined
+    const routed = analysisMode !== undefined && base.install !== undefined ? { ...base, install: { ...base.install, serverName: analysisMode.serverName } }
+      : clickHouseInstall === undefined ? base : { ...base, install: clickHouseInstall }
+    const support = entrySupportReferences(routed)
+    return { ...routed, ...(support === undefined ? {} : { support,
+      ...(routed.install === undefined ? {} : { install: { ...routed.install, installability: 'configure' as const } }),
     }) }
   }).sort((left, right) => left.id.localeCompare(right.id))
   const mcp = sorted.filter(entry => entry.type === 'mcp')
@@ -343,16 +389,22 @@ export function replaceEntryIndexEntries(
         ...(removedByPolicy ? {
           providersWithEntries: new Set(mcp.map(entry => entry.componentId)).size,
           providers: new Set(mcp.map(entry => entry.componentId)).size + index.counts.mcp.staticEmptyProviders + index.counts.mcp.unknownProviders,
-          formalProviders: new Set(mcp.filter(entry => entry.trust === 'formal').map(entry => entry.componentId)).size,
           genericProviders: new Set(generic.map(entry => entry.componentId)).size + index.counts.mcp.staticEmptyProviders + index.counts.mcp.unknownProviders,
           genericToolEntries: generic.length,
         } : {}),
+        formalProviders: new Set(mcp.filter(entry => entry.trust === 'formal').map(entry => entry.componentId)).size,
         toolEntries: byType.mcp.entries,
         formalToolEntries: byType.mcp.formal,
       },
     },
   }
-  return parseEntryIndex(entryIndexJson(draft))
+  const validated = parseEntryIndex(entryIndexJson(draft))
+  if (index.cliMigrations !== undefined) {
+    const currentIds = new Set(validated.entries.map(entry => entry.id))
+    validated.cliMigrations = Object.fromEntries(Object.entries(index.cliMigrations)
+      .filter(([previous, replacements]) => !currentIds.has(previous) && replacements.every(id => currentIds.has(id))))
+  }
+  return validated
 }
 
 /** Data: complete Entry Index. Algorithm: serialize contract, counts, provenance, and sorted Entries deterministically. */
@@ -813,6 +865,14 @@ function formalResolutionFor(
       && ['get_stored_results', 'export_stored_bibliography'].every(name => document.entry.verification.runtimeToolNames?.includes(name)))
     return candidates.length === 1 ? { matched: candidates[0]! } : {}
   }
+  if (type === 'mcp') {
+    const specifier = reviewedRwaServerSpecifier(repository, inventoryRevision, fullComponentId, component?.evidence)
+    if (specifier !== undefined) {
+      const candidates = (byRepositoryType.get(`mcp:${repository.toLowerCase()}`) ?? []).filter(document =>
+        document.entry.source.revision === inventoryRevision && catalogLocatorKey(document.entry.install.specifier) === catalogLocatorKey(specifier))
+      return candidates.length === 1 ? { matched: candidates[0]! } : {}
+    }
+  }
   let candidate = byFile.get(expectedCatalogFilename(repository, type, fullComponentId))
   const facts = type === 'cli' && component?.install_facts !== undefined ? object(component.install_facts, 'CLI install facts') : undefined
   const matchesCli = (document: CatalogDocument): boolean => {
@@ -831,7 +891,11 @@ function formalResolutionFor(
   if (candidate !== undefined && facts !== undefined && /^(npm|pypi|github):/.test(candidate.entry.install.specifier) && !matchesCli(candidate)) candidate = undefined
   if (candidate === undefined && ['mcp', 'cli', 'dsh-plugin'].includes(type)) {
     const candidates = byRepositoryType.get(`${type}:${repository.toLowerCase()}`) ?? []
-    const compatible = type === 'cli' ? candidates.filter(matchesCli) : candidates
+    const compatible = type === 'cli' ? candidates.filter(matchesCli)
+      : candidates.filter(document => !isAppleHealthClickHouseDistribution(document.entry) && !isAppleHealthXmlDistribution(document.entry)
+        && !isAppleHealthDuckDbDistribution(document.entry) && !isAppleHealthElasticsearchDistribution(document.entry) && !isAactLocalDistribution(document.entry)
+        && !isEveryCureMcpDistribution(document.entry)
+        && (!isDeepResearchInstallDistribution(document.entry) || document.entry.source.revision === inventoryRevision))
     if (compatible.length === 1) candidate = compatible[0]
   }
   if (candidate === undefined) return {}
@@ -1045,15 +1109,18 @@ export function buildEntryIndex(inventoryRaw: unknown, catalogIndexRaw: unknown,
             })
             : undefined
           if (embeddedTools !== undefined && embeddedTools.map(tool => tool.name).join('\0') !== tools.join('\0')) throw new Error(`${fullComponentId} embedded MCP Tools do not reconcile with tool_names`)
+          const siblingTargets = (byRepositoryType.get(`mcp:${repositoryName.toLowerCase()}`) ?? []).map(document => document.entry)
           for (const tool of tools) {
             const embedded = embeddedTools?.find(value => value.name === tool)
             const aggregate = toolEvidenceByName.get(tool)
             if ((aggregate?.descriptions.size ?? 0) > 1) throw new Error(`${fullComponentId} Tool ${tool} has conflicting descriptions`)
             const toolEvidence = [...new Set([...(aggregate?.paths ?? []), ...(embedded?.evidence ?? [])])]
-            const description = embedded?.description ?? aggregate?.descriptions.values().next().value as string | undefined
-            const analysisTarget = biomcpAnalysisCatalogTarget(repositoryName, inventoryRevision, componentId, tool,
-              (byRepositoryType.get(`mcp:${repositoryName.toLowerCase()}`) ?? []).map(document => document.entry))
-            const toolCatalog = analysisTarget ?? (formal !== undefined && (formal.entry.verification.runtimeToolNames === undefined || formal.entry.verification.runtimeToolNames.includes(tool)) ? formal.entry : undefined)
+            const toolCatalog = appleHealthCatalogTarget(repositoryName, inventoryRevision, fullComponentId, tool, siblingTargets)
+              ?? biomcpAnalysisCatalogTarget(repositoryName, inventoryRevision, componentId, tool, siblingTargets)
+              ?? (formal !== undefined && (formal.entry.verification.runtimeToolNames === undefined || formal.entry.verification.runtimeToolNames.includes(tool)) ? formal.entry : undefined)
+            const description = (toolCatalog === undefined ? undefined : medicalGwasToolDescription(source, inventoryRevision, tool)
+              ?? medicalPathwayCommonsToolDescription(source, inventoryRevision, tool))
+              ?? embedded?.description ?? aggregate?.descriptions.values().next().value as string | undefined
             add(baseEntry(type, repository, component, tool, `${provider}/${entryUnit(tool, `${fullComponentId} Tool name`)}`, provider, toolCatalog, toolCatalog === undefined ? formalResolution.stale?.entry : undefined, metadata, [...new Set([...evidence, ...toolEvidence])].sort(), tool, description, mcpInventory))
           }
           continue
@@ -1075,6 +1142,56 @@ export function buildEntryIndex(inventoryRaw: unknown, catalogIndexRaw: unknown,
     }
   }
 
+  const everyCureDistribution = catalog.documents.find(({entry}) => isEveryCureMcpDistribution(entry) && entry.verification.runtimeTested)
+  if (everyCureDistribution !== undefined) {
+    const target = everyCureDistribution.entry
+    for (const [index, entry] of entries.entries()) {
+      if (entry.type !== 'mcp' || entry.componentId !== 'pascalwhoop/medical-mcps:mcp:python:medical-mcps'
+        || entry.source.repository.toLowerCase() !== target.source.repository.toLowerCase() || entry.source.revision !== target.source.revision
+        || !everyCureMcpTools.has(entry.sourceName ?? '') || !target.verification.runtimeToolNames?.includes(entry.sourceName ?? '')) continue
+      entries[index] = { ...entry, trust: 'formal', install: catalogInstall(target) }
+      matchedCatalogFiles.add(everyCureDistribution.file)
+    }
+  }
+  const clickHouseDistribution = catalog.documents.find(document => isAppleHealthClickHouseDistribution(document.entry))
+  if (clickHouseDistribution !== undefined) {
+    for (const [index, entry] of entries.entries()) {
+      const install = appleHealthClickHouseInstall(entry)
+      if (install === undefined) continue
+      entries[index] = { ...entry, install }
+      matchedCatalogFiles.add(clickHouseDistribution.file)
+    }
+  }
+  const medikodeDistribution = catalog.documents.find(document => isMedikodeReleaseDistribution(document.entry))
+  if (medikodeDistribution !== undefined) {
+    for (const [index, entry] of entries.entries()) {
+      if (medikodeInstall(entry) === undefined) continue
+      entries[index] = { ...entry, trust: 'formal', install: catalogInstall(medikodeDistribution.entry) }
+      matchedCatalogFiles.add(medikodeDistribution.file)
+    }
+  }
+  const deepResearchDistribution = catalog.documents.find(document => isDeepResearchInstallDistribution(document.entry))
+  if (deepResearchDistribution !== undefined) {
+    for (const [index, entry] of entries.entries()) {
+      const routed = reviewedDeepResearchInstall(entry)
+      if (routed === entry) continue
+      entries[index] = { ...routed, trust: 'formal', install: catalogInstall(deepResearchDistribution.entry, true) }
+      matchedCatalogFiles.add(deepResearchDistribution.file)
+    }
+  }
+  for (const type of ['cli', 'mcp'] as const) {
+    const local = catalog.documents.find(document => document.entry.type === type && isAactLocalDistribution(document.entry))
+    if (local === undefined) continue
+    for (const [index, entry] of entries.entries()) {
+      if (entry.type !== type || !isAactLocalEntry(entry)) continue
+      entries[index] = { ...entry, trust: 'formal', install: catalogInstall(local.entry) }
+      matchedCatalogFiles.add(local.file)
+      const hosted = catalog.documents.find(document => document.entry.type === type
+        && document.entry.source.repository === AACT_LOCAL.repository && document.entry.source.revision === AACT_LOCAL.revision
+        && document.entry.install.selector === AACT_LOCAL.originalSelector[type])
+      if (hosted !== undefined) matchedCatalogFiles.add(hosted.file)
+    }
+  }
   const unmappedInstallTargets: string[] = []
   for (const document of catalog.documents) {
     if (matchedCatalogFiles.has(document.file)) continue
@@ -1217,24 +1334,39 @@ export function isEntryId(value: string): boolean {
 /** Data: one Entry. Algorithm: expose its shared target and only the overrides the target locator cannot carry. */
 export function entryInstallRequest(entry: CatalogUnitEntry): EntryInstallRequest {
   if (entry.install === undefined) throw new Error(`Entry has no install target: ${entry.id}`)
+  let source = entry.install.source
+  const [repository, selector] = source.split('?', 2)
+  if (entry.trust === 'candidate' && source.startsWith('github:') && !source.includes('#') && REVISION.test(entry.source.revision)
+    && repository?.toLowerCase() === `github:${repositoryIdentity(entry.source.repository)}`
+    && [...new URLSearchParams(selector).keys()].every(key => ['path', 'skill', 'bin'].includes(key))) {
+    source += '#' + entry.source.revision
+  }
   const directRemoteServerName = entry.install.source.startsWith('mcp+https://') ? entry.install.serverName : undefined
   const toolUniverseSelection = entry.type === 'mcp'
     && entry.mcpInventory?.adapter === 'tooluniverse-structured-config-v1'
+    && !isPathwayCommonsEntry(entry)
     && entry.sourceName !== undefined
       ? { adapter: 'tooluniverse-structured-config-v1' as const, name: entry.sourceName }
       : undefined
   return {
-    source: entry.install.source,
+    source,
     type: entry.type,
     ...(entry.install.profile === undefined ? {} : { profile: entry.install.profile }),
     ...(directRemoteServerName === undefined ? {} : { serverName: directRemoteServerName }),
-    ...(toolUniverseSelection === undefined ? {} : { mcpToolSelection: toolUniverseSelection }),
+    ...(toolUniverseSelection !== undefined ? { mcpToolSelection: toolUniverseSelection }
+      : entry.type === 'mcp' && entry.sourceName !== undefined ? { mcpExpectedTool: entry.sourceName } : {}),
   }
 }
 
 /** Data: one product Entry. Algorithm: project it to search while keeping Provider and install target as references. */
 export function entryIndexResult(entry: CatalogUnitEntry): SearchResult {
   const support = loadEntrySupport(entry)
+  const useClickHouse = entry.install?.source === APPLE_HEALTH_CLICKHOUSE_TARGET && appleHealthClickHouseInstall(entry) !== undefined
+  const useAcmSource = (entry.install?.source === PAPER_SEARCH_ACM_TARGET || entry.install?.source === PAPER_SEARCH_ACM_SPECIFIER)
+    && paperSearchAcmInstall(entry) !== undefined
+  const useIeeeSource = entry.install?.source === PAPER_SEARCH_ACM_TARGET && paperSearchIeeeInstall(entry) !== undefined
+  const inactiveTool = entry.type === 'mcp' && !useClickHouse && !useAcmSource && !useIeeeSource
+    ? reviewedInactiveMcpTool(entry.source.repository, entry.source.revision, entry.sourceName) : undefined
   return {
     id: entry.id,
     type: entry.type,
@@ -1244,7 +1376,7 @@ export function entryIndexResult(entry: CatalogUnitEntry): SearchResult {
     source: entry.source.repository,
     ...(entry.install === undefined ? {} : { installSource: entry.id }),
     verification: entry.install?.verification ?? 'listed',
-    installability: support === undefined ? entry.install?.installability ?? 'unsupported' : 'configure',
+    installability: inactiveTool !== undefined ? 'unsupported' : support === undefined ? entry.install?.installability ?? 'unsupported' : 'configure',
     requiresAllowUnreviewed: entry.install?.requiresAllowUnreviewed ?? true,
     ...(entry.popularity === undefined ? {} : { popularity: entry.popularity }),
     categories: entry.categories,
@@ -1263,6 +1395,7 @@ export function entryIndexResult(entry: CatalogUnitEntry): SearchResult {
       ...(entry.selection === undefined ? {} : { selection: entry.selection }),
       ...(entry.sourceName === undefined ? {} : { sourceName: entry.sourceName }),
       ...(entry.install?.source === undefined ? { unsupportedReason: 'this Entry has no reviewed or inspectable install target' } : { installTarget: entry.install.source }),
+      ...(inactiveTool === undefined ? {} : { unsupportedReason: inactiveTool }),
       ...(entry.install?.profile === undefined ? {} : { profile: entry.install.profile }),
       ...(entry.install?.serverName === undefined ? {} : { serverName: entry.install.serverName }),
     },

@@ -1,27 +1,11 @@
 // LOCKED: false
-import { lookup } from 'node:dns/promises'
 import { addAbortListener } from 'node:events'
-import { isIP } from 'node:net'
 import { request } from 'node:https'
 import { Agent } from 'undici'
+import { validatePublicUrl } from '../shared/public-https.js'
 
 export interface HttpObservation { url: string; status: number; contentType: string; bytes: Buffer; transport: string; attempts: Array<{ transport: string; error?: string }> }
-export function publicAddress(address: string): boolean {
-  const ip = address.toLowerCase()
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split('.').map(Number)
-    return a !== undefined && b !== undefined && ![0, 10, 127].includes(a) && a < 224 && !(a === 169 && b === 254) && !(a === 172 && b >= 16 && b <= 31) && !(a === 192 && (b === 168 || b === 0)) && !(a === 100 && b >= 64 && b <= 127) && !(a === 198 && (b === 18 || b === 19))
-  }
-  return isIP(ip) === 6 && !ip.startsWith('::') && !ip.startsWith('fc') && !ip.startsWith('fd') && !ip.startsWith('fe') && !ip.startsWith('ff') && !ip.startsWith('2001:db8')
-}
-export async function validatePublicUrl(value: string): Promise<{ url: URL; address: string; family: number }> {
-  const url = new URL(value)
-  if (url.protocol !== 'https:' || url.username || url.password || url.hash || (url.port && url.port !== '443') || url.hostname === 'localhost' || url.hostname.endsWith('.localhost') || url.hostname.endsWith('.local') || isIP(url.hostname.replaceAll(/[\[\]]/g, ''))) throw new Error('HTTP tool requires a public HTTPS hostname on port 443 without credentials')
-  const addresses = await lookup(url.hostname, { all: true, verbatim: true })
-  if (!addresses.length || addresses.some(item => !publicAddress(item.address))) throw new Error('HTTP destination resolves to a non-public address')
-  const chosen = addresses.find(item => item.family === 4) ?? addresses[0]!
-  return { url, ...chosen }
-}
+export { publicAddress, validatePublicUrl } from '../shared/public-https.js'
 /** GET only; pinned public DNS, strict TLS, no redirects/cookies/auth, finite body/timeout. */
 export async function workflowHttpGet(value: string, signal?: AbortSignal, dependencies: {
   validate?: typeof validatePublicUrl

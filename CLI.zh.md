@@ -73,6 +73,8 @@ sagemed-cli uninstall "<installation-id>"      # 按 install 输出的 installat
 
 安装回执记录四个验证阶段：`installation`（文件/包落地）、`activation`（Skill 目录 / 插件 Profile / CLI 命令激活）、`startup`（启动检查）、`business`（真实调用）。回执只标注实际执行过的阶段，未执行的显示 `unverified`。`install --list` / `--status` 不重新验证，只报告路径是否仍在。
 
+如果 CLI 会启动 MCP 服务，预检可列出与固定入口或已审核的替代安装目标匹配的工具。JSON 输出中的字段为 `plan.details.mcpEntryAlternatives`。请按任务选择一个 `mcp:` Entry 并预检，按该工具的要求完成配置。工作台的「核对当前接入」也可打开匹配工具的详情。
+
 组件需要 API Key 时 install 会返回 `configure` 并给出配置指引；用 `sagemed-cli metaharness edit api configure NAME --base-url URL --key-env ENV` 完成配置后重新运行。
 
 ## 执行任务
@@ -84,6 +86,8 @@ sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的�
 Agent 按任务检索、选择组件，组织装配与执行，并记录结果和反馈。默认使用当前工作目录。任务较长时可用 `sagemed-cli metaharness --prompt-file task.md`。
 
 [配置与使用 Meta Harness](README.metaharness.zh.md)；在[智能体工作台](docs/ecosystem-release.zh.md#安装智能体工作台)中，直接发送任务消息即可。
+
+用 `sagemed-cli check --scope metaharness` 运行基础闭环检查，加 `--id ID` 试跑当前 Preset 修订。运行时可用 `--runtime DIR` 指定。 [基础检查与五轮试跑](README.metaharness.zh.md#基础检查与五轮试跑)
 
 ## 创造组件
 

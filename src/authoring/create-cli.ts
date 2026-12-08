@@ -10,8 +10,8 @@ import {text} from '../metaharness/manifest.js'
 import {captureOpenPaper, captureWebOrRepoSource, isPmcid, isPublicHttpsUrl, literatureQuery, searchLiterature} from '../paper2plugin/literature.js'
 import type {PaperMaterial} from '../paper2plugin/index.js'
 import {isPaperPlugin, maxPaperRepairRounds, readPaperAdmission, repairPaperPlugin} from '../paper2plugin/repair.js'
-import {entryAddDraftCommand, entryAddQueryCommand, EntryAddDraftOperationError, loadEntryAddDraft, reviseEntryAddDraft} from './entry-add-draft.js'
-import {capturePaperInput, defaultPaperQuery} from './entry-add-paper.js'
+import {entryAddDraftCommand, entryAddQueryCommand, EntryAddDraftOperationError, inspectFormalEntryAction, loadEntryAddDraft, reviseEntryAddDraft} from './entry-add-draft.js'
+import {capturePaperInput, defaultPaperQuery, isPaperPluginDraft} from './entry-add-paper.js'
 import {readEntryChecks} from './entry-check-cli.js'
 import {entryAddResult} from './entry-edit-cli.js'
 import {parseEntryHarness} from './entry-harness.js'
@@ -30,6 +30,7 @@ const help = `sagemed-cli create — 从自然语言、论文或仓库创造并�
 
 --from 自动识别本地文件（PDF/文本）、PMCID（如 PMC7094941）、GitHub 仓库 URL 或公开 HTTPS 文档；--paper/--pmcid 保留兼容。
 不传参考源时：先查现有 Formal 目录；未配 entry-service 时自动用本地模型结合公开文献/仓库检索兜底（加 --offline 仅查本地）。
+论文 Plugin 的 --repair 需配合 --checks FILE，每个插件默认最多修复五轮。
 高级选项：--role ROLE、--replaces PKG,...、--module FILE --tests FILE、--self-checks FILE、--new-plugin、--repair-rounds N。
 安装组件请用 sagemed-cli install <ENTRY_ID> --profile NAME；复查请用 check --scope entry。
 `
@@ -189,8 +190,8 @@ async function createBuild(args: string[]) {
   assert(values.draft && values.accept && /^[a-f0-9]{64}$/.test(values.accept), 'build requires --draft ID and --accept DIGEST')
   const rounds = values.repair || values['repair-rounds'] !== undefined ? repairRounds(values['repair-rounds']) : 0
   const draft = await loadEntryAddDraft(values.draft)
-  const receipt = draft.receipt as {entries?: Array<{type?: string; route?: string}>; reuseEntryIds?: string[]} | undefined
-  const paper = !!(draft.paper && receipt?.entries?.length && receipt.entries.every(entry => entry.type === 'dsh-plugin' && entry.route === 'paper'))
+  const receipt = draft.receipt as {reuseEntryIds?: string[]} | undefined
+  const paper = isPaperPluginDraft(draft)
   assert(values.checks === undefined || draft.status === 'produced' && !receipt?.reuseEntryIds?.length,
     '--checks applies when accepting produced Entries for admission')
   assert(!rounds || paper && values.checks, 'build repair requires a produced paper Plugin and --checks FILE')
@@ -214,6 +215,7 @@ async function createBuild(args: string[]) {
   const ready = paper ? ids.length > 0 && ids.length === plugins.length : result.ready
   const status = ready ? 'ready' : result.completed ? 'verification-required' : result.status
   emit('build', {...entryAddResult(result), ready, status, entryIds, formalInventoryRoot: formalRoot, plugins,
+    ...(paper && ready ? {nextActions: entryIds.map(inspectFormalEntryAction), next: '准入已通过。使用本次返回的 Formal Entry ID 接入 Harness。'} : {}),
     ...(rounds ? {repairs, interruptedRepairs} : {})}, ready ? 0 : 2)
 }
 

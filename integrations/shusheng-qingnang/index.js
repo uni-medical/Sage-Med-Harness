@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Catalog, defaultDataDir } from './lib/catalog.js'
 import { registerServer } from './lib/server.js'
-import { createMarket } from './lib/market.js'
+import { createMarketLoader } from './lib/market.js'
 import { ProfileStore } from './lib/profiles.js'
 import { Rsi } from './lib/rsi.js'
 import { legacyStateUnavailable } from './lib/legacy-state.js'
@@ -77,9 +77,8 @@ export async function apply(ctx, config = {}) {
   }
 
   const catalog = new Catalog(cfg.dataDir)
-  let marketService
-  const market = () => (marketService ??= createMarket(catalog))
   const dir = storeDir(ctx)
+  const market = createMarketLoader(catalog, cfg, path.join(dir, 'user-inventory'))
   fs.mkdirSync(dir, { recursive: true })
   const profiles = mountLegacyStore(() => new ProfileStore(dir, SELF_NAME), 'profile')
   const rsi = mountLegacyStore(() => new Rsi(dir), 'RSI')

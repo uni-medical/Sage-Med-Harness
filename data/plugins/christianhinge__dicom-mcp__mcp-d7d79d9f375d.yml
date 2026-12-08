@@ -1,0 +1,46 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:christianhinge/dicom-mcp
+name: DICOM MCP
+description:
+  en: DICOM stdio server with an explicitly configured local YAML file.
+  zh: 使用显式本地 YAML 配置的 DICOM stdio 服务。
+source:
+  repository: https://github.com/ChristianHinge/dicom-mcp
+  revision: 88834d094512466e08dcc76661eb27f533cfcda8
+install:
+  kind: mcp
+  selector: mcp-d7d79d9f375d
+  specifier: pypi:dicom-mcp@0.1.1?entrypoint=dicom-mcp
+  integrities:
+    linux-x64: sha256:5ddcdf8ded8d5008847fc3a35d76fc1d634e351fc042e80b9c7210ba59e2c34b
+    win32-x64: sha256:5ddcdf8ded8d5008847fc3a35d76fc1d634e351fc042e80b9c7210ba59e2c34b
+  server_name: dicom-mcp-configured
+  args: []
+  env_refs:
+    - DICOM_MCP_CONFIG_PATH
+  required_env_refs:
+    - DICOM_MCP_CONFIG_PATH
+  python_requirements:
+    - mcp==1.30.0
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - extract_pdf_text_from_dicom
+    - get_attribute_presets
+    - list_dicom_nodes
+    - move_series
+    - move_study
+    - query_instances
+    - query_patients
+    - query_series
+    - query_studies
+    - switch_dicom_node
+    - verify_connection
+  evidence:
+    - The fixed PyPI wheel completed stdio initialization and tools/list using synthetic YAML with a loopback node on Linux x64.
+    - The Windows x64 wheel and its CPython 3.13 dependency wheels were resolved and hash-checked. Native Windows startup is unverified.

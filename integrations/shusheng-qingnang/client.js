@@ -2045,15 +2045,15 @@ button.qnc-creator-record { cursor:pointer; }
       const fields=form?.fields?.filter(field=>!inline || !field.configured) || []
       const ready=form?.writable && !form.requiresReset && form.fields.every(field=>!field.required || field.configured || values[field.name]?.trim())
       return h('div',{className:'qnc-api-configuration'+(inline?' qnc-api-inline':''),'aria-label':inline?uiText('组件待配置'):undefined},
-        !inline?h('button',{onClick:show,disabled:pending,'aria-expanded':open},uiText('API 设置')):null,
+        !inline?h('button',{onClick:show,disabled:pending,'aria-expanded':open},uiText('组件设置')):null,
         open?h('form',{className:'qnc-api-form',autoComplete:'off',onSubmit:event=>{event.preventDefault();save()}},
-          h('strong',null,saved?job.configurationRequest?uiText('配置已保存 · 可继续任务'):uiText('配置已保存 · 正在继续准备'):inline?uiText('组件待配置'):uiText('配置组件 API')),h('small',null,job.entryId),
+          h('strong',null,saved?job.configurationRequest?uiText('配置已保存 · 可继续任务'):uiText('配置已保存 · 正在继续准备'):inline?uiText('组件待配置'):uiText('配置组件')),h('small',null,job.entryId),
           error?h('p',{role:'alert'},error):null,
           pending&&!form?h('small',{role:'status'},uiText('正在读取配置项…')):null,
           form?.requiresReset?h('small',{role:'alert'},uiText('现有配置记录格式不兼容，请明确清除后重新填写。')):null,
           fields.map(field=>h('label',{key:field.name},h('span',null,field.name,field.required?' *':uiText('（可选）')),
             h('input',{type:'password',value:values[field.name]??'',disabled:pending||!form.writable||form.requiresReset,autoComplete:'new-password',spellCheck:false,
-              placeholder:field.configured?uiText('已配置 · 留空保留'):uiText('填写此服务的配置值'),'aria-label':field.name,
+              placeholder:field.configured?uiText('已配置 · 留空保留'):uiText(field.name==='DICOM_MCP_CONFIG_PATH'?'填写本地 YAML 文件的绝对路径':'填写此服务的配置值'),'aria-label':field.name,
               onChange:event=>setValues(value=>({...value,[field.name]:event.target.value}))}))),
           !saved?h('small',null,form&&!form.writable?uiText('当前运行时未提供可写的凭据存储。'):uiText('保存在 DSH 本地凭据中，不发送到对话。填写密钥不代表批准付费调用。')):null,
           h('div',{className:'qnc-studio-actions'},
@@ -2102,11 +2102,13 @@ button.qnc-creator-record { cursor:pointer; }
       const labels = {queued:uiText('排队中'),preflight:uiText('检查安装计划'),resolving:uiText('解析组件来源'),downloading:uiText('下载组件文件'),installing:uiText('安装依赖'),verifying:uiText('核验安装结果'),binding:uiText('核对组件绑定'),finished:uiText('准备结束'),recovered:uiText('已恢复'),interrupted:uiText('准备中断'),cancelling:uiText('正在取消'),'cancelled-checking':uiText('已请求取消')}
       return h('section', {className:'qnc-component-jobs', 'aria-label':uiText('组件准备')}, rows.map(job => {
         const binding = job.status==='completed' && (job.result?.mcpBinding || job.result?.cliBinding || job.result?.skillBinding)
+        const cliLauncher = job.status==='completed' && job.result?.cliSnapshot?.launcherPath
         const canManage=!!sessionId&&job.ownerSessionId===sessionId&&(!job.sourceOwnerSessionId||job.sourceOwnerSessionId===sessionId)
         const preflightFailed=job.status==='failed'&&job.result?.stage==='preflight'&&job.result.operationPerformed===false
         const diagnostic=job.result?.bindingError?.message||job.error
+        const mcpTools=job.status==='select-mcp-tool'?job.result?.adapter?.mcpEntryAlternatives:[]
         return h('article', {key:job.operationId,className:'qnc-component-job'},
-          h('div',null,h('strong',null,job.entryId?.split('/').at(-1) || uiText('组件')),h('span',{role:'status'},binding?uiText('已准备 · 待接入'):({'requires-configuration':uiText('需配置'),'requires-native-adapter':uiText('不支持当前接入'),'binding-failed':uiText('绑定待处理'),failed:preflightFailed?uiText('预检失败 · 未安装'):uiText('准备失败'),'outcome-unknown':uiText('状态待核对')})[job.status] || labels[job.phase] || job.status),
+          h('div',null,h('strong',null,job.entryId?.split('/').at(-1) || uiText('组件')),h('span',{role:'status'},binding?uiText('已准备 · 待接入'):cliLauncher?uiText('命令已安装'):({'requires-configuration':uiText('需配置'),'select-mcp-tool':uiText('请选择 MCP 工具'),'requires-native-adapter':uiText('不支持当前接入'),'binding-failed':uiText('绑定待处理'),failed:preflightFailed?uiText('预检失败 · 未安装'):uiText('准备失败'),'outcome-unknown':uiText('状态待核对')})[job.status] || labels[job.phase] || job.status),
             h('small',null,(uiText("已用 ") + (Math.round((job.elapsedMs || 0)/1000)) + uiText(" 秒")))),
           h('div',{className:'qnc-studio-actions'},
             binding && canManage ? h('button',{onClick:()=>onBind(job)},uiText('接入当前智能体')) : null,
@@ -2114,7 +2116,7 @@ button.qnc-creator-record { cursor:pointer; }
             canManage && job.status === 'running' ? h('button',{disabled:busyId===job.operationId,onClick:()=>onAction(job,'cancel')},uiText('取消')) : null,
             canManage && ['outcome-unknown','binding-failed','failed'].includes(job.status) ? h('button',{disabled:busyId===job.operationId,onClick:()=>onAction(job,'recover')},uiText('检查并恢复')) : null,
             job.retryAllowed && canManage ? h('button',{disabled:busyId===job.operationId,onClick:()=>onAction(job,'retry')},uiText('继续准备')) : null,
-            h('details',null,h('summary',null,uiText('详情')),h('pre',null,diagnostic || job.log || JSON.stringify(job.result?.required || job.result?.data?.requiredArgs || uiText('暂无日志'))),
+            h('details',null,h('summary',null,uiText('详情')),cliLauncher ? h('pre',null,cliLauncher) : null,h('pre',null,mcpTools?.length?mcpTools.join('\n'):diagnostic || job.log || JSON.stringify(job.result?.required || job.result?.data?.requiredArgs || uiText('暂无日志'))),
               diagnostic&&job.log ? h('details',null,h('summary',null,uiText('运行日志')),h('pre',null,job.log)) : null,
               job.recovery ? h('small',null,job.recovery==='accepted-snapshot-changed'?uiText('原准备文件已变化，未重新接受'):job.recovery==='incomplete'?uiText('安装尚未完成，可继续准备'):job.recovery==='receipt-verified'?uiText('已核对原生回执'):uiText('仍有运行进程或状态尚待确认')) : null)))
       }))
@@ -2616,7 +2618,7 @@ button.qnc-creator-record { cursor:pointer; }
         !library && !legacy ? h(React.Fragment, null,
           h('div', { className: 'qnc-studio-session-tools' }, h('span', null, route.view === 'agent' ? target.name : ''),
             actual ? h('button', { className: 'qnc-studio-contract', onClick: () => { setSelectedId(actual.id); setRecords(true) } }, actual.mode === 'build' ? (uiText("创建 · ") + (creatorStatus(actual.status)) + "") : (uiText("优化 · ") + (creatorStatus(actual.status)) + " · " + (actual.attempts) + " / " + (actual.maxRounds === null ? uiText('不限') : actual.maxRounds ?? 3) + uiText(" 轮"))) : null,
-            h('div', null, h('button',{ref:componentsButton,'aria-expanded':componentsOpen,onClick:()=>{setAgentInspectorOpen(false);setConversationsOpen(false);setRecords(false);setComponentsOpen(value=>!value)}},uiText('组件准备'),activeComponentCount || configurationComponentCount ? h('span',{className:'qnc-studio-count','aria-label':configurationComponentCount?uiText('有组件需要 API 配置'):uiText('有组件正在准备')},configurationComponentCount || activeComponentCount) : null),h('button', { ref: historyButton, 'aria-expanded': conversationsOpen, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setRecords(false); setConversationsOpen(x => !x) } }, h(CreatorIcon, { name: 'history', size: 15 }), uiText('对话记录')), h('button', { ref: recordsButton, 'aria-expanded': records, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setConversationsOpen(false); setRecords(x => !x) } }, uiText('版本记录')), h('button', { disabled: busy || !canOpen, onClick: freshTask }, h(CreatorIcon, { name: 'plus', size: 15 }), uiText('新任务')))),
+            h('div', null, h('button',{ref:componentsButton,'aria-expanded':componentsOpen,onClick:()=>{setAgentInspectorOpen(false);setConversationsOpen(false);setRecords(false);setComponentsOpen(value=>!value)}},uiText('组件准备'),activeComponentCount || configurationComponentCount ? h('span',{className:'qnc-studio-count','aria-label':configurationComponentCount?uiText('有组件需要配置'):uiText('有组件正在准备')},configurationComponentCount || activeComponentCount) : null),h('button', { ref: historyButton, 'aria-expanded': conversationsOpen, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setRecords(false); setConversationsOpen(x => !x) } }, h(CreatorIcon, { name: 'history', size: 15 }), uiText('对话记录')), h('button', { ref: recordsButton, 'aria-expanded': records, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setConversationsOpen(false); setRecords(x => !x) } }, uiText('版本记录')), h('button', { disabled: busy || !canOpen, onClick: freshTask }, h(CreatorIcon, { name: 'plus', size: 15 }), uiText('新任务')))),
           target.kind==='creator' && currentVersion ? h('section',{className:'qnc-current-agent','aria-label':uiText('当前智能体')},
             h('span',{className:'qnc-studio-avatar','aria-hidden':true},h(CreatorIcon,{name:'workflow',size:17})),
             h('div',{className:'qnc-current-agent-copy'},h('strong',{title:actual.name},actual.name),
@@ -2640,7 +2642,7 @@ button.qnc-creator-record { cursor:pointer; }
                   seed: seed?.key === sessionKey ? seed : null, onSeedConsumed: consumeSeed, onSessionState, onCreate: showCreator, onSelectAgent: startAgent, onResume: resume, switching: busy,
                 }))))) : null,
         componentPanelVisible ? h('aside',{className:'qnc-studio-side-panel','aria-label':uiText('组件准备')},
-          h('header',{className:'qnc-studio-panel-head'},h('div',null,h('strong',null,uiText('组件准备')),h('small',null,data?.componentJobsError?uiText('状态待核对'):configurationComponentCount?uiText('有组件需要 API 配置'):activeComponentCount?uiText('正在准备 ')+activeComponentCount+uiText(' 个组件'):componentRows.length+uiText(' 个组件'))),h('button',{'aria-label':uiText('关闭组件准备'),onClick:closeComponents},h(CreatorIcon,{name:'close',size:16}))),
+          h('header',{className:'qnc-studio-panel-head'},h('div',null,h('strong',null,uiText('组件准备')),h('small',null,data?.componentJobsError?uiText('状态待核对'):configurationComponentCount?uiText('有组件需要配置'):activeComponentCount?uiText('正在准备 ')+activeComponentCount+uiText(' 个组件'):componentRows.length+uiText(' 个组件'))),h('button',{'aria-label':uiText('关闭组件准备'),onClick:closeComponents},h(CreatorIcon,{name:'close',size:16}))),
           data?.componentJobsError ? h('p',{className:'qnc-studio-panel-empty'},uiText('记录尚未核对，暂不能判断组件准备状态。')) : componentDisplayRows.length ? h(StudioComponentJobs,{rows:componentDisplayRows,busyId:componentBusy,onAction:componentAction,onBind:bindComponent,sessionId:connected?.reference.sessionId,onConfigured:configured}) : h('p',{className:'qnc-studio-panel-empty'},uiText('当前对话暂无组件准备记录'))) : null,
         agentInspectorOpen && actual && currentVersion ? h(StudioAgentInspector,{actual,version:currentVersion,task:latestTask,onClose:()=>setAgentInspectorOpen(false),onRecheck:()=>seedMessage((uiText("请对 ") + (actual.id) + " " + (currentVersion.id) + uiText(" 执行 preflight，核对当前启动配置。不要运行病例评测、修改智能体源码或替我保存。")))}) : null,
         recordPanelVisible ? h(CreatorRecords, { data:recordScope.data, selectedId:recordSelectionId, onSelect: id => { if(recordScope.data.experiments.some(item=>item.id===id)){if(id===recordSelectionId){if(recordDetailError)setDetailReload(value=>value+1);return}setDetail(null);setDetailError(null);setSelectedId(id)} }, detail:recordDetail, detailError:recordDetailError, activeVersionId:recordScope.activeVersionId, onRetryDetail:()=>setDetailReload(value=>value+1), onStartAgent: startAgent, canStartAgent: !commonMissing.length && !busy, onClose: closeRecords,
@@ -2787,7 +2789,13 @@ button.qnc-creator-record { cursor:pointer; }
         return () => clearTimeout(timer)
       }, [])
       const compose = async rows => {
-        const text = (uiText("请围绕以下目录组件创造一个可执行的医学智能体。先核对输入输出、来源和可执行接口，再建立任务与试跑；目录关联本身不代表组件已经安装或验证。\n") + (rows.map(row => `- ${row.name} (${row.nativeEntryId || row.id})${row.mechanism ? ` [${row.mechanism}]` : ''}${row.sourceUrl ? `\n  ${uiText('来源条目：')}${row.sourceUrl}` : ''}${row.install?.formalInventory ? `\n  ${uiText('需要对应版本的 formal-inventory；使用 dsh-med 核对并安装，不能把目录收录视为已经启用。')}` : ''}`).join('\n')) + "")
+        const entries = rows.map(row => {
+          const formal = row.install?.formalInventory
+            ? `\n  ${uiText(row.nativeEntryId ? '已找到对应版本的正式制品。可用 create install 安装到指定的 Profile。' : '导入对应版本的正式制品后，可用 create install 安装到指定的 Profile。')}`
+            : ''
+          return `- ${row.name} (${row.nativeEntryId || row.id})${row.mechanism ? ` [${row.mechanism}]` : ''}${row.sourceUrl ? `\n  ${uiText('来源条目：')}${row.sourceUrl}` : ''}${formal}`
+        })
+        const text = uiText("请围绕以下目录组件创造一个可执行的医学智能体。先核对输入输出、来源和可执行接口，再建立任务与试跑；目录关联本身不代表组件已经安装或验证。\n") + entries.join('\n')
         setComposeRequest({ id: ++requestId.current, text }); setRoute({ tab: 'home', view: 'creator', sessionKey: 'creator' })
       }
       return h('div', { className: 'qnc-root qnc-root-creator qnc-root-studio', lang:locale==='en'?'en':'zh-CN' },

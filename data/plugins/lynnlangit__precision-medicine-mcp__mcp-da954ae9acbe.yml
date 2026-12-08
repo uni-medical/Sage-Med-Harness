@@ -19,12 +19,18 @@ install:
     - DEEPCELL_MODEL_CACHE_DIR
     - DEEPCELL_OUTPUT_DIR
     - DEEPCELL_USE_GPU
+  required_env_refs:
+    - DEEPCELL_OUTPUT_DIR
 verification:
-  status: source-reviewed
-  checked_at: 2026-09-19
-  runtime_tested: false
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - generate_segmentation_overlay
+    - quantify_markers
+    - segment_cells
   evidence:
-    - 05 QA configure for entry:lynnlangit/precision-medicine-mcp:mcp:pypi:mcp-deepcell:generate_segmentation_overlay.
-    - Landed source github:lynnlangit/precision-medicine-mcp?path=servers%2Fmcp-deepcell#52394602b442f25808b5c6f96d7be1029d1cbf04.
-    - Secrets are prompted at install time and are not stored in the catalog.
-    - Scientific or clinical validity is not claimed by this record.
+    - The fixed GitHub source completed installation and stdio initialization with CPython 3.10.19 on Linux x64.
+    - The original shared modules were verified against their hashes and all three tools were present in tools/list.

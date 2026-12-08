@@ -68,5 +68,5 @@ test('a fresh Skill needs valid frontmatter after installation and before bundli
   await assert.rejects(snapshot,/name and description/)
   const valid = '---\r\nname: fixture\r\ndescription: "# A literal heading"\r\n---\r\n# Instructions'
   await writeFile(manifest,valid)
-  assert.equal((await snapshot()).contents['SKILL.md'],valid)
+  assert.deepEqual((await snapshot()).contents['SKILL.md'], Buffer.from(valid))
 })

@@ -1,0 +1,33 @@
+# LOCKED: false
+schema_version: 1
+type: mcp
+provider_ref: mcp:openags/paper-search-mcp
+name: Paper Search MCP (open literature)
+description:
+  en: Search Crossref deposits by ACM and IEEE. The selected IEEE full-text tools retrieve released open-access items from PMC.
+  zh: 检索 ACM 与 IEEE 在 Crossref 登记的公开书目。选择 IEEE 全文工具时可读取 PMC 开放档案公开发布的全文。
+source:
+  repository: https://github.com/openags/paper-search-mcp
+  revision: cab1b5cc276a0cd004a0044003926a6440088049
+install:
+  kind: mcp
+  selector: mcp-acm-cab1b5cc276a
+  specifier: github:openags/paper-search-mcp?bin=paper-search-mcp#cab1b5cc276a0cd004a0044003926a6440088049
+  server_name: paper-search-mcp
+  args: []
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-07
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - search_acm
+    - download_ieee
+    - read_ieee_paper
+    - search_ieee
+  evidence:
+    - The pinned source installed as paper-search-mcp 0.1.4 and registered search_acm over stdio.
+    - The selected connector returned ACM DOI metadata from Crossref without credentials.
+    - The reviewed IEEE build registered the three selected protocol tools after the dependency and overlay checks.
+    - The IEEE build returned an IEEE DOI from Crossref and downloaded and read the licensed PMC10939318.1 archive objects without credentials.

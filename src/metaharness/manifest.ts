@@ -9,6 +9,7 @@ export type Json = null | boolean | number | string | Json[] | {[key: string]: J
 export type JsonObject = {[key: string]: Json}
 import {mechanismNames, parseEntryHarness, type MechanismName, type EntryHarness} from '../authoring/entry-harness.js'
 export {mechanismNames, type MechanismName} from '../authoring/entry-harness.js'
+export const MAX_HARNESS_ENTRIES = 100
 export interface Mechanism {
   entries?: HarnessEntry[]; entryConfig?: Record<string, JsonObject>
   plugin?: string; plugins?: string[]; config?: JsonObject
@@ -183,7 +184,7 @@ export function parseMechanism(value: unknown): Mechanism {
   assert(Boolean(m.plugin) !== Boolean(m.plugins), 'mechanism requires plugin or plugins')
   if (m.plugin !== undefined) pluginName(m.plugin)
   if (m.plugins !== undefined) {const names = strings(m.plugins, 'plugins'); assert(names.length > 0, 'empty plugins'); names.forEach(pluginName)}
-  if (m.entries !== undefined) assert(Array.isArray(m.entries) && m.entries.length <= 50, 'invalid mechanism entries')
+  if (m.entries !== undefined) assert(Array.isArray(m.entries) && m.entries.length <= MAX_HARNESS_ENTRIES, 'invalid mechanism entries')
   if (m.entryConfig !== undefined) for (const [id, config] of Object.entries(object(m.entryConfig))) {
     assert((m.entries as HarnessEntry[] | undefined)?.some(e => e.entryId === id), 'configuration requires a selected mechanism Entry'); object(config); assertJson(config)
   }
@@ -207,11 +208,11 @@ export function parseManifest(value: unknown): HarnessManifest {
   const compatibility = object(h.compatibility, ['dshRevision', 'dshVersion', 'inventoryRevision', 'inventorySnapshot'])
   for (const [key, item] of Object.entries(compatibility)) assert(key === 'dshVersion' ? /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(text(item, key, 80)) : typeof item === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(item), 'invalid compatibility ' + key)
   const task = object(h.task, ['query', 'instructions']); text(task.query, 'task query', 1200); text(task.instructions, 'task instructions', 24000)
-  const environment = object(h.environment, ['entries']); assert(Array.isArray(environment.entries) && environment.entries.length <= 50, 'invalid entries')
+  const environment = object(h.environment, ['entries']); assert(Array.isArray(environment.entries) && environment.entries.length <= MAX_HARNESS_ENTRIES, 'invalid entries')
   const mechanisms = object(h.mechanisms, mechanismNames)
   mechanismNames.forEach(name => parseMechanism(mechanisms[name]))
   const selected = [{role: 'environment', entries: environment.entries}, ...mechanismNames.map(role => ({role, entries: (mechanisms[role] as Mechanism).entries ?? []}))]
-  assert(selected.reduce((n, g) => n + g.entries.length, 0) <= 50, 'too many selected Entries')
+  assert(selected.reduce((n, g) => n + g.entries.length, 0) <= MAX_HARNESS_ENTRIES, 'too many selected Entries')
   const ids = new Set<string>()
   for (const group of selected) for (const value of group.entries) {
     const e = object(value, ['type', 'entryId', 'source', 'entryDigest', 'install', 'harness'])
@@ -223,11 +224,15 @@ export function parseManifest(value: unknown): HarnessManifest {
     assert(typeof source.revision === 'string' && /^(?:[a-f0-9]{40}|sha256:[a-f0-9]{64})$/.test(source.revision), 'Entry source must be immutable')
     if (e.entryDigest !== undefined) assert(typeof e.entryDigest === 'string' && /^[a-f0-9]{64}$/.test(e.entryDigest), 'invalid Entry digest')
     if (e.install !== undefined) {
-      const install = object(e.install, ['source', 'type', 'profile', 'serverName', 'mcpToolSelection'])
+      const install = object(e.install, ['source', 'type', 'profile', 'serverName', 'mcpToolSelection', 'mcpExpectedTool'])
       text(install.source, 'install source', 4000); assert(install.type === e.type, 'install type mismatch')
       if (install.profile !== undefined) text(install.profile, 'install profile', 1000)
       if (install.serverName !== undefined) text(install.serverName, 'server name', 200)
       if (install.mcpToolSelection !== undefined) {const s = object(install.mcpToolSelection, ['adapter', 'name']); assert(s.adapter === 'tooluniverse-structured-config-v1', 'unknown selection adapter'); text(s.name, 'tool selection')}
+      if (install.mcpExpectedTool !== undefined) {
+        const tool = text(install.mcpExpectedTool, 'expected MCP Tool', 512)
+        assert(e.type === 'mcp' && install.mcpToolSelection === undefined && tool === tool.trim() && !/[\x00-\x1f\x7f]/.test(tool), 'invalid expected MCP Tool')
+      }
     }
   }
   const replacements = selected.flatMap(g => g.entries.flatMap(e => (e as HarnessEntry).harness?.replaces ?? []))
@@ -297,6 +302,19 @@ export function defaultMechanisms(): HarnessManifest['mechanisms'] {
     permissions: {plugins: ['@deepseek-ai/dsh-sandbox-policy', '@deepseek-ai/dsh-permission-presets', '@deepseek-ai/dsh-user-approval'], policy: 'inherit-child-profile'},
     evaluationFeedback: {plugins: ['@deepseek-ai/dsh-session-persistence-jsonl'], metrics: ['input_tokens', 'output_tokens'], evaluator: null},
   }
+}
+
+/** Use the same task and deliverable instructions for Host and Agent composition. */
+export function harnessPersonaPrefix(harness: HarnessManifest, configuredPrefix?: string): string {
+  const parts = [configuredPrefix, harness.mechanisms.contextMemory.persona, harness.task.instructions]
+  const deduped: string[] = []
+  for (const part of parts) if (part?.trim() && !deduped.some(previous => previous.includes(part))) deduped.push(part)
+  const requiredOutputs = harness.outputs.required.join('、')
+  const outputGuidance = harness.outputs.required.length === defaultRequiredOutputs.length &&
+    defaultRequiredOutputs.every(output => harness.outputs.required.includes(output))
+    ? '遵守当前任务明确指定的回复格式。任务限定字段或禁止附加文字时，只在允许的字段和形式内交付。任务允许说明时，默认给出' + requiredOutputs + '。'
+    : '输出要求：' + requiredOutputs
+  return [...deduped, outputGuidance].join('\n\n')
 }
 
 /** 数据：完整声明；算法：统一枚举能力环境和运行机制中的固定 Entry。 */

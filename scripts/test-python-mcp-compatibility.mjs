@@ -62,7 +62,8 @@ test('only the exact reviewed MCP wheels select the legacy SDK', () => {
       integrity: 'sha256:3942b91391093d6b818ac3e15878adc80cb72a7c61c33152c1e57e5eefee6676' },
   ]
   for (const artifact of artifacts) {
-    assert.deepEqual(reviewedPypiMcpRequirements(artifact, 'win32', 'x64'), ['mcp==1.24.0'])
+    const sdk = artifact.packageName === 'paper-search-mcp' ? 'mcp==1.30.0' : 'mcp==1.24.0'
+    assert.deepEqual(reviewedPypiMcpRequirements(artifact, 'win32', 'x64'), [sdk])
     for (const override of [{ type: 'cli' }, { entrypoint: 'other' }, { version: '0.1.5' }, { integrity: 'sha256:other' }]) {
       assert.deepEqual(reviewedPypiMcpRequirements({ ...artifact, ...override }, 'win32', 'x64'), [])
     }

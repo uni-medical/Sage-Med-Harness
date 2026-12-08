@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
+import {isSnomedMode,validSnomedSetting} from './snomed.js'
+import {isReviewedPancrePalFulltextDefault,pancrePalModeEnv,validPancrePalMode} from './pancrepal-fulltext.js'
+import {biomcpLegacyAnalysisEnvRefs,reviewedBiomcpAnalysisMode} from './biomcp-analysis.js'
+import {appleHealthDuckDbPreviousSource,isReviewedAppleHealthDuckDbPlan} from './apple-health-duckdb.js'
+import {isReviewedTaiwanHealthPlan,validTaiwanHealthSetting} from './taiwan-health-mcp.js'
+import {healthClawBackendUrl, isReviewedHealthClawBackendPlan, validHealthClawBackendUrl} from './healthclaw-mcp.js'
+import {isReviewedTogoKeggPlan, togoKeggOptIn, validTogoKeggOptIn} from './togo-mcp.js'
+import {deepResearchEndpointEnv, deepResearchLoopbackUrl, isDeepResearchLoopbackPlan} from './deep-research-mcp.js'
+import {isReviewedFhirDslPlan,validFhirDslSetting} from './fhir-dsl.js'
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const configuredValue = value => typeof value === 'string' && !!value.trim() && value.length <= 4096 && !/[\x00-\x1f\x7f]/.test(value)
+const validSetting = (plan, name, value) => configuredValue(value)
+  && (!isSnomedMode(plan) || validSnomedSetting(name,value))
+  && (!isReviewedTaiwanHealthPlan(plan) || validTaiwanHealthSetting(name,value))
+  && (!isReviewedFhirDslPlan(plan) || validFhirDslSetting(name,value))
+  && (name !== deepResearchEndpointEnv || !isDeepResearchLoopbackPlan(plan) || deepResearchLoopbackUrl(value)!==undefined)
+  && (name !== healthClawBackendUrl || !isReviewedHealthClawBackendPlan(plan) || validHealthClawBackendUrl(value))
+  && (name !== togoKeggOptIn || !isReviewedTogoKeggPlan(plan) || validTogoKeggOptIn(value))
+  && (name !== pancrePalModeEnv || !isReviewedPancrePalFulltextDefault(plan) || validPancrePalMode(value))
 // Only declared service variables. Never turn the form into a process launcher.
 export function configurationFields(plan) {
   const names = [...new Set(plan.details?.envRefs ?? [])]
@@ -15,9 +32,12 @@ export function configurationFields(plan) {
 }
 export function configurationIdentity(root, entryId, plan) {
   const fields = configurationFields(plan)
-  // Reuse the native record key issued for older plans with an unspecified requirement list.
-  const recordFields = plan.details?.requiredEnvRefs === undefined ? fields.map(field => ({...field, required:true})) : fields
-  const digest = hash({root:resolve(root),entryId,source:plan.resolvedSource,revision:plan.revision ?? null,integrity:plan.details?.integrity,fields:recordFields})
+  // Keep prior keys when requirements become optional or a reviewed optional setting is added.
+  const identityFields = reviewedBiomcpAnalysisMode(plan) ? biomcpLegacyAnalysisEnvRefs.map(name=>({name,required:true}))
+    : isReviewedHealthClawBackendPlan(plan) ? fields.filter(field=>field.name!==healthClawBackendUrl).map(field=>({...field,required:true}))
+    : !plan.details?.requiredEnvRefs?.length ? fields.map(field => ({...field,required:true})) : fields
+  const source = isReviewedAppleHealthDuckDbPlan(plan) ? appleHealthDuckDbPreviousSource : plan.resolvedSource
+  const digest = hash({root:resolve(root),entryId,source,revision:plan.revision ?? null,integrity:plan.details?.integrity,fields:identityFields})
   return {digest, recordKey:'medical-creator/component-'+digest, fields}
 }
 
@@ -30,9 +50,9 @@ export function createComponentConfiguration({root, provider}) {
     let record
     if(writable) {try {record=await native.readRecord(identity.recordKey)} catch {throw new Error('Unable to read native component configuration')}}
     const recordInvalid=record!=null && record.kind!=='api-key'
-    const fields=identity.fields.map(field=>({...field,configured:!recordInvalid && configuredValue(record?.env?.[field.name])}))
+    const fields=identity.fields.map(field=>({...field,configured:!recordInvalid && validSetting(plan,field.name,record?.env?.[field.name])}))
     return {entryId,digest:identity.digest,fields,writable,ready:!recordInvalid && fields.every(f=>!f.required || f.configured),
-      missingFields:fields.filter(f=>f.required&&!f.configured),connectionStatus:'not-checked',
+      missingFields:fields.filter(f=>f.required && !f.configured),connectionStatus:'not-checked',
       recordInvalid,requiresReset:recordInvalid,
       storage:'native-dsh-credentials',businessVerified:false,paidUseAuthorized:false}
   }
@@ -43,6 +63,34 @@ export function createComponentConfiguration({root, provider}) {
     assert(values && typeof values==='object' && !Array.isArray(values) && [Object.prototype,null].includes(Object.getPrototypeOf(values)),'Invalid configuration fields')
     assert(Object.keys(values).every(name=>identity.fields.some(f=>f.name===name)),'Only declared configuration fields can be saved')
     assert(Object.values(values).every(v=>typeof v==='string' && v.length<=4096 && !/[\x00-\x1f\x7f]/.test(v)),'Configuration values must be bounded single-line text')
+    if(isSnomedMode(plan)) {
+      assert(!values.ENABLE_SNOMED_TOOLS?.trim() || validSnomedSetting('ENABLE_SNOMED_TOOLS',values.ENABLE_SNOMED_TOOLS),
+        'Set ENABLE_SNOMED_TOOLS to true for this SNOMED tool')
+      assert(!values.SNOMED_BASE_URL?.trim() || validSnomedSetting('SNOMED_BASE_URL',values.SNOMED_BASE_URL),
+        'Enter a Snowstorm HTTP(S) base URL without embedded credentials, query, or fragment')
+    }
+    if(isReviewedPancrePalFulltextDefault(plan) && values[pancrePalModeEnv]?.trim()) {
+      assert(validPancrePalMode(values[pancrePalModeEnv]), 'Set FULLTEXT_MODE to enabled or auto for the full-text tool')
+    }
+    if(isReviewedTaiwanHealthPlan(plan)) {
+      assert(Object.entries(values).every(([name,value])=>!value.trim() || validTaiwanHealthSetting(name,value)),
+        'Enter a PostgreSQL connection URL and an optional Redis connection URL')
+    }
+    if(isReviewedFhirDslPlan(plan)) {
+      assert(Object.entries(values).every(([name,value])=>!value.trim() || validFhirDslSetting(name,value)),
+        'Enter an HTTP(S) FHIR base URL without credentials, a query, or a fragment, and comma-separated resource types')
+    }
+    if(isDeepResearchLoopbackPlan(plan) && values[deepResearchEndpointEnv]?.trim()) {
+      assert(deepResearchLoopbackUrl(values[deepResearchEndpointEnv]),'Enter the Deep Research /api/mcp URL at 127.0.0.1 or [::1]')
+    }
+    if(isReviewedHealthClawBackendPlan(plan) && values[healthClawBackendUrl]?.trim()) {
+      assert(validHealthClawBackendUrl(values[healthClawBackendUrl]),
+        'Enter a HealthClaw HTTP(S) FHIR base URL without embedded credentials, query, or fragment')
+    }
+    if(isReviewedTogoKeggPlan(plan) && values[togoKeggOptIn]?.trim()) {
+      assert(validTogoKeggOptIn(values[togoKeggOptIn]),
+        'Set TOGOMCP_ENABLE_KEGG to 1 if your use meets the KEGG academic-use terms')
+    }
     assert(clear===true || clear===false,'Invalid clear decision')
     try {
       // Native modifyRecord uses undefined to mean no change. Deletion is a
@@ -54,7 +102,7 @@ export function createComponentConfiguration({root, provider}) {
       }else{
       await native.modifyRecord(identity.recordKey, previous => {
         assert(previous==null || previous.kind==='api-key','Existing native configuration must be explicitly cleared before replacement')
-        const env=Object.fromEntries(identity.fields.filter(f=>configuredValue(previous?.env?.[f.name])).map(f=>[f.name,previous.env[f.name]]))
+        const env=Object.fromEntries(identity.fields.filter(f=>validSetting(plan,f.name,previous?.env?.[f.name])).map(f=>[f.name,previous.env[f.name]]))
         for(const [name,value] of Object.entries(values))if(value.trim())env[name]=value
         assert(identity.fields.every(f=>!f.required || env[f.name]),'Complete the required configuration fields')
         return {kind:'api-key',env}
@@ -63,5 +111,10 @@ export function createComponentConfiguration({root, provider}) {
     } catch {throw new Error('Configuration was not saved. Complete required fields and check native credential storage.')}
     return describe(entryId,plan)
   }
-  return {describe,save}
+  async function deepResearchEndpoint(entryId,plan) {
+    assert(isDeepResearchLoopbackPlan(plan),'The component has no Deep Research endpoint setting')
+    const record = await get()?.readRecord?.(configurationIdentity(root,entryId,plan).recordKey)
+    return record?.kind==='api-key' ? deepResearchLoopbackUrl(record.env?.[deepResearchEndpointEnv]) : undefined
+  }
+  return {describe,save,deepResearchEndpoint}
 }

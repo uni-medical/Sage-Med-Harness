@@ -23,8 +23,11 @@ const sha = (value: string | Buffer) => createHash('sha256').update(value).diges
 const CLONE_BEFORE = '    cp.execSync(`git clone git@github.com:medplum/${config.starterProject.id} ${config.projectName}`, {\n      stdio: "inherit"\n    });'
 const CLONE_AFTER = `    const revision = ${JSON.stringify(MEDPLUM_STARTER_REVISIONS)}[config.starterProject.id];
     if (!revision) throw new Error("Unsupported Medplum starter");
-    cp.execFileSync("git", ["clone", "--", "git@github.com:medplum/" + config.starterProject.id, config.projectName], { stdio: "inherit" });
-    cp.execFileSync("git", ["checkout", "--detach", revision], { cwd: projectDir, stdio: "inherit" });`
+    const gitOptions = { cwd: projectDir, stdio: "inherit" };
+    cp.execFileSync("git", ["init", "--quiet"], gitOptions);
+    cp.execFileSync("git", ["remote", "add", "origin", "https://github.com/medplum/" + config.starterProject.id + ".git"], gitOptions);
+    cp.execFileSync("git", ["fetch", "--no-tags", "--depth=1", "origin", revision], gitOptions);
+    cp.execFileSync("git", ["checkout", "--detach", revision], gitOptions);`
 const CONFIG_BEFORE = `    if (fs.existsSync(configPath)) {
       let configContent = fs.readFileSync(configPath, "utf8");
       configContent = configContent.replace(/baseUrl:.*$/m, \`baseUrl: '\$\{config.serverUrl}',\`);
@@ -49,9 +52,17 @@ const CONFIG_AFTER = `    if (fs.existsSync(configPath)) {
       fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\\n");
     }`
 const DIRECTORY_BEFORE = '  const projectDir = path.join(process.cwd(), config.projectName);'
-const DIRECTORY_AFTER = DIRECTORY_BEFORE + '\n  if (fs.lstatSync(projectDir, { throwIfNoEntry: false }) !== undefined) throw new Error("Medplum project directory already exists");'
-const CHANGES = [[CLONE_BEFORE, CLONE_AFTER], [CONFIG_BEFORE, CONFIG_AFTER], [DIRECTORY_BEFORE, DIRECTORY_AFTER]] as const
-const RECIPE = sha(JSON.stringify({ original: ORIGINAL, changes: CHANGES, npmRuntime: MEDPLUM_INITIALIZER_NPM, launcher: 'verified-node-modules-bin', policy: 'medplum-initializer-pinned-starters-npm-v3' }))
+const DIRECTORY_AFTER = DIRECTORY_BEFORE + '\n  fs.mkdirSync(projectDir);\n  const ownedDirectory = fs.lstatSync(projectDir, { bigint: true });'
+const CLEANUP_BEFORE = `    if (fs.existsSync(projectDir)) {
+      fs.rmSync(projectDir, { recursive: true, force: true });
+    }`
+const CLEANUP_AFTER = `    const currentDirectory = fs.lstatSync(projectDir, { bigint: true, throwIfNoEntry: false });
+    if (currentDirectory?.dev === ownedDirectory.dev && currentDirectory.ino === ownedDirectory.ino) {
+      fs.rmSync(projectDir, { recursive: true, force: true });
+    }`
+const CHANGES = [[CLONE_BEFORE, CLONE_AFTER], [CONFIG_BEFORE, CONFIG_AFTER], [DIRECTORY_BEFORE, DIRECTORY_AFTER], [CLEANUP_BEFORE, CLEANUP_AFTER]] as const
+export const MEDPLUM_INITIALIZER_SSH_RECIPE = '4da8089951457f01bbde8e9623c790aaee34003a81712fba2ddb08bf8f3b13c5'
+const RECIPE = sha(JSON.stringify({ original: ORIGINAL, changes: CHANGES, npmRuntime: MEDPLUM_INITIALIZER_NPM, launcher: 'verified-node-modules-bin', policy: 'medplum-initializer-pinned-starters-https-npm-v4' }))
 
 interface Identity { packageName?: string; version?: string; integrity?: string; bin?: string }
 

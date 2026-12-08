@@ -186,6 +186,14 @@ verification:
       GET/JSON regressions checked. Complete-cache reuse requires the same
       returned version/checksum; bounded transient retry does not cache partial
       results. Initial 429 failure remains historical.
+    - All eight GWAS Catalog tools completed native stdio calls on Linux x64
+      using public body-height records and the fixed REST API v2 adapter.
+      The checks covered combined filters, pagination, empty results and invalid input.
+    - https://www.ebi.ac.uk/gwas/docs/news/rest-api-v2-migration-guide/
+    - Pathway Commons graph passed native installation and stdio calls on Linux x64.
+      Public collagen metadata verified all four SIF query modes and default JSON-LD output.
+      Empty responses and invalid arguments were also checked.
+    - https://www.pathwaycommons.org/pc2/v3/api-docs
   runtime_tested: true
   runtime_tool_names:
     - chembl_find_drugs_by_indication
@@ -206,6 +214,14 @@ verification:
     - fda_orphan_get_application
     - fda_orphan_search_exclusivity
     - fda_orphan_search_oopd
+    - gwas_get_association
+    - gwas_get_study
+    - gwas_get_trait
+    - gwas_get_variant
+    - gwas_search_associations
+    - gwas_search_studies
+    - gwas_search_traits
+    - gwas_search_variants
     - kegg_find_diseases
     - kegg_find_genes
     - kegg_find_pathways
@@ -234,6 +250,7 @@ verification:
     - patent_get_exclusivities
     - patent_search_orange_book
     - pathwaycommons_get_pathway_by_uri
+    - pathwaycommons_graph
     - pathwaycommons_search
     - pathwaycommons_top_pathways
     - pathwaycommons_traverse

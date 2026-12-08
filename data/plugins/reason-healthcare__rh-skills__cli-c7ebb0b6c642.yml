@@ -13,11 +13,14 @@ install:
   selector: cli-c7ebb0b6c642
   specifier: github:reason-healthcare/rh-skills?bin=rh-skills#78d8a8cef055df358c7353151ee47a57a60fb25f
 verification:
-  status: source-reviewed
-  checked_at: 2026-09-19
-  runtime_tested: false
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
   evidence:
     - 05 QA configure for entry:reason-healthcare/rh-skills:cli:.:rh-skills.
     - Landed source github:reason-healthcare/rh-skills#78d8a8cef055df358c7353151ee47a57a60fb25f.
-    - Secrets are prompted at install time and are not stored in the catalog.
+    - The pinned 0.1.0 CLI installed without credentials. The installed launcher returned the rh-skills help output offline.
+    - The isolated Creator preparation produced a verified launcher. The native operation receipt was reused on a second request.
     - Scientific or clinical validity is not claimed by this record.

@@ -144,6 +144,8 @@ node dist/dsh-med.js --help
 
 `npm run release:prepare -- --out <NEW absolute directory>` creates a local ecosystem bundle without publishing or changing a DSH Profile. The old `dsh-med` and `biomed-forge` commands and internal paths remain compatible.
 
+For a local transfer of the paper plugins, add `--formal-inventory <absolute-source-formal-directory>` to the same command. The release tool checks the source index, artifacts, and admission evidence against the paper catalog and writes a separate `paper-formal-transfer.tar.gz` to the output directory. Extract it, run its `verify.mjs`, and use its `formal-inventory/` directory to install by Entry ID. The workbench uses the Formal inventory scoped to the current Profile. The transfer includes frozen paper materials for authorized local handoff. [Formal inventory installation guide (Chinese)](metaharness-reference.zh.md#85接收并安装正式集合)
+
 </details>
 
 [CLI guide](../CLI.md) · [Tasks and reusable agents](../README.metaharness.md) · [Licenses](ecosystem-licenses.md)

@@ -9,6 +9,7 @@ import type { ComponentType, Installability, InstallStageReport } from '../catal
 import { run } from '../shared/process.js'
 import { type SkillMaterializationEvidence } from './skill-source-paths.js'
 import type { RuntimeEvidenceRecord } from './runtime-evidence.js'
+import type { McpToolOptInEnv } from './mcp-source-entrypoints.js'
 
 // Per-install context keeps concurrent verification scopes independent.
 export interface InstallExecutionContext {
@@ -31,6 +32,8 @@ export interface InstallOptions {
   onStage?: (report: InstallStageReport) => void | Promise<void>
   type?: ComponentType
   profile?: string
+  /** Named Profile used to check an MCP's home-wide registration during assembly. */
+  mcpValidationProfile?: string
   dryRun?: boolean
   allowUnreviewed?: boolean
   /** Harness assembly may reuse an owned Skill only after comparing it with the pinned source. */
@@ -48,6 +51,8 @@ export interface InstallOptions {
   headerBindings?: RemoteMcpHeaderBinding[]
   /** Internal Entry-first selection for a source-specific shared MCP Provider. */
   mcpToolSelection?: { adapter: 'tooluniverse-structured-config-v1'; name: string }
+  /** Exact protocol Tool name from an ordinary MCP Entry. */
+  mcpExpectedTool?: string
   /** Exact tool named by the selected catalog Entry, independent of provider-specific selection. */
   catalogMcpTool?: string
   dshHome?: string
@@ -107,6 +112,8 @@ export interface DirectCliInvocation {
 export interface InstallPlanDetails {
   [key: string]: string | number | boolean | string[] | Record<string, string> | RemoteMcpHeaderBinding[] | SkillMaterializationEvidence | DirectCliInvocation | undefined
   packageName?: string
+  declaredVersion?: string
+  peerDependencies?: Record<string, string>
   patch?: string
   repository?: string
   subpath?: string
@@ -114,10 +121,14 @@ export interface InstallPlanDetails {
   normalizeSkillManifest?: boolean
   skillManifestName?: string
   skillManifestDescription?: string
+  skillRuntimeName?: string
+  skillSourceArchive?: string
   skillSourceMaterialization?: SkillMaterializationEvidence
   transport?: string
   providerKind?: string
   providerPath?: string
+  previousProviderPath?: string
+  previousProviderPaths?: string[]
   version?: string
   bin?: string
   binEntrypoint?: string
@@ -131,6 +142,8 @@ export interface InstallPlanDetails {
   sourceManifest?: string
   sourceEvidence?: Record<string, string>
   unsupportedReason?: string
+  dshPluginEntry?: `dsh-plugin:${string}`
+  dshPluginTools?: string[]
   wheelUrl?: string
   wheelFilename?: string
   url?: string
@@ -140,6 +153,7 @@ export interface InstallPlanDetails {
   artifactKind?: string
   stripComponents?: number
   profileDependency?: string
+  profileCompatibility?: string
   selection?: 'asset' | 'entrypoint'
   candidates?: string[]
   candidateCommands?: string[]
@@ -161,11 +175,13 @@ export interface InstallPlanDetails {
   pythonDependencyPolicy?: 'tooluniverse-no-markitdown-all-v1'
   sourcePaths?: string[]
   sourceIntegrity?: string
+  installedSourceIntegrity?: string
   pythonPath?: string
   pythonModule?: string
   pythonObject?: string
   commandName?: string
   cliProtocol?: 'argv' | 'stdio-mcp' | 'http-mcp' | 'unverified'
+  /** Formal tool Entries offered for explicit selection when this command starts an MCP server. */
   mcpEntryAlternatives?: string[]
   cliInvocation?: DirectCliInvocation
   directNodeExecutable?: string
@@ -175,7 +191,9 @@ export interface InstallPlanDetails {
   selectionAdapter?: string
   selectedTool?: string
   expectedTool?: string
+  mcpToolOptInEnv?: McpToolOptInEnv
   catalogMcpTool?: string
+  catalogMcpToolAlias?: { sourceName: string; protocolName: string }
   selectedTools?: string[]
   selectionFile?: string
 }
@@ -217,6 +235,8 @@ export interface ResolvedGithub extends GithubLocator {
 export interface PluginInspection {
   packageName: string
   patch: string
+  version?: string
+  peerDependencies?: Record<string, string>
 }
 
 export interface NpmResolution {

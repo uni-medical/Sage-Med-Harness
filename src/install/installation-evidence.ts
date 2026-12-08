@@ -1,7 +1,8 @@
 // LOCKED: false
+import { createHash } from 'node:crypto'
 import { lstat, readFile, readdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { loadCatalog } from '../catalog/catalog.js'
 import type { InstallOptions, InstallPlan } from './index.js'
@@ -47,6 +48,33 @@ async function regularFile(path: string): Promise<boolean> {
     throw error
   })
   return info !== undefined && info.isFile() && !info.isSymbolicLink()
+}
+
+/** Verify an empty npm runtime graph against the pinned manifest and installed package directories. */
+async function dependencyFreeNpmSource(plan: InstallPlan, provider: string, root: string, roots: readonly string[]): Promise<unknown> {
+  const file = join(root, 'package.json')
+  const path = relative(provider, file).split(sep).join('/')
+  const sha256 = plan.details.sourceEvidence?.[path]
+  if (path !== plan.details.sourceManifest || sha256 === undefined || !await regularFile(file) || (await lstat(file)).size > 4 * 1024 * 1024) return undefined
+  const bytes = await readFile(file)
+  if (createHash('sha256').update(bytes).digest('hex') !== sha256) return undefined
+  const manifest: unknown = JSON.parse(bytes.toString('utf8'))
+  if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) return undefined
+  const row = manifest as Record<string, unknown>
+  if (row.name !== plan.details.packageName || row.version !== plan.details.version) return undefined
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    const value = row[field]
+    if (value !== undefined && (value === null || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 0)) return undefined
+  }
+  if (['bundleDependencies', 'bundledDependencies', 'workspaces'].some(field => row[field] !== undefined)) return undefined
+  for (const directory of roots) {
+    const modules = await lstat(join(directory, 'node_modules')).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return undefined
+      throw error
+    })
+    if (modules !== undefined) return undefined
+  }
+  return { kind: 'npm-dependency-free-source', packageName: row.name, version: row.version, manifest: path, manifestSha256: sha256 }
 }
 
 /** 数据：npm实际生成的隐藏锁；算法：逐包核对目录集合与版本，不凭复制后失真的mtime或锁文件自报判定安装成功。 */
@@ -157,17 +185,21 @@ export async function captureInstallationEnvironment(plan: InstallPlan, options:
       lock = await verifiedHiddenNpmLock(root)
       if (lock !== undefined) break
     }
-    if (lock === undefined) throw new Error('Node provider evidence requires the installed package-lock.json or pnpm-lock.yaml')
-    if (lock !== undefined) {
+    let snapshot: unknown
+    if (lock === undefined) {
+      snapshot = kind === 'github-npm' && provider !== undefined ? await dependencyFreeNpmSource(plan, provider, subpath ?? provider, roots) : undefined
+      if (snapshot === undefined) throw new Error('Node provider evidence requires a dependency lock or a verified npm manifest without runtime dependencies')
+    } else {
       const contents = await readFile(lock, 'utf8')
       if (Buffer.byteLength(contents) > 32 * 1024 * 1024) throw new Error('installed dependency lock exceeds 32 MiB')
       const pnpm = lock.endsWith('.yaml')
       const parsed = (pnpm ? parseYaml(contents) : JSON.parse(contents)) as { lockfileVersion?: unknown; packages?: unknown; importers?: unknown }
       if (parsed === null || typeof parsed !== 'object' || !/^\d+(?:\.\d+)?$/.test(String(parsed.lockfileVersion)) || (!pnpm && (parsed.packages === null || typeof parsed.packages !== 'object' || Array.isArray(parsed.packages))) || (pnpm && parsed.packages === undefined && parsed.importers === undefined)) throw new Error('installed dependency lock is invalid')
-      const saved = await writeRuntimeDependencySnapshot({ kind: pnpm ? 'pnpm-lock' : 'npm-package-lock', lock: parsed }, store)
-      environment.dependencyDigest = saved.digest
-      evidence.push(saved.path)
+      snapshot = { kind: pnpm ? 'pnpm-lock' : 'npm-package-lock', lock: parsed }
     }
+    const saved = await writeRuntimeDependencySnapshot(snapshot, store)
+    environment.dependencyDigest = saved.digest
+    evidence.push(saved.path)
   }
   return environment
 }
@@ -203,6 +235,7 @@ export async function recordInstallationEvidence(plan: InstallPlan, options: Ins
   const evidence = [context.receiptPath ?? `${level}-observation:${subject.type}:${plan.requestedSource}:${outcome}`]
   if (context.failureStage !== undefined) evidence.push(`failed-stage:${context.failureStage}`)
   if (plan.details.sourceIntegrity !== undefined) evidence.push(`source-tree-integrity:${plan.details.sourceIntegrity}`)
+  if (outcome === 'passed' && plan.details.installedSourceIntegrity !== undefined) evidence.push(`installed-source-tree-integrity:${plan.details.installedSourceIntegrity}`)
   const environment = await captureInstallationEnvironment(plan, options, outcome, evidence)
   const store = options.dshHome === undefined ? {} : { dshHome: options.dshHome }
   const checkedAt = new Date().toISOString()

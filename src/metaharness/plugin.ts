@@ -19,6 +19,9 @@ export function toolOutputSummary(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {kind: Array.isArray(value) ? 'list' : 'text', count: Array.isArray(value) ? value.length : undefined}
   const o = value as Record<string, any>, h = o.manifest ?? o
   if (o.repair?.workspace) return {repair: o.repair, directory: o.directory, finishReason: o.finishReason}
+  if (o.scope === 'metaharness') return {scope: o.scope, status: o.status, trialReady: o.trialReady,
+    harnessId: o.harnessId, revision: o.revision, round: o.round, maxRounds: o.maxRounds, stage: o.stage,
+    error: typeof o.error === 'string' ? o.error.slice(0, 900) : o.error, report: o.report, bundleDirectory: o.bundleDirectory}
   if (o.scope === 'entry' && Array.isArray(o.checks)) return {scope: 'entry', ready: o.ready, ...(o.diagnostic ? {diagnostic: true, inventoryUpdated: false} : {}), total: o.checks.length + (o.interrupted?.length ?? 0), passed: o.checks.filter((r: any) => r.check.status === 'passed').length,
     inventoryRoot: o.inventoryRoot,
     ...(o.plugins?.length ? {plugins: o.plugins.slice(0, 4)} : {}),
@@ -37,7 +40,7 @@ export function toolOutputSummary(value: unknown) {
     verificationError: o.draft.localInventory?.verificationError,
     ...(o.mechanisms ? {mechanisms: o.mechanisms.mechanisms.map((m: Record<string, unknown>) => ({role: m.role, status: m.status, outcome: m.outcome, entryId: m.entryId}))} : {}),
     nextActions: o.nextActions, materialFileCount: o.materialFiles?.length ?? 0,
-    nextStep: o.completed ? '已登记。失败时读取 installationChecks.reportPath，使用 check --scope entry 复查或 create revise 修订。' : o.status === 'review-required' ? '等待采纳。读取 fullOutputPath 中的 review.entries 和 materialFiles，审阅后按 nextActions 调用 create build。' : '读取 error 和 fullOutputPath，按实际状态及 nextActions 处理。'
+    nextStep: o.ready ? '准入通过。按 nextActions 检查本次返回的 Formal Entry。' : o.completed ? '已登记。失败时读取 installationChecks.reportPath，按 nextActions 复查或修订。' : o.status === 'review-required' ? '等待采纳。读取 fullOutputPath 中的 review.entries 和 materialFiles，审阅后按 nextActions 调用 create build。' : '读取 error 和 fullOutputPath，按实际状态及 nextActions 处理。'
   }
   const summary: Record<string, unknown> = {}
   if (typeof o.kind === 'string' && o.kind.startsWith('create-')) Object.assign(summary, {
@@ -121,12 +124,14 @@ export function toolOutputSummary(value: unknown) {
 export function apply(ctx: ToolContext, config: {root?: string}): void {
   const root = harnessStoreRoot(config.root)
   const hostStartedAtMs = performance.now()
-  ctx.tools.register({name: 'med_cli', description: '医学能力与 Meta Harness 工具，args 是 dsh-med 后的 argv。先调用 ["metaharness","guidance"]。支持 search、inspect、neighbors、create（draft/review/revise/build/history）、metaharness 和 check --scope entry。独立检查用 check --scope entry --id ENTRY_ID --checks FILE，复查可省略 --checks 复用冻结检查。独立审阅可加 --diagnostic 测试检查代码，不绑定策略或改变准入；正式晋级须省略 --diagnostic 重新检查。执行前在 YAML review 评估执行编排、上下文与记忆、权限治理、评价反馈。可改参数或替换兼容 Plugin，包括 ReAct 控制实现。执行后必须反馈质量与效率，并明确 revise 或 stop，最多一轮修订。主 Agent 的压缩问题由主 Profile 处理。超长结果保存在 fullOutputPath，读取该文件或用 show --section 定向查看。通过本工具执行 run，保留部署环境。create draft --paper 默认按四维生成独立机制 Plugin，审阅 fullOutputPath 中的证据和源码后调用 create build 或 create revise。completed 只表示登记完成，ready 才表示准入通过。', parameters: {type: 'object', properties: {args: {type: 'array', items: {type: 'string'}, minItems: 1, maxItems: 40}}, required: ['args'], additionalProperties: false}, output: {schema: {}, render: (_args: unknown, value: unknown) => [{type: 'text', text: JSON.stringify(value)}]}, execute: async (value: unknown) => {
+  ctx.tools.register({name: 'med_cli', description: '医学能力与 Meta Harness 工具，args 是 dsh-med 后的 argv。先调用 ["metaharness","guidance"]。支持 search、inspect、neighbors、create（draft/review/revise/build/history）、metaharness、check --scope entry 和 check --scope metaharness --id ID。Preset 试跑按回执修订并重验，最多五轮。独立检查用 check --scope entry --id ENTRY_ID --checks FILE，复查可省略 --checks 复用冻结检查。独立审阅可加 --diagnostic 测试检查代码，不绑定策略或改变准入；正式晋级须省略 --diagnostic 重新检查。执行前在 YAML review 评估执行编排、上下文与记忆、权限治理、评价反馈。可改参数或替换兼容 Plugin，包括 ReAct 控制实现。执行后必须反馈质量与效率，并明确 revise 或 stop，最多一轮修订。主 Agent 的压缩问题由主 Profile 处理。超长结果保存在 fullOutputPath，读取该文件或用 show --section 定向查看。通过本工具执行 run，保留部署环境。create draft --paper 默认按四维生成独立机制 Plugin，审阅 fullOutputPath 中的证据和源码后调用 create build 或 create revise。completed 只表示登记完成，ready 才表示准入通过。', parameters: {type: 'object', properties: {args: {type: 'array', items: {type: 'string'}, minItems: 1, maxItems: 40}}, required: ['args'], additionalProperties: false}, output: {schema: {}, render: (_args: unknown, value: unknown) => [{type: 'text', text: JSON.stringify(value)}]}, execute: async (value: unknown) => {
     const input = (value as {args?: unknown})?.args
     assert(Array.isArray(input) && input.length >= 1 && input.length <= 40 && input.every(s => typeof s === 'string' && s.length <= 24000), 'invalid med_cli args')
     assert(!(input[0] === 'metaharness' && input[1] === 'paper2plugin'), 'publication and literature operations use create')
     const args: string[] = input[0] === 'metaharness' ? ['metaharness', ...normalizeHarnessArgs(input.slice(1))] : input
-    assert(['search', 'inspect', 'neighbors', 'metaharness', 'create'].includes(args[0] ?? '') || args[0] === 'check' && args[1] === '--scope' && args[2] === 'entry', 'command is not part of med_cli')
+    const checkScope = args[0] === 'check' && args[1] === '--scope' ? args[2] : undefined
+    assert(['search', 'inspect', 'neighbors', 'metaharness', 'create'].includes(args[0] ?? '') || checkScope === 'entry' || checkScope === 'metaharness', 'command is not part of med_cli')
+    if (checkScope === 'metaharness') assert(args.length === 5 && args[3] === '--id', 'use check --scope metaharness --id ID with the configured runtime')
     assert(!(args[0] === 'metaharness' && args[1] === 'setup'), 'deployment setup belongs to the operator')
     const executesSession = args[0] === 'metaharness' && ['run', 'agent'].includes(args[1] ?? '')
     // 每个 Entry 的检查可等待一次库存提交，恢复旧检查锁还会额外等待一次。

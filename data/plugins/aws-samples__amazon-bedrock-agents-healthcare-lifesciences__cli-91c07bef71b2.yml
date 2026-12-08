@@ -3,8 +3,8 @@ type: cli
 provider_ref: cli:aws-samples/amazon-bedrock-agents-healthcare-lifesciences
 name: cdk-app
 description:
-  en: cdk-app
-  zh: cdk-app
+  en: AWS CDK application that synthesizes CloudFormation for the Medical Device Agent's Fargate service.
+  zh: 为 Medical Device Agent 的 Fargate 服务生成 CloudFormation 模板的 AWS CDK 应用。
 source:
   repository: https://github.com/aws-samples/amazon-bedrock-agents-healthcare-lifesciences
   revision: 996056562151b226065c611d5708562253c0055c
@@ -14,12 +14,10 @@ install:
   specifier: github:aws-samples/amazon-bedrock-agents-healthcare-lifesciences?path=agents_catalog%2F26-Medical-Device-Agent&bin=cdk-app#996056562151b226065c611d5708562253c0055c
 verification:
   status: runtime-tested
-  checked_at: 2026-09-19
+  checked_at: 2026-12-08
   runtime_tested: true
   tested_platforms:
     - linux-x64
   evidence:
-    - 05 QA source_ok for entry:aws-samples/amazon-bedrock-agents-healthcare-lifesciences:cli:agents_catalog/26-Medical-Device-Agent:cdk-app.
-    - Landed source github:aws-samples/amazon-bedrock-agents-healthcare-lifesciences?path=agents_catalog%2F26-Medical-Device-Agent#996056562151b226065c611d5708562253c0055c.
-    - Secrets are prompted at install time and are not stored in the catalog.
-    - Scientific or clinical validity is not claimed by this record.
+    - A fresh installation started the fixed TypeScript console and synthesized a local template containing ECS task and service resources with synthetic AWS account and region settings.
+    - The installed launcher synthesized the template in an offline environment. Deployment requires an authorized AWS configuration.
