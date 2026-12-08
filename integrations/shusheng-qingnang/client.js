@@ -2741,7 +2741,12 @@ button.qnc-creator-record { cursor:pointer; }
         api('/catalog', { signal: controller.signal }).then(value => { if (!controller.signal.aborted) setData(value) }).catch(() => {})
         return () => controller.abort()
       }, [route.view, data])
-      const navigate = tab => { if (tab === 'eco') setMarketVisited(true); if (tab === 'task') setTaskVisited(true); setRoute(previous => tab==='home'?{...homeRoute.current,tab:'home'}:['eco', 'task'].includes(tab) ? { ...previous, tab } : { tab, view: 'library' }) }
+      const preloadTab = tab => { if (tab === 'eco') setMarketVisited(true); if (tab === 'task') setTaskVisited(true) }
+      const navigate = tab => { preloadTab(tab); setRoute(previous => tab==='home'?{...homeRoute.current,tab:'home'}:['eco', 'task'].includes(tab) ? { ...previous, tab } : { tab, view: 'library' }) }
+      useEffect(() => {
+        const timer = setTimeout(() => { setMarketVisited(true); setTaskVisited(true) }, 1800)
+        return () => clearTimeout(timer)
+      }, [])
       const compose = async rows => {
         const text = (uiText("请围绕以下目录组件创造一个可执行的医学智能体。先核对输入输出、来源和可执行接口，再建立任务与试跑；目录关联本身不代表组件已经安装或验证。\n") + (rows.map(row => `- ${row.name} (${row.nativeEntryId || row.id})${row.mechanism ? ` [${row.mechanism}]` : ''}${row.sourceUrl ? `\n  ${uiText('来源条目：')}${row.sourceUrl}` : ''}${row.install?.formalInventory ? `\n  ${uiText('需要对应版本的 formal-inventory；使用 dsh-med 核对并安装，不能把目录收录视为已经启用。')}` : ''}`).join('\n')) + "")
         setComposeRequest({ id: ++requestId.current, text }); setRoute({ tab: 'home', view: 'creator', sessionKey: 'creator' })
@@ -2750,7 +2755,7 @@ button.qnc-creator-record { cursor:pointer; }
         h('header', { className: 'qnc-header' },
           h('button', { className: 'qnc-brand', onClick: () => navigate('home'), 'aria-label': uiText('书生·青囊工作台') }, h(BrandMark, null), uiText('书生·青囊')),
           h('nav', { className: 'qnc-tabs', 'aria-label': uiText('主导航') }, [['home', uiText('工作台')], ['agents', uiText('我的智能体')], ['eco', uiText('组件生态')], ['task', uiText('能力星图')]].map(([key, label]) =>
-            h('button', { key, className: 'qnc-tab', 'data-active': route.tab === key ? '1' : '0', 'aria-current': route.tab === key ? 'page' : undefined, onClick: () => navigate(key) }, label))),
+            h('button', { key, className: 'qnc-tab', 'data-active': route.tab === key ? '1' : '0', 'aria-current': route.tab === key ? 'page' : undefined, onMouseEnter: () => preloadTab(key), onFocus: () => preloadTab(key), onClick: () => navigate(key) }, label))),
           h('div', { className: 'qnc-header-right' },
             pluginVersion?.version ? h('button', { type: 'button', className: 'qnc-version-btn', 'aria-expanded': versionOpen, onClick: () => setVersionOpen(v => !v), title: uiText('版本与更新') }, `v${pluginVersion.version}`) : null,
             versionOpen && pluginVersion ? h('div', { className: 'qnc-version-pop', role: 'dialog', 'aria-label': uiText('版本与更新') },
@@ -2807,7 +2812,7 @@ button.qnc-creator-record { cursor:pointer; }
         try { ctx?.layout?.selectPanel?.('qingnang-creator') } catch { /* noop */ }
       }
       return h('button', {
-        className: 'qnc-iconbtn', onClick, title: uiText('书生·青囊 · 医学创造'), 'aria-label': uiText('书生·青囊医学创造面板'),
+        className: 'qnc-iconbtn', onClick, title: 'Sage-Med-Harness', 'aria-label': 'Sage-Med-Harness',
       }, h(BrandMark, { size: 22 }))
     }
 
@@ -2819,7 +2824,7 @@ button.qnc-creator-record { cursor:pointer; }
         const creatorBridge = createCreatorBridge(ctx)
         regs.push(mountNativePicker(ctx))
         regs.push(ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
-          { name: 'sidebar.panellist', id: 'qingnang-creator', order: 60, label: uiText('书生·青囊') },
+          { name: 'sidebar.panellist', id: 'qingnang-creator', order: 60, label: 'Sage-Med-Harness' },
           (p) => h(PanelIconButton, { ...p, ctx }))))
         regs.push(ctx.slots.inject('main', () => ctx.slots.register(
           {

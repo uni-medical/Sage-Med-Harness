@@ -457,6 +457,6 @@
     const response=await fetch('/api/qingnang-creator/task/catalog',{headers:{Accept:'application/json'}});if(!response.ok)throw Error(`目录读取失败（HTTP ${response.status}）`);source=await response.json();
     if(!Array.isArray(source.nodes)||source.source!=='bundled-relation-snapshot')throw Error('目录关系快照响应不完整');
     source.nodes.filter(n=>n.kind==='entry').forEach(n=>{byId.set(n.id,n);snapshotIds.add(n.id);});
-    $('task-boot').hidden=true;document.querySelector('.workspace').hidden=false;$('task-query').value=uiText(DEFAULT_QUERY);await search($('task-query').value);focusFromHash();
+    $('task-boot').hidden=true;document.querySelector('.workspace').hidden=false;$('task-query').value=uiText(DEFAULT_QUERY);notify('ready');search($('task-query').value).then(()=>focusFromHash()).catch(()=>{});
   }catch(error){$('task-boot').textContent=error.message;const retry=document.createElement('button');retry.textContent=uiText('重试');retry.onclick=()=>window.location.reload();$('task-boot').append(retry);notify('error',error.message);}
 })();

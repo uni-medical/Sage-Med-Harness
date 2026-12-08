@@ -43,8 +43,8 @@ export function createReferenceMarket(catalog,legacy){
  let bytes;try{bytes=fs.readFileSync(file)}catch(e){if(e.code==='ENOENT')return legacy;throw e}
  const data=JSON.parse(gunzipSync(bytes,{maxOutputLength:80*1024*1024}).toString('utf8'))
  if(data.schemaVersion!==1||!Array.isArray(data.components)||!data.provenance?.referenceCommit)throw Error('Unsupported marketplace reference snapshot')
- let enCards={}
- try{enCards=JSON.parse(gunzipSync(fs.readFileSync(path.join(catalog.dataDir,'market-user-cards.en.json.gz')),{maxOutputLength:64*1024*1024}).toString('utf8')).cards??{}}catch{}
+ let enCards=null
+ const getEnCards=()=>{if(enCards===null){try{enCards=JSON.parse(gunzipSync(fs.readFileSync(path.join(catalog.dataDir,'market-user-cards.en.json.gz')),{maxOutputLength:64*1024*1024}).toString('utf8')).cards??{}}catch{enCards={}}}return enCards}
  const displayMetadata=loadDisplayMetadata(catalog.dataDir,bytes,data.components)
  const cardBindings=loadMarketCardBindings(catalog.dataDir,bytes,data.components)
  const rows=[],byId=new Map(),referenceIds=new Map(),nativeIds=new Map(),details=new Map(),search=new Map()
@@ -112,9 +112,10 @@ export function createReferenceMarket(catalog,legacy){
   cachedList={key,filtered,coverage,themes}
   return resultPage(filtered,coverage,themes,rawPage)
  }
+ let cachedFacets=null
  return {status,list,
   presentation(input){const id=input.id??input.entryId,key=referenceIds.get(id)??nativeIds.get(id),row=byId.get(key),repo=input.source?.repository??input.repository??input.repo,revision=input.source?.revision??input.revision;return row?.displayMetadata&&input.type===row.type&&revision===row.revision&&repoKey(repo)&&repoKey(repo)===repoKey(row.repo)?displaySummary(row):{}},
-  facets(){const domains=new Map();for(const r of rows){for(const domain of r.domains??[])if(!domains.has(domain))domains.set(domain,new Set());for(const c of r.capabilities){if(!c.domain)continue;if(!domains.has(c.domain))domains.set(c.domain,new Set());if(c.subdomain)domains.get(c.domain).add(c.subdomain)}}domains.set('agent-mechanism',new Set());return {...status,coverage:list(new URLSearchParams()).coverage,themes:list(new URLSearchParams()).themes,functions:[...new Set(rows.map(r=>r.functionPrimary).filter(Boolean))].sort(),domains:[...domains].sort(([a],[b])=>a.localeCompare(b)).map(([domain,subs])=>({domain,subdomains:[...subs].sort()}))}},
-  detail(id,lang){const key=referenceIds.get(id)??nativeIds.get(id),r=byId.get(key);if(!r)return legacy.detail(id);const d=details.get(key);const baseCard=r.userCard?{...r.userCard,binding:{...r.userCard.binding,current:{...r.userCard.binding.current,entryId:id}}}:null;const userCard=lang==='en'&&baseCard&&enCards[key]?mergeCardLocale(baseCard,enCards[key]):baseCard;return {...r,id,userCard,relations:(d.relations??[]).filter(e=>byId.has(e.otherId)).map(e=>({...e,name:byId.get(e.otherId).name,...displaySummary(byId.get(e.otherId)),mechanism:byId.get(e.otherId).mechanism})),quality:r.nativeEntryId?legacy.detail(r.nativeEntryId)?.quality??{}:{}}},
+  facets(){if(cachedFacets)return cachedFacets;const domains=new Map();for(const r of rows){for(const domain of r.domains??[])if(!domains.has(domain))domains.set(domain,new Set());for(const c of r.capabilities){if(!c.domain)continue;if(!domains.has(c.domain))domains.set(c.domain,new Set());if(c.subdomain)domains.get(c.domain).add(c.subdomain)}}domains.set('agent-mechanism',new Set());return cachedFacets={...status,coverage:list(new URLSearchParams()).coverage,themes:list(new URLSearchParams()).themes,functions:[...new Set(rows.map(r=>r.functionPrimary).filter(Boolean))].sort(),domains:[...domains].sort(([a],[b])=>a.localeCompare(b)).map(([domain,subs])=>({domain,subdomains:[...subs].sort()}))}},
+  detail(id,lang){const key=referenceIds.get(id)??nativeIds.get(id),r=byId.get(key);if(!r)return legacy.detail(id);const d=details.get(key);const baseCard=r.userCard?{...r.userCard,binding:{...r.userCard.binding,current:{...r.userCard.binding.current,entryId:id}}}:null;const enOverlay=lang==='en'&&baseCard?getEnCards()[key]:null;const userCard=enOverlay?mergeCardLocale(baseCard,enOverlay):baseCard;return {...r,id,userCard,relations:(d.relations??[]).filter(e=>byId.has(e.otherId)).map(e=>({...e,name:byId.get(e.otherId).name,...displaySummary(byId.get(e.otherId)),mechanism:byId.get(e.otherId).mechanism})),quality:r.nativeEntryId?legacy.detail(r.nativeEntryId)?.quality??{}:{}}},
  }
 }
