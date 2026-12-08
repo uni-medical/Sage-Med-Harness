@@ -21,14 +21,31 @@ function hostOwners(){
 }
 const rootKey=root=>process.platform==='win32'?path.resolve(root).toLowerCase():path.resolve(root)
 const closedHost=()=>Object.assign(new Error('This Medical Creator Host is closing or has closed. Use the current Host instead of retrying an old tool callback.'),{code:'CREATOR_HOST_CLOSED',status:409})
-export function restrictCreatorDiscovery(ctx, {agent}) {
-  if (ctx.agentPresets.presetForSession(agent.session) !== CREATOR_ID) return
-  const names = ctx.tools.definitions(agent).filter(d => isLegacyTool(d.name)).map(d => d.name)
-  if (names.length) agent.ctx.tools.restrict({deny: names})
-  if (agent.ctx.tools.guard && !guarded.has(agent)) {
+export function restrictCreatorDiscovery(ctx, {agent}, disposers) {
+  if (ctx?.scope?.isActive === false) return
+  let agentPresets, tools
+  try {
+    agentPresets = typeof ctx.get === 'function' ? ctx.get('agentPresets') : ctx.agentPresets
+    tools = typeof ctx.get === 'function' ? ctx.get('tools') : ctx.tools
+  } catch {
+    return
+  }
+  if (!agentPresets || !tools) return
+  if (agentPresets.presetForSession(agent.session) !== CREATOR_ID) return
+  const names = tools.definitions(agent).filter(d => isLegacyTool(d.name)).map(d => d.name)
+  if (names.length && typeof agent.ctx?.tools?.restrict === 'function') {
+    const offRestrict = agent.ctx.tools.restrict({deny: names})
+    if (typeof offRestrict === 'function' && Array.isArray(disposers)) disposers.push(offRestrict)
+  }
+  if (agent.ctx?.tools?.guard && !guarded.has(agent)) {
     guarded.add(agent)
-    agent.ctx.tools.guard(call => isLegacyTool(call.name) ? 'Legacy directory tools are disabled; use med_cli.' : undefined)
-    if (typeof agent.ctx.on === 'function') agent.ctx.on('tools/change', () => restrictCreatorDiscovery(ctx, {agent}))
+    if (Array.isArray(disposers)) disposers.push(() => guarded.delete(agent))
+    const offGuard = agent.ctx.tools.guard(call => isLegacyTool(call.name) ? 'Legacy directory tools are disabled; use med_cli.' : undefined)
+    if (typeof offGuard === 'function' && Array.isArray(disposers)) disposers.push(offGuard)
+    if (typeof agent.ctx.on === 'function') {
+      const offChange = agent.ctx.on('tools/change', () => restrictCreatorDiscovery(ctx, {agent}, disposers))
+      if (typeof offChange === 'function' && Array.isArray(disposers)) disposers.push(offChange)
+    }
   }
 }
 export function mountCreatorTools(ctx, key) {
@@ -86,7 +103,7 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot, {market} =
       const off=ctx.provide('medicalMcpPolicy',{beforeConnect:(exec,component)=>service.beforeMcpConnect(exec,component),configurationRequired:(exec,component,result)=>service.recordConfigurationRequired(exec,component,result)})
       if(typeof off==='function')disposers.push(off)
     }
-    disposers.push(ctx.on('agent/created', event => {restrictCreatorDiscovery(ctx,event);service.attachNativePolicy(event.agent)}))
+    disposers.push(ctx.on('agent/created', event => {restrictCreatorDiscovery(ctx, event, disposers); service.attachNativePolicy(event.agent)}))
     for (const preset of creatorPresets(selfName, key, {editableProfile:!!ctx.get('profileContext')})) disposers.push(await ctx.agentPresets.register(preset))
   } catch (error) {
     try { await dispose() }
