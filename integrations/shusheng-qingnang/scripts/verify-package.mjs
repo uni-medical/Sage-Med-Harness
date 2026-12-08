@@ -50,5 +50,5 @@ for(let offset=0;offset+512<=tar.length;){
   offset+=512+Math.ceil(size/512)*512
 }
 assert.deepEqual([...names].sort(),[...expected].sort(),'Archive must exactly match manifest contract and npm automatic metadata')
-for(const required of ['market-ui.html','market-ui.js','market-ui.css','lib/market.js','data/market-v6-capabilities.json','data/market-user-cards.json','task-ui.html','task-ui.js','task-ui.css','lib/task-retrieval.js','client.js','index.js','lib/atlas.js','data/atlas.json','locale/en.json','locale/zh.json','icon.svg','cordis.patch.yml'])assert.ok(names.has(required),required)
+for(const required of ['market-ui.html','market-ui.js','market-ui.css','lib/market.js','data/market-v6-capabilities.json','data/market-user-cards.json','data/market-user-cards.en.json.gz','task-ui.html','task-ui.js','task-ui.css','lib/task-retrieval.js','client.js','index.js','lib/atlas.js','data/atlas.json','locale/en.json','locale/zh.json','icon.svg','cordis.patch.yml'])assert.ok(names.has(required),required)
 console.log(JSON.stringify({archive,version:manifest.version,packageName:manifest.name,files:names.size,bytes:compressed.length,sha256:hash(compressed),verifiedAgainst:'package.files + npm automatic package.json/readme/license metadata',fileHashes},null,2))

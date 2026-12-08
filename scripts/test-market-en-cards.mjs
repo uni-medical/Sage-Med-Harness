@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {fileURLToPath} from 'node:url'
 import {Catalog} from '../integrations/shusheng-qingnang/lib/catalog.js'
 import {createMarket} from '../integrations/shusheng-qingnang/lib/market.js'
 
 test('market.detail returns clean English audit cards for lang=en including the 4 audit-summary entries', () => {
-  const catalog = new Catalog('D:/CodE/sm-bind55/integrations/shusheng-qingnang/data')
+  const catalog = new Catalog(fileURLToPath(new URL('../integrations/shusheng-qingnang/data', import.meta.url)))
   const market = createMarket(catalog)
 
   // Verify displayMetadata is 100% matched against market-reference
