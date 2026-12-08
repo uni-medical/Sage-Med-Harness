@@ -1,8 +1,8 @@
 # README artwork
 
-The current SageMed Harness logo is raster artwork supplied for this repository. The ecosystem diagrams are original vector artwork created for this repository and follow its CC0-1.0 dedication. No upstream project logos are reused.
+The current Sage Med-Harness logo is raster artwork supplied for this repository. The ecosystem diagrams are original vector artwork created for this repository and follow its CC0-1.0 dedication. No upstream project logos are reused.
 
-The four `catalog.{zh,en}.png` and `atlas.{zh,en}.png` files were captured from the `.58.ecosystem.1` plugin UI on 2026-11-29 in a fresh, isolated browser. Chinese and English views use the existing UI locale control.
+The `workbench.{zh,en}.png` screenshots were captured from the `sagemed-harness@0.1.3` plugin UI on 2026-12-08 in a fresh, isolated browser session without model credentials, personal history, or patient data. The four `catalog.{zh,en}.png` and `atlas.{zh,en}.png` files were captured from the `.58.ecosystem.1` plugin UI on 2026-11-29 in a fresh, isolated browser. Chinese and English views use the existing UI locale control.
 
 The catalog and atlas use the actual `Catalog`, `createMarket` and `createTaskRetrieval` implementations with bundled public catalog data and an isolated empty user inventory. All displayed nodes, counts and relations come from those read-only implementations. No model, paid API, external component, real Host/Profile, credentials or patient data were used. The captures demonstrate interface states, not live Host or medical validation. Displayed counts, metadata and quality cards represent that catalog snapshot; third-party components retain their own licenses and service terms.
 
