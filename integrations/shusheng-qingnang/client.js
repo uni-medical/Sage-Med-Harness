@@ -312,6 +312,7 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-root-studio{--qnc-studio-bg:light-dark(#fafbf8,#171c19);--qnc-studio-paper:light-dark(#fff,#202722);--qnc-studio-ink:light-dark(#21382e,#e8eee9);--qnc-studio-muted:light-dark(#738076,#a2afa5);--qnc-studio-line:light-dark(#e1e7df,#36433a);--qnc-studio-soft:light-dark(#f0f4ed,#2a362d);--qnc-studio-pine:light-dark(#2d604a,#b4d3bd);--qnc-studio-on:light-dark(#fff,#193122);background:var(--qnc-studio-bg);color:var(--qnc-studio-ink);font-family:'Segoe UI','Microsoft YaHei UI','Microsoft YaHei',sans-serif;container-type:inline-size}
 .qnc-root-studio .qnc-header{padding:0 28px;gap:30px;min-height:68px;background:var(--qnc-studio-paper);border-bottom:1px solid var(--qnc-studio-line);flex-shrink:0}
 .qnc-root-studio .qnc-brand{border:0;padding:0;background:transparent;color:inherit;font-size:17px;font-weight:500;letter-spacing:2px;cursor:pointer}
+.qnc-root-studio[lang="en"] .qnc-brand{letter-spacing:-0.01em;font-weight:600;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif}
 .qnc-root-studio .qnc-tabs{gap:19px;align-self:stretch;overflow:visible;align-items:stretch}
 .qnc-root-studio .qnc-tab{position:relative;border:0;border-radius:0;min-height:50px;padding:0 3px;color:var(--qnc-studio-muted);font-size:13px;background:transparent;white-space:nowrap}
 .qnc-root-studio .qnc-tab[data-active="1"]{font-weight:500;color:var(--qnc-studio-pine);background:transparent}
@@ -356,6 +357,7 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-studio-welcome{flex:1;min-width:0;overflow:auto;padding:42px max(24px,calc((100% - 770px)/2)) 36px}
 .qnc-studio-kicker{font-size:12px;color:var(--qnc-studio-muted);margin-bottom:16px}
 .qnc-studio-welcome>h1{font:400 32px/1.6 Georgia,'Noto Serif SC',SimSun,serif;letter-spacing:.5px;margin-bottom:27px;color:var(--qnc-studio-ink)}
+.qnc-root-studio[lang="en"] .qnc-studio-welcome>h1{letter-spacing:-0.015em;line-height:1.35}
 .qnc-studio-welcome[data-landing="creator"]>h1{line-height:1.4;letter-spacing:.25px;margin-bottom:24px}
 .qnc-studio-welcome[data-landing="creator"] .qnc-studio-under{margin-top:18px;gap:12px}
 .qnc-studio-composer{min-width:0;position:relative;width:100%;isolation:isolate}
@@ -1983,7 +1985,7 @@ button.qnc-creator-record { cursor:pointer; }
       // A caller may select its local views, but must not redeclare its children.
       const composer = props.renderFactorySlot('conversation.content', { variant: 'embedded', phase: 'active', hero: false }, { slots: { views: CreatorEmptyViews } })
       return h('div', { className: 'qnc-studio-welcome', 'data-landing': workspace ? 'workbench' : 'agent' },
-        h('div', { className: 'qnc-studio-kicker' }, workspace ? uiText('从一个问题开始') : uiText('医学智能体')),
+        h('div', { className: 'qnc-studio-kicker' }, workspace ? uiText('从一个医学问题开始') : uiText('医学智能体')),
         h('h1', null, title),
         !settings && message ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(message)) : null,
         h('div', { className: 'qnc-studio-composer', 'aria-busy': props.switching, inert: props.switching ? true : undefined }, composer),
