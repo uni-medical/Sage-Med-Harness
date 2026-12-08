@@ -23,7 +23,7 @@
 
 <p align="center"><a href="#智能体工作台">智能体工作台</a> · <a href="#快速开始">快速开始</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">浏览生态</a> · <a href="#文档">文档</a></p>
 
-书生·青囊（Sage Med-Harness）是一个面向医学 AI 智能体的开放组件生态，汇聚万级医学 **Skill、MCP、CLI 与 DSH 插件**，支持按需组装医学智能体，并提供 **sagemed-cli** 命令行工具与 **DSH 智能体工作台**。支持按任务检索与组合能力、端到端装配执行、从需求/论文/仓库创造新组件，以及持续改进并复用智能体。
+书生·青囊（Sage Med-Harness）汇集万级医学 **Skill、MCP、CLI 和 DSH 插件**，让医学能力可以被发现、理解、组合与复用。依托 **DSH 智能体工作台** 与 **sagemed-cli**，智能体从真实医学任务出发，按需装配组件，在执行反馈中持续演进。
 
 <p align="center"><img src="assets/readme/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
 

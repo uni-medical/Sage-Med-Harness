@@ -23,7 +23,7 @@
 
 <p align="center"><a href="#agent-workbench">Agent workbench</a> · <a href="#quick-start">Quick start</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">Explore the catalog</a> · <a href="#documentation">Documentation</a></p>
 
-Sage Med-Harness is an open component ecosystem for medical AI agents, bringing together 10,000+ medical **Skills, MCP servers, CLI tools, and DSH plugins** along with **sagemed-cli** and the **DSH Agent Workbench** to assemble medical agents on demand. It supports capability discovery and composition, end-to-end task execution, component creation from requirements, papers, or repositories, and continuous agent improvement and reuse.
+Sage Med-Harness unifies 10,000+ medical **Skills, MCP servers, CLI tools, and DSH plugins**, making these capabilities discoverable, inspectable, composable, and reusable. With the **DSH Agent Workbench** and **sagemed-cli**, agents assemble components on demand for real-world medical tasks and evolve through execution feedback.
 
 <p align="center"><img src="assets/readme/ecosystem.en.svg" width="1040" alt="Give the agent a task: discover capabilities, assemble and install components, execute, and improve with feedback." /></p>
 
