@@ -2,6 +2,13 @@ import assert from 'node:assert/strict'
 import {SEARCH_CURSOR} from './discovery-view.js'
 
 const createActions = ['draft', 'review', 'revise', 'build', 'history']
+const PMCID = /^PMC[1-9][0-9]{0,11}$/
+function isPublicHttpsUrl(value) {
+  try {
+    const u = new URL(value)
+    return u.protocol === 'https:' && !u.username && !u.password && !u.hash && (!u.port || u.port === '443')
+  } catch { return false }
+}
 
 /** Select native commands; DSH-Med owns Entry generation, digests and admission. */
 export function planCli(input) {
@@ -10,7 +17,7 @@ export function planCli(input) {
   assert(input.args.every(a => typeof a === 'string' && a.length > 0 && a.length <= 20000 && !/[\x00-\x1f\x7f]/.test(a)), 'Invalid CLI argument')
   const argv = [...input.args]
   assert(input.view === undefined || input.view === 'full' && argv[0] === 'inspect', 'view=full is only available for inspect; use the search cursor for more candidates')
-  const files = [], request = { argv, files, mutation: false, research: false, help: false, ...(input.view ? {view: input.view} : {}) }
+  const files = [], remoteSources = [], request = { argv, files, mutation: false, research: false, help: false, ...(input.view ? {view: input.view} : {}) }
   assert(argv[0] !== 'entryedit', 'entryedit was replaced by metaharness edit; use create history for existing drafts')
   assert(!(argv[0] === 'metaharness' && argv[1] === 'paper2plugin'), 'paper2plugin was merged into create; use create draft QUERY --paper FILE [--module FILE --tests FILE]')
   const helpFlags = ['--help', '-h', '--help-all']
@@ -32,6 +39,13 @@ export function planCli(input) {
       if (allowed[token] === 'file') {
         assert(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value), 'CLI inputs require local native-FS files')
         files.push({index: i, path: value})
+      } else if (allowed[token] === 'source') {
+        const trimmed = value.trim()
+        if (PMCID.test(trimmed) || isPublicHttpsUrl(trimmed)) remoteSources.push(trimmed)
+        else {
+          assert(!/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed), '--from requires a local native-FS file, PMCID, or public HTTPS URL without credentials')
+          files.push({index: i, path: value})
+        }
       }
     }
     if (positionalCount === 'draft') {
@@ -86,7 +100,7 @@ export function planCli(input) {
     if (sub === 'history') {
       assert(argv.length === 2 || argv.length === 3 && /^a-[a-f0-9]{20}$/.test(argv[2]), 'Invalid create history request')
     } else {
-      const flags = sub === 'draft' ? {'--from': 'file', '--paper': 'file', '--module': 'file', '--tests': 'file', '--self-checks': 'file',
+      const flags = sub === 'draft' ? {'--from': 'source', '--paper': 'file', '--module': 'file', '--tests': 'file', '--self-checks': 'file',
         '--role': 'value', '--replaces': 'value', '--pmcid': 'value', '--search-papers': 'flag', '--search-query': 'value', '--limit': 'value', '--new-plugin': 'flag', '--offline': 'flag'}
         : sub === 'build' ? {'--accept': 'value', '--checks': 'file', '--repair': 'flag', '--repair-rounds': 'value'}
         : sub === 'revise' ? {'--feedback': 'value'} : {}
@@ -96,11 +110,12 @@ export function planCli(input) {
       assert(sub !== 'build' || /^[a-f0-9]{64}$/.test(accept), 'Use the current review.digest for --accept')
       assert(sub !== 'revise' || found.has('--feedback'), 'Provide revision feedback')
       if (sub !== 'review') {
-        const externalPapers = found.has('--pmcid') || found.has('--search-papers')
+        const externalPapers = found.has('--pmcid') || found.has('--search-papers') || remoteSources.length > 0
         request.mutation = true
         request.draft = true
         request.research = input.research === true
         request.entry = {id, accept, feedback: sub === 'revise', paper: found.has('--from') || found.has('--paper') || externalPapers, externalPapers,
+          offline: found.has('--offline'),
           searchModel: found.has('--search-papers') && !found.has('--search-query'), suppliedImplementation: found.has('--module'),
           independentChecks: found.has('--checks'), repair: found.has('--repair') || found.has('--repair-rounds')}
       }

@@ -343,7 +343,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         delete env.SAGEMED_DIRECTORY_VIEW;
         if(request.compactDirectory)env.SAGEMED_DIRECTORY_VIEW='compact';
         if(process.versions.electron!==undefined)env.ELECTRON_RUN_AS_NODE='1';
-        for (const key of Object.keys(env)) if (['NODE_OPTIONS', 'NODE_PATH', 'DSH_MED_METAHARNESS_HOME', ...(!request.research ? ['DSH_MED_API_CONFIG', 'DSH_MED_ENTRY_API_URL', 'DSH_MED_ENTRY_API_TOKEN_ENV'] : [])].includes(key.toUpperCase())) delete env[key];
+        for (const key of Object.keys(env)) if (['NODE_OPTIONS', 'NODE_PATH', 'DSH_MED_METAHARNESS_HOME', 'DSH_MED_OFFLINE', ...(!request.research ? ['DSH_MED_API_CONFIG', 'DSH_MED_ENTRY_API_URL', 'DSH_MED_ENTRY_API_TOKEN_ENV'] : [])].includes(key.toUpperCase())) delete env[key];
         env.DSH_MED_METAHARNESS_HOME = join(state, 'paper-workspace');
         // pip verifies artifacts and owns its concurrent cache. Environments,
         // launchers and selected-tools files remain separate for each Entry.
@@ -356,6 +356,9 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
           // Normal component discovery is local even if a future CLI or the
           // parent environment has optional cloud retrieval configured.
           env.DSH_MED_SEMANTIC_SEARCH = '0';
+          // Without explicit research approval or approved paper/remote generation,
+          // keep create draft/revise offline so localFallbackResearch cannot bypass approval.
+          if (!request.modelGeneration && !request.entry?.externalPapers) env.DSH_MED_OFFLINE = '1';
         }
         let plannedComponent, preparingMcp = false;
         if (request.install || request.entryEffect === 'admit') {

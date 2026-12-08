@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {gzipSync} from 'node:zlib'
 import {extractJsonObject, validateGeneratedPluginImports} from '../src/paper2plugin/index.ts'
 import {captureOpenPaper, captureWebOrRepoSource, extractArticle, isPublicHttpsUrl} from '../src/paper2plugin/literature.ts'
+import {decompressIfGz} from '../src/shared/data-file.ts'
 
 test('extractJsonObject handles direct JSON, fenced blocks, and trailing text', () => {
   assert.deepEqual(extractJsonObject('{"a":1}'), {a: 1})
@@ -84,4 +86,11 @@ test('captureWebOrRepoSource extracts GitHub repo metadata + README and plain HT
   assert.match(webMat.text, /Guide/)
   assert.match(webMat.text, /Use JSON output/)
   assert.doesNotMatch(webMat.text, /<body>/)
+})
+
+test('decompressIfGz decompresses .gz paths and passes plain paths through unchanged', () => {
+  const plain = Buffer.from('{"ok":true}', 'utf8')
+  const compressed = gzipSync(plain)
+  assert.deepEqual(decompressIfGz('data/index.json.gz', compressed), plain)
+  assert.deepEqual(decompressIfGz('data/index.json', plain), plain)
 })

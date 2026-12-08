@@ -1,6 +1,7 @@
 /** Read-only adapters over the configured DSH-Med native APIs and bundled atlas. */
 import { join, resolve } from 'node:path'
 import { lstatSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { performance } from 'node:perf_hooks'
 import { createHash } from 'node:crypto'
@@ -45,13 +46,21 @@ export function createTaskRetrieval(cfg, catalog, { importModule, inventoryRoot 
   }
   const indexStatSignature = () => {
     const root = resolve(cfg.catalogDir || '.')
+    const userRoot = scopedInventory ?? resolve(process.env.DSH_MED_USER_INVENTORY || join(homedir(), '.dsh-med', 'user-inventory'))
     const paths = [
       join(root, 'data', 'capabilities', 'index.json'),
       join(root, 'data', 'capabilities', 'index.json.gz'),
+      join(root, 'data', 'capabilities', 'retrieval-quality.json'),
+      join(root, 'data', 'capabilities', 'retrieval-quality.json.gz'),
       join(root, 'data', 'entry-index.json'),
       join(root, 'data', 'entry-index.json.gz'),
+      join(root, 'data', 'standardization', 'entries.jsonl'),
+      join(root, 'data', 'standardization', 'entries.jsonl.gz'),
       formalOptions.formalRoot,
-      ...(scopedInventory ? [scopedInventory, join(scopedInventory, 'edits.json'), join(scopedInventory, 'entries.json'), join(scopedInventory, 'capabilities.json')] : []),
+      join(formalOptions.formalRoot, 'index.json'),
+      userRoot,
+      join(userRoot, 'index.json'),
+      join(userRoot, 'edits.json'),
     ]
     return paths.map(statToken).join('|')
   }

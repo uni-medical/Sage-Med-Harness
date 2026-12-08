@@ -76,39 +76,37 @@ sagemed-cli search "周病例采集" --source added
 
 `sagemed-cli search export` 将全部已登记 Entry 导出到包内 `runs/search/all-entries/`，包含 Candidate 和搜索排除状态，不受普通检索的 Formal 范围或数量上限影响。
 
-## create 从需求或论文创造组件
+## create 从需求、论文或仓库创造组件
 
-`create` 共用 Entry 草稿、准入和 DSH 安装器。自然语言需求通过配置好的 `entry-service` 检索并评估已有 Formal Entry。单个合适项复用原 ID，多成员可生成组合 Skill。能力不足时继续调研论文或 API，保留现有能力覆盖范围和缺口。文档路线使用 `metaharness setup` 配置的模型和 DSH 运行时。 [DSH 与模型配置](metaharness-reference.zh.md#4-配置模型与永久插件)
+`create` 共用 Entry 草稿、准入和 DSH 安装器。自然语言需求优先复用已有 Formal Entry（单个合适项复用原 ID，多成员可生成组合 Skill）；能力不足时，若配置了 `entry-service` 则走服务调研，未配置时默认使用本地模型结合 Europe PMC / GitHub 公开只读检索兜底（加 `--offline` 仅查本地目录）。文档/仓库路线使用 `metaharness setup` 配置的模型和 DSH 运行时。 [DSH 与模型配置](metaharness-reference.zh.md#4-配置模型与永久插件)
 
 | 子命令 | 输入 | 输出 |
 |---|---|---|
-| `create search` | `QUERY [--limit N]` | Europe PMC 检索式、DOI、PMCID、开放全文标记。 |
-| `create draft` | 一个自然语言需求，或 `--paper FILE`、`--pmcid PMC_ID`、`--search-papers` 中的一种。 | `draft.draftId`、`review.digest`、材料、候选与后续动作。只有摘要时返回 `materials-required`。 |
+| `create "需求"` / `create draft` | 自然语言需求，或 `--from <FILE\|PMC_ID\|URL>`（兼容 `--paper` / `--pmcid`）、`--search-papers`、`--offline`。 | `draft.draftId`、`review.digest`、材料、候选与后续动作。只有摘要时返回 `materials-required`。 |
 | `create review` | `--draft ID` | 当前结果、源码材料与审阅摘要。 |
 | `create revise` | `--draft ID --feedback TEXT` | 继承冻结材料的子草稿 ID 和新审阅摘要。 |
 | `create build` | `--draft ID --accept DIGEST [--checks FILE] [--repair]` | 生产结果或登记结果，逐 Entry 验收状态、`ready` 和已验收论文插件的制品及报告。 |
-| `create check` | `--id ENTRY_ID [--id ENTRY_ID ...] [--checks FILE]` | 绑定或复用独立验收，返回检查报告及当前 Formal 插件。 |
-| `create repair` | `--id CANDIDATE_ID [--rounds N]` | 失败阶段、每轮 Entry ID、检查摘要和修复后的 Formal 插件。 |
-| `create install` | `--id ENTRY_ID --profile NAME [--home DIR]` | Formal 论文插件的目标 Profile、Bundle 路径和安装回执。 |
 | `create history` | `[ID]` | 会话列表或历轮素材、反馈与状态。 |
 
 ```bash
-sagemed-cli create draft "找一个可提取论文结果表格的组件"
-sagemed-cli create draft "寻找可复用的上下文压缩机制" --search-papers --role contextMemory --new-plugin
-sagemed-cli create draft "按本文实现证据上下文" --paper ./method.md --role contextMemory
+sagemed-cli create "找一个可提取论文结果表格的组件"
+sagemed-cli create "从这篇论文提取医学证据抽取方法" --from ./method.pdf
+sagemed-cli create "按这篇开放论文提取方法" --from PMC7094941
+sagemed-cli create "参考这个仓库封装组件" --from https://github.com/org/repo
+sagemed-cli create "寻找可复用的上下文压缩机制" --search-papers --role contextMemory --new-plugin
 sagemed-cli create review --draft DRAFT_ID
 sagemed-cli create build --draft DRAFT_ID --accept REVIEW_DIGEST --checks ./independent.mjs --repair
 sagemed-cli search FORMAL_ENTRY_ID
-sagemed-cli create install --id FORMAL_ENTRY_ID --profile paper-demo
+sagemed-cli install FORMAL_ENTRY_ID --profile paper-demo
 ```
 
-文档可以提供最多六份 PDF、文本或 PMCID。自动检索可用 `--search-query` 指定检索式，随后读取首份可用的开放全文。文档默认按执行编排、上下文与记忆、权限治理、评价反馈四维判断原文依据并生成组件。指定 `--role` 可集中到单个角色，也可加 `--new-plugin` 明确生成新的实现。提供 `--module` 和 `--tests` 可直接导入已有实现。 `--self-checks` 将附加的 Node 自测随单角色插件打包。 [从文档扩充生态](metaharness-reference.zh.md#8-从论文或其他-pdf-扩充生态)
+`--from` 可自动识别本地 PDF/文本文件、PMCID（如 `PMC7094941`）、GitHub 仓库 URL 或公开 HTTPS 文档，最多支持六份材料（`--paper` / `--pmcid` 保留兼容）。自动检索可用 `--search-query` 指定检索式，随后读取首份可用的开放全文。文档默认按执行编排、上下文与记忆、权限治理、评价反馈四维判断原文依据并生成组件。指定 `--role` 可集中到单个角色，也可加 `--new-plugin` 明确生成新的实现。提供 `--module` 和 `--tests` 可直接导入已有实现。 `--self-checks` 将附加的 Node 自测随单角色插件打包。 [从文档扩充生态](metaharness-reference.zh.md#8-从论文或其他-pdf-扩充生态)
 
-`build` 使用当前 `review.digest`。`phase=produce` 确认冻结的生产材料，产出后再用新摘要审阅实际 Entry。`phase=add` 采纳组件并执行准入。新 Entry 先登记为 Candidate。生成的 Plugin、Skill 和本地 MCP 通过安装、独立宿主行为和完整 Agent 集成检查后才能进入 Formal。独立 ESM 文件用 `build --checks` 或 `check --checks` 绑定，须导出 `runtimeCheck` 和 `integrationCheck`。复查时可省略 `--checks` 复用已绑定文件。 `completed` 表示已登记或复用，`ready` 表示已通过对应准入。 [独立验收示例](../examples/metaharness/context/independent.mjs)
+`build` 使用当前 `review.digest`。`phase=produce` 确认冻结的生产材料，产出后再用新摘要审阅实际 Entry。`phase=add` 采纳组件并执行准入。新 Entry 先登记为 Candidate。生成的 Plugin、Skill 和本地 MCP 通过安装、独立宿主行为和完整 Agent 集成检查后才能进入 Formal。独立 ESM 文件用 `create build --checks` 或 `sagemed-cli check --scope entry --id ENTRY_ID --checks FILE` 绑定，须导出 `runtimeCheck` 和 `integrationCheck`。复查时可省略 `--checks` 复用已绑定文件。 `completed` 表示已登记或复用，`ready` 表示已通过对应准入。 [独立验收示例](../examples/metaharness/context/independent.mjs)
 
-`draft --draft ID` 续接已保存草稿。需要终端对话时为 `draft` 添加 `--interactive`，用 y 采纳、n 提交意见、q 退出。脚本按 `nextActions` 处理。等待审阅、缺材料或准入失败时退出 2，正式通过退出 0，执行或输入错误退出 1。 `review` 与 `history` 读取保存的内容。
+`create draft --draft ID` 续接已保存草稿。需要终端对话时添加 `--interactive`，用 y 采纳、n 提交意见、q 退出。脚本按 `nextActions` 处理。等待审阅、缺材料或准入失败时退出 2，正式通过退出 0，执行或输入错误退出 1。 `review` 与 `history` 读取保存的内容。
 
-`build --repair` 可对准入失败的论文插件自动接续修复，需提供 `--checks FILE`。已有 Candidate 可用 `create repair --id` 复用已绑定的验收。两种入口默认最多五轮，`--repair-rounds N` 与 `--rounds N` 接受 1–5 轮。每轮只替换实现，保留材料、插件自测及独立验收，按新版本登记和复查。入库和安装使用 `plugins[].entryId`。 [真实修复 Demo](../examples/metaharness/README.md#create-自动修复-demo)
+`build --repair` 可对准入失败的论文插件自动接续修复，需提供 `--checks FILE`（默认最多五轮，`--repair-rounds N` 接受 1–5 轮）。每轮只替换实现，保留材料、插件自测及独立验收，按新版本登记和复查。入库和安装使用 `sagemed-cli install <ENTRY_ID> --profile NAME`。 [真实修复 Demo](../examples/metaharness/README.md#create-自动修复-demo)
 
 ### 配置 Skill 所需的 API
 

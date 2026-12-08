@@ -81,7 +81,7 @@ export async function repairPaperPlugin(entryId: string, root: string, maxRounds
       }
       const checkRoot = join(root, 'checks', entryId.split('/').at(-1)!)
       const policy = await independentCheckPolicy(checkRoot, initial)
-      if (!policy) return finish('blocked', 'No independent check is bound. Run create check --id ' + entryId + ' --checks FILE first.')
+      if (!policy) return finish('blocked', 'No independent check is bound. Run sagemed-cli check --scope entry --id ' + entryId + ' --checks FILE first.')
       if (approvedChecksSha256 && policy.sha256 !== approvedChecksSha256) return finish('blocked', 'The bound independent check differs from the approved build input.')
       const checks = (await readIntakeFile(intakeChild(checkRoot, policy.file), false, 2 * 1024 * 1024))!
       assert(intakeHash(checks) === policy.sha256, 'paper Plugin independent check source changed')

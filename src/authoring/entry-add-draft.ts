@@ -343,7 +343,7 @@ export async function entryAddQueryCommand(queries: string[], options: Map<strin
       }
       return report
     }
-    if (options.has('--offline')) {
+    if (options.has('--offline') || process.env.DSH_MED_OFFLINE === '1') {
       const check = await (await import('./entry-add-existing.js')).checkExistingEntries(draft.query)
       const list = check.existingEntries.slice(0, 5)
       if (list.length) return (await import('./entry-compose.js')).automaticCompositionReport(draft.query, {entryIds: [list[0]!.id], summary: '离线本地目录命中现有 Formal 组件：' + list[0]!.name, actions: ['使用现有 Formal 组件：' + list[0]!.id]})

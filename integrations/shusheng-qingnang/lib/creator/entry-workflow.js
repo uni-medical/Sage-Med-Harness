@@ -52,7 +52,7 @@ export async function entryEffects(request, {inventory, native}) {
   } else if (model) {
     request.modelGeneration = true;
     request.research = false;
-    request.approvalReason = (entry.externalPapers ? 'Fetch open literature from Europe PMC and generate' : 'Generate or revise') + ' paper-derived Entries with the configured DSH-Med model service. This can incur cost.';
+    request.approvalReason = (entry.externalPapers ? 'Fetch open literature or public HTTPS sources and generate' : 'Generate or revise') + ' paper-derived Entries with the configured DSH-Med model service. This can incur cost.';
   } else if (request.entryEffect === 'produce') {
     request.research = true;
     request.approvalReason = 'Submit exactly the reviewed frozen Entry production materials to the configured research/production service. This may incur cost. The returned Entries require a new component review before admission; it does not save an Agent.';
@@ -65,6 +65,6 @@ export async function entryEffects(request, {inventory, native}) {
   } else if (paper) {
     // Supplying reviewed code/tests captures bytes locally; it is not a paid build.
     request.research = false;
-    if (entry.externalPapers) request.approvalReason = 'Fetch the specified open literature from Europe PMC to pair with supplied local implementation files.';
+    if (entry.externalPapers) request.approvalReason = 'Fetch the specified open literature or public HTTPS sources to pair with supplied local implementation files.';
   }
 }

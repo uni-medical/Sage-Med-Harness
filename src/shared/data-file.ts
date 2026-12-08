@@ -4,7 +4,7 @@ import { lstat, readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 
 function gzipped(path: string, compressed: Buffer): Buffer {
-  return path.endsWith('.gz') ? compressed : gunzipSync(compressed)
+  return path.endsWith('.gz') ? gunzipSync(compressed) : compressed
 }
 
 /** Read a plain file or its `.gz` companion and return the exact uncompressed bytes. */
