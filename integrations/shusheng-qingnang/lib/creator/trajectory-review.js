@@ -59,7 +59,14 @@ export function parseTrajectoryReview(output,refs) {
   const rendered=outputText(output)
   ensure(rendered.length<=REVIEW_LIMIT,'Trajectory reviewer output exceeds its 64000 character bound')
   let value
-  try{value=JSON.parse(rendered.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''))}catch{throw new Error('Trajectory reviewer returned invalid JSON; inspect the private receipt')}
+  try{
+    const trimmed=rendered.trim(),fenced=trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+    value=JSON.parse((fenced?.[1]??trimmed).trim())
+  }catch{
+    const start=rendered.indexOf('{'),end=rendered.lastIndexOf('}')
+    try{ensure(start>=0&&end>start,'Trajectory reviewer returned invalid JSON; inspect the private receipt');value=JSON.parse(rendered.slice(start,end+1))}
+    catch{throw new Error('Trajectory reviewer returned invalid JSON; inspect the private receipt')}
+  }
   fields(value,['summary','findings','proposal','limitations'],'review');text(value.summary,'summary')
   const citations=(values)=>{ensure(Array.isArray(values)&&values.length>0&&values.length<=refs.size&&new Set(values).size===values.length&&values.every(ref=>typeof ref==='string'&&refs.has(ref)),'Invalid trajectory evidence references');return values}
   ensure(Array.isArray(value.findings)&&value.findings.length<=8,'Invalid trajectory findings')

@@ -62,6 +62,12 @@ try {
   assert(search.entries.every(entry => entry.id && entry.name && entry.type))
   assert(search.entries.some(entry => /pubmed/i.test([entry.id, entry.name, entry.description, ...(entry.tags ?? [])].join(' '))))
 
+  const firstId = search.entries[0].id
+  const inspected = execute(['inspect', firstId, '--json'])
+  assert(inspected.items?.length > 0, 'inspect failed in compact standalone runtime')
+  const rels = execute(['neighbors', firstId, '--json'])
+  assert(rels.implementation?.id === firstId || Array.isArray(rels.items), 'neighbors failed in compact standalone runtime')
+
   process.stdout.write(`${JSON.stringify({
     result: 'PASS', archive: path.basename(archive),
     sha256: createHash('sha256').update(await fs.readFile(archive)).digest('hex'),

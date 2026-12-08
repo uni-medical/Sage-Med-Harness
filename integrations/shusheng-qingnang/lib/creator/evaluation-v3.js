@@ -40,7 +40,15 @@ export function rubricPrompt(evaluation,task,text,inputs) {
 
 export function parseRubric(text,evaluation,output) {
   let value
-  try {value=JSON.parse(text.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''))}catch{throw Error('Rubric reviewer returned invalid JSON')}
+  try {
+    const trimmed=text.trim()
+    const fenced=trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+    value=JSON.parse((fenced?.[1]??trimmed).trim())
+  }catch{
+    const start=text.indexOf('{'),end=text.lastIndexOf('}')
+    try{ensure(start>=0&&end>start,'Rubric reviewer returned invalid JSON');value=JSON.parse(text.slice(start,end+1))}
+    catch{throw Error('Rubric reviewer returned invalid JSON')}
+  }
   ensure(value&&Array.isArray(value.criteria)&&value.criteria.length===evaluation.criteria.length,'Reviewer must assess every criterion')
   const ids=new Set()
   for(const item of value.criteria) {

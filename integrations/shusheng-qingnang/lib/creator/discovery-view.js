@@ -62,7 +62,10 @@ function auditHint(entry, market) {
   const audit = auditSummary(entry, market)
   if (audit.status !== 'current') return undefined
   const behaviors = audit.disclosedBehaviors.filter(value => ['外部通信', '凭据与授权'].includes(value))
-  if (audit.risk !== 'red' && !behaviors.length) return undefined
+  if (audit.risk === 'red' || audit.risk === 'amber') {
+    return {risk: audit.risk, behaviors: behaviors.length ? behaviors : audit.disclosedBehaviors.slice(0, 3), reason: audit.reason}
+  }
+  if (!behaviors.length) return undefined
   return {risk: audit.risk, behaviors, reason: audit.reason}
 }
 

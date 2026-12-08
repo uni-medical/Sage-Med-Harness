@@ -678,8 +678,10 @@ export class CreatorService {
     const proposal=optimizing&&parent&&isRSI(e)?validateProposal(args.proposal):undefined
     let trajectoryEvidence
     if(args.diagnosisId!==undefined){
-      const diagnosis=[e.baseline,...e.attempts].filter(Boolean).flatMap(attempt=>attempt.diagnoses??[]).find(row=>row.id===args.diagnosisId)
-      ensure(optimizing&&isRSI(e)&&diagnosis?.status==='completed'&&diagnosis.result?.proposal,'Unknown completed trajectory diagnosis for this experiment')
+      const completedDiagnoses=[e.baseline,...e.attempts].filter(Boolean).flatMap(attempt=>attempt.diagnoses??[]).filter(row=>row.status==='completed'&&row.result?.proposal)
+      const diagnosis=completedDiagnoses.find(row=>row.id===args.diagnosisId)
+      const available=completedDiagnoses.map(row=>row.id)
+      ensure(optimizing&&isRSI(e)&&diagnosis,available.length?`Unknown completed trajectory diagnosisId "${args.diagnosisId}". Use the returned diagnosis id (e.g. ${available.at(-1)}), not your requestId.`:'Unknown completed trajectory diagnosis for this experiment')
       ensure(diagnosis.contractDigest===e.contractDigest&&diagnosis.acceptedVersionId===e.currentVersionId,'Trajectory diagnosis is stale; inspect the current accepted version')
       trajectoryEvidence={diagnosisId:diagnosis.id,attemptId:diagnosis.attemptId,sourceDigest:diagnosis.sourceDigest,acceptedVersionId:diagnosis.acceptedVersionId,suggestedIntervention:diagnosis.result.proposal.intervention,actualFamilies:clone(change.families??[]),evidenceLevel:'revision-motivation-not-improvement-proof'}
     }

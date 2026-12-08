@@ -50,7 +50,15 @@ try {
   for (const [name, source] of [['data/catalog-index.json', 'data/plugins'], ['data/search-index.json', 'data/entry-index.json + data/standardization/entries.jsonl']]) {
     await fs.access(path.join(root, name)).catch(() => { throw new Error(`${name} is missing; run \`pnpm run build\` (rebuilds it from ${source}) before packing`) })
   }
-  const publicInputs = corePackage.files.filter(item => item.startsWith('data/') || item.startsWith('schemas/'))
+  const publicInputs = corePackage.files.filter(item =>
+    (item.startsWith('data/') || item.startsWith('schemas/')) &&
+    // entries/ and plugins/ are already compiled into data/catalog-index.json,
+    // data/entry-index.json, and data/search-index.json. Omitting ~16,800
+    // redundant small source JSON/YAML files keeps standalone install fast (<15s)
+    // and well below DSH Desktop's 90s pnpm generation-install timeout.
+    item !== 'data/entries/**/*.json' &&
+    item !== 'data/plugins/*.yml'
+  )
   const selected = new Set(['package.json', 'LICENSE'])
   for await (const item of fs.glob(publicInputs, { cwd: root })) {
     const source = path.resolve(root, item)

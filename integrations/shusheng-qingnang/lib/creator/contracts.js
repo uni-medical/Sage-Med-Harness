@@ -137,7 +137,7 @@ export function validateModificationScope(parent, candidate, allowedChanges) {
   const shared = ['files', 'dependencies', 'customPlugins', 'composition', 'artifactChecks']
   const changed = [...new Set([...Object.keys(parent), ...Object.keys(candidate)])].filter(k => canonical(parent[k]) !== canonical(candidate[k]))
   const blocked = changed.filter(key => Object.hasOwn(fields, key) ? !allowed.includes(fields[key]) : shared.includes(key) ? !allowed.some(x => x === 'domain-resources' || x === 'runtime-controls') : true)
-  ensure(blocked.length === 0, `Frozen components changed outside allowedChanges: ${blocked.join(', ')}`)
+  ensure(blocked.length === 0, `Frozen components changed outside allowedChanges: ${blocked.join(', ')}. Keep spec.name and other frozen fields identical to the parent version when staging a comparison candidate.`)
   return { allowedChanges: [...allowed], domains: [...new Set(changed.filter(k => Object.hasOwn(fields, k)).map(k => fields[k]))], sharedImplementation: changed.filter(k => shared.includes(k)), boundary: 'structural-fields-plus-semantic-review; not arbitrary-code isolation' }
 }
 
