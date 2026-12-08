@@ -12,31 +12,42 @@ window.__ModuleLoader__.load({
     const uiMessage = key => ({ uiMessageKey: key })
     const messageText = value => value?.uiMessageKey ? uiText(value.uiMessageKey)+(value.detail||'') : value
     function mountNativePicker(ctx) {
-      let disposed=false,cleanup,script,notice,timer,sequence=0,unsubscribe,retryButton,renderNotice
+      let disposed=false,cleanup,script,notice,timer,retryTimer,sequence=0,autoRetries=0,unsubscribe,retryButton,renderNotice
+      const clearRetry=()=>{window.clearTimeout?.(retryTimer);retryTimer=null}
       const removeNotice=()=>{notice?.remove();notice=null;retryButton=null;renderNotice=null;unsubscribe?.();unsubscribe=null}
       const removeScript=()=>{window.clearTimeout?.(timer);timer=null;if(script){script.onload=null;script.onerror=null;script.remove?.();script=null}}
       const failed=attempt=>{
         if(disposed||attempt!==sequence)return
-        sequence++;removeScript();removeNotice()
+        sequence++;removeScript()
+        if(!notice&&autoRetries<2){
+          const delay=autoRetries===0?1000:3000
+          autoRetries++
+          clearRetry()
+          retryTimer=window.setTimeout?.(()=>{retryTimer=null;load()},delay)
+          return
+        }
+        removeNotice()
         notice=document.createElement('div');notice.className='qnc-native-picker-warning';notice.setAttribute('role','alert')
         Object.assign(notice.style,{position:'fixed',left:'16px',bottom:'16px',zIndex:'1000',maxWidth:'calc(100vw - 32px)',boxSizing:'border-box',display:'flex',alignItems:'center',gap:'10px',padding:'10px 12px',border:'1px solid #c9c2ad',borderRadius:'8px',background:'#fff8e8',color:'#443b29',font:'13px/1.5 system-ui',boxShadow:'0 2px 10px #0002'})
-        const text=document.createElement('span'),retry=document.createElement('button')
+        const text=document.createElement('span'),retry=document.createElement('button'),close=document.createElement('button')
         retryButton=retry;retry.type='button';retry.addEventListener('click',load)
-        const render=()=>{const en=window.QingnangLocale?.get()==='en';text.textContent=en?'Saved-agent menu could not load. All presets are temporarily shown.':'智能体菜单筛选未加载，暂时显示全部预设。';retry.textContent=retry.disabled?(en?'Retrying…':'正在重试…'):(en?'Retry':'重试')}
+        close.type='button';close.textContent='×';Object.assign(close.style,{border:'0',background:'transparent',color:'inherit',cursor:'pointer',fontSize:'16px',lineHeight:'1',padding:'0 4px'})
+        close.addEventListener('click',removeNotice)
+        const render=()=>{const en=window.QingnangLocale?.get()==='en';text.textContent=en?'Saved-agent menu could not load. All presets are temporarily shown.':'智能体菜单筛选未加载，暂时显示全部预设。';retry.textContent=retry.disabled?(en?'Retrying…':'正在重试…'):(en?'Retry':'重试');close.setAttribute('aria-label',en?'Close':'关闭')}
         renderNotice=render;render();const warning=notice
         const bindLocale=store=>{if(disposed||notice!==warning)return;unsubscribe?.();unsubscribe=store?.subscribe?.(render);render()}
         if(window.QingnangLocale)bindLocale(window.QingnangLocale)
         else void loadUiLocale().then(bindLocale).catch(()=>{})
-        notice.appendChild(text);notice.appendChild(retry);document.body.appendChild(notice)
+        notice.appendChild(text);notice.appendChild(retry);notice.appendChild(close);document.body.appendChild(notice)
       }
       const load=()=>{
         if(disposed||retryButton?.disabled)return
-        removeScript();if(retryButton){retryButton.disabled=true;renderNotice?.()}const attempt=++sequence
+        clearRetry();removeScript();if(retryButton){retryButton.disabled=true;renderNotice?.()}const attempt=++sequence
         script=document.createElement('script');script.src='/api/qingnang-creator/native-picker.js'
         script.onload=()=>{
           if(disposed||attempt!==sequence)return
           window.clearTimeout?.(timer);timer=null
-          try {const release=window.QingnangNativePickerFactory(require).apply(ctx);if(typeof release!=='function')throw Error('Picker lifecycle unavailable');cleanup=release;removeScript();removeNotice()}
+          try {const release=window.QingnangNativePickerFactory(require).apply(ctx);if(typeof release!=='function')throw Error('Picker lifecycle unavailable');cleanup=release;autoRetries=0;removeScript();removeNotice()}
           catch {failed(attempt)}
         }
         script.onerror=()=>failed(attempt)
@@ -44,7 +55,7 @@ window.__ModuleLoader__.load({
         document.head.appendChild(script)
       }
       load()
-      return ()=>{disposed=true;sequence++;removeScript();removeNotice();cleanup?.()}
+      return ()=>{disposed=true;sequence++;clearRetry();removeScript();removeNotice();cleanup?.()}
     }
     function loadUiLocale() {
       if (window.QingnangLocale) return Promise.resolve(window.QingnangLocale)
@@ -2275,12 +2286,14 @@ button.qnc-creator-record { cursor:pointer; }
         } catch (failure) { if (alive.current && !controller.signal.aborted) setError(errorText(failure)) }
         finally { if (pending.current === controller) { pending.current = null; if (alive.current) setBusy(false) } }
       }
+      const handledHomeReset = useRef(0)
       useEffect(() => {
+        if (props.homeResetSeq && handledHomeReset.current !== props.homeResetSeq) return
         if (!visible || library || legacy || !canOpen || busy || connected || loadedPrefix !== storagePrefix) return
         const token = `${native.generation}:${storagePrefix}:${sessionKey}`
         if (attempted.current.has(token)) return
         attempted.current.add(token); open()
-      }, [visible, library, legacy, canOpen, busy, connected, sessionKey, storagePrefix, loadedPrefix, native.generation])
+      }, [visible, library, legacy, canOpen, busy, connected, sessionKey, storagePrefix, loadedPrefix, native.generation, props.homeResetSeq])
       const onSessionState = useCallback(value => {
         const old = sessionStatesRef.current[value.sessionId]
         if (old && Object.keys(value).every(key => value[key] === old[key])) return
@@ -2560,7 +2573,6 @@ button.qnc-creator-record { cursor:pointer; }
         if(connected?.target.kind==='creator') seedMessage(text);else showCreator(text)
       }
       const retry = () => { setReload(x => x + 1); open({ sessionId: connected?.reference.sessionId }) }
-      const handledHomeReset = useRef(0)
       useEffect(() => {
         if (!props.homeResetSeq || handledHomeReset.current === props.homeResetSeq) return
         handledHomeReset.current = props.homeResetSeq
@@ -2762,7 +2774,8 @@ button.qnc-creator-record { cursor:pointer; }
       const navigate = tab => {
         preloadTab(tab)
         if (tab === 'home') {
-          goHome()
+          if (route.tab === 'home') goHome()
+          else setRoute(homeRoute.current)
           return
         }
         setRoute(previous => ['eco', 'task'].includes(tab) ? { ...previous, tab } : { tab, view: 'library' })
@@ -2777,7 +2790,7 @@ button.qnc-creator-record { cursor:pointer; }
       }
       return h('div', { className: 'qnc-root qnc-root-creator qnc-root-studio', lang:locale==='en'?'en':'zh-CN' },
         h('header', { className: 'qnc-header' },
-          h('button', { className: 'qnc-brand', onClick: () => navigate('home'), 'aria-label': uiText('书生·青囊工作台') }, h(BrandMark, null), uiText('书生·青囊')),
+          h('button', { className: 'qnc-brand', onClick: goHome, 'aria-label': uiText('书生·青囊工作台') }, h(BrandMark, null), uiText('书生·青囊')),
           h('nav', { className: 'qnc-tabs', 'aria-label': uiText('主导航') }, [['home', uiText('工作台')], ['agents', uiText('我的智能体')], ['eco', uiText('组件生态')], ['task', uiText('能力星图')]].map(([key, label]) =>
             h('button', { key, className: 'qnc-tab', 'data-active': route.tab === key ? '1' : '0', 'aria-current': route.tab === key ? 'page' : undefined, onMouseEnter: () => preloadTab(key), onFocus: () => preloadTab(key), onClick: () => navigate(key) }, label))),
           h('div', { className: 'qnc-header-right' },
