@@ -1878,9 +1878,9 @@ button.qnc-creator-record { cursor:pointer; }
       const lastStarterRef = useRef(null)
       const active = conversation.activeTargets.size > 0 || (!session.blank && !session.awaitingFirstTurn) || session.running
       const locked = props.switching || input.phase !== 'plain'
-      const creator = props.landing === 'creator'
-      const workspace = props.landing === 'workbench'
-      const title = creator ? uiText('创造你的医学智能体') : workspace ? uiText('今天，想研究什么？') : (uiText("与「") + (props.targetName) + uiText("」开始任务"))
+      const creator = false
+      const workspace = props.landing !== 'agent'
+      const title = workspace ? uiText('今天，想研究什么？') : (uiText("与「") + (props.targetName) + uiText("」开始任务"))
       useEffect(() => {
         props.onSessionState?.({ sessionId: props.sessionId, blank: !!session.blank && !session.promptAttempted && !session.running, running: !!session.running, phase: input.phase, hasDraft: !!input.draft || input.attachmentIds.length > 0 })
       }, [props.sessionId, session.blank, session.promptAttempted, session.running, input.phase, input.draft, input.attachmentIds, props.onSessionState])
@@ -1971,13 +1971,13 @@ button.qnc-creator-record { cursor:pointer; }
       // The native factory owns the composer slots and their approval chain.
       // A caller may select its local views, but must not redeclare its children.
       const composer = props.renderFactorySlot('conversation.content', { variant: 'embedded', phase: 'active', hero: false }, { slots: { views: CreatorEmptyViews } })
-      return h('div', { className: 'qnc-studio-welcome', 'data-landing': creator ? 'creator' : workspace ? 'workbench' : 'agent' },
-        h('div', { className: 'qnc-studio-kicker' }, creator ? uiText('医学创造') : workspace ? uiText('从一个问题开始') : uiText('医学智能体')),
+      return h('div', { className: 'qnc-studio-welcome', 'data-landing': workspace ? 'workbench' : 'agent' },
+        h('div', { className: 'qnc-studio-kicker' }, workspace ? uiText('从一个问题开始') : uiText('医学智能体')),
         h('h1', null, title),
         !settings && message ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(message)) : null,
         h('div', { className: 'qnc-studio-composer', 'aria-busy': props.switching, inert: props.switching ? true : undefined }, composer),
         h('div', { className: 'qnc-studio-under' },
-          h('div', { className: 'qnc-studio-starters' }, STUDIO_STARTERS.map(([icon, label, text]) => h('button', { key: label, disabled: locked, onClick: () => insert(creator ? (uiText("创建一个医学智能体。") + uiText(text)) : uiText(text)) }, h(CreatorIcon, { name: icon, size: 15 }), uiText(label)))),
+          h('div', { className: 'qnc-studio-starters' }, STUDIO_STARTERS.map(([icon, label, text]) => h('button', { key: label, disabled: locked, onClick: () => insert(uiText(text)) }, h(CreatorIcon, { name: icon, size: 15 }), uiText(label)))),
           settingsButton),
         settingsPanel,
         matches.length ? h('section', { className: 'qnc-studio-matches', 'aria-label': uiText('匹配的已保存智能体') }, h('h3', null, uiText('可用智能体')),
@@ -2561,8 +2561,12 @@ button.qnc-creator-record { cursor:pointer; }
       }
       const retry = () => { setReload(x => x + 1); open({ sessionId: connected?.reference.sessionId }) }
       const freshTask = async () => {
-        const reference = await open({ fresh: true })
-        if (reference && route.view === 'creator') setSeed({ id: `new:${++sequence.current}`, key: sessionKey, sessionId: reference.sessionId, text: uiText('我想创造一个新的医学智能体。请先和我确认任务目标、材料与交付。保存前等待我确认。') })
+        if (route.view === 'creator') {
+          onRoute({ tab: 'home', view: 'workbench' })
+          await open({ key: 'workbench', fresh: true })
+          return
+        }
+        await open({ fresh: true })
       }
       return h('div', { className: 'qnc-studio', 'data-inspector-open':componentsOpen || agentInspectorOpen ? 'true' : undefined, onKeyDown: event => { if (event.key === 'Escape') { if(agentDetail)closeAgentDetail();else if(conversationsOpen)closeHistory();else if(componentPanelVisible)closeComponents();else if(recordPanelVisible)closeRecords();else if(agentInspectorOpen)setAgentInspectorOpen(false) } } },
         apiError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, (uiText("读取状态失败：") + (apiError) + ""), h('button', { onClick: () => setReload(x => x + 1) }, uiText('重试'))) : null,
@@ -2586,7 +2590,7 @@ button.qnc-creator-record { cursor:pointer; }
           h('div', { className: 'qnc-studio-library-footer' }, h('button', { ref: historyButton, onClick: () => { setRecords(false); setConversationsOpen(true) } }, uiText('对话记录')), h('button', { onClick: () => onRoute({ tab: 'agents', view: 'legacy' }) }, uiText('关联目录与旧 Profile')), h('button', { onClick: () => setReload(x => x + 1) }, uiText('刷新')))) : null,
         legacy ? h(LegacyAgentsTab, { entries: props.entries, focusProfile: props.focusProfile, onLinkPicker: props.onLinkPicker, onStartAgent: startAgent, canStartAgent: !commonMissing.length }) : null,
         !library && !legacy ? h(React.Fragment, null,
-          h('div', { className: 'qnc-studio-session-tools' }, h('span', null, route.view === 'creator' ? uiText('医学创造') : route.view === 'agent' ? target.name : ''),
+          h('div', { className: 'qnc-studio-session-tools' }, h('span', null, route.view === 'agent' ? target.name : ''),
             actual ? h('button', { className: 'qnc-studio-contract', onClick: () => { setSelectedId(actual.id); setRecords(true) } }, actual.mode === 'build' ? (uiText("创建 · ") + (creatorStatus(actual.status)) + "") : (uiText("优化 · ") + (creatorStatus(actual.status)) + " · " + (actual.attempts) + " / " + (actual.maxRounds === null ? uiText('不限') : actual.maxRounds ?? 3) + uiText(" 轮"))) : null,
             h('div', null, h('button',{ref:componentsButton,'aria-expanded':componentsOpen,onClick:()=>{setAgentInspectorOpen(false);setConversationsOpen(false);setRecords(false);setComponentsOpen(value=>!value)}},uiText('组件准备'),activeComponentCount || configurationComponentCount ? h('span',{className:'qnc-studio-count','aria-label':configurationComponentCount?uiText('有组件需要 API 配置'):uiText('有组件正在准备')},configurationComponentCount || activeComponentCount) : null),h('button', { ref: historyButton, 'aria-expanded': conversationsOpen, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setRecords(false); setConversationsOpen(x => !x) } }, h(CreatorIcon, { name: 'history', size: 15 }), uiText('对话记录')), h('button', { ref: recordsButton, 'aria-expanded': records, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setConversationsOpen(false); setRecords(x => !x) } }, uiText('版本记录')), h('button', { disabled: busy || !canOpen, onClick: freshTask }, h(CreatorIcon, { name: 'plus', size: 15 }), uiText('新任务')))),
           target.kind==='creator' && currentVersion ? h('section',{className:'qnc-current-agent','aria-label':uiText('当前智能体')},
