@@ -1,6 +1,8 @@
-# 安装 SageMed Harness
+# 安装 Sage Med-Harness
 
-在 DSH Desktop 中安装**书生·青囊**，通过对话使用医学组件、创建和复用智能体。也可以独立使用 [sagemed-cli](#安装-cli)。
+[English](ecosystem-release.md) · 中文
+
+在 DSH Desktop 中安装**书生·青囊（Sage Med-Harness）**，通过对话使用医学组件、创建和复用智能体。也可以独立使用 [sagemed-cli](#安装-cli)。
 
 ## 安装智能体工作台
 
@@ -24,7 +26,7 @@ dsh plugin --profile web add sagemed-harness
 
 1. **安装插件**：打开 DSH 侧栏「插件 → 添加插件」，输入生态包 `plugin/` 内 `.tgz` 文件的**完整绝对路径**，安装并启用。
 2. **连接组件目录**：在 DSH 创造模式中告诉 Agent：「将书生·青囊插件行 `qingnang-creator` 的 `catalogDir` 设为 `D:/SageMed/dsh-med`」。将示例替换为生态包内 `dsh-med/` 的**完整绝对路径**；`ecosystemDir` 留空即可共用该目录。
-3. **开始使用**：按安装回执完成重新加载；如提示需要重启，再重启 Harness。进入「书生·青囊」工作台，直接描述任务。
+3. **开始使用**：按安装回执完成重新加载；如提示需要重启，再重启 Harness。打开侧边栏的 **Sage Med-Harness** 工作台，直接描述任务。
 
 生态包已带齐 CLI、组件目录和生产依赖，不需要另装 pnpm 或构建源码。保留解压后的 `dsh-med/` 目录供插件使用。
 
@@ -65,15 +67,15 @@ dsh plugin --profile web add sagemed-harness
 
 ## 安装 CLI
 
-[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) 已发布到 npm，需要 **Node.js 24.9+ 和 npm**：
+[sagemed-cli](https://www.npmjs.com/package/sagemed-cli) 已发布到 npm，需要 **Node.js 24.9+ 和 npm**：
 
 ```bash
-npm install -g sagemed-cli@0.2.0
+npm install -g sagemed-cli
 sagemed-cli search "PubMed literature search" --limit 2
 dsh-med catalog validate
 ```
 
-从 0.1.0 升级使用同一安装命令。[0.2.0 发布验证](cli-release-0.2.0.md)记录了发布包标识与实际验证结果。
+从旧版本升级使用同一安装命令。[0.2.0 发布验证](cli-release-0.2.0.md)记录了 0.2.0 历史发布包标识与实际验证结果。
 
 执行 Agent 任务前，按 [Meta Harness 指南](../README.metaharness.zh.md#开始使用)配置模型与独立运行时。
 
@@ -82,10 +84,10 @@ dsh-med catalog validate
 
 - **Windows 脚本被阻止**：使用 `npm.cmd` 和 `sagemed-cli.cmd`。
 - **找不到命令**：重新打开终端，检查 npm 命令目录是否在 PATH 中。
-- **安装目录不可写**：当前检索记录和部分草稿保存在包目录。可在自己的项目中安装，后续通过 `npx --no-install sagemed-cli` 使用：
+- **安装目录不可写**：用户新增组件与草稿默认保存在 `~/.dsh-med/user-inventory`（可用 `DSH_MED_USER_INVENTORY` 覆盖）。若全局安装无权限，可在项目内本地安装并通过 `npx --no-install sagemed-cli` 使用：
 
 ```bash
-npm install sagemed-cli@0.2.0
+npm install sagemed-cli
 npx --no-install sagemed-cli search "PubMed" --limit 5
 ```
 

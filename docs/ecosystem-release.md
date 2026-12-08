@@ -1,6 +1,8 @@
-# Install SageMed Harness
+# Install Sage Med-Harness
 
-Install **Shusheng Qingnang** in DSH Desktop to use medical components and create reusable agents through conversation. You can also use [sagemed-cli](#install-the-cli) independently.
+English · [中文](ecosystem-release.zh.md)
+
+Install **Sage Med-Harness** in DSH Desktop to use medical components and create reusable agents through conversation. You can also use [sagemed-cli](#install-the-cli) independently.
 
 ## Install the agent workbench
 
@@ -23,8 +25,8 @@ dsh plugin --profile web add sagemed-harness
 **Split ecosystem bundle:** if your archive contains separate `plugin/` and `dsh-med/` directories, extract it and follow these steps to connect the external catalog:
 
 1. **Install the plugin:** in DSH's sidebar, open **Plugins → Add plugin**. Enter the **full absolute path** to the `.tgz` file inside the bundle's `plugin/` directory, then install and enable it.
-2. **Connect the catalog:** in DSH Creator mode, ask the agent: “Set `catalogDir` on the Shusheng Qingnang plugin row `qingnang-creator` to `D:/SageMed/dsh-med`.” Replace the example with the **full absolute path** of your bundle's `dsh-med/` directory. Leave `ecosystemDir` empty to use the same directory.
-3. **Start a task:** follow the installation receipt to reload; restart Harness if requested. Open Shusheng Qingnang and describe your task in the workbench.
+2. **Connect the catalog:** in DSH Creator mode, ask the agent: “Set `catalogDir` on the Sage Med-Harness plugin row `qingnang-creator` to `D:/SageMed/dsh-med`.” Replace the example with the **full absolute path** of your bundle's `dsh-med/` directory. Leave `ecosystemDir` empty to use the same directory.
+3. **Start a task:** follow the installation receipt to reload; restart Harness if requested. Open **Sage Med-Harness** in the sidebar and describe your task in the workbench.
 
 The ecosystem bundle includes the CLI, catalog, and production dependencies. No separate pnpm installation or source build is required. Keep the extracted `dsh-med/` directory available to the plugin.
 
@@ -42,7 +44,7 @@ For an existing installation, use the upgrade flow available in your DSH plugin 
 
 Send this in DSH Creator mode, replacing the placeholders with your actual paths:
 
-> Install “the absolute path to the plugin package.tgz” using the native plugin manager and enable Shusheng Qingnang. Set its catalogDir to “the absolute path to the extracted dsh-med directory”. Check the installation receipt and tell me if a restart is needed.
+> Install “the absolute path to the plugin package.tgz” using the native plugin manager and enable Sage Med-Harness. Set its catalogDir to “the absolute path to the extracted dsh-med directory”. Check the installation receipt and tell me if a restart is needed.
 
 Installation uses the native `plugin_manager` action `install_bundle`; local package targets must use absolute paths. [Official DSH installation guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-plugin-manager/README.md)
 
@@ -65,27 +67,27 @@ The directory must contain `package.json`, `dist/dsh-med.js`, and `data/`. With 
 
 ## Install the CLI
 
-[sagemed-cli 0.2.0](https://www.npmjs.com/package/sagemed-cli/v/0.2.0) is available on npm. Requires **Node.js 24.9+ and npm**:
+[sagemed-cli](https://www.npmjs.com/package/sagemed-cli) is available on npm. Requires **Node.js 24.9+ and npm**:
 
 ```bash
-npm install -g sagemed-cli@0.2.0
+npm install -g sagemed-cli
 sagemed-cli search "PubMed literature search" --limit 2
 dsh-med catalog validate
 ```
 
-Use the same install command to upgrade from 0.1.0. See the [0.2.0 release checks](cli-release-0.2.0.md) for the published archive identity and verified results.
+Use the same install command to upgrade from older versions. See the [0.2.0 release checks](cli-release-0.2.0.md) for the historical 0.2.0 archive identity and verified results.
 
-Before running agent tasks, configure the model and standalone runtime using the [Meta Harness setup guide (中文)](../README.metaharness.zh.md#开始使用).
+Before running agent tasks, configure the model and standalone runtime using the [Meta Harness setup guide](../README.metaharness.md#getting-started).
 
 <details>
 <summary>Installation troubleshooting</summary>
 
 - **PowerShell blocks the script:** use `npm.cmd` and `sagemed-cli.cmd`.
 - **Command not found:** open a new terminal and check npm's executable directory is on PATH.
-- **Installation directory is not writable:** search records and some drafts currently live inside the package. Install in your project and use `npx --no-install sagemed-cli`:
+- **Installation directory is not writable:** user components and drafts are stored under `~/.dsh-med/user-inventory` (override with `DSH_MED_USER_INVENTORY`). If global npm install lacks permissions, install locally in your project and run via `npx --no-install sagemed-cli`:
 
 ```bash
-npm install sagemed-cli@0.2.0
+npm install sagemed-cli
 npx --no-install sagemed-cli search "PubMed" --limit 5
 ```
 
@@ -107,7 +109,7 @@ Run `node <extracted-folder>/verify.mjs` to check file integrity. Use a long-pat
 | Use | Runtime |
 | --- | --- |
 | Workbench plugin | DSH Desktop's Harness; this version supports **DSH 0.2.2** (0.2.2-alpha.2 through 0.2.2; tested on 0.2.2-rc.5). DSH 0.2.3 changed the plugin tool APIs and is not supported yet |
-| Standalone CLI tasks | Separately installed **DSH CLI / SDK 0.2.2-rc.2**; see [setup (中文)](metaharness-reference.zh.md#3-安装固定版本的-dsh) |
+| Standalone CLI tasks | Separately installed **DSH CLI / SDK 0.2.2-rc.2**; see [setup (Chinese)](metaharness-reference.zh.md#3-安装固定版本的-dsh) |
 
 These environments are configured independently. CLI `--runtime` points to the DSH installation, not the component catalog. Workbench installation may fetch js-yaml from npm. Creation and execution use your configured model; external components connect to their services as needed.
 
@@ -144,4 +146,4 @@ node dist/dsh-med.js --help
 
 </details>
 
-[CLI guide (中文)](../CLI.zh.md) · [Tasks and reusable agents (中文)](../README.metaharness.zh.md) · [Licenses](ecosystem-licenses.md)
+[CLI guide](../CLI.md) · [Tasks and reusable agents](../README.metaharness.md) · [Licenses](ecosystem-licenses.md)

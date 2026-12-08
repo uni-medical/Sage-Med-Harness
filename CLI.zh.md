@@ -1,5 +1,7 @@
 # sagemed-cli 使用指南
 
+[English](CLI.md) · 中文
+
 [安装 CLI](docs/ecosystem-release.zh.md#安装-cli)后，按任务选择入口：
 
 | 想做什么 | 命令 |
@@ -109,7 +111,7 @@ sagemed-cli create build --draft "<draft-id>" --accept "<review-digest>"
 sagemed-cli create revise --draft "<draft-id>" --feedback "补充来源页码与缺失字段检查"
 ```
 
-用当前草稿 ID 和摘要继续。论文插件可在 `build` 加 `--checks independent.mjs --repair`，通过后用返回的 Formal Entry ID 安装到指定 Profile。 [完整命令](docs/cli-reference.zh.md#create-从需求或论文创造组件)
+用当前草稿 ID 和摘要继续。论文插件可在 `build` 加 `--checks independent.mjs --repair`，通过后用返回的 Formal Entry ID 通过 `sagemed-cli install` 安装到指定 Profile。 [完整命令](docs/cli-reference.zh.md#create-从需求论文或仓库创造组件)
 
 </details>
 

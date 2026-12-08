@@ -25,7 +25,7 @@ SageMed Harness 的 DSH 插件工作台。从任务出发，在「我的智能�
 
 ## 安装
 
-DSH Desktop：打开 **Plugins → Add plugin**，输入包名 `sagemed-harness` 并安装；DSH Web / CLI：`dsh plugin --profile web add sagemed-harness`。也可以在同一位置输入本地 `.tgz` 的绝对路径安装。装好后打开侧边栏的「Sage-Med-Harness」工作台。实际安装结果和原生服务缺项都会显示。在另一台电脑上安装及 `config` 示例见 [安装说明](docs/install.md)；同仓库构建与发行目录见 [生态发行说明](docs/ecosystem-release.md)。
+DSH Desktop：打开 **Plugins → Add plugin**，输入包名 `sagemed-harness` 并安装；DSH Web / CLI：`dsh plugin --profile web add sagemed-harness`。也可以在同一位置输入本地 `.tgz` 的绝对路径安装。装好后打开侧边栏的「Sage Med-Harness」工作台。实际安装结果和原生服务缺项都会显示。在另一台电脑上安装及 `config` 示例见 [安装说明](docs/install.md)；同仓库构建与发行目录见 [生态发行说明](docs/ecosystem-release.md)。
 
 ```sh
 # 在本目录安装锁定的依赖并打包
