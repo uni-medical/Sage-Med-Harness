@@ -40,6 +40,11 @@ test('removeAgent hides experiment from drafts and re-save restores visibility',
     assert.equal(Object.hasOwn(svc.store.state.agents, expId), false)
     assert.equal(svc.store.state.experiments[expId].libraryHidden, true)
     assert.equal(svc.summary().experiments.find(e => e.id === expId).libraryHidden, true)
+
+    // Deleting an unsaved draft removes it completely from experiments
+    const delRes = await svc.hideDraft({experimentId: expId})
+    assert.equal(delRes.deleted, true)
+    assert.equal(Object.hasOwn(svc.store.state.experiments, expId), false)
   } finally {
     await fs.rm(root, {recursive: true, force: true})
   }

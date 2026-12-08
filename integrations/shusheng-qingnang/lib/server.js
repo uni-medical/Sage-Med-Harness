@@ -33,19 +33,26 @@ async function checkPluginUpdate() {
   const current = String(PLUGIN_PKG.version || '0.0.0')
   const sources = [
     {
-      url: 'https://api.github.com/repos/uni-medical/Sage-Med-Harness/releases/latest',
-      headers: { accept: 'application/vnd.github+json', 'user-agent': `sagemed-harness/${current}` },
-      parse: data => ({ latest: String(data?.tag_name || '').replace(/^v/i, '').trim(), releaseUrl: typeof data?.html_url === 'string' && /^https:\/\//.test(data.html_url) ? data.html_url : RELEASES_URL }),
-    },
-    {
       url: `https://registry.npmjs.org/${encodeURIComponent(PLUGIN_PKG.name || 'sagemed-harness')}/latest`,
       headers: { accept: 'application/json' },
       parse: data => ({ latest: String(data?.version || '').trim(), releaseUrl: RELEASES_URL }),
     },
+    {
+      url: 'https://api.github.com/repos/uni-medical/Sage-Med-Harness/releases?per_page=10',
+      headers: { accept: 'application/vnd.github+json', 'user-agent': `sagemed-harness/${current}` },
+      parse: data => {
+        const list = Array.isArray(data) ? data : []
+        const hit = list.find(r => !r?.draft && /^v?\d+\.\d+\.\d+/.test(String(r?.tag_name || '').trim()))
+        return {
+          latest: String(hit?.tag_name || '').replace(/^v/i, '').trim(),
+          releaseUrl: typeof hit?.html_url === 'string' && /^https:\/\//.test(hit.html_url) ? hit.html_url : RELEASES_URL,
+        }
+      },
+    },
   ]
   for (const src of sources) {
     try {
-      const res = await fetch(src.url, { headers: src.headers, signal: AbortSignal.timeout(6000) })
+      const res = await fetch(src.url, { headers: src.headers, signal: AbortSignal.timeout(5000) })
       if (!res.ok) continue
       const parsed = src.parse(await res.json())
       if (parsed.latest && /^\d+\.\d+\.\d+/.test(parsed.latest)) {

@@ -182,6 +182,11 @@ export class CreatorService {
     try {
       const experiment = this.store.get(experimentId)
       const next = clone(this.store.state)
+      if (!Object.hasOwn(next.agents, experimentId)) {
+        delete next.experiments[experimentId]
+        this.store.save(next)
+        return { ok: true, id: experimentId, deleted: true }
+      }
       next.experiments[experimentId] = { ...experiment, libraryHidden: true }
       this.store.save(next)
       return { ok: true, id: experimentId, libraryHidden: true }

@@ -2586,7 +2586,7 @@ button.qnc-creator-record { cursor:pointer; }
             h('div', { className: 'qnc-studio-card-bottom' }, h('small', null, item.version, item.publishedAt ? ` · ${fmtWhen(item.publishedAt)}` : ''), h('button', { className: 'qnc-studio-link', disabled: commonMissing.length > 0 || busy, onClick: () => startAgent(item) }, uiText('使用'), h(CreatorIcon, { name: 'arrow', size: 14 })))))),
           data && !shown.length ? h('section', { className: 'qnc-studio-empty' }, h(CreatorIcon, { name: 'book', size: 26 }), h('h2', null, query ? uiText('还没有合适的智能体') : filter === 'favorites' ? uiText('还没有收藏的智能体') : uiText('从第一个智能体开始')),
             h('button', { className: 'qnc-studio-primary', onClick: () => onRoute({ tab: 'home', view: 'workbench' }) }, uiText('前往工作台'))) : null,
-          !query && filter === 'all' && draftExperiments.length ? h('details', { className: 'qnc-studio-drafts' }, h('summary', null, uiText('未保存的创造记录'), ` (${draftExperiments.length})`), draftExperiments.map(item => h('div', { key: item.id, className: 'qnc-studio-draft-row' }, h('button', { onClick: () => { setSelectedId(item.id); setRecords(true) } }, h('span', null, item.name), h('small', null, creatorDraftStatus(item)), h(CreatorIcon, { name: 'chevron', size: 13 })), h('button', { className: 'qnc-studio-link', disabled: hidingDraftId === item.id, onClick: () => hideDraftExperiment(item) }, hidingDraftId === item.id ? uiText('正在隐藏…') : uiText('隐藏'))))) : null,
+          !query && filter === 'all' && draftExperiments.length ? h('details', { className: 'qnc-studio-drafts' }, h('summary', null, uiText('未保存的创造记录'), ` (${draftExperiments.length})`), draftExperiments.map(item => h('div', { key: item.id, className: 'qnc-studio-draft-row' }, h('button', { onClick: () => { setSelectedId(item.id); setRecords(true) } }, h('span', null, item.name), h('small', null, creatorDraftStatus(item)), h(CreatorIcon, { name: 'chevron', size: 13 })), h('button', { className: 'qnc-studio-link', disabled: hidingDraftId === item.id, onClick: () => hideDraftExperiment(item) }, hidingDraftId === item.id ? uiText('正在删除…') : uiText('删除'))))) : null,
           h('div', { className: 'qnc-studio-library-footer' }, h('button', { ref: historyButton, onClick: () => { setRecords(false); setConversationsOpen(true) } }, uiText('对话记录')), h('button', { onClick: () => onRoute({ tab: 'agents', view: 'legacy' }) }, uiText('关联目录与旧 Profile')), h('button', { onClick: () => setReload(x => x + 1) }, uiText('刷新')))) : null,
         legacy ? h(LegacyAgentsTab, { entries: props.entries, focusProfile: props.focusProfile, onLinkPicker: props.onLinkPicker, onStartAgent: startAgent, canStartAgent: !commonMissing.length }) : null,
         !library && !legacy ? h(React.Fragment, null,
@@ -2730,6 +2730,7 @@ button.qnc-creator-record { cursor:pointer; }
       const checkUpdate = async () => {
         if (updateChecking) return
         setUpdateChecking(true)
+        setUpdateResult(null)
         try { setUpdateResult(await api('/creator/check-update')) }
         catch { setUpdateResult({ current: pluginVersion?.version || '', error: 'unavailable', releaseUrl: pluginVersion?.releasesUrl || 'https://github.com/uni-medical/Sage-Med-Harness/releases' }) }
         finally { setUpdateChecking(false) }
@@ -2757,10 +2758,10 @@ button.qnc-creator-record { cursor:pointer; }
                 h('strong', null, `Sage-Med-Harness v${pluginVersion.version}`),
                 h('button', { type: 'button', 'aria-label': uiText('关闭'), onClick: () => setVersionOpen(false) }, '✕')),
               updateResult ? (updateResult.error
-                ? h('p', null, uiText('无法连接更新源，请检查网络或前往发布页查看。'))
+                ? h('p', null, uiText('检查失败'))
                 : updateResult.updateAvailable
-                  ? h('p', null, `${uiText('发现新版本')} v${updateResult.latest}。${uiText('请前往 DSH 插件管理更新或下载新版发行包。')}`)
-                  : h('p', null, uiText('已是最新版本。'))) : h('p', null, uiText('点击下方按钮手动检查新版本（不会后台联网）。')),
+                  ? h('p', null, `${uiText('发现新版本')} v${updateResult.latest}`)
+                  : h('p', null, uiText('已是最新版本'))) : null,
               h('div', { className: 'qnc-version-pop-actions' },
                 h('button', { type: 'button', disabled: updateChecking, onClick: checkUpdate }, updateChecking ? uiText('检查中…') : uiText('检查更新')),
                 h('a', { href: updateResult?.releaseUrl || pluginVersion.releasesUrl, target: '_blank', rel: 'noreferrer' }, uiText('发布页')))) : null,

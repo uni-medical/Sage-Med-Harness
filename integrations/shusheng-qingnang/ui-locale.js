@@ -137,6 +137,8 @@
   '从列表移除':'Remove from list',
   '隐藏':'Hide',
   '正在隐藏…':'Hiding…',
+  '删除':'Delete',
+  '正在删除…':'Deleting…',
   '智能体名称':'Agent name',
   '保存名称':'Save name',
   '保存中…':'Saving…',
@@ -146,11 +148,9 @@
   '版本与更新':'Version & Updates',
   '检查更新':'Check for updates',
   '检查中…':'Checking…',
-  '已是最新版本。':'Already up to date.',
-  '发现新版本':'New version available:',
-  '请前往 DSH 插件管理更新或下载新版发行包。':'Update in DSH Plugin Manager or download the latest release package.',
-  '无法连接更新源，请检查网络或前往发布页查看。':'Could not reach update source. Check your network or open Releases.',
-  '点击下方按钮手动检查新版本（不会后台联网）。':'Click below to manually check for updates (no background requests).',
+  '已是最新版本':'Up to date',
+  '发现新版本':'New version:',
+  '检查失败':'Check failed',
   '发布页':'Releases'
  });
  function text(source){if(locale!=='en'||typeof source!=='string')return source;
