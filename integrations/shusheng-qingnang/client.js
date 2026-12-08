@@ -70,7 +70,7 @@ window.__ModuleLoader__.load({
 
     /* ---------------- palette & styles ---------------- */
     const CSS = `
-.qnc-root { display:flex; flex-direction:column; height:100%; min-width:0; background:#f7f3ea; color:#22302b; font-size:14px; }
+.qnc-root { display:flex; flex-direction:column; width:100%; max-width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; background:#f7f3ea; color:#22302b; font-size:14px; }
 .qnc-root * { box-sizing:border-box; }
 .qnc-header { display:flex; align-items:center; gap:14px; padding:10px 16px 8px; border-bottom:1px solid #d8d2c2; flex-wrap:wrap; }
 .qnc-brand { display:flex; align-items:center; gap:8px; font-weight:600; letter-spacing:0.5px; }
@@ -318,10 +318,10 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-version-pop button:disabled{opacity:.5;cursor:default}
 .qnc-version-pop a{color:var(--qnc-studio-pine);font-size:12px;text-decoration:none}
 .qnc-version-pop a:hover{text-decoration:underline}
-.qnc-studio-host{display:flex;flex:1;min-width:0;min-height:0}
+.qnc-studio-host{display:flex;flex:1;width:100%;max-width:100%;min-width:0;min-height:0;overflow:hidden}
 .qnc-studio-host[hidden]{display:none!important}
 .qnc-task-authorization{display:flex;flex-direction:column;gap:6px;max-width:740px;width:calc(100% - 48px);margin:8px auto;padding:12px 14px;border:1px solid var(--qnc-studio-line);border-radius:12px;background:var(--qnc-studio-paper);font-size:12px;max-height:240px;overflow:auto}.qnc-task-authorization>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qnc-task-authorization>small{font-size:11px;color:var(--qnc-studio-muted)}.qnc-task-authorization .qnc-studio-actions{justify-content:flex-end}.qnc-authorization-limits{display:flex;gap:16px;flex-wrap:wrap}.qnc-authorization-limits label{display:flex;gap:6px;align-items:center}.qnc-authorization-limits input{width:72px;background:transparent;color:inherit;border:1px solid var(--qnc-studio-line);border-radius:6px;padding:5px}.qnc-configuration-ready{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 14px;margin:8px 24px;background:var(--qnc-studio-soft);border-radius:9px;font-size:12px}.qnc-api-configuration{width:100%}.qnc-api-inline{padding:0 24px;max-width:780px;margin:0 auto}.qnc-api-inline .qnc-api-form{padding:12px 14px;gap:8px;max-height:240px;overflow:auto;margin:8px 0}.qnc-api-inline .qnc-api-form>small{font-size:11px}.qnc-api-inline .qnc-api-form input{padding:7px 10px}.qnc-api-inline .qnc-studio-actions{justify-content:flex-end}.qnc-api-form{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:10px;border:1px solid var(--qnc-studio-line);border-radius:12px;background:var(--qnc-studio-bg)}.qnc-api-form>small{overflow-wrap:anywhere;line-height:1.6}.qnc-api-form label{display:flex;flex-direction:column;gap:6px}.qnc-api-form input{width:100%;box-sizing:border-box;border:1px solid var(--qnc-studio-line);border-radius:8px;padding:9px 12px;background:transparent;color:inherit;font:inherit}.qnc-api-form input:focus{outline:2px solid var(--qnc-studio-pine);outline-offset:2px}
-.qnc-studio{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+.qnc-studio{display:flex;flex-direction:column;flex:1;width:100%;max-width:100%;min-width:0;min-height:0;position:relative;overflow:hidden}
 .qnc-studio :where(button):not(:where(.qnc-studio-composer *, .qnc-studio-live *)){font:inherit;font-size:13px;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:8px;padding:7px 10px;background:transparent;cursor:pointer;line-height:1.5}
 .qnc-studio :where(button):not(:where(.qnc-studio-composer *, .qnc-studio-live *)):hover{background:var(--qnc-studio-soft)}
 .qnc-studio :where(button):not(:where(.qnc-studio-composer *, .qnc-studio-live *)):disabled{opacity:.45;cursor:default}
@@ -340,8 +340,8 @@ button.qnc-creator-record { cursor:pointer; }
 @container(max-width:660px){.qnc-current-agent{margin:8px 14px 0;gap:8px;flex-wrap:wrap}.qnc-current-agent-copy{min-width:180px}.qnc-current-agent-actions{margin-left:auto}.qnc-studio-save-list{padding:8px 14px 0}.qnc-studio-save{gap:9px;flex-wrap:wrap;padding:11px}.qnc-studio-save-copy{min-width:160px}.qnc-studio-save-copy>div{flex-wrap:wrap;gap:3px 8px}.qnc-studio-save-copy>div>span{flex-basis:100%;max-width:100%}.qnc-studio-save-actions{margin-left:auto}.qnc-studio-side-panel{width:min(360px,calc(100% - 12px))}}
 .qnc-studio-session-tools>div{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}.qnc-studio-session-tools button{font-size:12px;padding:5px 8px}
 .qnc-studio-contract{color:var(--qnc-studio-pine)!important}
-.qnc-studio-conversation{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;position:relative}
-.qnc-studio-live{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;isolation:isolate}
+.qnc-studio-conversation{flex:1;width:100%;max-width:100%;min-height:0;min-width:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.qnc-studio-live{display:flex;flex-direction:column;flex:1;width:100%;max-width:100%;min-height:0;min-width:0;isolation:isolate;overflow:hidden}
 .qnc-studio-welcome{flex:1;min-width:0;overflow:auto;padding:42px max(24px,calc((100% - 770px)/2)) 36px}
 .qnc-studio-kicker{font-size:12px;color:var(--qnc-studio-muted);margin-bottom:16px}
 .qnc-studio-welcome>h1{font:400 32px/1.6 Georgia,'Noto Serif SC',SimSun,serif;letter-spacing:.5px;margin-bottom:27px;color:var(--qnc-studio-ink)}
@@ -2560,10 +2560,20 @@ button.qnc-creator-record { cursor:pointer; }
         if(connected?.target.kind==='creator') seedMessage(text);else showCreator(text)
       }
       const retry = () => { setReload(x => x + 1); open({ sessionId: connected?.reference.sessionId }) }
+      const handledHomeReset = useRef(0)
+      useEffect(() => {
+        if (!props.homeResetSeq || handledHomeReset.current === props.homeResetSeq) return
+        handledHomeReset.current = props.homeResetSeq
+        setRecords(false); setConversationsOpen(false); setComponentsOpen(false); setAgentInspectorOpen(false); setAgentDetail(null); setError(null)
+        const currentBlank = connected?.target?.kind === 'creator' && sessionKey === 'workbench' && sessionStatesRef.current[connected.reference.sessionId]?.blank
+        if (!currentBlank) {
+          open({ key: 'workbench', next: { presetId: CREATOR_PRESET_ID, name: uiText('医学创造'), kind: 'creator' }, fresh: true })
+        }
+      }, [props.homeResetSeq])
       const freshTask = async () => {
-        if (route.view === 'creator') {
+        if (route.view === 'creator' || route.view === 'agent') {
           onRoute({ tab: 'home', view: 'workbench' })
-          await open({ key: 'workbench', fresh: true })
+          await open({ key: 'workbench', next: { presetId: CREATOR_PRESET_ID, name: uiText('医学创造'), kind: 'creator' }, fresh: true })
           return
         }
         await open({ fresh: true })
@@ -2717,6 +2727,7 @@ button.qnc-creator-record { cursor:pointer; }
       const [marketVisited, setMarketVisited] = useState(false)
       const [taskVisited, setTaskVisited] = useState(false)
       const [focusRequest, setFocusRequest] = useState(0)
+      const [homeResetSeq, setHomeResetSeq] = useState(0)
       const [pluginVersion, setPluginVersion] = useState(null)
       const [versionOpen, setVersionOpen] = useState(false)
       const [updateChecking, setUpdateChecking] = useState(false)
@@ -2742,7 +2753,20 @@ button.qnc-creator-record { cursor:pointer; }
         return () => controller.abort()
       }, [route.view, data])
       const preloadTab = tab => { if (tab === 'eco') setMarketVisited(true); if (tab === 'task') setTaskVisited(true) }
-      const navigate = tab => { preloadTab(tab); setRoute(previous => tab==='home'?{...homeRoute.current,tab:'home'}:['eco', 'task'].includes(tab) ? { ...previous, tab } : { tab, view: 'library' }) }
+      const goHome = () => {
+        const home = { tab: 'home', view: 'workbench' }
+        homeRoute.current = home
+        setRoute(home)
+        setHomeResetSeq(n => n + 1)
+      }
+      const navigate = tab => {
+        preloadTab(tab)
+        if (tab === 'home') {
+          goHome()
+          return
+        }
+        setRoute(previous => ['eco', 'task'].includes(tab) ? { ...previous, tab } : { tab, view: 'library' })
+      }
       useEffect(() => {
         const timer = setTimeout(() => { setMarketVisited(true); setTaskVisited(true) }, 1800)
         return () => clearTimeout(timer)
@@ -2776,7 +2800,7 @@ button.qnc-creator-record { cursor:pointer; }
         h('div', { className: 'qnc-body' },
           // Keep the native session provider mounted while browsing the ecosystem/atlas.
           h('div', { className: 'qnc-studio-host', hidden: !['home', 'agents'].includes(route.tab) }, h(AgentsTab, {
-            route, onRoute: setRoute, composeRequest, entries: data?.entries || [],
+            route, onRoute: setRoute, composeRequest, homeResetSeq, entries: data?.entries || [],
             onLinkPicker: (editing, setEditing) => setPicker({ editing, setEditing }),
             SessionProvider: props.SessionProvider, renderSlot: props.renderSlot,
             useCreatorNative: props.useCreatorNative, creatorOpen: props.creatorOpen, agentOpen: props.agentOpen,
