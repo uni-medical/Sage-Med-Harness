@@ -401,7 +401,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
   const setPromptRefresh = (fn) => { refreshSystemPrompt = fn }
   const unregister = ctx.webServer.register(route)
   const warmupTimer = setTimeout(() => {
-    try { market(); tasks().catalog() } catch {}
+    try { market(); const t = tasks(); t.catalog(); t.warmup?.().catch(() => {}) } catch {}
   }, 1500)
   warmupTimer.unref?.()
   const disposer = () => { clearTimeout(warmupTimer); try { unregister() } finally { taskService?.dispose?.() } }

@@ -7,8 +7,8 @@ parentPort.on('message', async request => {
   const { id, method, args } = request || {}
   if (!Number.isSafeInteger(id) || id < 1) return
   try {
-    if (!['plan', 'retrieve'].includes(method) || !Array.isArray(args)) throw taskError(400, 'Invalid local query request')
-    const value = await (method === 'plan' ? service.queryPlan(...args) : service.retrieve(...args))
+    if (!['plan', 'retrieve', 'warmup'].includes(method) || !Array.isArray(args)) throw taskError(400, 'Invalid local query request')
+    const value = await (method === 'plan' ? service.queryPlan(...args) : method === 'warmup' ? service.warmup() : service.retrieve(...args))
     parentPort.postMessage({ id, ok: true, value })
   } catch (error) {
     parentPort.postMessage({ id, ok: false, error: { message: String(error?.message || 'Local query failed'),

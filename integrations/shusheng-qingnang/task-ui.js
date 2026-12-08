@@ -89,7 +89,7 @@
     const match=raw.match(/^(?:https?:\/\/(?:www\.)?github\.com\/)?([\w.-]+)\/[\w.-]+/i);
     return match?match[1]:uiText('来源未记录');
   }
-  function displayGroupKey(node) { return sourceName(node).trim().replace(/\s+/g,' ').toLowerCase(); }
+  function displayGroupKey(node) { return sourceName(node).trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,' ').trim() || node.id; }
   function candidateGroups() {
     const groups=new Map();
     for(const node of state.candidates){
@@ -337,7 +337,7 @@
       try{
         const planResponse=await fetch('/api/qingnang-creator/task/plan?q='+encodeURIComponent(original),{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])});
         if(version!==searchVersion)return;
-        if(planResponse.ok){const plan=await planResponse.json();const rewritten=(Array.isArray(plan.steps)?plan.steps:[]).map(step=>step&&typeof step.query==='string'?step.query.trim():'').filter(Boolean);if(rewritten.length)queries=[...new Set(rewritten)].slice(0,6);}
+        if(planResponse.ok){const plan=await planResponse.json();const rewritten=(Array.isArray(plan.steps)?plan.steps:[]).filter(step=>step?.id!=='unresolved-task').map(step=>step&&typeof step.query==='string'?step.query.trim():'').filter(Boolean);if(rewritten.length)queries=[...new Set([original,...rewritten])].slice(0,5);}
       }catch{if(version!==searchVersion)return;}
       const records=new Map(), seen=new Set(), hits=[], failures=[], notices=new Set();
       async function retrieve(current){

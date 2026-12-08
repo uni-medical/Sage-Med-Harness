@@ -60,6 +60,7 @@ export function createHostedTaskRetrieval(cfg, catalog, options = {}, { createWo
     })
   }
   return { ...local,
+    async warmup() { return invoke('warmup', []) },
     async plan(raw) { return invoke('plan', [validateTaskQuery(raw)]) },
     async retrieve(raw, limit = '10') { return invoke('retrieve', [validateTaskQuery(raw), validateTaskLimit(limit)]) },
     dispose() { if (disposed) return; disposed = true; if (worker) fail(worker) },

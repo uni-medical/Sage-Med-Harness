@@ -34,6 +34,13 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
   const scope = scopedInventory === undefined ? null : inventoryScope(scopedInventory)
   const formalOptions = scope ? {formalRoot:scope.formal} : {formalRoot:resolve(cfg.catalogDir||'.','data','formal-inventory')}
   let modulesPromise, queryPlannerPromise, indexPromise, currentIndex, snapshot
+  const planCache = new Map(), retrieveCache = new Map()
+  const rememberCache = (cache, key, value, max = 64) => {
+    if (cache.has(key)) cache.delete(key)
+    else if (cache.size >= max) cache.delete(cache.keys().next().value)
+    cache.set(key, value)
+    return value
+  }
   const projectPlan = (question, plan) => ({ originalQuery: question, context: question, method: 'dsh-med-planProfile', modelUsed: false, planId: plan.id,
     steps: plan.capabilities.map(c => ({ id: c.id, label: c.reason || c.id, reason: c.reason, query: c.query, required: c.required })),
     unresolved: plan.capabilities.some(c => c.id === 'unresolved-task') })
@@ -129,8 +136,13 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
     return snapshot
   }
   return {
+    async warmup() {
+      await index()
+      return { ok: true }
+    },
     async queryPlan(raw) {
       const question = validateTaskQuery(raw)
+      if (planCache.has(question)) return planCache.get(question)
       if (typeof cfg.catalogDir !== 'string' || !cfg.catalogDir.trim()) throw cliSetupError()
       const planner = await (queryPlannerPromise ??= importModule(pathToFileURL(cliDistFile(resolve(cfg.catalogDir), 'profile-planner.js')).href).catch(error => {
         queryPlannerPromise = undefined
@@ -141,7 +153,7 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
       // or coverage. Reuse native inference without building an unused index.
       const plan = await planner.planProfile({ question }, { mode: 'all', limit: 1, capabilityInference: 'task-only',
         search: async query => ({ query, types: ['skill', 'mcp', 'cli', 'dsh-plugin'], warnings: [], results: [] }) })
-      return projectPlan(question, plan)
+      return rememberCache(planCache, question, projectPlan(question, plan))
     },
     catalog() {
       const { nodes, edges } = relationSnapshot()
@@ -191,6 +203,11 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
       const { search, retrieval } = await modules()
       let state, indexError
       try { state = await index() } catch (error) { indexError = error }
+      const cacheKey = state ? `${state.digest}:${limit}:${query}` : null
+      if (cacheKey && retrieveCache.has(cacheKey)) {
+        const cached = retrieveCache.get(cacheKey)
+        return { ...cached, timingMs: Number((performance.now() - started).toFixed(2)) }
+      }
       const baseline = state ? await searchCurrent(query, { ranking: 'task-relevance', limit: Math.max(20, limit) }, state)
         : scopedInventory !== undefined ? await scopedFallback(query, Math.max(20, limit))
           : await search.searchComponents(query, { ranking: 'task-relevance', limit: Math.max(20, limit), remote: false, groupMcpProviders: false, configuredEnvRefs: [] })
@@ -217,11 +234,12 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
       const options = { limit, baseline: baseline.results }
       const result = retrieval.retrieveCapabilities(state.built, query, options)
       // Guarded baseline order is authoritative even where scores are nonmonotonic.
-      return { protocol: result.protocol, catalogDigest: result.catalogDigest, query: result.query, expandedQuery: result.expandedQuery,
+      const payload = { protocol: result.protocol, catalogDigest: result.catalogDigest, query: result.query, expandedQuery: result.expandedQuery,
         hits: result.hits, records: result.records,
         diagnostics: { ...result.diagnostics, retrievalMode: 'capability-rrf', capabilityIndex: 'ready', totalMatches: result.totalMatches, truncated: result.truncated,
           fusionOrder: result.fusionOrder, guardedBaselineIds: result.guardedBaselineIds, executable: result.executable, runtimeVerified: result.runtimeVerified },
         timingMs: Number((performance.now() - started).toFixed(2)) }
+      return cacheKey ? rememberCache(retrieveCache, cacheKey, payload) : payload
     },
   }
 }
