@@ -32,7 +32,7 @@ test('restrictCreatorDiscovery cleans up agent tools/change listener and guards 
   }
 
   const ctx = {
-    scope: {get isActive() { return active }},
+    get scope() { throw new Error('cannot get property "scope" without inject') },
     get(name) {
       if (!active) throw new Error(`cannot get required service "${name}" in inactive context`)
       if (name === 'agentPresets') return {presetForSession: () => { agentPresetChecks++; return CREATOR_ID }}
@@ -41,8 +41,9 @@ test('restrictCreatorDiscovery cleans up agent tools/change listener and guards 
     },
   }
 
+  const ac = new AbortController()
   const disposers = []
-  restrictCreatorDiscovery(ctx, {agent}, disposers)
+  restrictCreatorDiscovery(ctx, {agent}, disposers, ac.signal)
   assert.equal(agentPresetChecks, 1)
   assert.equal((agentListeners.get('tools/change') ?? []).length, 1)
 
@@ -50,12 +51,14 @@ test('restrictCreatorDiscovery cleans up agent tools/change listener and guards 
   for (const fn of [...(agentListeners.get('tools/change') ?? [])]) fn()
   assert.equal(agentPresetChecks, 2)
 
-  // Simulate plugin hot-reload/dispose: run disposers and mark ctx inactive
+  // Simulate plugin hot-reload/dispose: abort signal, run disposers and mark ctx inactive
+  ac.abort()
   for (const off of disposers.splice(0).reverse()) off()
   active = false
   assert.equal((agentListeners.get('tools/change') ?? []).length, 0)
 
   // Even if a stale listener reference were invoked directly on inactive ctx, it must not throw
+  assert.doesNotThrow(() => restrictCreatorDiscovery(ctx, {agent}, disposers, ac.signal))
   assert.doesNotThrow(() => restrictCreatorDiscovery(ctx, {agent}, disposers))
 
   // Also verify ctx without scope.isActive but returning null/throwing on inactive ctx.get
@@ -88,7 +91,7 @@ test('mountCreatorHost disposes agent tools/change listeners on unmount', async 
   }
 
   const ctx = {
-    scope: {get isActive() { return active }},
+    get scope() { throw new Error('cannot get property "scope" without inject') },
     get(name) {
       if (!active) throw new Error(`cannot get required service "${name}" in inactive context`)
       if (name === 'agentPresets') return {presetForSession: () => CREATOR_ID, register: async () => () => {}}

@@ -21,8 +21,8 @@ function hostOwners(){
 }
 const rootKey=root=>process.platform==='win32'?path.resolve(root).toLowerCase():path.resolve(root)
 const closedHost=()=>Object.assign(new Error('This Medical Creator Host is closing or has closed. Use the current Host instead of retrying an old tool callback.'),{code:'CREATOR_HOST_CLOSED',status:409})
-export function restrictCreatorDiscovery(ctx, {agent}, disposers) {
-  if (ctx?.scope?.isActive === false) return
+export function restrictCreatorDiscovery(ctx, {agent}, disposers, signal) {
+  if (signal?.aborted) return
   let agentPresets, tools
   try {
     agentPresets = typeof ctx.get === 'function' ? ctx.get('agentPresets') : ctx.agentPresets
@@ -43,7 +43,7 @@ export function restrictCreatorDiscovery(ctx, {agent}, disposers) {
     const offGuard = agent.ctx.tools.guard(call => isLegacyTool(call.name) ? 'Legacy directory tools are disabled; use med_cli.' : undefined)
     if (typeof offGuard === 'function' && Array.isArray(disposers)) disposers.push(offGuard)
     if (typeof agent.ctx.on === 'function') {
-      const offChange = agent.ctx.on('tools/change', () => restrictCreatorDiscovery(ctx, {agent}, disposers))
+      const offChange = agent.ctx.on('tools/change', () => restrictCreatorDiscovery(ctx, {agent}, disposers, signal))
       if (typeof offChange === 'function' && Array.isArray(disposers)) disposers.push(offChange)
     }
   }
@@ -103,7 +103,7 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot, {market} =
       const off=ctx.provide('medicalMcpPolicy',{beforeConnect:(exec,component)=>service.beforeMcpConnect(exec,component),configurationRequired:(exec,component,result)=>service.recordConfigurationRequired(exec,component,result)})
       if(typeof off==='function')disposers.push(off)
     }
-    disposers.push(ctx.on('agent/created', event => {restrictCreatorDiscovery(ctx, event, disposers); service.attachNativePolicy(event.agent)}))
+    disposers.push(ctx.on('agent/created', event => {restrictCreatorDiscovery(ctx, event, disposers, lifecycle.signal); service.attachNativePolicy(event.agent)}))
     for (const preset of creatorPresets(selfName, key, {editableProfile:!!ctx.get('profileContext')})) disposers.push(await ctx.agentPresets.register(preset))
   } catch (error) {
     try { await dispose() }
