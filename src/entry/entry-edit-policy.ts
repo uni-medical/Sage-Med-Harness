@@ -5,7 +5,7 @@ import {dirname, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {mkdir, rename, unlink, writeFile} from 'node:fs/promises'
 import {lstatSync, readFileSync} from 'node:fs'
-import {assertIntakePath, assertNoIntakePublication, readIntakeFile, withIntakeFileLock, INTAKE_LOCK} from './entry-intake-state.js'
+import {assertIntakePath, assertIntakePathSync, assertNoIntakePublication, readIntakeFile, withIntakeFileLock, INTAKE_LOCK} from './entry-intake-state.js'
 import {defaultUserInventoryRoot} from '../inventory/user-inventory.js'
 import type {CapabilityRegistry} from '../relations/capability-registry.js'
 import type {SearchResult} from '../catalog/marketplace-types.js'
@@ -46,12 +46,7 @@ export async function loadEntryEditPolicy(path = defaultEntryEditPolicyPath()): 
 
 /** 数据：同步检索器使用的策略文件；算法：逐级拒绝链接、限制大小，保持原同步查询 API。 */
 export function loadEntryEditPolicySync(path = defaultEntryEditPolicyPath()): EntryEditPolicy {
-  let cursor = resolve(path)
-  while (true) {
-    try {assert(!lstatSync(cursor).isSymbolicLink(), 'Entry policy refuses symlinks')}
-    catch (error) {if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error}
-    const parent = dirname(cursor); if (parent === cursor) break; cursor = parent
-  }
+  assertIntakePathSync(path, 'Entry policy refuses symlinks')
   try {
     const info = lstatSync(path); assert(info.isFile() && info.size <= 16 * 1024 * 1024, 'invalid Entry policy file')
     return parseEntryEditPolicy(JSON.parse(readFileSync(path, 'utf8')))
