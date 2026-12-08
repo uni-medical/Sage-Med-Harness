@@ -35,7 +35,11 @@ function pointer(value, key) {
 export function scoreText(task, text, evaluation={}) {
   let parsed, jsonOK=false
   const finiteJSON=value=>typeof value==='number'?Number.isFinite(value):!value||typeof value!=='object'||Object.values(value).every(finiteJSON)
-  try {parsed=JSON.parse(text);jsonOK=finiteJSON(parsed)} catch {}
+  const tryJson = raw => { try { const v = JSON.parse(raw); if (finiteJSON(v)) { parsed = v; jsonOK = true; return true } } catch {} return false }
+  if (!tryJson(text)) {
+    const fenced = String(text ?? '').trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
+    if (fenced?.[1]) tryJson(fenced[1])
+  }
   const checks=task.checks.map(c=>{
     let pass=false
     if(c.type==='contains')pass=text.includes(c.value) // Legacy presence check; deliberately not a semantic judge.

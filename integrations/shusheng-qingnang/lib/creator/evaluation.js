@@ -17,8 +17,17 @@ export function checkOutput(task, output, evaluation={}) {
   return scoreText(task,outputText(output),evaluation)
 }
 export function parseReview(output) {
-  const text = outputText(output).trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '')
-  const v = JSON.parse(text)
+  const text = outputText(output).trim()
+  let v
+  try { v = JSON.parse(text) } catch {
+    const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)
+    if (fenced?.[1]) { try { v = JSON.parse(fenced[1].trim()) } catch {} }
+    if (!v) {
+      const start = text.indexOf('{'), end = text.lastIndexOf('}')
+      if (start >= 0 && end > start) v = JSON.parse(text.slice(start, end + 1))
+      else throw new Error('Reviewer returned invalid JSON')
+    }
+  }
   ensure(typeof v.valid === 'boolean' && Number.isFinite(v.quality) && v.quality >= 0 && v.quality <= 1 && typeof v.reason === 'string', 'Reviewer returned an invalid assessment')
   return { valid: v.valid, quality: v.quality, reason: v.reason, evidenceLevel: 'model-reviewed-not-scientifically-validated' }
 }

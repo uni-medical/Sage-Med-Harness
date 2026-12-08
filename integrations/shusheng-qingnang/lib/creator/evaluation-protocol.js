@@ -61,9 +61,51 @@ export function parseDesign(output) {
   }
   return value.evaluation.protocol==='rsi-v3'?addReadableInputs(value):value
 }
+function extractJsonObject(text) {
+  const trimmed = String(text ?? '').trim()
+  const tryParse = candidate => {
+    try {
+      const parsed = JSON.parse(candidate)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
+    } catch {}
+    return undefined
+  }
+  const direct = tryParse(trimmed)
+  if (direct) return direct
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (fenced?.[1]) {
+    const parsed = tryParse(fenced[1].trim())
+    if (parsed) return parsed
+  }
+  const start = trimmed.indexOf('{')
+  if (start >= 0) {
+    let depth = 0, inString = false, escaped = false
+    for (let i = start; i < trimmed.length; i++) {
+      const ch = trimmed[i]
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+      } else {
+        if (ch === '"') inString = true
+        else if (ch === '{') depth++
+        else if (ch === '}') {
+          depth--
+          if (depth === 0) {
+            const parsed = tryParse(trimmed.slice(start, i + 1))
+            if (parsed) return parsed
+            break
+          }
+        }
+      }
+    }
+  }
+  return undefined
+}
 function privateJSON(output,role) {
-  try{return JSON.parse(outputText(output).trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''))}
-  catch{throw new Error(`${role} returned invalid JSON; inspect the private receipt`)}
+  const parsed = extractJsonObject(outputText(output))
+  if (parsed !== undefined) return parsed
+  throw new Error(`${role} returned invalid JSON; inspect the private receipt`)
 }
 export function criticPrompt(e,parent,candidate) {
   const before={},after={}
