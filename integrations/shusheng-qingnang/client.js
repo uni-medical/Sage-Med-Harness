@@ -462,12 +462,18 @@ button.qnc-creator-record { cursor:pointer; }
     /* ---------------- icon ---------------- */
     function BrandMark({ size = 26 }) {
       return h('svg', { width:size, height:size, viewBox:'0 0 128 128', 'aria-hidden':true, style:{flexShrink:0} },
-        h('rect',{width:128,height:128,rx:38,fill:'#183f36'}),
-        h('g',{fill:'none',stroke:'#d6e9dd',strokeWidth:4.5,strokeLinecap:'round',strokeLinejoin:'round'},
-          h('path',{d:'M25 37c13-5 26-2 39 8 13-10 26-13 39-8v54c-13-5-26-1-39 8-13-9-26-13-39-8Z'}),
-          h('path',{d:'M64 45v54'})),
-        h('path',{d:'m38 55 12 9-6 16m6-16 27-6 14 15m-14-15 3 25',fill:'none',stroke:'#97bbab',strokeWidth:3,strokeLinecap:'round',strokeLinejoin:'round'}),
-        h('g',{fill:'#d7b66e'},...[[38,55],[50,64],[44,80],[77,58],[91,73],[80,83]].map(([cx,cy])=>h('circle',{key:cx+','+cy,cx,cy,r:4.5}))))
+        h('defs', null,
+          h('linearGradient', { id:'smh-bg', x1:'16', y1:'10', x2:'112', y2:'118', gradientUnits:'userSpaceOnUse' },
+            h('stop', { offset:'0%', stopColor:'#275645' }),
+            h('stop', { offset:'100%', stopColor:'#113327' }))),
+        h('rect',{width:128,height:128,rx:34,fill:'url(#smh-bg)'}),
+        h('g',{fill:'none',stroke:'#e4f1e8',strokeWidth:6.5,strokeLinecap:'round',strokeLinejoin:'round'},
+          h('path',{d:'M46 27h36c2.8 0 4.6 2.6 3.7 5.2L80 47H48l-5.7-14.8C41.4 29.6 43.2 27 46 27Z'}),
+          h('path',{d:'M48 47C36 62 30 74 30 84c0 14 13 21 34 21s34-7 34-21c0-10-6-22-18-37'})),
+        h('path',{d:'M49 82c4-10 15-7 16-18 1-8 7-10 14-10',fill:'none',stroke:'#8fb1a0',strokeWidth:5.5,strokeLinecap:'round'}),
+        h('g',{fill:'#dfb76a'},
+          h('circle',{cx:49,cy:82,r:7.5}),
+          h('circle',{cx:79,cy:54,r:7.5})))
     }
 
     /* ---------------- detail drawer ---------------- */
