@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {parseCritic, parseDesign} from '../integrations/shusheng-qingnang/lib/creator/evaluation-protocol.js'
-import {parseReview} from '../integrations/shusheng-qingnang/lib/creator/evaluation.js'
+import {candidateAttemptCount, experimentUsage, parseCritic, parseDesign} from '../integrations/shusheng-qingnang/lib/creator/evaluation-protocol.js'
+import {decide, parseReview} from '../integrations/shusheng-qingnang/lib/creator/evaluation.js'
 import {scoreText} from '../integrations/shusheng-qingnang/lib/creator/scoring.js'
 
 test('parseCritic and parseDesign accept fenced JSON with surrounding explanation text', () => {
@@ -35,4 +35,51 @@ test('scoreText parses fenced JSON blocks while rejecting non-JSON prose', () =>
   const bad = scoreText(task, 'not json at all', ev)
   assert.equal(bad.valid, false)
   assert.equal(bad.quality, 0)
+})
+
+test('candidateAttemptCount excludes transient failed Critic and experimentUsage avoids double-counting reused baseline', () => {
+  const exp = {
+    contract: {evaluation: {protocol: 'rsi-v3'}},
+    versions: [
+      {id: 'v1'},
+      {id: 'v2', critic: {status: 'failed'}},
+      {id: 'v3', critic: {status: 'blocked'}},
+    ],
+    baseline: {
+      id: 'run-base',
+      candidate: [{run: {usage: {complete: true, totalTokens: 1000}}}],
+      parent: [],
+    },
+    attempts: [
+      {
+        id: 'run-1',
+        candidateId: 'v4',
+        reusedBaselineParent: 'run-base',
+        parent: [{run: {usage: {complete: true, totalTokens: 1000}}}],
+        candidate: [{run: {usage: {complete: true, totalTokens: 900}}}],
+      },
+    ],
+  }
+  assert.equal(candidateAttemptCount(exp), 2)
+  const usage = experimentUsage(exp)
+  assert.equal(usage.runs, 2)
+  assert.equal(usage.totalTokens, 1900)
+})
+
+test('decide ignores latency noise when tokens are present and improves on >5% token savings', () => {
+  const base = {
+    complete: true, valid: true, quality: 1, elapsedMs: 10000, tokens: 10000,
+    cohortDigest: 'd', modelFingerprint: 'm', matrix: {repetitions: 2},
+    repetitionQuality: [{repetition: 0, quality: 1}, {repetition: 1, quality: 1}],
+  }
+  const ev = {protocol: 'rsi-v3', acceptancePolicy: 'quality-first', qualityFloor: null, minGain: 0.01}
+  // Candidate uses 10% fewer tokens despite 2x API latency jitter -> should be accepted
+  const fasterTokens = {...base, elapsedMs: 22000, tokens: 9000}
+  const resAccept = decide(base, fasterTokens, ev)
+  assert.equal(resAccept.accepted, true)
+  // Candidate uses 10% more tokens at equal quality -> still rejected
+  const worseTokens = {...base, elapsedMs: 5000, tokens: 11000}
+  const resReject = decide(base, worseTokens, ev)
+  assert.equal(resReject.accepted, false)
+  assert.match(resReject.reason, /Token use regressed/)
 })

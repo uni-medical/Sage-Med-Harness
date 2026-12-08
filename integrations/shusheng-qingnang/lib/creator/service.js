@@ -1062,7 +1062,7 @@ export class CreatorService {
     ensure(!hasHostExtensions(candidate.bundle.spec), 'Host/UI extensions require a separate isolated Profile evaluation; they cannot enter the shared-Host acceptance loop')
     ensure(candidate.application === 'applied', 'Install and reconcile this version before evaluation')
     ensure(candidate.status === 'ready', 'A version can be evaluated once; stage a fresh candidate for another attempt')
-    ensure(!e.attempts.some(attempt=>attempt.candidateId===candidate.id)&&!candidate.critic,'This version already has a measurement or review receipt; stage a fresh candidate instead of replaying it')
+    ensure(!e.attempts.some(attempt=>attempt.candidateId===candidate.id)&&(!candidate.critic||candidate.critic.status==='failed'),'This version already has a measurement or review receipt; stage a fresh candidate instead of replaying it')
     const parent = this.comparisonParent(e)
     ensure(candidate.parentId === (parent?.id??null), 'Stale candidate: its comparison parent is no longer current')
     ensure(parent || !e.baseline, 'The initial baseline has already been attempted; create a new corrected experiment')
@@ -1081,6 +1081,7 @@ export class CreatorService {
     this.store.put(e) // Persist switches even if calibration/Critic stops before a Target attempt.
     await this.calibrateEvaluator(e,exec,modelSnapshot,modelStage)
     if(parent&&isRSI(e)) {
+      if(candidate.critic?.status==='failed'){candidate.criticHistory??=[];candidate.criticHistory.push(clone(candidate.critic))}
       const binding=criticBinding(e,parent,candidate,modelSnapshot)
       e.operation={id:`critic-${id()}`,kind:'critic',versionId,status:'running'};candidate.critic={status:'running',binding};this.store.put(e)
       const cwd=path.join(this.store.root,'reviews',e.id,candidate.id);ensureDirectory(cwd,this.store.root)
@@ -1093,10 +1094,20 @@ export class CreatorService {
         e.operation.status='completed'
         if(!verdict.allowed){candidate.status='review-blocked';e.status=candidateLimitReached(e)?'max-rounds':'attention-required';e.stopReason=e.status==='max-rounds'?'candidate-round-limit':'candidate-review-blocked';this.store.put(e);return {experimentId:e.id,status:e.status,stopReason:e.stopReason,currentVersionId:e.currentVersionId,critic:{status:'blocked',allowed:false},usage:experimentUsage(e),next:e.status==='max-rounds'?'Candidate attempt limit reached; retain the accepted version':'Revise the bounded proposal; this consumes one candidate attempt, no Target measurement and no no-improvement strike'}}
         this.store.put(e)
-      }catch(error){candidate.critic.status='failed';candidate.critic.error=error.message;candidate.status='review-failed';e.operation.status=candidate.critic.run?'completed':'outcome-unknown';e.status='attention-required';e.stopReason=candidate.critic.run?'candidate-review-failed':'review-outcome-unknown';this.store.put(e);throw privateWorkerFailure('Critic')}
+      }catch(error){candidate.critic.status='failed';candidate.critic.error=error.message;candidate.status='ready';e.operation.status=candidate.critic.run?'completed':'outcome-unknown';e.status='attention-required';e.stopReason=candidate.critic.run?'candidate-review-failed':'review-outcome-unknown';this.store.put(e);throw privateWorkerFailure('Critic')}
     }
+    const canReuseBaselineParent = Boolean(
+      parent &&
+      e.baseline?.status === 'completed' &&
+      e.baseline.candidateId === parent.id &&
+      e.baseline.modelSnapshot?.fingerprint === modelSnapshot.fingerprint &&
+      e.baseline.frozenDocuments?.candidate === frozenDocuments.parent &&
+      e.baseline.candidateSummary?.complete &&
+      !e.baseline.resourceStop &&
+      candidate.change.kind !== 'output'
+    )
     const grant=permission.permission
-    const attempt = { id: `run-${id()}`, index: parent ? (isRSI(e)?candidateAttemptCount(e):e.attempts.length+1) : 0, kind: parent ? 'paired' : 'baseline', parentId: parent?.id ?? null, candidateId: candidate.id, contractDigest: e.contractDigest, memoryDigest: e.memoryDigest, modelSnapshot, modelStage, frozenDocuments, grant, startedAt: stamp(), parent: [], candidate: [], status: 'running' }
+    const attempt = { id: `run-${id()}`, index: parent ? (isRSI(e)?candidateAttemptCount(e):e.attempts.length+1) : 0, kind: parent ? 'paired' : 'baseline', parentId: parent?.id ?? null, candidateId: candidate.id, contractDigest: e.contractDigest, memoryDigest: e.memoryDigest, modelSnapshot, modelStage, frozenDocuments, grant, startedAt: stamp(), parent: canReuseBaselineParent ? clone(e.baseline.candidate) : [], candidate: [], ...(canReuseBaselineParent ? {reusedBaselineParent: e.baseline.id} : {}), status: 'running' }
     const repetitions=e.contract.evaluation.repetitions??1
     attempt.matrix={taskIds:e.contract.tasks.map(t=>t.id),repetitions,expectedPerBranch:e.contract.tasks.length*repetitions,scorerDigest:digest(e.contract.evaluation),...(candidate.critic?{criticBinding:candidate.critic.binding}:{})}
     if (e.materialDigest) attempt.materialDigest = e.materialDigest
@@ -1120,10 +1131,10 @@ export class CreatorService {
           return row
         }
         let p, c
-        if (parent && parentFirst) {p = await measure(parent,'parent');if(attempt.resourceStop)break cohort}
+        if (parent && !canReuseBaselineParent && parentFirst) {p = await measure(parent,'parent');if(attempt.resourceStop)break cohort}
         c = await measure(candidate,'candidate',p)
         if(attempt.resourceStop)break cohort
-        if (parent && !parentFirst) {p = await measure(parent,'parent');if(attempt.resourceStop)break cohort}
+        if (parent && !canReuseBaselineParent && !parentFirst) {p = await measure(parent,'parent');if(attempt.resourceStop)break cohort}
       }
       this.verifyCohortMaterials(e)
       for(const row of [...attempt.parent,...attempt.candidate])if(row.scoringSource?.kind==='artifact') {
@@ -1159,7 +1170,7 @@ export class CreatorService {
         parentSummary: attempt.parentSummary, candidateSummary: attempt.candidateSummary,
         applicability: 'Only the recorded task contract; re-evaluate on a new task before reuse', evidenceLevel: 'task-specific-receipt', savedAt: stamp() })
       this.store.save(next)
-      return { experimentId: e.id, status: e.status,stopReason:e.stopReason, currentVersionId: e.currentVersionId, attempt:publicAttempt(attempt),usage:experimentUsage(e), next: attempt.resourceStop ? 'Model service limit stopped this incomplete comparison. Completed receipts and the current version are retained. No automatic replay; start a fresh comparison explicitly when the service is available.' : e.stopReason==='baseline-needs-improvement' ? 'No reusable version is accepted. The complete measured baseline remains a comparison reference: stage one bounded repair on the same frozen contract. Only a valid improving paired candidate can be accepted; task-output repairs do not promote a reusable agent.' : e.status === 'ready' ? 'stage another bounded candidate (full quality does not exclude efficiency gains) or request saving' : e.currentVersionId ? 'Use the last accepted version; saving still requires the user' : 'No version accepted. Inspect preserved receipts; stopped or incomplete experiments are not automatically reopened.' }
+      return { experimentId: e.id, status: e.status,stopReason:e.stopReason, currentVersionId: e.currentVersionId, attempt:publicAttempt(attempt),usage:experimentUsage(e), next: attempt.resourceStop ? 'Model service limit stopped this incomplete comparison. Completed receipts and the current version are retained. No automatic replay; start a fresh comparison explicitly when the service is available.' : e.stopReason==='baseline-needs-improvement' ? 'No reusable version is accepted. The complete measured baseline remains a comparison reference: stage one bounded repair on the same frozen contract. Only a valid improving paired candidate can be accepted; task-output repairs do not promote a reusable agent.' : !parent && e.status === 'ready' && attempt.candidateSummary?.quality >= 1 - 1e-12 ? 'Baseline already scored 1.0 on this frozen cohort (no quality headroom left). Stage a candidate only to reduce tokens/cost, or request saving directly.' : e.status === 'ready' ? 'stage another bounded candidate (full quality does not exclude efficiency gains) or request saving' : e.currentVersionId ? 'Use the last accepted version; saving still requires the user' : 'No version accepted. Inspect preserved receipts; stopped or incomplete experiments are not automatically reopened.' }
     } catch (error) {
       attempt.status = exec.signal?.aborted ? 'cancelled' : 'failed'; attempt.error = error.message; candidate.status = 'failed'
       e.operation.status = 'outcome-unknown'; e.status = 'attention-required'; this.store.put(e); throw error

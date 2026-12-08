@@ -5,7 +5,7 @@ import {addReadableInputs} from './readable-inputs.js'
 
 export const isRSI=e=>['rsi-v2','rsi-v3'].includes(e.contract.evaluation?.protocol)
 export function candidateAttemptCount(e) {
-  return isRSI(e)?new Set([...(e.attempts??[]).map(a=>a.candidateId),...(e.versions??[]).filter(v=>v.critic).map(v=>v.id)]).size:(e.attempts??[]).length
+  return isRSI(e)?new Set([...(e.attempts??[]).map(a=>a.candidateId),...(e.versions??[]).filter(v=>v.critic&&v.critic.status!=='failed').map(v=>v.id)]).size:(e.attempts??[]).length
 }
 export const candidateLimitReached=e=>e.contract.maxRounds!==null&&candidateAttemptCount(e)>=e.contract.maxRounds
 export function publicContract(contract) {
@@ -131,7 +131,7 @@ export function criticBinding(e,parent,candidate,snapshot) {
   return digest({contract:e.contractDigest,parent:parent.bundle.digest,candidate:candidate.bundle.digest,proposal:candidate.proposal,model:snapshot.fingerprint})
 }
 export function experimentUsage(e) {
-  const attempts=[e.baseline,...(e.attempts??[])].filter(Boolean),rows=attempts.flatMap(a=>[...(a.parent??[]),...(a.candidate??[])]),diagnoses=attempts.flatMap(a=>a.diagnoses??[])
+  const attempts=[e.baseline,...(e.attempts??[])].filter(Boolean),rows=attempts.flatMap(a=>[...(a.reusedBaselineParent?[]:(a.parent??[])),...(a.candidate??[])]),diagnoses=attempts.flatMap(a=>a.diagnoses??[])
   const calibrations=[e.evaluatorCalibration,...(e.evaluatorCalibrations??[])].filter(Boolean)
   const runs=[...(e.evaluationDesign?[e.evaluationDesign.run]:[]),...calibrations.flatMap(c=>(c.rows??[]).map(row=>row.run)),...(e.versions??[]).flatMap(v=>v.critic?.run?[v.critic.run]:[]),...rows.flatMap(row=>[row.run,...(row.review?[row.review]:[])]),...diagnoses.flatMap(row=>row.run?[row.run]:[])].filter(Boolean)
   const usage=r=>r.directUsage??r.usage

@@ -84,9 +84,12 @@ export function decide(parent, candidate, evaluation) {
   const delta=candidate.quality-parent.quality
   const qualityGain = evaluation.protocol==='rsi-v3'?delta>1e-12&&delta+1e-12>=evaluation.minGain:delta>=Math.max(evaluation.minGain, Number.EPSILON)
   if(policy==='quality-first'&&qualityGain)return {accepted:true,outcome:'accepted',reason:'Quality improved; measured resource increases are allowed under the frozen execution limits',acceptancePolicy:policy,resourceEvidence:'Per-run timeout and candidate-attempt limits remain enforced by the controller; no whole-experiment monetary or token cap is implied',costEvidence:'Monetary cost unknown; no cost saving claim',statisticalEvidence:`${candidate.matrix?.repetitions??1} repetition(s) on one frozen cohort; not a statistical superiority claim`}
-  if (candidate.elapsedMs > parent.elapsedMs * 1.05) return { accepted: false, outcome: 'rejected', reason: 'Latency regressed beyond 5% tolerance' }
-  if (parent.tokens !== null && candidate.tokens !== null && candidate.tokens > parent.tokens * 1.05) return { accepted: false, outcome: 'rejected', reason: 'Token use regressed beyond 5% tolerance' }
+  if (parent.tokens !== null && candidate.tokens !== null) {
+    if (candidate.tokens > parent.tokens * 1.05) return { accepted: false, outcome: 'rejected', reason: 'Token use regressed beyond 5% tolerance' }
+  } else if (candidate.elapsedMs > parent.elapsedMs * 1.30) {
+    return { accepted: false, outcome: 'rejected', reason: 'Latency regressed beyond 30% tolerance' }
+  }
   const tokenGain = parent.tokens !== null && candidate.tokens !== null && candidate.tokens < parent.tokens * 0.95
-  const timeGain = candidate.elapsedMs < parent.elapsedMs * 0.95
+  const timeGain = candidate.elapsedMs < parent.elapsedMs * 0.80 && (parent.tokens === null || candidate.tokens === null || candidate.tokens <= parent.tokens)
   return { accepted: qualityGain || tokenGain || timeGain, outcome: qualityGain || tokenGain || timeGain ? 'accepted' : 'rejected', reason: qualityGain ? 'Quality improved without measured resource regression' : tokenGain || timeGain ? 'Quality preserved with measured resource improvement' : 'No positive improvement', costEvidence: 'Monetary cost unknown; no cost saving claim', statisticalEvidence: `${candidate.matrix?.repetitions??1} repetition(s) on one frozen cohort; not a statistical superiority claim` }
 }
