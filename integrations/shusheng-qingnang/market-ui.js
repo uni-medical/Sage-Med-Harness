@@ -136,7 +136,7 @@ function drawDetail(n,id){
  if(axis)$('detailcontent').querySelector('[data-quality-axis="'+axis+'"]')?.click();$('detailcontent').querySelectorAll('details').forEach((node,index)=>node.open=expanded[index]||false);
  if(same)restoreFocus(focus);else title?.focus({preventScroll:true});$('detail').scrollTop=scroll;
 }
-async function open(id){const request=++detailRequest;let n;try{n=await api('/market/entry?id='+encodeURIComponent(id))}catch(e){if(request===detailRequest)announce(catalogErrorText(e));return}if(request!==detailRequest)return;entryById.set(id,n);drawDetail(n,id)};
+async function open(id){const request=++detailRequest;let n;try{n=await api('/market/entry?id='+encodeURIComponent(id)+'&lang='+encodeURIComponent(locale()))}catch(e){if(request===detailRequest)announce(catalogErrorText(e));return}if(request!==detailRequest)return;entryById.set(id,n);drawDetail(n,id)};
 
 $('detail').addEventListener('close',()=>{detailRequest++;if(!restoreFocus(returnFocus))$('query').focus({preventScroll:true});window.scrollTo(0,returnScroll)});
 $('detail').addEventListener('click',e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close()}});
@@ -190,7 +190,7 @@ function markControls(){
 window.QingnangLocale?.subscribe(()=>{
  const scroll=window.scrollY,focus=captureFocus();window.QingnangLocale.applyStatic();
  if(lastList){if(state.sort==='name')render();else paintList(lastList);}else if(listFailure){paintFailure();paintCoverage({});}plan();
- if($('detail').open&&currentDetail?.id===selected)drawDetail(currentDetail.record,selected);
+ if($('detail').open&&currentDetail?.id===selected)open(selected);
  markControls();
  restoreFocus(focus);
  window.scrollTo(0,scroll);

@@ -211,7 +211,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
           try {
             if(p==='/market/facets'){taskParams(q,[],[]);return sendJson(res,market().facets())}
             if(p==='/market/list'){taskParams(q,['q','type','domain','subdomain','theme','sort','page','layer','risk','function','lang'],[]);return sendJson(res,market().list(q))}
-            if(p==='/market/entry'){taskParams(q,['id'],['id']);const d=market().detail(q.get('id'));return d?sendJson(res,d):errJson(res,'entry not found',404)}
+            if(p==='/market/entry'){taskParams(q,['id','lang'],['id']);const lang=q.get('lang');if(lang!==null&&!['en','zh'].includes(lang))throw taskError(400,'Invalid language');const d=market().detail(q.get('id'),lang);return d?sendJson(res,d):errJson(res,'entry not found',404)}
             if(p==='/market/preflight'){
               taskParams(q,['id'],['id'])
               const id=validateTaskId(q.get('id')), row=market().detail(id)
