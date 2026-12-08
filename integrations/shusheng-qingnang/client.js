@@ -2797,7 +2797,7 @@ button.qnc-creator-record { cursor:pointer; }
             pluginVersion?.version ? h('button', { type: 'button', className: 'qnc-version-btn', 'aria-expanded': versionOpen, onClick: () => setVersionOpen(v => !v), title: uiText('版本与更新') }, `v${pluginVersion.version}`) : null,
             versionOpen && pluginVersion ? h('div', { className: 'qnc-version-pop', role: 'dialog', 'aria-label': uiText('版本与更新') },
               h('div', { className: 'qnc-version-pop-head' },
-                h('strong', null, `Sage-Med-Harness v${pluginVersion.version}`),
+                h('strong', null, `Sage Med-Harness v${pluginVersion.version}`),
                 h('button', { type: 'button', 'aria-label': uiText('关闭'), onClick: () => setVersionOpen(false) }, '✕')),
               updateResult ? (updateResult.error
                 ? h('p', null, uiText('检查失败'))
@@ -2849,7 +2849,7 @@ button.qnc-creator-record { cursor:pointer; }
         try { ctx?.layout?.selectPanel?.('qingnang-creator') } catch { /* noop */ }
       }
       return h('button', {
-        className: 'qnc-iconbtn', onClick, title: 'Sage-Med-Harness', 'aria-label': 'Sage-Med-Harness',
+        className: 'qnc-iconbtn', onClick, title: 'Sage Med-Harness', 'aria-label': 'Sage Med-Harness',
       }, h(BrandMark, { size: 22 }))
     }
 
@@ -2861,7 +2861,7 @@ button.qnc-creator-record { cursor:pointer; }
         const creatorBridge = createCreatorBridge(ctx)
         regs.push(mountNativePicker(ctx))
         regs.push(ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
-          { name: 'sidebar.panellist', id: 'qingnang-creator', order: 60, label: 'Sage-Med-Harness' },
+          { name: 'sidebar.panellist', id: 'qingnang-creator', order: 60, label: 'Sage Med-Harness' },
           (p) => h(PanelIconButton, { ...p, ctx }))))
         regs.push(ctx.slots.inject('main', () => ctx.slots.register(
           {
