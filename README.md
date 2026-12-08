@@ -21,9 +21,11 @@
 
 <p align="center">English · <a href="README.zh.md">中文</a></p>
 
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">Explore the catalog</a> · <a href="#documentation">Documentation</a> · <a href="#agent-workbench">Agent workbench</a></p>
+<p align="center"><a href="#agent-workbench">Agent workbench</a> · <a href="#quick-start">Quick start</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">Explore the catalog</a> · <a href="#documentation">Documentation</a></p>
 
-Sage Med-Harness brings together **Skills, MCP servers, CLI tools, and DSH plugins** so medical capabilities can be discovered, understood, combined, and reused. Use **sagemed-cli** to find components, build workflows, create new capabilities, and evaluate quality. Use the **agent workbench** to create and improve medical agents through conversation.
+Sage Med-Harness is an open component ecosystem for medical AI agents, bringing together 10,000+ medical **Skills, MCP servers, CLI tools, and DSH plugins** along with **sagemed-cli** and the **DSH Agent Workbench** to assemble medical agents on demand. It supports capability discovery and composition, end-to-end task execution, component creation from requirements, papers, or repositories, and continuous agent improvement and reuse.
+
+<p align="center"><img src="assets/readme/ecosystem.en.svg" width="1040" alt="Give the agent a task: discover capabilities, assemble and install components, execute, and improve with feedback." /></p>
 
 ## Core capabilities
 
@@ -32,13 +34,60 @@ Sage Med-Harness brings together **Skills, MCP servers, CLI tools, and DSH plugi
 | **Discover** | `search` | Find capabilities for a task using metadata and component relationships. |
 | **Understand** | `inspect` | Explore interfaces, configuration, sources, and quality information. |
 | **Connect** | `neighbors` | Find dependencies, upstream/downstream components, alternatives, and complements. |
+| **Install** | `install` / `uninstall` | Preview, install, inspect receipts, and uninstall catalog components in a DSH profile. |
 | **Task-driven execution** | `metaharness` | Let an agent discover, assemble, install, and run capabilities, then iterate with feedback. |
-| **Create components** | `create` | Turn requirements into reusable components, or generate and verify DSH plugins from literature and local papers. |
+| **Create components** | `create` | Turn a natural-language task, paper, PMCID, or public repository into a verifiable DSH plugin. |
 | **Evaluate quality** | `evaluate` | Assess components across six dimensions and produce quality cards with reasons and evidence. |
+
+## Agent workbench
+
+Built on DeepSeek Harness. Open **Sage Med-Harness** in the DSH sidebar to **create, run, improve, and reuse medical agents through conversation**:
+
+- **Create on demand:** Describe a task, discover and combine the components it needs, and run the agent in the same conversation.
+- **Improve with feedback:** Refine prompts, skills, and tool workflows. When comparative optimization is enabled, test versions on the same tasks, retain valid improvements, and roll back unsuccessful changes.
+- **Save and reuse:** Save agents you want to keep to **My Agents**, reuse them in future tasks, and build your own library of medical agents.
+
+| Component catalog | Capability atlas |
+| :---: | :---: |
+| <a href="assets/readme/catalog.en.png"><img src="assets/readme/catalog.en.png" alt="Component catalog: find capabilities, review quality information, and add them to a task." /></a> | <a href="assets/readme/atlas.en.png"><img src="assets/readme/atlas.en.png" alt="Capability atlas: explore dependencies, complements, alternatives, and co-occurrence." /></a> |
+| Browse 10,000+ components, inspect quality cards, and add them to a task. | Explore dependencies, complements, alternatives, and co-occurrence in an interactive graph. |
 
 ## Quick start
 
-### Install the CLI
+### Prompts for AI Agents
+
+**Install the CLI and run a task:**
+
+```text
+Install sagemed-cli globally (`npm install -g sagemed-cli`) and verify it works, then run `sagemed-cli metaharness "<describe your medical task>"` to discover and compose verified medical components for the task. If a required capability is missing, draft it with `sagemed-cli create "<requirement>" --from <local-pdf-or-PMCID-or-GitHub-URL>` and show me the review summary before running `create build` or `install`.
+```
+
+**Install the workbench plugin in DSH:**
+
+```text
+Install and enable `sagemed-harness` using the native plugin manager, check the installation receipt, and tell me whether a restart is required.
+```
+
+---
+
+### Option 1: DSH Agent Workbench
+
+Requires **Node.js 24.9+** and **DSH Harness `0.2.2`** (`0.2.2-alpha.2`–`0.2.2-rc.5`). The standalone plugin bundles the CLI and catalog, so search works right after installation.
+
+1. **Install `sagemed-harness`**
+   - **DSH Desktop:** Open **Plugins → Add plugin**, enter `sagemed-harness`, install, and restart when prompted.
+   - **DSH Web / CLI:**
+     ```bash
+     dsh plugin --profile web add sagemed-harness
+     ```
+2. **Open and run**
+   - Click **Sage Med-Harness** in the DSH sidebar, describe your medical task or select components from **Components** / **Capability Atlas**, try the agent in conversation, and save it to **My Agents**.
+
+[Workbench installation & offline bundle guide](docs/ecosystem-release.md#install-the-agent-workbench)
+
+---
+
+### Option 2: Terminal CLI (`sagemed-cli`)
 
 Requires **Node.js 24.9+**; the same command installs or upgrades:
 
@@ -46,60 +95,54 @@ Requires **Node.js 24.9+**; the same command installs or upgrades:
 npm install -g sagemed-cli
 ```
 
-[Installation and paths](docs/ecosystem-release.md#install-the-cli) · [Offline ecosystem bundle](docs/ecosystem-release.md#offline-ecosystem-bundle)
-
-<p align="center"><img src="assets/readme/ecosystem.en.svg" width="1040" alt="Give the agent a task: discover capabilities, assemble and install components, execute, and improve with feedback." /></p>
-
-### Give the agent a task
-
-Complete [setup](README.metaharness.md#getting-started), write your task in natural language in `task.md`, and run:
-
-```bash
-sagemed-cli metaharness agent --prompt-file task.md
-```
-
-The agent finds suitable components, assembles and runs them, then refines the workflow with feedback. Versions and reasons for changes are retained. [Usage guide](README.metaharness.md)
-
-<details>
-<summary>Natural-language shortcut</summary>
-
-`sagemed-cli` also accepts a task directly in the command:
-
-```bash
-sagemed-cli metaharness "Organize the lung-cancer papers in this directory into a sourced evidence table and brief"
-```
-
-</details>
-
-### Explore components
-
-Search the ecosystem directly and inspect capabilities and relationships:
+#### 1. Search, inspect, and install components
 
 ```bash
 sagemed-cli search "PubMed literature search" --limit 5
 sagemed-cli inspect "<entry-id>"
 sagemed-cli neighbors "<entry-id>"
-```
 
-### Install a component
-
-Install an Entry directly into your DSH profile. Preview the plan first, then install, list what is installed, and uninstall by installation id:
-
-```bash
-sagemed-cli install "<entry-id>" --dry-run        # plan only: source, destination, verification level
-sagemed-cli install "<entry-id>"                  # install (adds --install-only to skip the startup check)
-sagemed-cli install --list                       # installed components, their paths and install time
-sagemed-cli install --status <installation-id>   # one receipt
+# Preview plan first, then install and manage by receipt
+sagemed-cli install "<entry-id>" --dry-run
+sagemed-cli install "<entry-id>"
+sagemed-cli install --list
 sagemed-cli uninstall "<installation-id>"
 ```
 
-`install --list` / `--status` read the receipts under `DSH_HOME/dsh-med/receipts` and report whether each recorded install path still exists; it does not re-run startup or business checks. Install reports say which verification stages actually passed (`installation`, `activation`, `startup`, `business`) — stages not run are reported as unverified, never as passed.
+Installation receipts record only verification stages actually executed; see the [CLI guide](CLI.md#install-components) for details.
 
-### Create new components
+#### 2. Give an agent a task (`metaharness`)
 
-Use `create` to turn a natural-language task, a paper, or a public repository into a reviewable, verifiable DSH plugin (supports `create "task"`, `--from <FILE|PMCID|URL>`, `--search-papers`, and `build --repair`). This walkthrough uses the repository's synthetic evidence example with a [built CLI (Chinese)](docs/metaharness-reference.zh.md#2-安装-cli) and a [configured DSH runtime and model (Chinese)](docs/metaharness-reference.zh.md#4-配置模型与永久插件).
+After one-time [runtime & model setup](README.metaharness.md#getting-started), run a task directly in natural language:
 
-**1. Generate a draft.** Start with the local method note below (or pass a PMCID / GitHub URL via `--from`, or run `sagemed-cli create "Find a reusable context compression method"` directly to search the catalog, open literature, and repositories).
+```bash
+sagemed-cli metaharness "Organize the lung-cancer papers in this directory into a sourced evidence table and brief"
+```
+
+The agent discovers suitable components, assembles and runs them, and refines the workflow with feedback while keeping version history. [Meta Harness guide](README.metaharness.md)
+
+#### 3. Create new components
+
+<a id="create-new-components"></a>
+
+Turn a natural-language task, local PDF/note, PMCID, or public GitHub/HTTPS URL into a reviewable, verifiable component:
+
+```bash
+# Directly from a natural-language requirement (add --offline for local catalog only)
+sagemed-cli create "Find a reusable context compression method"
+
+# --from auto-detects local files, PMCIDs, GitHub repositories, and public HTTPS pages
+sagemed-cli create "Extract executable methods from this paper" --from ./method.pdf
+sagemed-cli create "Implement the open-paper workflow" --from PMC7094941
+sagemed-cli create "Wrap this repository as a component" --from https://github.com/org/repo
+```
+
+<details>
+<summary>End-to-end walkthrough: draft → review → independent check &amp; repair → install</summary>
+
+This walkthrough uses the repository's synthetic evidence example with a [built CLI (Chinese)](docs/metaharness-reference.zh.md#2-安装-cli) and a [configured DSH runtime and model (Chinese)](docs/metaharness-reference.zh.md#4-配置模型与永久插件).
+
+**1. Generate a draft:** `review-required` and exit code 2 mean the draft is ready for review; read `draft.draftId` from the output.
 
 ```bash
 SAMPLE=examples/metaharness/context
@@ -109,9 +152,7 @@ sagemed-cli create 'Implement the evidence context in the method note. Preserve 
   --from "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
 ```
 
-`review-required` and exit code 2 mean the draft is ready for review. Read `draft.draftId` from the output.
-
-**2. Review, verify, and install.** Replace `DRAFT_ID` and `DIGEST` with the draft ID and digest from `review`. `--repair` automatically retries failed admissions up to five rounds against the frozen checks. With `ready=true`, take `ENTRY_ID` from `plugins[0].entryId` and install it with the unified `install` command:
+**2. Review, verify, and install:** replace `DRAFT_ID` and `DIGEST` with values from `review`; `--repair` retries failed admissions up to 5 rounds against the frozen checks; once `ready=true`, take `ENTRY_ID` from `plugins[0].entryId`.
 
 ```bash
 sagemed-cli create review --draft DRAFT_ID > "$OUT/review.json"
@@ -120,53 +161,33 @@ sagemed-cli create build --draft DRAFT_ID --accept DIGEST \
 sagemed-cli install ENTRY_ID --profile my-profile
 ```
 
-If the self-tests or design need changes, run `sagemed-cli create revise --draft DRAFT_ID --feedback "Describe the changes"`, then repeat step 2.
+Need changes? Run `sagemed-cli create revise --draft DRAFT_ID --feedback "Describe the changes"` and repeat step 2.
 
 [CLI reference (Chinese)](docs/cli-reference.zh.md#create-从需求论文或仓库创造组件) · [End-to-end Meta Harness](README.metaharness.md)
 
-### Evaluate component quality
+</details>
 
-Component authors configure the [evaluation engine](docs/ecosystem-qc.md), component inventory, and model connection:
+<details>
+<summary>Evaluate component quality</summary>
+
+Configure the [evaluation engine](docs/ecosystem-qc.md), component inventory, and model connection, then run:
 
 ```bash
 sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-sources
 ```
 
-Assess risk disclosure, documentation completeness, interface consistency, maintainability, cost awareness, and medical relevance. Quality cards include reasons and evidence. [Evaluation guide](docs/ecosystem-qc.md)
+Assesses risk disclosure, documentation completeness, interface consistency, maintainability, cost awareness, and medical relevance, producing quality cards with reasons and evidence. [Evaluation guide](docs/ecosystem-qc.md)
 
-### Install the agent workbench (DSH plugin)
+</details>
 
-Requires **Node.js 24.9+** and **DSH Harness `0.2.2`** (`>=0.2.2-alpha.2 <0.2.3-0`, verified on `0.2.2-alpha.2` and `0.2.2-rc.5`; `0.2.3-alpha` is not yet supported). The following command is for a DSH Web profile you run yourself. DSH Desktop manages its own desktop profile; install the workbench from the app's Plugins page.
-
-Install the npm package into the default Web profile (see the npm badge at the top for the published version):
-
-```bash
-dsh plugin --profile web add sagemed-harness
-```
-
-For another self-run profile, replace `web` with its name. The plugin bundles the CLI and the component catalog, so search works right after installation.
-
-## Agent workbench
-
-Built on DeepSeek Harness. Open **Sage Med-Harness** in the DSH sidebar, start from a task, and **create, run, improve, and reuse medical agents through conversation** (with bilingual EN/ZH UI and quality audit cards).
-
-- **Create on demand:** Describe a task, discover and combine the components it needs, and run the agent in the same conversation.
-- **Improve with feedback:** Refine prompts, skills, and tool workflows. When you enable comparative optimization, test versions on the same tasks, retain valid improvements, and roll back unsuccessful changes.
-- **Save and reuse:** Save agents you want to keep to My Agents. Use them in future tasks and keep refining them to build your own library of medical agents.
-
-[Install the agent workbench](docs/ecosystem-release.md#install-the-agent-workbench)
-
-| Component catalog | Ability graph |
-| :---: | :---: |
-| <a href="assets/readme/catalog.en.png"><img src="assets/readme/catalog.en.png" alt="Component catalog: find capabilities, review quality information, and add them to a task." /></a> | <a href="assets/readme/atlas.en.png"><img src="assets/readme/atlas.en.png" alt="Ability graph: explore dependencies, complements, alternatives, and co-occurrence." /></a> |
-| Find capabilities, review quality information, and add them to a task. | Explore dependencies, complements, alternatives, and co-occurrence. |
+[Installation and paths](docs/ecosystem-release.md#install-the-cli) · [Offline ecosystem bundle](docs/ecosystem-release.md#offline-ecosystem-bundle) · [Full CLI guide](CLI.md)
 
 ## Documentation
 
 | What you want to do | Guide |
 | :--- | :--- |
 | Install the CLI or workbench | [Installation](docs/ecosystem-release.md) |
-| Find and create components | [CLI guide](CLI.md) |
+| Find, install, and create components | [CLI guide](CLI.md) |
 | Run tasks and improve agents | [Meta Harness](README.metaharness.md) |
 | Score component quality | [Component evaluation](docs/ecosystem-qc.md) |
 | Develop or integrate | [Architecture (Chinese)](docs/architecture.zh.md) |
@@ -180,4 +201,4 @@ We thank the [DeepSeek Harness team](https://github.com/deepseek-ai/deepseek-har
 
 ## License
 
-Sage Med-Harness first-party CLI and catalog contributions: **[CC0-1.0](LICENSE)**. Sage Med-Harness first-party workbench plugin code: **MIT**. Third-party components, dependencies, and services retain their own licenses and terms. See [license scope](docs/ecosystem-licenses.md).
+Sage Med-Harness first-party CLI and catalog contributions: **[CC0-1.0](LICENSE)**. Workbench plugin first-party code: **MIT**. Third-party components, dependencies, and services retain their own licenses and terms. See [license scope](docs/ecosystem-licenses.md).
