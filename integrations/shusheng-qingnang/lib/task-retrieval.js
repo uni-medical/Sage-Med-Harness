@@ -1,5 +1,6 @@
 /** Read-only adapters over the configured DSH-Med native APIs and bundled atlas. */
 import { join, resolve } from 'node:path'
+import { lstatSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { performance } from 'node:perf_hooks'
 import { createHash } from 'node:crypto'
@@ -29,11 +30,31 @@ export function validateTaskId(id) {
 
 /** Each registerServer lifecycle owns one lazy module/registry/index promise.
  * importModule is a test seam; production always imports cfg.catalogDir/dist. */
-export function createTaskRetrieval(cfg, catalog, { importModule = url => import(url), inventoryRoot } = {}) {
+export function createTaskRetrieval(cfg, catalog, { importModule, inventoryRoot } = {}) {
+  const customImporter = typeof importModule === 'function'
+  const loadModule = importModule ?? (url => import(url))
   const scopedInventory = inventoryRoot === undefined ? undefined : resolve(inventoryRoot)
   const scope = scopedInventory === undefined ? null : inventoryScope(scopedInventory)
   const formalOptions = scope ? {formalRoot:scope.formal} : {formalRoot:resolve(cfg.catalogDir||'.','data','formal-inventory')}
   let modulesPromise, queryPlannerPromise, indexPromise, currentIndex, snapshot
+  const DEFAULT_WARMUP_QUERY = '检索神经肿瘤相关论文，读取摘要并追踪引用'
+  const INDEX_FAST_TTL_MS = 15_000
+  const statToken = filePath => {
+    try { const s = lstatSync(filePath); return `${s.size}:${Math.trunc(s.mtimeMs)}` }
+    catch { return 'missing' }
+  }
+  const indexStatSignature = () => {
+    const root = resolve(cfg.catalogDir || '.')
+    const paths = [
+      join(root, 'data', 'capabilities', 'index.json'),
+      join(root, 'data', 'capabilities', 'index.json.gz'),
+      join(root, 'data', 'entry-index.json'),
+      join(root, 'data', 'entry-index.json.gz'),
+      formalOptions.formalRoot,
+      ...(scopedInventory ? [scopedInventory, join(scopedInventory, 'edits.json'), join(scopedInventory, 'entries.json'), join(scopedInventory, 'capabilities.json')] : []),
+    ]
+    return paths.map(statToken).join('|')
+  }
   const planCache = new Map(), retrieveCache = new Map()
   const rememberCache = (cache, key, value, max = 64) => {
     if (cache.has(key)) cache.delete(key)
@@ -48,7 +69,7 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
     return modulesPromise ??= (async () => {
       if (typeof cfg.catalogDir !== 'string' || !cfg.catalogDir.trim()) throw cliSetupError()
       const names = ['cli-inventory.js', 'capability-retrieval.js', 'search.js', 'profile-planner.js', 'entry-edit-policy.js', 'entry-index.js']
-      const [registry, retrieval, search, planner, edits, entries] = await Promise.all(names.map(name => importModule(pathToFileURL(cliDistFile(resolve(cfg.catalogDir), name)).href)))
+      const [registry, retrieval, search, planner, edits, entries] = await Promise.all(names.map(name => loadModule(pathToFileURL(cliDistFile(resolve(cfg.catalogDir), name)).href)))
       if(scope&&registry.inventoryScopeVersion!==1)throw Object.assign(cliSetupError(),{
         message:'DSH-Med CLI 需要升级：此版本未声明 inventoryScopeVersion=1，无法保证当前 Profile 的 Formal 库存隔离。请构建或使用同一生态发行包的 sagemed-cli 后重试。',
         operationPerformed:false,
@@ -65,11 +86,15 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
     })
   }
   function index() {
+    if (!customImporter && currentIndex && Date.now() - currentIndex.checkedAt < INDEX_FAST_TTL_MS && currentIndex.statSig === indexStatSignature()) {
+      return Promise.resolve(currentIndex)
+    }
     return indexPromise ??= modules().then(async m => {
       if(scope)await assertInventoryPaths(scope)
       // Use the same identity checks and read-time user-inventory union as the
       // native CLI. Its archival registry stays untouched when product metadata
       // changes without changing the source/tool/capability identities.
+      const statSig = customImporter ? null : indexStatSignature()
       const [registry, policy, entries] = await Promise.all([
         m.registry.loadCliCapabilityRegistry(undefined, scopedInventory,formalOptions),
         m.edits.loadEntryEditPolicy(scopedInventory === undefined ? undefined : join(scopedInventory, 'edits.json')),
@@ -79,14 +104,18 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
       // contributes no boost; its status/digest still invalidates this build.
       const quality = await m.retrieval.loadRetrievalQuality?.(registry)
       const digest = createHash('sha256').update(JSON.stringify([registry, policy, entries ?? null, quality?.diagnostics?.bindingDigest ?? null])).digest('hex')
-      if (currentIndex?.digest === digest) return currentIndex
+      if (currentIndex?.digest === digest) {
+        currentIndex.checkedAt = Date.now()
+        currentIndex.statSig = statSig
+        return currentIndex
+      }
       const built = m.retrieval.buildCapabilityRetrievalIndex(registry, policy, quality)
       const documents = new Map((built.baselineDocuments ?? []).map(row => [row.id, row]))
       const rows = entries ? m.edits.editedSearchResults(entries.entries.map(row => {
         const result = m.entries.entryIndexResult(row), document = documents.get(row.id)
         return document ? { ...result, standardized: document.standardized } : result
       }), policy) : null
-      currentIndex = { digest, built, rows }
+      currentIndex = { digest, built, rows, checkedAt: Date.now(), statSig }
       return currentIndex
     }).finally(() => {
       // Recheck native state on the next call; unchanged snapshots reuse their
@@ -135,16 +164,25 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
     snapshot = { nodes, byId, edges, adjacent }
     return snapshot
   }
-  return {
+  const api = {
     async warmup() {
       await index()
+      try {
+        const plan = await api.queryPlan(DEFAULT_WARMUP_QUERY)
+        const rewritten = (Array.isArray(plan?.steps) ? plan.steps : [])
+          .filter(step => step?.id !== 'unresolved-task')
+          .map(step => typeof step?.query === 'string' ? step.query.trim() : '')
+          .filter(Boolean)
+        const queries = [...new Set([DEFAULT_WARMUP_QUERY, ...rewritten])].slice(0, 5)
+        for (const q of queries) await api.retrieve(q, 40)
+      } catch { /* Warmup pre-population is best-effort only. */ }
       return { ok: true }
     },
     async queryPlan(raw) {
       const question = validateTaskQuery(raw)
       if (planCache.has(question)) return planCache.get(question)
       if (typeof cfg.catalogDir !== 'string' || !cfg.catalogDir.trim()) throw cliSetupError()
-      const planner = await (queryPlannerPromise ??= importModule(pathToFileURL(cliDistFile(resolve(cfg.catalogDir), 'profile-planner.js')).href).catch(error => {
+      const planner = await (queryPlannerPromise ??= loadModule(pathToFileURL(cliDistFile(resolve(cfg.catalogDir), 'profile-planner.js')).href).catch(error => {
         queryPlannerPromise = undefined
         if (['ERR_MODULE_NOT_FOUND', 'MODULE_NOT_FOUND', 'ENOENT', 'ENOTDIR'].includes(error?.code)) throw cliSetupError(error)
         throw error
@@ -242,4 +280,5 @@ export function createTaskRetrieval(cfg, catalog, { importModule = url => import
       return cacheKey ? rememberCache(retrieveCache, cacheKey, payload) : payload
     },
   }
+  return api
 }

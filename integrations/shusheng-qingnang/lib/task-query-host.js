@@ -54,7 +54,7 @@ export function createHostedTaskRetrieval(cfg, catalog, options = {}, { createWo
       const id = ++sequence
       // Match the existing UI read deadlines. A live but stuck native call
       // must not retain all queue slots forever after clients have left.
-      const timer = setTimeout(() => fail(connection, taskError(504, '本地检索超时，请重试')), queryTimeoutMs ?? (method === 'plan' ? 8000 : 30000))
+      const timer = setTimeout(() => fail(connection, taskError(504, '本地检索超时，请重试')), queryTimeoutMs ?? (method === 'plan' ? 8000 : method === 'warmup' ? 60000 : 30000))
       pending.set(id, { resolve, reject, timer }); connection.ref()
       try { connection.postMessage({ id, method, args }) } catch { fail(connection) }
     })
