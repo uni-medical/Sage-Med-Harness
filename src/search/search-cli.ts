@@ -4,6 +4,7 @@ import {isHarnessRole, type HarnessRole, type EntryHarness} from '../authoring/e
 import assert from 'node:assert/strict'
 import {createHash, randomUUID} from 'node:crypto'
 import {lstat, mkdir, mkdtemp, open, readdir, rename, rm, unlink, writeFile} from 'node:fs/promises'
+import {statDataFile} from '../shared/data-file.js'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {loadEntryIndex, parseEntryIndex, entryIndexResult, type CatalogUnitEntry} from '../entry/entry-index.js'
@@ -139,7 +140,7 @@ export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath 
   if (!process.env.DSH_MED_ENTRY_POLICY) paths.push(legacyEntryEditPolicyPath())
   const statKeys = async () => Promise.all(paths.map(async (p, n) => {
     try {
-      const s = await lstat(p)
+      const { info: s } = await statDataFile(p)
       assert(!s.isSymbolicLink() && s.isFile(), 'invalid snapshot file: ' + p)
       return `${s.ino}:${s.size}:${s.mtimeMs}:${s.ctimeMs}`
     } catch (error) {

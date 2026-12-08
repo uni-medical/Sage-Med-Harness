@@ -11,7 +11,7 @@ const PKG_DIR = path.dirname(fileURLToPath(import.meta.url)) // <pkg>/lib
 export class Catalog {
   constructor(dataDir) {
     this.dataDir = dataDir
-    try { this.atlas = decodeAtlas(JSON.parse(fs.readFileSync(path.join(dataDir, 'atlas.json'), 'utf8'))) } catch (err) { this.atlas = null; console.warn('[qingnang] atlas unavailable:', err.message) }
+    try { this.atlas = decodeAtlas(readDataJson(dataDir, 'atlas.json')) } catch (err) { this.atlas = null; console.warn('[qingnang] atlas unavailable:', err.message) }
     const catalog = readDataJson(dataDir, 'catalog.json')
     this.meta = catalog.meta
     this.entries = catalog.entries

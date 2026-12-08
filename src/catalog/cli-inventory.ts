@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {lstat} from 'node:fs/promises'
 import {dirname, resolve} from 'node:path'
+import {statDataFile} from '../shared/data-file.js'
 import {defaultEntryIndexPath, loadEntryIndex, type EntryIndex} from '../entry/entry-index.js'
 import {defaultCapabilityRegistryPath, loadCapabilityRegistry, parseCapabilityRegistry, type CapabilityRegistry} from '../relations/capability-registry.js'
 import {assertIntakePath, assertNoIntakePublication, readIntakeFile} from '../entry/entry-intake-state.js'
@@ -84,11 +85,11 @@ export function createCliInventoryReader(root = resolve(dirname(defaultCapabilit
       if (entryOnly && i < 2) return 'independent-entry-reader'
       await assertIntakePath(path)
       try {
-        const stat = await lstat(path, {bigint: true})
+        const stat = (await statDataFile(path)).info
         assert(stat.isFile(), 'CLI inventory requires a regular file: ' + path)
         const maximum = i === 2 ? 64 : i >= 3 ? 1 : 512
-        assert(stat.size <= BigInt(maximum * 1024 * 1024), 'CLI inventory file exceeds its size bound: ' + path)
-        return [stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeNs, stat.ctimeNs].map(String).join(':')
+        assert(stat.size <= maximum * 1024 * 1024, 'CLI inventory file exceeds its size bound: ' + path)
+        return [stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeMs, stat.ctimeMs].map(String).join(':')
       } catch (error) {
         if (i >= 3 && (error as NodeJS.ErrnoException).code === 'ENOENT') return 'absent'
         throw error

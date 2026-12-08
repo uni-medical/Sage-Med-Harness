@@ -8,6 +8,7 @@ import type {FileHandle} from 'node:fs/promises'
 import type {Stats} from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
+import { gunzipSync } from 'node:zlib'
 import { parseEntryIndex, replaceEntryIndexEntries, type CatalogUnitEntry, type EntryIndex } from './entry-index.js'
 import { catalogLocatorKey } from '../catalog/catalog-locator.js'
 import {withProcessLock} from '../shared/process.js'
@@ -51,7 +52,7 @@ export async function assertIntakePath(path: string): Promise<void> {
   }
 }
 
-/** 数据：受限文件与大小；算法：只读普通文件，缺失可选文件返回 undefined。 */
+/** 数据：受限文件与大小；算法：只读普通文件（含可选 .gz 压缩副本并解压还原原字节），缺失可选文件返回 undefined。 */
 export async function readIntakeFile(path: string, optional = false, maximum = 512 * 1024 * 1024): Promise<Buffer | undefined> {
   await assertIntakePath(path)
   try {
@@ -59,6 +60,20 @@ export async function readIntakeFile(path: string, optional = false, maximum = 5
     if (!info.isFile() || info.size > maximum) throw new Error(`Intake requires bounded regular file: ${path}`)
     return await readFile(path)
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' && !path.endsWith('.gz')) {
+      const gzPath = path + '.gz'
+      await assertIntakePath(gzPath)
+      try {
+        const gzInfo = await lstat(gzPath)
+        if (!gzInfo.isFile() || gzInfo.size > maximum) throw new Error(`Intake requires bounded regular file: ${gzPath}`)
+        const raw = gunzipSync(await readFile(gzPath))
+        if (raw.byteLength > maximum) throw new Error(`Intake requires bounded regular file: ${path}`)
+        return raw
+      } catch (gzError) {
+        if (optional && (gzError as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+        throw gzError
+      }
+    }
     if (optional && (error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
     throw error
   }

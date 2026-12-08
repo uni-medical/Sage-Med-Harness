@@ -7,6 +7,7 @@ import { lstat, readdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
+import { readDataText, statDataFile } from '../shared/data-file.js'
 import type { BinaryPlatform, CatalogCliArtifact, CatalogEntry, ComponentType, SearchResult } from './marketplace-types.js'
 import { stableJson } from '../shared/stable-json.js'
 import { isExactPythonVersion } from '../install/source-fallback.js'
@@ -492,7 +493,7 @@ async function readCatalogDocuments(directory: string): Promise<{ entries: Catal
 }
 
 async function loadCatalogIndex(path: string): Promise<CatalogEntry[]> {
-  const raw = JSON.parse(await readFile(path, 'utf8')) as unknown
+  const raw = JSON.parse(await readDataText(path)) as unknown
   const index = object(raw, 'catalog index')
   exactKeys(index, ['schema_version', 'source', 'source_digest', 'entries'], 'catalog index')
   if (index.schema_version !== 1 || index.source !== 'data/plugins') throw new Error('catalog index has an unsupported identity')
@@ -521,8 +522,9 @@ export async function loadCatalog(directory = defaultCatalogDirectory()): Promis
   await assertNoIntakePublication(resolve(resolvedDirectory, '../..'))
   if (resolvedDirectory === defaultCatalogDirectory()) {
     const index = defaultCatalogIndex()
-    const info = await lstat(index).catch(() => undefined)
-    if (info !== undefined) {
+    const stat = await statDataFile(index).catch(() => undefined)
+    if (stat !== undefined) {
+      const { info } = stat
       if (!info.isFile() || info.isSymbolicLink()) throw new Error('catalog index must be a regular file')
       const fingerprint = `${info.size}:${info.mtimeMs}`
       if (defaultCatalogPromise !== undefined && defaultCatalogFingerprint === fingerprint) return await defaultCatalogPromise

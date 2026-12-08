@@ -30,10 +30,14 @@ try {
   const required = [
     'dist/dsh-med.js', 'dist/authoring/create-cli.js', 'dist/install/index.js', 'dist/install/types.js', 'dist/install/shared.js',
     'dist/install/python.js', 'dist/install/github.js', 'dist/install/mcp.js', 'dist/install/cli.js',
-    'dist/install/skill.js', 'dist/install/orchestrate.js', 'data/catalog-index.json',
-    'data/entry-index.json', 'data/search-index.json',
+    'dist/install/skill.js', 'dist/install/orchestrate.js',
   ]
   for (const file of required) assert((await fs.lstat(path.join(runtime, file))).isFile(), `Missing standalone runtime file: ${file}`)
+  for (const dataFile of ['data/catalog-index.json', 'data/entry-index.json', 'data/search-index.json']) {
+    const exists = await fs.lstat(path.join(runtime, dataFile)).then(s => s.isFile(), () => false)
+      || await fs.lstat(path.join(runtime, dataFile + '.gz')).then(s => s.isFile(), () => false)
+    assert(exists, `Missing standalone runtime data file: ${dataFile}[.gz]`)
+  }
   const receipt = path.join(extracted, 'package', 'examples/generated/receipt.json')
   assert((await fs.lstat(receipt)).isFile(), 'Missing immutable generated Creator example')
 

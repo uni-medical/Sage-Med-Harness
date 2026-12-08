@@ -1,6 +1,7 @@
 // LOCKED: false
 import { assertNoIntakePublication } from '../entry/entry-intake-state.js'
 import { readFile, writeFile } from 'node:fs/promises'
+import { readDataText } from '../shared/data-file.js'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { entryIndexResult, parseEntryIndex } from '../entry/entry-index.js'
@@ -146,7 +147,7 @@ export async function writeLocalSearchIndex(index: LocalSearchIndex, path: strin
 
 export async function loadLocalSearchIndex(path = defaultLocalSearchIndexPath()): Promise<SearchResult[]> {
   await assertNoIntakePublication(resolve(dirname(path), '..'))
-  const raw = JSON.parse(await readFile(path, 'utf8')) as Partial<LocalSearchIndex>
+  const raw = JSON.parse(await readDataText(path)) as Partial<LocalSearchIndex>
   if (raw.schema_version !== 1 || raw.artifact !== 'dsh-med-local-search-index' || !Array.isArray(raw.entries)) throw new Error(`invalid local search index: ${path}`)
   return raw.entries as SearchResult[]
 }

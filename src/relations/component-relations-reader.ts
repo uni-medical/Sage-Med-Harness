@@ -1,7 +1,9 @@
 import {createHash} from 'node:crypto'
 import {lstat, readFile, realpath} from 'node:fs/promises'
+import {gunzipSync} from 'node:zlib'
 import {basename, dirname, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {statDataFile} from '../shared/data-file.js'
 import type {CapabilityRecord, CapabilityRegistry} from './capability-registry.js'
 import {parseComponentRelationSnapshot, type ComponentRelationRecord, type ComponentRelationResource} from './component-relations.js'
 import {freezeDigestSnapshot, snapshotDigest} from '../shared/snapshot-digest.js'
@@ -28,12 +30,14 @@ const auditChecks = ['artifactParsed', 'sourceProofsReplayed', 'modelArchivesRep
 
 /** Stable local files only. A receipt is local provenance, not a cryptographic trust authority. */
 async function file(path: string, optional = false): Promise<{sha256: string; bytes: Buffer} | null> {
-  let before
-  try {before = await lstat(path)} catch (error) {if (optional && (error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error}
-  if (!before.isFile() || before.isSymbolicLink() || !samePath(await realpath(path), resolve(path))) throw Error('component relation publication must use regular files without symlinks')
+  let stat
+  try {stat = await statDataFile(path)} catch (error) {if (optional && (error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error}
+  const {path: targetPath, info: before, compressed} = stat
+  if (!before.isFile() || before.isSymbolicLink() || !samePath(await realpath(targetPath), resolve(targetPath))) throw Error('component relation publication must use regular files without symlinks')
   if (before.size > 128 * 1024 * 1024) throw Error('component relation publication exceeds file size bound')
-  const bytes = await readFile(path), after = await lstat(path)
-  if (!after.isFile() || after.isSymbolicLink() || before.ino !== after.ino || before.size !== after.size || before.mtimeMs !== after.mtimeMs || bytes.length !== before.size) throw Error('component relation publication changed during read')
+  const raw = await readFile(targetPath), after = await lstat(targetPath)
+  if (!after.isFile() || after.isSymbolicLink() || before.ino !== after.ino || before.size !== after.size || before.mtimeMs !== after.mtimeMs || raw.length !== before.size) throw Error('component relation publication changed during read')
+  const bytes = compressed ? gunzipSync(raw) : raw
   return {sha256: sha256(bytes), bytes}
 }
 

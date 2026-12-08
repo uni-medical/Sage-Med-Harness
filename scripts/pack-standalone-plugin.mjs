@@ -26,7 +26,21 @@ const temp = await fs.mkdtemp(path.join(out, '.pack-'))
 const stage = path.join(temp, 'package')
 const runtime = 'runtime/dsh-med'
 const core = path.join(stage, runtime)
-const compressedData = ['catalog.json', 'quality.json', 'display-metadata.json', 'market-metadata.json', 'market-v6-capabilities.json', 'market-user-cards.json']
+const compressedData = ['catalog.json', 'quality.json', 'display-metadata.json', 'market-metadata.json', 'market-v6-capabilities.json', 'market-user-cards.json', 'atlas.json']
+const compressedRuntimeData = [
+  'data/search-index.json',
+  'data/entry-index.json',
+  'data/catalog-index.json',
+  'data/entry-qa-policy.json',
+  'data/standardization/entries.jsonl',
+  'data/capabilities/index.json',
+  'data/capabilities/component-relations.json',
+  'data/capabilities/compositions.json',
+  'data/capabilities/interfaces.json',
+  'data/capabilities/dependencies.json',
+  'data/capabilities/evidence.json',
+  'data/capabilities/retrieval-quality.json',
+]
 const MIRROR_LIMIT = 256 * 1024 * 1024
 const digest = async files => Promise.all(files.map(async name => createHash('sha256').update(await fs.readFile(path.join(root,name))).digest('hex')))
 try {
@@ -57,10 +71,12 @@ try {
     // redundant small source JSON/YAML files keeps standalone install fast (<15s)
     // and well below DSH Desktop's 90s pnpm generation-install timeout.
     item !== 'data/entries/**/*.json' &&
-    item !== 'data/plugins/*.yml'
+    item !== 'data/plugins/*.yml' &&
+    item !== 'data/candidates/*.json'
   )
   const selected = new Set(['package.json', 'LICENSE'])
   for await (const item of fs.glob(publicInputs, { cwd: root })) {
+    if (item.replaceAll('\\', '/') === 'data/capabilities/upstream-component-relations.json') continue
     const source = path.resolve(root, item)
     assert(!outside(root, source) && await fs.realpath(source) === source, `Unexpected link/path: ${item}`)
     if ((await fs.lstat(source)).isFile()) selected.add(item)
@@ -93,12 +109,19 @@ try {
     assert(listed >= 0, `data/${name} is not in the plugin files list`)
     manifest.files[listed] = 'data/' + name + '.gz'
   }
+  for (const rel of compressedRuntimeData) {
+    const plain = path.join(core, rel)
+    if (await fs.access(plain).then(() => true, () => false)) {
+      await fs.writeFile(plain + '.gz', gzipSync(await fs.readFile(plain), { level: 9 }), { flag: 'wx' })
+      await fs.rm(plain)
+    }
+  }
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
   const names = (await filesUnder(stage)).sort()
   const unpacked = (await Promise.all(names.map(async name => (await fs.stat(path.join(stage, name))).size))).reduce((a, b) => a + b, 0)
   assert(unpacked < MIRROR_LIMIT, `Standalone package unpacks to ${unpacked} bytes; registry mirrors refuse ${MIRROR_LIMIT} or more`)
   const expected = new Set(names.map(name => 'package/' + name))
-  for (const file of ['package.json', 'dist/dsh-med.js', 'dist/install/index.js', 'dist/install/shared.js', 'dist/install/orchestrate.js', 'data/catalog-index.json', 'data/entry-index.json', 'schemas/entry.schema.json', ...[...cliDependencies.keys()].map(n => `node_modules/${n}/package.json`)]) assert(expected.has(`package/${runtime}/${file}`), `Missing runtime file: ${file}`)
+  for (const file of ['package.json', 'dist/dsh-med.js', 'dist/install/index.js', 'dist/install/shared.js', 'dist/install/orchestrate.js', 'data/catalog-index.json.gz', 'data/entry-index.json.gz', 'data/search-index.json.gz', 'schemas/entry.schema.json', ...[...cliDependencies.keys()].map(n => `node_modules/${n}/package.json`)]) assert(expected.has(`package/${runtime}/${file}`), `Missing runtime file: ${file}`)
   for (const name of pluginDependencies.keys()) assert(expected.has(`package/node_modules/${name}/package.json`))
   assert(!names.some(name => /(?:^|\/)(?:\.git|\.env(?:\.[^/]*)?|sessions?|credentials?|secrets?|runs|logs?|\.DS_Store)(?:\/|$)/i.test(name)), 'Unexpected private runtime material')
   const result = path.join(temp, 'standalone.tgz')

@@ -4,6 +4,7 @@ import {verifyModelCandidateSelection} from '../dependencies/dependency-candidat
 import {validateRegistryAncestors,type RegistryAncestor} from './capability-registry-extension.js'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { readDataText } from '../shared/data-file.js'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { composeCapabilities, type CapabilityRegistry, type CapabilityRelation, type CompositionBinding } from './capability-registry.js'
@@ -101,7 +102,7 @@ export function parseRelationEvidenceStore(raw: unknown, registry: CapabilityReg
 export const defaultRelationEvidencePath = (): string => resolve(dirname(dirname(fileURLToPath(import.meta.url))), '../data/capabilities/evidence.json')
 export async function loadRelationEvidenceStore(registry: CapabilityRegistry, bundle: DependencyBundle | undefined, path = defaultRelationEvidencePath()): Promise<RelationEvidenceStore | undefined> {
   let content: string
-  try { content = await readFile(path, 'utf8') } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error }
+  try { content = await readDataText(path) } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error }
   return parseRelationEvidenceStore(JSON.parse(content), nativeRegistry(registry), bundle)
 }
 

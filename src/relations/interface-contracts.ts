@@ -2,6 +2,7 @@
 import {nativeRegistry} from '../inventory/user-inventory.js'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { readDataText } from '../shared/data-file.js'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CapabilityRegistry, CompositionBinding } from './capability-registry.js'
@@ -100,7 +101,7 @@ export function parseInterfaceContractStore(raw: unknown, registry: CapabilityRe
 export const defaultInterfaceContractPath = (): string => resolve(dirname(dirname(fileURLToPath(import.meta.url))), '../data/capabilities/interfaces.json')
 export async function loadInterfaceContractStore(registry: CapabilityRegistry, path = defaultInterfaceContractPath()): Promise<InterfaceContractStore | undefined> {
   let content: string
-  try { content = await readFile(path,'utf8') } catch (error) { if ((error as NodeJS.ErrnoException).code==='ENOENT') return undefined; throw error }
+  try { content = await readDataText(path) } catch (error) { if ((error as NodeJS.ErrnoException).code==='ENOENT') return undefined; throw error }
   return parseInterfaceContractStore(JSON.parse(content),nativeRegistry(registry))
 }
 export function interfaceContractEvidence(store: InterfaceContractStore | undefined, entryId: string) {

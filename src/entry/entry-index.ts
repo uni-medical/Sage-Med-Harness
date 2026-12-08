@@ -3,6 +3,7 @@
 import {parseEntryHarness, type EntryHarness} from '../authoring/entry-harness.js'
 import { assertNoIntakePublication } from './entry-intake-state.js'
 import { createHash } from 'node:crypto'
+import { readDataText, statDataFile } from '../shared/data-file.js'
 import { lstat, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1164,9 +1165,9 @@ export function defaultEntryIndexPath(): string {
 export async function loadEntryIndex(path = defaultEntryIndexPath()): Promise<EntryIndex> {
   const resolved = resolve(path)
   await assertNoIntakePublication(resolve(dirname(resolved), '..'))
-  const info = await lstat(resolved)
+  const { info } = await statDataFile(resolved)
   if (!info.isFile() || info.isSymbolicLink() || info.size > 64 * 1024 * 1024) throw new Error('Entry Index must be a regular file no larger than 64 MiB')
-  const parsed = parseEntryIndex(JSON.parse(await readFile(resolved, 'utf8')))
+  const parsed = parseEntryIndex(JSON.parse(await readDataText(resolved)))
   const index = replaceEntryIndexEntries(parsed, parsed.entries, { sourceDigest: parsed.provenance.catalogSourceDigest, installTargets: parsed.counts.installTargets, installTargetsByType: parsed.counts.installTargetsByType })
   const migrationPath = resolve(dirname(resolved), 'cli-entry-migrations.json')
   try {
@@ -1196,9 +1197,9 @@ export async function loadEntryIndex(path = defaultEntryIndexPath()): Promise<En
  * Global counts/digests belong to full catalog audits; every selected product still uses the same parser.
  */
 export async function loadBoundEntrySlice(ids:string[],expectedSha256:string,path=defaultEntryIndexPath()):Promise<CatalogUnitEntry[]> {
-  const info=await lstat(path)
+  const { info }=await statDataFile(path)
   if(!info.isFile()||info.isSymbolicLink()||info.size>64*1024*1024||!DIGEST.test(`sha256:${expectedSha256}`))throw Error('invalid bound Entry slice input')
-  const content=await readFile(path,'utf8')
+  const content=await readDataText(path)
   if(createHash('sha256').update(content).digest('hex')!==expectedSha256)throw Error('stale bound Entry archive')
   const raw=object(JSON.parse(content),'Entry slice')
   if(raw._locked!==true||raw.schema_version!==1||raw.artifact!=='dsh-med-entry-index'||raw.counting_unit!=='entry'||raw.mcp_unit!=='tool'||raw.provider_is_entry!==false||raw.install_target_is_entry!==false||!Array.isArray(raw.entries))throw Error('invalid bound Entry archive header')

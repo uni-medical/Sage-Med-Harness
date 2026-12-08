@@ -1,6 +1,7 @@
 // LOCKED: false
 import {nativeRegistry} from '../inventory/user-inventory.js'
 import {readFile} from 'node:fs/promises'
+import {readDataText} from '../shared/data-file.js'
 import {dirname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseCapabilityRegistry,type CapabilityRegistry} from './capability-registry.js'
@@ -92,7 +93,7 @@ export function parseCompositionCandidateStore(raw:unknown,registry:CapabilityRe
 }
 export const defaultCompositionCandidatePath=()=>resolve(dirname(dirname(fileURLToPath(import.meta.url))),'../data/capabilities/compositions.json')
 export async function loadCompositionCandidates(registry:CapabilityRegistry,path=defaultCompositionCandidatePath()){
-  let text:string;try{text=await readFile(path,'utf8')}catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return undefined;throw error}
+  let text:string;try{text=await readDataText(path)}catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return undefined;throw error}
   return parseCompositionCandidateStore(JSON.parse(text),nativeRegistry(registry))
 }
 export function compositionCandidateView(c:CompositionCandidate,store:CompositionCandidateStore,registry:CapabilityRegistry){

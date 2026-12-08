@@ -3,6 +3,7 @@ import {parseEntryHarness, type EntryHarness} from '../authoring/entry-harness.j
 import { createHash } from 'node:crypto'
 import {applyRegistryEdits} from '../entry/entry-edit-policy.js'
 import { readFile } from 'node:fs/promises'
+import { readDataBytes, readDataText } from '../shared/data-file.js'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CatalogUnitEntry } from '../entry/entry-index.js'
@@ -203,10 +204,10 @@ export function parseCapabilityRegistry(raw: unknown): CapabilityRegistry {
 export const defaultCapabilityRegistryPath=():string=>resolve(dirname(dirname(fileURLToPath(import.meta.url))),'../data/capabilities/index.json')
 export async function loadCapabilityRegistry(path=defaultCapabilityRegistryPath()):Promise<CapabilityRegistry>{
   if(path===defaultCapabilityRegistryPath()) await (await import('../catalog/catalog-maintenance.js')).assertNoCliCatalogPublication()
-  const r=parseCapabilityRegistry(JSON.parse(await readFile(path,'utf8')))
+  const r=parseCapabilityRegistry(JSON.parse(await readDataText(path)))
   if(path===defaultCapabilityRegistryPath()){
     const base=resolve(dirname(dirname(fileURLToPath(import.meta.url))),'../data')
-    for(const [file,expected] of [['entry-index.json',r.productIndexSha256],['standardization/entries.jsonl',r.semanticsSha256]]) if(createHash('sha256').update(await readFile(resolve(base,file!))).digest('hex')!==expected)throw new Error('capability registry is stale; rebuild it against current product data')
+    for(const [file,expected] of [['entry-index.json',r.productIndexSha256],['standardization/entries.jsonl',r.semanticsSha256]]) if(createHash('sha256').update(await readDataBytes(resolve(base,file!))).digest('hex')!==expected)throw new Error('capability registry is stale; rebuild it against current product data')
   }
   return r
 }

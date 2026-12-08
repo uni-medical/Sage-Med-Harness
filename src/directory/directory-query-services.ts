@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto'
 import {defaultEntryEditPolicyPath, legacyEntryEditPolicyPath} from '../entry/entry-edit-policy.js'
 import {createReadStream} from 'node:fs'
 import {stat} from 'node:fs/promises'
+import {readDataBytes, statDataFile} from '../shared/data-file.js'
 import {defaultCapabilityRegistryPath, type CapabilityRegistry} from '../relations/capability-registry.js'
 import {buildCapabilityRetrievalIndex, retrieveCapabilities, type RetrievalEdge} from '../search/capability-retrieval.js'
 import {defaultDependencyBundlePath} from '../dependencies/dependency-inference.js'
@@ -25,13 +26,12 @@ import {defaultComponentRelationsPath, openComponentRelationReader} from '../rel
 import {loadRetrievalQuality} from '../search/retrieval-quality.js'
 
 async function fileDigest(path: string): Promise<string | null> {
-  let before
-  try {before = await stat(path)} catch (e) {if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw e}
-  const hash = createHash('sha256')
-  for await (const bytes of createReadStream(path)) hash.update(bytes)
-  const after = await stat(path)
-  if (before.size !== after.size || before.mtimeMs !== after.mtimeMs || before.ino !== after.ino) throw Error('query archive changed while hashing')
-  return hash.digest('hex')
+  let resolved
+  try {resolved = await statDataFile(path)} catch (e) {if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw e}
+  const bytes = await readDataBytes(path)
+  const after = await stat(resolved.path)
+  if (resolved.info.size !== after.size || resolved.info.mtimeMs !== after.mtimeMs || resolved.info.ino !== after.ino) throw Error('query archive changed while hashing')
+  return createHash('sha256').update(bytes).digest('hex')
 }
 
 export async function createDirectoryQueryServices(options: {

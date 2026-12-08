@@ -2,6 +2,7 @@
 import {nativeRegistry} from '../inventory/user-inventory.js'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { readDataText } from '../shared/data-file.js'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CapabilityRegistry, CapabilityImplementation } from '../relations/capability-registry.js'
@@ -273,7 +274,7 @@ export function parseDependencyBundle(raw: unknown, registry: CapabilityRegistry
 export const defaultDependencyBundlePath = (): string => resolve(dirname(dirname(fileURLToPath(import.meta.url))), '../data/capabilities/dependencies.json')
 export async function loadDependencyBundle(registry: CapabilityRegistry, path = defaultDependencyBundlePath()): Promise<DependencyBundle | undefined> {
   let raw: string
-  try { raw = await readFile(path, 'utf8') } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error }
+  try { raw = await readDataText(path) } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error }
   return parseDependencyBundle(JSON.parse(raw), nativeRegistry(registry))
 }
 
