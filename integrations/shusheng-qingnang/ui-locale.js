@@ -151,7 +151,8 @@
   '已是最新版本':'Up to date',
   '发现新版本':'New version:',
   '检查失败':'Check failed',
-  '发布页':'Releases'
+  '发布页':'Releases',
+  '检索神经肿瘤相关论文，读取摘要并追踪引用':'Search neuro-oncology papers, read abstracts and trace citations'
  });
  function text(source){if(locale!=='en'||typeof source!=='string')return source;
   if(Object.hasOwn(dictionary,source))return dictionary[source];

@@ -1,19 +1,81 @@
-/** Small bilingual retrieval hints, not an ontology or evidence for capability equivalence. */
+/** Bilingual retrieval glossary aligned with the public capability map, not an ontology or evidence for capability equivalence. */
 const HINTS: Array<[string, string]> = [
-  ['文献检索', 'literature search'], ['文献搜索', 'literature search'], ['论文检索', 'paper search'],
-  ['单细胞', 'single cell'], ['差异表达', 'differential expression'], ['基因集富集', 'gene set enrichment'],
-  ['功能富集', 'functional enrichment'], ['蛋白质结构', 'protein structure'], ['蛋白结构', 'protein structure'],
-  ['蛋白互作', 'protein interaction'], ['变异注释', 'variant annotation'], ['结构变异', 'structural variant'],
-  ['基因组组装', 'genome assembly'], ['空间转录组', 'spatial transcriptomics'], ['临床试验', 'clinical trials'],
-  ['分子对接', 'molecular docking'], ['结合口袋', 'binding pocket'], ['引文管理', 'citation management'],
-  ['睡眠分析', 'sleep analysis'], ['长读长', 'long read'], ['序列比对', 'sequence alignment'],
-  ['化合物', 'compound molecule'], ['靶点', 'target'], ['生物活性', 'bioactivity'],
-  ['摘要', 'abstract'], ['表格', 'table'],
+  ['药物相互作用', 'drug interaction ddi'], ['空间转录组', 'spatial transcriptomics spatial'],
+  ['基因集富集', 'gene set enrichment gsea'], ['蛋白质结构', 'protein structure pdb alphafold'],
+  ['基因组组装', 'genome assembly'], ['生物标志物', 'biomarker'], ['评价反馈', 'evaluation feedback'],
+  ['工具调用', 'tool call'], ['历史摘要', 'history summary'], ['知识图谱', 'knowledge graph'],
+  ['电子病历', 'ehr electronic health record fhir'], ['医学影像', 'medical imaging dicom radiology'],
+  ['生存分析', 'survival analysis survival'], ['不良反应', 'adverse event adverse reaction faers'],
+  ['药物发现', 'drug discovery'], ['临床试验', 'clinical trial clinicaltrials'],
+  ['神经肿瘤', 'neuro-oncology glioma brain tumor'], ['参考文献', 'reference citation bibliography'],
+  ['文献检索', 'literature search pubmed'], ['文献搜索', 'literature search pubmed'],
+  ['论文检索', 'paper search pubmed'], ['差异表达', 'differential expression deseq'],
+  ['功能富集', 'functional enrichment gsea'], ['蛋白结构', 'protein structure pdb alphafold'],
+  ['蛋白互作', 'protein interaction'], ['变异注释', 'variant annotation'],
+  ['结构变异', 'structural variant'], ['分子对接', 'docking molecular docking'],
+  ['结合口袋', 'binding pocket'], ['引文管理', 'citation management'],
+  ['睡眠分析', 'sleep analysis'], ['序列比对', 'sequence alignment'],
+  ['生物活性', 'bioactivity'], ['公共卫生', 'public health epidemiology'],
+  ['生物信息', 'bioinformatics'], ['细胞类型', 'cell type'],
+  ['单细胞', 'single-cell scrna single cell'], ['转录组', 'transcriptomics rna-seq expression'],
+  ['基因组', 'genome genomics'], ['蛋白质', 'protein proteomics uniprot'],
+  ['多组学', 'multi-omics multiomics'], ['微生物', 'microbiome microbial 16s'],
+  ['知识库', 'knowledge base knowledgebase'], ['标识符', 'identifier'],
+  ['可视化', 'visualization plot'], ['工作流', 'workflow pipeline'],
+  ['智能体', 'agent'], ['上下文', 'context'], ['胶质瘤', 'glioma glioblastoma'],
+  ['心血管', 'cardiovascular cardiology heart'], ['糖尿病', 'diabetes'],
+  ['流行病', 'epidemiology'], ['化合物', 'compound molecule chemical'],
+  ['细胞系', 'cell line cellosaurus'], ['罕见病', 'rare disease orphanet'],
+  ['全切片', 'whole slide wsi'], ['相似性', 'similarity'],
+  ['致病性', 'pathogenicity clinvar'], ['长读长', 'long read'],
+  ['文献', 'literature paper pubmed'], ['论文', 'paper literature article pubmed'],
+  ['摘要', 'abstract summary'], ['全文', 'full text fulltext'],
+  ['引用', 'citation cite reference'], ['综述', 'review literature review'],
+  ['检索', 'search query retrieve'], ['搜索', 'search'], ['查询', 'query lookup search'],
+  ['证据', 'evidence'], ['指南', 'guideline'], ['临床', 'clinical'],
+  ['患者', 'patient'], ['病历', 'medical record ehr clinical note'],
+  ['诊断', 'diagnosis diagnostic'], ['疾病', 'disease'],
+  ['症状', 'symptom phenotype'], ['表型', 'phenotype hpo'],
+  ['肿瘤', 'tumor cancer oncology'], ['癌症', 'cancer oncology tumor'],
+  ['神经', 'neuro neuroscience brain'], ['心脏', 'cardiac heart cardiology'],
+  ['感染', 'infection infectious'], ['免疫', 'immune immunology'],
+  ['精神', 'mental health psychiatry'], ['药物', 'drug pharmacology compound'],
+  ['靶点', 'target drug target'], ['分子', 'molecule molecular'],
+  ['毒性', 'toxicity admet'], ['基因', 'gene genomics'],
+  ['变异', 'variant mutation vcf'], ['突变', 'mutation variant'],
+  ['测序', 'sequencing ngs fastq'], ['细胞', 'cell'],
+  ['抗体', 'antibody'], ['疫苗', 'vaccine'], ['预后', 'prognosis survival'],
+  ['注释', 'annotation annotate'], ['蛋白', 'protein proteomics'],
+  ['结构', 'structure pdb alphafold'], ['代谢', 'metabolomics metabolite metabolic'],
+  ['通路', 'pathway kegg reactome'], ['富集', 'enrichment gsea'],
+  ['组学', 'omics genomics transcriptomics proteomics'], ['表观', 'epigenomics methylation chip-seq'],
+  ['影像', 'imaging image radiology'], ['图像', 'image imaging'],
+  ['分割', 'segmentation segment'], ['病理', 'pathology histology whole slide'],
+  ['放射', 'radiology'], ['超声', 'ultrasound'],
+  ['心电', 'ecg electrocardiogram'], ['脑电', 'eeg'], ['信号', 'signal'],
+  ['数据库', 'database db'], ['本体', 'ontology'], ['术语', 'terminology ontology vocabulary'],
+  ['统计', 'statistics statistical'], ['写作', 'writing manuscript'],
+  ['报告', 'report reporting'], ['翻译', 'translation translate'],
+  ['下载', 'download'], ['批量', 'batch'], ['预测', 'prediction predict'],
+  ['分类', 'classification classify'], ['模型', 'model'],
+  ['流程', 'pipeline workflow'], ['追踪', 'track trace citation'],
+  ['读取', 'read fetch parse'], ['记忆', 'memory'],
+  ['编排', 'orchestration'], ['评测', 'evaluation benchmark'],
+  ['反馈', 'feedback'], ['权限', 'permission'], ['治理', 'governance permission'],
+  ['表格', 'table'],
 ]
 export function expandSearchQuery(query: string): string {
   if (/^(?:skill|mcp|cli|dsh-plugin|cap):/.test(query.trim())) return query
-  const additions = HINTS.filter(([phrase]) => query.includes(phrase)).map(([, expansion]) => expansion)
-  return [query, ...new Set(additions)].join(' ')
+  const seen = new Set<string>()
+  const additions: string[] = []
+  for (const [phrase, expansion] of HINTS) {
+    if (!query.includes(phrase)) continue
+    for (const term of expansion.split(/\s+/)) {
+      const key = term.toLowerCase()
+      if (key && !seen.has(key)) { seen.add(key); additions.push(term) }
+    }
+  }
+  return additions.length ? `${query} ${additions.join(' ')}` : query
 }
 
 const OUTPUT_DELIMITER = /\b(?:returns?|outputs?|delivers?|produces?|exports?|saves?|writes?)\b|返回|输出|生成|导出|保存/i

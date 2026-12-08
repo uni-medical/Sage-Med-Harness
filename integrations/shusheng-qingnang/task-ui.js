@@ -26,7 +26,7 @@
     document.body.dataset.taskStatus = status;
     window.parent.postMessage({type:'qingnang-task-ui', status, message}, window.location.origin);
   };
-  const DEFAULT_QUERY = '检索肺癌相关论文，读取摘要并追踪引用';
+  const DEFAULT_QUERY = '检索神经肿瘤相关论文，读取摘要并追踪引用';
   const optionalText = value => value == null || typeof value === 'string';
   const recordId = value => typeof value === 'string' && value.trim().length > 0;
   function validRecord(record) {
