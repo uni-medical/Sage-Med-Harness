@@ -88,7 +88,7 @@ export class CreatorService {
       pendingConfigurations:Object.values(this.store.state.componentConfigurationRequests??{}).filter(row=>row.status==='requires-configuration'),
       taskRuns: Object.values(this.store.state.taskRuns).map(r => ({ id: r.id, experimentId: r.experimentId, versionId: r.versionId, ownerSessionId: r.ownerSessionId, status: r.status, startedAt: r.startedAt, completedAt: r.completedAt,
         capabilities: r.diagnostics?.bindings ?? [], execution: r.diagnostics?.execution ?? null, externalEvidence: r.diagnostics?.externalEvidence ?? null, artifacts: r.diagnostics?.artifacts ?? [], failedTools: r.diagnostics?.failedTools?.map(tool => tool.name) ?? [], sourceRunId: r.sourceRunId ?? null })),
-      experiments: Object.values(this.store.state.experiments).map(e => ({ id: e.id, name: e.name, mode: modeOf(e), ownerSessionId: e.ownerSessionId, status: e.status, attempts: candidateAttemptCount(e),measuredAttempts:e.attempts.length, maxRounds: e.contract.maxRounds, currentVersionId: e.currentVersionId, latestVersionId: e.versions.at(-1)?.id ?? null, updatedAt: e.updatedAt,
+      experiments: Object.values(this.store.state.experiments).map(e => ({ id: e.id, name: e.name, mode: modeOf(e), ownerSessionId: e.ownerSessionId, status: e.status, attempts: candidateAttemptCount(e),measuredAttempts:e.attempts.length, maxRounds: e.contract.maxRounds, currentVersionId: e.currentVersionId, latestVersionId: e.versions.at(-1)?.id ?? null, updatedAt: e.updatedAt, libraryHidden: !!e.libraryHidden,
         stopReason:e.stopReason??null,usage:experimentUsage(e),
         versions: e.versions.map(v => ({id: v.id, status:v.status, presetId: v.bundle?.presetId ?? null, application: v.application, activation: v.activation ?? null, preflight: v.preflight ?? null, componentReview: v.componentReview ?? null,
           compatibility: versionReview(v, Object.values(this.store.state.taskRuns).filter(r => r.experimentId === e.id))})) })),
@@ -145,9 +145,47 @@ export class CreatorService {
         experiment.pendingSave.resolvedAt=at
         if(experiment.pendingSave.status==='confirmed')experiment.pendingSave.confirmationRequestId=requestId
       }
+      delete experiment.libraryHidden
       const next=clone(this.store.state);next.experiments[experimentId]=experiment;next.agents[experimentId]=agent;this.store.save(next)
       return clone(agent)
     } finally {this.endMutation()}
+  }
+  async renameAgent({ experimentId, name }) {
+    ensure(typeof experimentId === 'string' && experimentId, 'Experiment id required')
+    const trimmed = typeof name === 'string' ? name.trim() : ''
+    ensure(trimmed && trimmed.length <= 200, 'Invalid agent name')
+    this.beginMutation('rename')
+    try {
+      ensure(Object.hasOwn(this.store.state.agents, experimentId), 'Unknown saved agent')
+      const next = clone(this.store.state)
+      next.agents[experimentId].name = trimmed
+      if (Object.hasOwn(next.experiments, experimentId)) next.experiments[experimentId].name = trimmed
+      this.store.save(next)
+      return clone(next.agents[experimentId])
+    } finally { this.endMutation() }
+  }
+  async removeAgent({ experimentId }) {
+    ensure(typeof experimentId === 'string' && experimentId, 'Experiment id required')
+    this.beginMutation('remove')
+    try {
+      ensure(Object.hasOwn(this.store.state.agents, experimentId), 'Unknown saved agent')
+      const next = clone(this.store.state)
+      delete next.agents[experimentId]
+      if (Object.hasOwn(next.experiments, experimentId)) next.experiments[experimentId].libraryHidden = true
+      this.store.save(next)
+      return { ok: true, id: experimentId }
+    } finally { this.endMutation() }
+  }
+  async hideDraft({ experimentId }) {
+    ensure(typeof experimentId === 'string' && experimentId, 'Experiment id required')
+    this.beginMutation('hide-draft')
+    try {
+      const experiment = this.store.get(experimentId)
+      const next = clone(this.store.state)
+      next.experiments[experimentId] = { ...experiment, libraryHidden: true }
+      this.store.save(next)
+      return { ok: true, id: experimentId, libraryHidden: true }
+    } finally { this.endMutation() }
   }
   conversations() {
     const rows = { ...this.store.state.conversations }
@@ -1317,6 +1355,7 @@ export class CreatorService {
       ensure(evidence === request.evidence || request.evidence === 'installed-unassessed' && evidence === 'task-run-completed', 'Version evidence changed; request a refreshed confirmation')
       request.evidence = evidence
       request.status = 'confirmed'; request.resolvedAt = stamp()
+      delete e.libraryHidden
       const agent = { id: e.id, name: e.name, presetId: v.bundle.presetId, version: v.id, application: { status: 'applied' }, directory: v.bundle.directory, contractDigest: e.contractDigest, publishedAt: stamp(), evidence: request.evidence, scientificValidation: false, saveConfirmation: { requestId, at: request.resolvedAt, source: 'plugin-user-confirmation' } }
       const next = clone(this.store.state); next.experiments[e.id] = e; next.agents[e.id] = agent; this.store.save(next)
       return clone(agent)

@@ -306,6 +306,18 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-root-studio .qnc-tab[data-active="1"]{font-weight:500;color:var(--qnc-studio-pine);background:transparent}
 .qnc-root-studio .qnc-tab[data-active="1"]:after{content:'';position:absolute;bottom:-1px;left:3px;right:3px;height:2px;background:var(--qnc-studio-pine)}
 .qnc-root-studio .qnc-tab:hover{background:transparent;color:var(--qnc-studio-ink)}
+.qnc-header-right{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
+.qnc-version-btn{border:1px solid var(--qnc-studio-line);background:transparent;color:var(--qnc-studio-muted);border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer;line-height:1.4}
+.qnc-version-btn:hover{color:var(--qnc-studio-ink);border-color:var(--qnc-studio-pine)}
+.qnc-version-pop{position:absolute;right:0;top:calc(100% + 8px);width:260px;z-index:35;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:12px;padding:14px;box-shadow:0 12px 32px #142e2118;display:flex;flex-direction:column;gap:10px;font-size:12px}
+.qnc-version-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qnc-version-pop-head strong{font-size:13px;font-weight:600}
+.qnc-version-pop p{margin:0;color:var(--qnc-studio-muted);line-height:1.6;overflow-wrap:anywhere}
+.qnc-version-pop-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.qnc-version-pop button{border:1px solid var(--qnc-studio-line);background:var(--qnc-studio-soft);color:var(--qnc-studio-ink);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer}
+.qnc-version-pop button:disabled{opacity:.5;cursor:default}
+.qnc-version-pop a{color:var(--qnc-studio-pine);font-size:12px;text-decoration:none}
+.qnc-version-pop a:hover{text-decoration:underline}
 .qnc-studio-host{display:flex;flex:1;min-width:0;min-height:0}
 .qnc-studio-host[hidden]{display:none!important}
 .qnc-task-authorization{display:flex;flex-direction:column;gap:6px;max-width:740px;width:calc(100% - 48px);margin:8px auto;padding:12px 14px;border:1px solid var(--qnc-studio-line);border-radius:12px;background:var(--qnc-studio-paper);font-size:12px;max-height:240px;overflow:auto}.qnc-task-authorization>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qnc-task-authorization>small{font-size:11px;color:var(--qnc-studio-muted)}.qnc-task-authorization .qnc-studio-actions{justify-content:flex-end}.qnc-authorization-limits{display:flex;gap:16px;flex-wrap:wrap}.qnc-authorization-limits label{display:flex;gap:6px;align-items:center}.qnc-authorization-limits input{width:72px;background:transparent;color:inherit;border:1px solid var(--qnc-studio-line);border-radius:6px;padding:5px}.qnc-configuration-ready{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 14px;margin:8px 24px;background:var(--qnc-studio-soft);border-radius:9px;font-size:12px}.qnc-api-configuration{width:100%}.qnc-api-inline{padding:0 24px;max-width:780px;margin:0 auto}.qnc-api-inline .qnc-api-form{padding:12px 14px;gap:8px;max-height:240px;overflow:auto;margin:8px 0}.qnc-api-inline .qnc-api-form>small{font-size:11px}.qnc-api-inline .qnc-api-form input{padding:7px 10px}.qnc-api-inline .qnc-studio-actions{justify-content:flex-end}.qnc-api-form{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:10px;border:1px solid var(--qnc-studio-line);border-radius:12px;background:var(--qnc-studio-bg)}.qnc-api-form>small{overflow-wrap:anywhere;line-height:1.6}.qnc-api-form label{display:flex;flex-direction:column;gap:6px}.qnc-api-form input{width:100%;box-sizing:border-box;border:1px solid var(--qnc-studio-line);border-radius:8px;padding:9px 12px;background:transparent;color:inherit;font:inherit}.qnc-api-form input:focus{outline:2px solid var(--qnc-studio-pine);outline-offset:2px}
@@ -370,10 +382,11 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-studio-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--qnc-studio-line);padding-top:13px;margin-top:20px}.qnc-studio-card-bottom small{font-size:11px}
 .qnc-studio-empty{border:1px dashed var(--qnc-studio-line);border-radius:17px;padding:54px 20px;text-align:center}.qnc-studio-empty>svg{color:var(--qnc-studio-muted);margin-bottom:18px}.qnc-studio-empty h2{margin-bottom:21px;font-size:19px}
 .qnc-studio-library-footer{display:flex;gap:9px;justify-content:space-between;margin-top:27px}.qnc-studio-library-footer button{font-size:12px;color:var(--qnc-studio-muted);padding:4px 0}
-.qnc-studio-drafts{margin-top:30px}.qnc-studio-drafts h3{margin-bottom:11px}.qnc-studio-drafts>button{width:100%;display:flex;justify-content:flex-start;border-top:1px solid var(--qnc-studio-line);border-radius:0;padding:13px 0;text-align:left}.qnc-studio-drafts>button>span{flex:1}
+.qnc-studio-drafts{margin-top:30px}.qnc-studio-drafts>summary{cursor:pointer;font-size:13px;font-weight:500;margin-bottom:11px}.qnc-studio-draft-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--qnc-studio-line)}.qnc-studio-draft-row>button:first-child{flex:1;display:flex;justify-content:flex-start;border-radius:0;padding:13px 0;text-align:left}.qnc-studio-draft-row>button:first-child>span{flex:1}
 .qnc-studio-connecting{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--qnc-studio-muted);font-size:13px}
 .qnc-studio-detail{position:absolute;right:0;top:0;bottom:0;z-index:24;width:min(430px,100%);background:var(--qnc-studio-paper);border-left:1px solid var(--qnc-studio-line);box-shadow:-10px 0 32px #0000000a;padding:25px;overflow:auto}
 .qnc-studio-detail p{font-size:13px;line-height:1.9;color:var(--qnc-studio-muted);overflow-wrap:anywhere}.qnc-studio-detail dl{display:grid;grid-template-columns:52px minmax(0,1fr);gap:13px;font-size:12px;margin:25px 0}.qnc-studio-detail dt{color:var(--qnc-studio-muted)}.qnc-studio-detail dd{margin:0;overflow-wrap:anywhere}
+.qnc-studio-detail-rename{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}.qnc-studio-detail-rename input{width:100%;box-sizing:border-box;border:1px solid var(--qnc-studio-line);border-radius:8px;padding:8px 10px;background:transparent;color:inherit;font:inherit}.qnc-studio-detail-confirm{border:1px solid var(--qnc-studio-line);border-radius:10px;padding:12px;margin-bottom:16px}.qnc-studio-detail-confirm p{margin:0 0 10px;font-size:12px}
 .qnc-studio>.qnc-creator-side{position:absolute;right:0;top:0;bottom:0;z-index:26;width:min(380px,100%);box-shadow:-9px 0 30px #00000010}
 .qnc-root-studio .qnc-creator-alert{background:light-dark(#f8f0e8,#352b23);color:light-dark(#855532,#e5bf9c);border-color:light-dark(#e8d6c3,#6a503b);margin:10px 20px;padding:10px 13px;font-size:12px}
 @container(max-width:660px){.qnc-root-studio .qnc-header{padding:12px 18px 0;gap:8px}.qnc-root-studio .qnc-tabs{width:100%;justify-content:space-between;gap:8px}.qnc-root-studio .qnc-tab{font-size:12px;min-height:43px}.qnc-studio-welcome{padding:25px 20px 28px}.qnc-studio-welcome>h1{font-size:28px;letter-spacing:0}.qnc-studio-library{padding:27px 20px}.qnc-studio-agent-grid{grid-template-columns:1fr}.qnc-studio-page-head h1{font-size:25px}.qnc-studio-page-head .qnc-studio-primary{font-size:12px;padding:8px 10px}.qnc-studio-library-tools input{min-width:0;flex-basis:100%;max-width:none}.qnc-studio-filters{order:2}.qnc-studio-session-tools{padding:9px 14px 0}.qnc-studio-starters button{padding:5px;font-size:12px;gap:5px}.qnc-studio-under>.qnc-studio-link{margin-left:auto}}
@@ -430,7 +443,7 @@ button.qnc-creator-record { cursor:pointer; }
       headers['x-qingnang-creator-csrf'] = csrfToken
       const result = await api(path, { method: 'POST', headers, body: JSON.stringify(body ?? {}), ...(path==='/creator/authorization'?{keepalive:true}:{}) })
       if (result?.presetError) throw new Error((uiText("Profile 已保存，但会话预设注册失败：") + (result.presetError) + ""))
-      if((path==='/creator/save-version'||path==='/creator/save')&&result?.saveConfirmation?.source==='plugin-user-confirmation') {
+      if(((path==='/creator/save-version'||path==='/creator/save')&&result?.saveConfirmation?.source==='plugin-user-confirmation')||path==='/creator/agent/rename'||path==='/creator/agent/remove') {
         if(typeof window.CustomEvent==='function')window.dispatchEvent?.(new window.CustomEvent('qingnang:agents-changed'))
       }
       return result
@@ -1741,9 +1754,9 @@ button.qnc-creator-record { cursor:pointer; }
     // Native session input owns text, reference chips, uploads, permissions and submission.
     // This surface only composes public slots and inserts explicit, visible user preferences.
     const STUDIO_STARTERS = [
-      ['book', '文献调研', '我想围绕一个医学问题梳理文献与证据。请先确认研究范围和交付形式。'],
-      ['workflow', '数据分析', '我想分析一份医学研究数据。请先检查输入条件，再和我确认分析方案。'],
-      ['shield', '研究设计', '我想设计一个医学研究方案。请先明确研究假设、验证方法和可用资源。'],
+      ['book', '文献证据提取', '请提取指定临床试验或我上传文献中的样本量、主要终点事件数、对照结果与研究局限，输出带 PMID/DOI 的核对表。'],
+      ['workflow', '临床数据统计', '请读取当前工作区的数据文件，使用脚本精确计算各组事件率与合并率（不要口算），并生成带数据来源说明的核对报告。'],
+      ['shield', '循证方案梳理', '请围绕指定疾病或用药，检索并梳理临床指南核心要点、纳排标准与风险提示，先和我确认研究范围与交付形式。'],
     ]
     const toolLabel = name => ({ 'tool-web': uiText('网页检索'), 'tool-fs': uiText('文件读写'), 'tool-fs-search': uiText('文件搜索'), 'tool-skill': uiText('技能调用'), 'tool-pwsh': 'Shell', 'tool-bash': 'Shell', 'tool-todo': uiText('任务规划') }[String(name).replace('@deepseek-ai/dsh-', '')] || String(name).replace('@deepseek-ai/dsh-', ''))
     function mergeSavedAgentReceipt(agents, receipt) {
@@ -1862,6 +1875,7 @@ button.qnc-creator-record { cursor:pointer; }
       const committedOptimization = useRef(optimizationDefaults)
       const optimizationButton = useRef(null)
       const appliedSeed = useRef(null)
+      const lastStarterRef = useRef(null)
       const active = conversation.activeTargets.size > 0 || (!session.blank && !session.awaitingFirstTurn) || session.running
       const locked = props.switching || input.phase !== 'plain'
       const creator = props.landing === 'creator'
@@ -1878,7 +1892,23 @@ button.qnc-creator-record { cursor:pointer; }
       }, [props.seed, preset, session.openState, input.phase, input.draftRev])
       if (preset !== props.expectedPresetId) return h('div', { className: 'qnc-creator-alert', role: 'alert' }, uiText('会话预设与目标不匹配，请重新连接。'))
       if (session.removed || session.openState === 'error') return h('div', { className: 'qnc-creator-alert', role: 'alert' }, session.openError?.message || uiText('会话不可用，请重新连接。'))
-      const insert = text => { try { appendNativeInput(input, props.inputActions, text); setMessage(null) } catch (error) { setMessage(errorText(error)) } }
+      const insert = text => {
+        try {
+          if (input.phase !== 'plain') throw new Error(uiText('请等待输入框完成当前操作后再添加内容。'))
+          if (typeof props.inputActions?.captureInsertion !== 'function' || typeof props.inputActions?.insertText !== 'function') throw new Error(uiText('Host 缺少原生草稿插入接口。'))
+          const isSameAsLastStarter = lastStarterRef.current && input.draft.trim() === lastStarterRef.current.trim()
+          if (isSameAsLastStarter && text.trim() === lastStarterRef.current.trim()) { setMessage(null); return }
+          if (isSameAsLastStarter) {
+            const span = props.inputActions.captureInsertion()
+            const end = Math.max(span.end, input.draft.length)
+            if (!props.inputActions.insertText(`${text}\n`, { ...span, start: 0, end })) throw new Error(uiText('草稿刚刚变化，请重新添加。原内容与附件已保留。'))
+          } else {
+            appendNativeInput(input, props.inputActions, text)
+          }
+          lastStarterRef.current = text
+          setMessage(null)
+        } catch (error) { setMessage(errorText(error)) }
+      }
       const closeSettings = () => {
         const value = committedOptimization.current
         setLimit(String(value.limit)); setUnlimitedRounds(value.unlimitedRounds === true); setEarlyStop(value.earlyStop); setPatience(String(value.patience)); setQualityFloor(value.qualityFloor == null ? '' : String(value.qualityFloor)); setMinGain(String(value.minGain)); setChangeMode(value.changeMode); setAllowedChanges([...value.allowedChanges]); setTimeoutMinutes(String(value.timeout)); setUnlimitedTime(value.unlimitedTime === true); setRepetitions(String(Math.max(2,Number(value.repetitions??2)))); setFocus(value.focus || '')
@@ -1948,7 +1978,6 @@ button.qnc-creator-record { cursor:pointer; }
         h('div', { className: 'qnc-studio-composer', 'aria-busy': props.switching, inert: props.switching ? true : undefined }, composer),
         h('div', { className: 'qnc-studio-under' },
           h('div', { className: 'qnc-studio-starters' }, STUDIO_STARTERS.map(([icon, label, text]) => h('button', { key: label, disabled: locked, onClick: () => insert(creator ? (uiText("创建一个医学智能体。") + uiText(text)) : uiText(text)) }, h(CreatorIcon, { name: icon, size: 15 }), uiText(label)))),
-          workspace ? h('button', { className: 'qnc-studio-link', disabled: locked, onClick: () => props.onCreate() }, uiText('创造智能体'), h(CreatorIcon, { name: 'plus', size: 14 })) : null,
           settingsButton),
         settingsPanel,
         matches.length ? h('section', { className: 'qnc-studio-matches', 'aria-label': uiText('匹配的已保存智能体') }, h('h3', null, uiText('可用智能体')),
@@ -2086,9 +2115,11 @@ button.qnc-creator-record { cursor:pointer; }
       const [selectedId, setSelectedId] = useState(null), [detail, setDetail] = useState(null), [detailError, setDetailError] = useState(null)
       const [detailReload,setDetailReload]=useState(0)
       const [records, setRecords] = useState(false), [agentDetail, setAgentDetail] = useState(null), [query, setQuery] = useState(''), [filter, setFilter] = useState('all')
+      const [renamingAgent, setRenamingAgent] = useState(false), [renameValue, setRenameValue] = useState(''), [removingAgent, setRemovingAgent] = useState(false), [agentActionBusy, setAgentActionBusy] = useState(null), [agentActionError, setAgentActionError] = useState(null), [hidingDraftId, setHidingDraftId] = useState(null)
       const agentDetailTitle=useRef(null),agentDetailOpener=useRef(null)
       useEffect(()=>{if(agentDetail)agentDetailTitle.current?.focus?.()},[agentDetail])
-      const closeAgentDetail=()=>{if(!agentDetail)return;setAgentDetail(null);if(agentDetailOpener.current?.isConnected)agentDetailOpener.current.focus()}
+      useEffect(()=>{setRenamingAgent(false);setRenameValue(agentDetail?.name||'');setRemovingAgent(false);setAgentActionError(null)},[agentDetail?.id])
+      const closeAgentDetail=()=>{if(!agentDetail)return;setAgentDetail(null);setRenamingAgent(false);setRemovingAgent(false);setAgentActionError(null);if(agentDetailOpener.current?.isConnected)agentDetailOpener.current.focus()}
       const [favorites, setFavorites] = useState([]), [history, setHistory] = useState([]), [seed, setSeed] = useState(null)
       const [sessionStates, setSessionStates] = useState({})
       const [conversationsOpen, setConversationsOpen] = useState(false), [saving, setSaving] = useState(null)
@@ -2400,12 +2431,58 @@ button.qnc-creator-record { cursor:pointer; }
         try{const result=await api('/creator');if(current()&&ticket===summaryRequest.current){setData(result);setApiError(null);setDetail(null);setDetailReload(value=>value+1);setLibrarySaveNotice(null)}}
         catch{ /* Retry metadata only; never replay the save. */ }
       }
-      const shown = agents.filter(item => filter !== 'favorites' || favorites.includes(item.id)).map(item => ({ item, score: savedAgentScore(item, query) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).map(x => x.item)
+      const shown = agents.filter(item => filter !== 'favorites' || favorites.includes(item.id)).map(item => ({ item, score: savedAgentScore(item, query) })).filter(x => x.score > 0).sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score
+        const favDiff = (favorites.includes(b.item.id) ? 1 : 0) - (favorites.includes(a.item.id) ? 1 : 0)
+        if (favDiff !== 0) return favDiff
+        return (Date.parse(b.item.publishedAt || '') || 0) - (Date.parse(a.item.publishedAt || '') || 0)
+      }).map(x => x.item)
       const draftExperiments = data?.experiments?.filter(item => {
+        if (item.libraryHidden) return false
         const latest = creatorLatestVersion(item)
         // Saving an earlier version must not hide a later unsaved update.
         return !latest?.id || !latest.presetId || !agents.some(agent => agent.id === item.id && agent.version === latest.id && agent.presetId === latest.presetId)
       }) || []
+      const refreshAgentSummary = async () => {
+        const ticket = ++summaryRequest.current
+        const result = await api('/creator')
+        if (alive.current && ticket === summaryRequest.current && Array.isArray(result?.agents) && Array.isArray(result?.experiments)) { setData(result); setApiError(null) }
+        return result
+      }
+      const renameSavedAgent = async () => {
+        const targetAgent = agentDetail, trimmed = renameValue.trim()
+        if (!targetAgent || !trimmed || agentActionBusy) return
+        setAgentActionBusy('rename'); setAgentActionError(null)
+        try {
+          const updated = await post('/creator/agent/rename', { experimentId: targetAgent.id, name: trimmed })
+          const result = await refreshAgentSummary()
+          if (alive.current) {
+            const nextDetail = result?.agents?.find(item => item.id === targetAgent.id) || { ...targetAgent, ...(updated || {}), name: trimmed }
+            setAgentDetail(nextDetail); setRenamingAgent(false)
+          }
+        } catch (failure) { if (alive.current) setAgentActionError(errorText(failure)) }
+        finally { if (alive.current) setAgentActionBusy(null) }
+      }
+      const removeSavedAgent = async () => {
+        const targetAgent = agentDetail
+        if (!targetAgent || agentActionBusy) return
+        setAgentActionBusy('remove'); setAgentActionError(null)
+        try {
+          await post('/creator/agent/remove', { experimentId: targetAgent.id })
+          await refreshAgentSummary()
+          if (alive.current) closeAgentDetail()
+        } catch (failure) { if (alive.current) setAgentActionError(errorText(failure)) }
+        finally { if (alive.current) setAgentActionBusy(null) }
+      }
+      const hideDraftExperiment = async item => {
+        if (!item?.id || hidingDraftId) return
+        setHidingDraftId(item.id)
+        try {
+          await post('/creator/draft/hide', { experimentId: item.id })
+          await refreshAgentSummary()
+        } catch (failure) { if (alive.current) setError(errorText(failure)) }
+        finally { if (alive.current) setHidingDraftId(null) }
+      }
       const actual = connected && data?.experiments?.filter(item => item.ownerSessionId === connected.reference.sessionId).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0]
       const currentVersion = actual?.mode==='optimize' ? actual.versions?.find(v=>v.id===actual.currentVersionId && v.application==='applied') : actual?.versions?.filter(v=>v.application==='applied').at(-1)
       const currentTasks = actual && currentVersion ? (data?.taskRuns || []).filter(run=>run.ownerSessionId===connected?.reference.sessionId && run.experimentId===actual.id && run.versionId===currentVersion.id).sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt))) : []
@@ -2505,7 +2582,7 @@ button.qnc-creator-record { cursor:pointer; }
             h('div', { className: 'qnc-studio-card-bottom' }, h('small', null, item.version, item.publishedAt ? ` · ${fmtWhen(item.publishedAt)}` : ''), h('button', { className: 'qnc-studio-link', disabled: commonMissing.length > 0 || busy, onClick: () => startAgent(item) }, uiText('使用'), h(CreatorIcon, { name: 'arrow', size: 14 })))))),
           data && !shown.length ? h('section', { className: 'qnc-studio-empty' }, h(CreatorIcon, { name: 'book', size: 26 }), h('h2', null, query ? uiText('还没有合适的智能体') : filter === 'favorites' ? uiText('还没有收藏的智能体') : uiText('从第一个智能体开始')),
             h('button', { className: 'qnc-studio-primary', onClick: () => onRoute({ tab: 'home', view: 'workbench' }) }, uiText('前往工作台'))) : null,
-          !query && filter === 'all' && draftExperiments.length ? h('section', { className: 'qnc-studio-drafts' }, h('h3', null, uiText('未保存的创造记录')), draftExperiments.map(item => h('button', { key: item.id, onClick: () => { setSelectedId(item.id); setRecords(true) } }, h('span', null, item.name), h('small', null, creatorDraftStatus(item)), h(CreatorIcon, { name: 'chevron', size: 13 })))) : null,
+          !query && filter === 'all' && draftExperiments.length ? h('details', { className: 'qnc-studio-drafts' }, h('summary', null, uiText('未保存的创造记录'), ` (${draftExperiments.length})`), draftExperiments.map(item => h('div', { key: item.id, className: 'qnc-studio-draft-row' }, h('button', { onClick: () => { setSelectedId(item.id); setRecords(true) } }, h('span', null, item.name), h('small', null, creatorDraftStatus(item)), h(CreatorIcon, { name: 'chevron', size: 13 })), h('button', { className: 'qnc-studio-link', disabled: hidingDraftId === item.id, onClick: () => hideDraftExperiment(item) }, hidingDraftId === item.id ? uiText('正在隐藏…') : uiText('隐藏'))))) : null,
           h('div', { className: 'qnc-studio-library-footer' }, h('button', { ref: historyButton, onClick: () => { setRecords(false); setConversationsOpen(true) } }, uiText('对话记录')), h('button', { onClick: () => onRoute({ tab: 'agents', view: 'legacy' }) }, uiText('关联目录与旧 Profile')), h('button', { onClick: () => setReload(x => x + 1) }, uiText('刷新')))) : null,
         legacy ? h(LegacyAgentsTab, { entries: props.entries, focusProfile: props.focusProfile, onLinkPicker: props.onLinkPicker, onStartAgent: startAgent, canStartAgent: !commonMissing.length }) : null,
         !library && !legacy ? h(React.Fragment, null,
@@ -2543,10 +2620,17 @@ button.qnc-creator-record { cursor:pointer; }
         conversationsOpen ? h(StudioConversationHistory, { rows: conversations, onResume: resume, onClose: closeHistory, loading:historyStatus==='idle'||historyStatus==='loading', error:historyError, onRetry:()=>setHistoryReload(value=>value+1) }) : null,
         agentDetail ? h('div', { className: 'qnc-studio-detail', role: 'dialog', 'aria-label': uiText('智能体详情') },
           h('div', { className: 'qnc-studio-page-head' }, h('h2', {ref:agentDetailTitle,tabIndex:-1}, agentDetail.name), h('button', { 'aria-label': uiText('关闭智能体详情'), onClick: closeAgentDetail }, h(CreatorIcon, { name: 'close' }))),
+          agentActionError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, agentActionError) : null,
+          renamingAgent ? h('div', { className: 'qnc-studio-detail-rename' },
+            h('input', { type: 'text', value: renameValue, maxLength: 200, 'aria-label': uiText('智能体名称'), onChange: event => setRenameValue(event.target.value), onKeyDown: event => { if (event.key === 'Enter') renameSavedAgent() } }),
+            h('div', { className: 'qnc-studio-actions' }, h('button', { disabled: !!agentActionBusy, onClick: () => { setRenamingAgent(false); setRenameValue(agentDetail.name); setAgentActionError(null) } }, uiText('取消')), h('button', { className: 'qnc-studio-primary', disabled: !!agentActionBusy || !renameValue.trim(), onClick: renameSavedAgent }, agentActionBusy === 'rename' ? uiText('保存中…') : uiText('保存名称')))) : null,
+          removingAgent ? h('div', { className: 'qnc-studio-detail-confirm' },
+            h('p', null, uiText('仅从「我的智能体」列表移除，保留底层版本与审计记录。')),
+            h('div', { className: 'qnc-studio-actions' }, h('button', { disabled: !!agentActionBusy, onClick: () => { setRemovingAgent(false); setAgentActionError(null) } }, uiText('取消')), h('button', { className: 'qnc-studio-primary', disabled: !!agentActionBusy, onClick: removeSavedAgent }, agentActionBusy === 'remove' ? uiText('移除中…') : uiText('确认移除')))) : null,
           h('p', null, agentDetail.description || uiText('已保存的医学智能体')),
           h('div', { className: 'qnc-studio-tags' }, (agentDetail.tools || []).map(name => h('span', { key: name }, toolLabel(name)))),
           h('dl', null, h('dt', null, uiText('版本')), h('dd', null, agentDetail.version), h('dt', null, 'Preset'), h('dd', null, agentDetail.presetId), h('dt', null, uiText('验证状态')), h('dd', null, creatorEvidence(agentDetail.evidence))),
-          h('div', { className: 'qnc-studio-actions' }, h('button', { onClick: () => { setSelectedId(agentDetail.id); setAgentDetail(null); setRecords(true) } }, uiText('版本记录')), h('button', { className: 'qnc-studio-primary', disabled: busy || !!commonMissing.length, onClick: () => startAgent(agentDetail) }, uiText('使用智能体')))) : null)
+          h('div', { className: 'qnc-studio-actions' }, h('button', { disabled: !!agentActionBusy, onClick: () => { setRemovingAgent(false); setRenamingAgent(value => !value); setRenameValue(agentDetail.name); setAgentActionError(null) } }, uiText('重命名')), h('button', { disabled: !!agentActionBusy, onClick: () => { setRenamingAgent(false); setRemovingAgent(value => !value); setAgentActionError(null) } }, uiText('从列表移除')), h('button', { disabled: !!agentActionBusy, onClick: () => { setSelectedId(agentDetail.id); setAgentDetail(null); setRecords(true) } }, uiText('版本记录')), h('button', { className: 'qnc-studio-primary', disabled: busy || !!agentActionBusy || !!commonMissing.length, onClick: () => startAgent(agentDetail) }, uiText('使用智能体')))) : null)
     }
 
 
@@ -2629,7 +2713,23 @@ button.qnc-creator-record { cursor:pointer; }
       const [marketVisited, setMarketVisited] = useState(false)
       const [taskVisited, setTaskVisited] = useState(false)
       const [focusRequest, setFocusRequest] = useState(0)
+      const [pluginVersion, setPluginVersion] = useState(null)
+      const [versionOpen, setVersionOpen] = useState(false)
+      const [updateChecking, setUpdateChecking] = useState(false)
+      const [updateResult, setUpdateResult] = useState(null)
       const requestId = useRef(0)
+      useEffect(() => {
+        const controller = new AbortController()
+        api('/creator/version', { signal: controller.signal }).then(v => { if (!controller.signal.aborted && v?.version) setPluginVersion(v) }).catch(() => {})
+        return () => controller.abort()
+      }, [])
+      const checkUpdate = async () => {
+        if (updateChecking) return
+        setUpdateChecking(true)
+        try { setUpdateResult(await api('/creator/check-update')) }
+        catch { setUpdateResult({ current: pluginVersion?.version || '', error: 'unavailable', releaseUrl: pluginVersion?.releasesUrl || 'https://github.com/uni-medical/Sage-Med-Harness/releases' }) }
+        finally { setUpdateChecking(false) }
+      }
       useEffect(() => {
         if (route.view !== 'legacy' || data) return
         const controller = new AbortController()
@@ -2646,9 +2746,23 @@ button.qnc-creator-record { cursor:pointer; }
           h('button', { className: 'qnc-brand', onClick: () => navigate('home'), 'aria-label': uiText('书生·青囊工作台') }, h(BrandMark, null), uiText('书生·青囊')),
           h('nav', { className: 'qnc-tabs', 'aria-label': uiText('主导航') }, [['home', uiText('工作台')], ['agents', uiText('我的智能体')], ['eco', uiText('组件生态')], ['task', uiText('能力星图')]].map(([key, label]) =>
             h('button', { key, className: 'qnc-tab', 'data-active': route.tab === key ? '1' : '0', 'aria-current': route.tab === key ? 'page' : undefined, onClick: () => navigate(key) }, label))),
-          h('div', { className:'qnc-locale', role:'group', 'aria-label':uiText('语言') },
-            h('button', {type:'button','aria-pressed':locale==='en',onClick:()=>setLocale('en')}, 'EN'),
-            h('button', {type:'button','aria-pressed':locale==='zh',onClick:()=>setLocale('zh')}, '中文'))),
+          h('div', { className: 'qnc-header-right' },
+            pluginVersion?.version ? h('button', { type: 'button', className: 'qnc-version-btn', 'aria-expanded': versionOpen, onClick: () => setVersionOpen(v => !v), title: uiText('版本与更新') }, `v${pluginVersion.version}`) : null,
+            versionOpen && pluginVersion ? h('div', { className: 'qnc-version-pop', role: 'dialog', 'aria-label': uiText('版本与更新') },
+              h('div', { className: 'qnc-version-pop-head' },
+                h('strong', null, `Sage-Med-Harness v${pluginVersion.version}`),
+                h('button', { type: 'button', 'aria-label': uiText('关闭'), onClick: () => setVersionOpen(false) }, '✕')),
+              updateResult ? (updateResult.error
+                ? h('p', null, uiText('无法连接更新源，请检查网络或前往发布页查看。'))
+                : updateResult.updateAvailable
+                  ? h('p', null, `${uiText('发现新版本')} v${updateResult.latest}。${uiText('请前往 DSH 插件管理更新或下载新版发行包。')}`)
+                  : h('p', null, uiText('已是最新版本。'))) : h('p', null, uiText('点击下方按钮手动检查新版本（不会后台联网）。')),
+              h('div', { className: 'qnc-version-pop-actions' },
+                h('button', { type: 'button', disabled: updateChecking, onClick: checkUpdate }, updateChecking ? uiText('检查中…') : uiText('检查更新')),
+                h('a', { href: updateResult?.releaseUrl || pluginVersion.releasesUrl, target: '_blank', rel: 'noreferrer' }, uiText('发布页')))) : null,
+            h('div', { className:'qnc-locale', role:'group', 'aria-label':uiText('语言') },
+              h('button', {type:'button','aria-pressed':locale==='en',onClick:()=>setLocale('en')}, 'EN'),
+              h('button', {type:'button','aria-pressed':locale==='zh',onClick:()=>setLocale('zh')}, '中文')))),
         h('div', { className: 'qnc-body' },
           // Keep the native session provider mounted while browsing the ecosystem/atlas.
           h('div', { className: 'qnc-studio-host', hidden: !['home', 'agents'].includes(route.tab) }, h(AgentsTab, {

@@ -6,7 +6,7 @@
 import { createMarket } from './market.js'
 import { runCli } from './cli.js'
 import { readFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
@@ -18,6 +18,43 @@ import { dataFileExists } from './data-file.js'
 import { matchesMarketPlan } from './creator/component-preflight.js'
 
 const LEGACY_MUTATIONS = new Set(['/profiles/create', '/profiles/save', '/profiles/rollback', '/profiles/copy', '/profiles/import', '/rsi/run', '/rsi/adopt', '/rsi/reject'])
+const PLUGIN_PKG = (() => {
+  try { return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) }
+  catch { return { name: 'sagemed-harness', version: '0.0.0' } }
+})()
+const RELEASES_URL = 'https://github.com/uni-medical/Sage-Med-Harness/releases'
+function compareSemver(a, b) {
+  const parse = v => String(v ?? '').replace(/^v/i, '').split('-')[0].split('.').map(n => Number.parseInt(n, 10) || 0)
+  const pa = parse(a), pb = parse(b)
+  for (let i = 0; i < 3; i++) { if (pa[i] !== pb[i]) return pa[i] - pb[i] }
+  return 0
+}
+async function checkPluginUpdate() {
+  const current = String(PLUGIN_PKG.version || '0.0.0')
+  const sources = [
+    {
+      url: 'https://api.github.com/repos/uni-medical/Sage-Med-Harness/releases/latest',
+      headers: { accept: 'application/vnd.github+json', 'user-agent': `sagemed-harness/${current}` },
+      parse: data => ({ latest: String(data?.tag_name || '').replace(/^v/i, '').trim(), releaseUrl: typeof data?.html_url === 'string' && /^https:\/\//.test(data.html_url) ? data.html_url : RELEASES_URL }),
+    },
+    {
+      url: `https://registry.npmjs.org/${encodeURIComponent(PLUGIN_PKG.name || 'sagemed-harness')}/latest`,
+      headers: { accept: 'application/json' },
+      parse: data => ({ latest: String(data?.version || '').trim(), releaseUrl: RELEASES_URL }),
+    },
+  ]
+  for (const src of sources) {
+    try {
+      const res = await fetch(src.url, { headers: src.headers, signal: AbortSignal.timeout(6000) })
+      if (!res.ok) continue
+      const parsed = src.parse(await res.json())
+      if (parsed.latest && /^\d+\.\d+\.\d+/.test(parsed.latest)) {
+        return { name: PLUGIN_PKG.name || 'sagemed-harness', current, latest: parsed.latest, updateAvailable: compareSemver(parsed.latest, current) > 0, releaseUrl: parsed.releaseUrl, checkedAt: new Date().toISOString() }
+      }
+    } catch {}
+  }
+  return { name: PLUGIN_PKG.name || 'sagemed-harness', current, latest: null, updateAvailable: false, releaseUrl: RELEASES_URL, error: 'unavailable', checkedAt: new Date().toISOString() }
+}
 
 // Exact allowlist only: never resolve a request path into the filesystem.
 const TASK_ASSETS = new Map([
@@ -108,7 +145,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
         // host's own static assets; every data and mutation route requires a session.
         if (!TASK_ASSETS.has(p)) rejected(req)
         if (p === '/creator' || p.startsWith('/creator/')) {
-          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/components', '/creator/component-configuration','/creator/authorization'].includes(p)) {
+          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/components', '/creator/component-configuration', '/creator/authorization', '/creator/agent/rename', '/creator/agent/remove', '/creator/draft/hide'].includes(p)) {
             requireCreatorOrigin(req, creatorCsrfToken)
             taskParams(q, [], [])
             if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
@@ -145,12 +182,26 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
               if (Object.keys(body).some(key => !['requestId', 'decision'].includes(key)) || typeof body.requestId !== 'string' || !body.requestId || !['confirm', 'dismiss'].includes(body.decision)) throw taskError(400, 'Expected requestId and confirm or dismiss decision')
               return sendJson(res, await creator.resolveSave(body.requestId, body.decision))
             }
+            if (p === '/creator/agent/rename') {
+              if (Object.keys(body).some(key => !['experimentId', 'name'].includes(key)) || typeof body.experimentId !== 'string' || !body.experimentId || body.experimentId.length > 160 || typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 200) throw taskError(400, 'Expected experimentId and valid agent name')
+              return sendJson(res, await creator.renameAgent({ experimentId: body.experimentId, name: body.name }))
+            }
+            if (p === '/creator/agent/remove') {
+              if (Object.keys(body).some(key => key !== 'experimentId') || typeof body.experimentId !== 'string' || !body.experimentId || body.experimentId.length > 160) throw taskError(400, 'Expected experimentId')
+              return sendJson(res, await creator.removeAgent({ experimentId: body.experimentId }))
+            }
+            if (p === '/creator/draft/hide') {
+              if (Object.keys(body).some(key => key !== 'experimentId') || typeof body.experimentId !== 'string' || !body.experimentId || body.experimentId.length > 160) throw taskError(400, 'Expected experimentId')
+              return sendJson(res, await creator.hideDraft({ experimentId: body.experimentId }))
+            }
             if (Object.keys(body).some(key => !['sessionId', 'presetId', 'name', 'kind', 'key', 'updatedAt'].includes(key)) || typeof body.sessionId !== 'string' || !body.sessionId || typeof body.presetId !== 'string' || !body.presetId) throw taskError(400, 'Expected conversation index metadata')
             return sendJson(res, await creator.rememberConversation(body))
           }
           if (req.method !== 'GET') return errJson(res, 'Use the native creator conversation for mutations', 405)
           if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
-          if (p === '/creator') { taskParams(q, [], []); return sendJson(res, { ...creator.summary(), ...await readComponentStatus(creator.ecosystem), csrfToken: creatorCsrfToken }) }
+          if (p === '/creator/version') { taskParams(q, [], []); return sendJson(res, { name: PLUGIN_PKG.name || 'sagemed-harness', version: String(PLUGIN_PKG.version || '0.0.0'), releasesUrl: RELEASES_URL }) }
+          if (p === '/creator/check-update') { taskParams(q, [], []); return sendJson(res, await checkPluginUpdate()) }
+          if (p === '/creator') { taskParams(q, [], []); return sendJson(res, { ...creator.summary(), pluginVersion: String(PLUGIN_PKG.version || '0.0.0'), ...await readComponentStatus(creator.ecosystem), csrfToken: creatorCsrfToken }) }
           if (p === '/creator/component-configuration') {
             taskParams(q, ['id','sessionId'], ['id','sessionId'])
             try{return sendJson(res,await creator.ecosystem.configuration.describe(q.get('id'),q.get('sessionId')))}

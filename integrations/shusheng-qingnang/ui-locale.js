@@ -126,6 +126,33 @@
   '不支持当前接入':'Current integration unsupported','已安装 · 待试用':'Installed · Awaiting trial',
   'CLI 调用结果未核实':'CLI call outcome unverified','CLI 调用失败':'CLI call failed','MCP 工具调用失败':'MCP tool call failed'});
  Object.assign(dictionary,{'模型额度不足，比较已暂停；已完成结果和当前版本已保留。':'Model quota exhausted. Comparison paused; completed results and the current version are retained.','模型服务限流，比较已暂停；已完成结果和当前版本已保留。':'Model service rate limit reached. Comparison paused; completed results and the current version are retained.'});
+ Object.assign(dictionary,{
+  '文献证据提取':'Literature Evidence Extraction',
+  '临床数据统计':'Clinical Data Statistics',
+  '循证方案梳理':'Evidence-Based Protocol Review',
+  '请提取指定临床试验或我上传文献中的样本量、主要终点事件数、对照结果与研究局限，输出带 PMID/DOI 的核对表。':'Extract sample sizes, primary endpoint event counts, comparator outcomes, and study limitations from the specified clinical trials or my uploaded literature, and output a checklist with PMID/DOI.',
+  '请读取当前工作区的数据文件，使用脚本精确计算各组事件率与合并率（不要口算），并生成带数据来源说明的核对报告。':'Read the data files in the current workspace, run a script to accurately compute group event rates and pooled rates (do not calculate mentally), and generate a verification report with data source notes.',
+  '请围绕指定疾病或用药，检索并梳理临床指南核心要点、纳排标准与风险提示，先和我确认研究范围与交付形式。':'Search and summarize key clinical guideline points, inclusion/exclusion criteria, and risk warnings for the specified disease or medication. Confirm the research scope and deliverable format with me first.',
+  '重命名':'Rename',
+  '从列表移除':'Remove from list',
+  '隐藏':'Hide',
+  '正在隐藏…':'Hiding…',
+  '智能体名称':'Agent name',
+  '保存名称':'Save name',
+  '保存中…':'Saving…',
+  '确认移除':'Confirm removal',
+  '移除中…':'Removing…',
+  '仅从「我的智能体」列表移除，保留底层版本与审计记录。':'Removes only from My Agents; underlying versions and audit records are kept.',
+  '版本与更新':'Version & Updates',
+  '检查更新':'Check for updates',
+  '检查中…':'Checking…',
+  '已是最新版本。':'Already up to date.',
+  '发现新版本':'New version available:',
+  '请前往 DSH 插件管理更新或下载新版发行包。':'Update in DSH Plugin Manager or download the latest release package.',
+  '无法连接更新源，请检查网络或前往发布页查看。':'Could not reach update source. Check your network or open Releases.',
+  '点击下方按钮手动检查新版本（不会后台联网）。':'Click below to manually check for updates (no background requests).',
+  '发布页':'Releases'
+ });
  function text(source){if(locale!=='en'||typeof source!=='string')return source;
   if(Object.hasOwn(dictionary,source))return dictionary[source];
   const trimmed=source.trim();if(Object.hasOwn(dictionary,trimmed))return source.slice(0,source.indexOf(trimmed))+dictionary[trimmed]+source.slice(source.indexOf(trimmed)+trimmed.length);
