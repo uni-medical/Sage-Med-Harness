@@ -1469,7 +1469,7 @@ const metadata = {
 }
 
 test('Creator verifies a native CLI launcher installed outside the command search path', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-creator-cli-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-creator-cli-'))
   const entryId = 'cli:fixture/bibliography/catalog-query'
   let home
   try {
@@ -1508,8 +1508,10 @@ test('Creator verifies a native CLI launcher installed outside the command searc
 })
 
 test('uninstalls a receipt-owned GitHub Python MCP using its source identity', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'sage-source-mcp-uninstall-'))
+  const home = await mkdtemp(join(await realpath(tmpdir()), 'sage-source-mcp-uninstall-'))
+  const previousDsh = process.env.DSH_FORGE_DSH_ENTRY
   try {
+    process.env.DSH_FORGE_DSH_ENTRY = import.meta.filename
     const revision = 'a'.repeat(40)
     const repository = 'https://github.com/example/reports'
     const plan = githubSourcePackagePlan('mcp', 'reports', { repository, revision, packageName: 'reports', version: '1.0.0' }, 'python', home, undefined)
@@ -1520,6 +1522,7 @@ test('uninstalls a receipt-owned GitHub Python MCP using its source identity', a
     await writeFile(plan.destination, block)
     const id = await writeReceipt(home, plan, plan.destination)
     const options = {dshHome: home, run: async argv => {
+      assert.deepEqual(argv.slice(0, 2), [process.execPath, import.meta.filename])
       assert.ok(argv.includes('--dump-config'))
       return {exitCode: 0, stdout: '[]\n', stderr: ''}
     }}
@@ -1535,6 +1538,8 @@ test('uninstalls a receipt-owned GitHub Python MCP using its source identity', a
     assert.equal((await readFile(plan.destination, 'utf8')).trim(), '[]')
     await assert.rejects(stat(providerPath), {code: 'ENOENT'})
   } finally {
+    if (previousDsh === undefined) delete process.env.DSH_FORGE_DSH_ENTRY
+    else process.env.DSH_FORGE_DSH_ENTRY = previousDsh
     await rm(home, {recursive: true, force: true})
   }
 })
@@ -1917,7 +1922,7 @@ test('Taiwan Health tool Entries select the reviewed local build and preserve th
 })
 
 test('a pinned npm source with an empty runtime graph can record dependency evidence without a lock', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-empty-npm-source-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-empty-npm-source-'))
   const subpath = 'npm/fixture'
   const providerPath = join(root, 'provider')
   const manifest = join(providerPath, subpath, 'package.json')
@@ -2290,7 +2295,7 @@ test('optional Creator fields keep the previous record key and required fields s
 })
 
 test('Creator imports only fixed Python proxy references and resolves them on connect', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-mcp-python-proxy-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-mcp-python-proxy-'))
   const previousNoProxy = process.env.NO_PROXY
   const previousLowercase = process.env.no_proxy
   try {
@@ -2339,7 +2344,7 @@ test('Creator imports only fixed Python proxy references and resolves them on co
 })
 
 test('Creator imports a locked scoped npm MCP and freezes a large JavaScript entrypoint', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-mcp-npm-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-mcp-npm-'))
   try {
     const id = 'mcp:example/reports/get_metadata'
     const home = await prepareMcpHome(root, id)
@@ -2392,7 +2397,7 @@ test('Creator imports a locked scoped npm MCP and freezes a large JavaScript ent
 })
 
 test('Creator imports the pinned GitHub Node launcher, source evidence and installed dependency lock', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-github-npm-creator-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-github-npm-creator-'))
   const sha256 = value => createHash('sha256').update(value).digest('hex')
   try {
     const id = 'mcp:example/reports/get_metadata'
@@ -2451,7 +2456,7 @@ test('Creator imports the pinned GitHub Node launcher, source evidence and insta
 })
 
 test('Creator binds a reviewed GitHub Python MCP from its native isolated receipt', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-github-python-creator-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-github-python-creator-'))
   try {
     const id = 'mcp:example/reports/get_metadata'
     const home = await prepareMcpHome(root, id)
@@ -2508,7 +2513,7 @@ test('Creator binds a reviewed GitHub Python MCP from its native isolated receip
 })
 
 test('Creator binds a reviewed source-only Python MCP and verifies the raw source tree', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-creator-raw-source-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-creator-raw-source-'))
   try {
     const entryId = 'mcp:example/trials/list_trials'
     const home = await prepareMcpHome(root, entryId)
@@ -2645,7 +2650,7 @@ test('Deep Research binds the selected tool to its configured loopback MCP endpo
 })
 
 test('Creator binds only the reviewed credential-free HTTPS MCP endpoint and selected tool', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-remote-mcp-creator-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-remote-mcp-creator-'))
   try {
     const id = 'mcp:example/remote/get_metadata'
     const home = await prepareMcpHome(root, id)

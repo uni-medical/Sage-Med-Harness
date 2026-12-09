@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -206,7 +206,7 @@ test('reviewed Skill repairs require both the pinned identity and its original b
 })
 
 test('installs and snapshots the same normalized Skill over the normal installer entry point', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'sage-skill-manifest-test-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-skill-manifest-test-'))
   try {
     const entryId = 'skill:example/reports/reports'
     const revision = 'a'.repeat(40)
