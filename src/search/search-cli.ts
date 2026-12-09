@@ -59,6 +59,7 @@ export interface SearchEntry {
   sourceEntryId?: string
   sourceEntrySha256?: string
   runtimeCompatibility?: EntryRuntimeCompatibility
+  requiredEnvRefs?: string[]
   mirrorCount?: number
 }
 export interface SearchSnapshot {
@@ -237,7 +238,7 @@ export function projectSearchEntries(products: CatalogUnitEntry[], registry: Cap
       assert(c.id === expected, 'search source tool name or capability identity changed; rebuild capability registry: ' + product.id)
     }
     const route = entryIndexResult(product)
-    return {id: product.id, ...(product.harness ? {harness: product.harness} : {}), type: product.type, name: entry.name, description: entry.description, inventoryOrigin: {kind: raw.userEntry || intakeIds.has(product.id) ? 'added' as const : 'native' as const, route: raw.userEntry ? 'user-inventory' as const : intakeIds.has(product.id) ? 'intake' as const : 'catalog' as const}, ...(raw.userEntry ? {sourceEntryId: raw.userEntry.stableId} : {}), capabilities: capabilities.get(product.id) ?? [], source: product.source, tags: entry.tags, trust: product.trust, searchable: !excluded.has(product.id) && !entry.planned, planned: entry.planned,
+    return {id: product.id, ...(product.harness ? {harness: product.harness} : {}), type: product.type, name: entry.name, description: entry.description, inventoryOrigin: {kind: raw.userEntry || intakeIds.has(product.id) ? 'added' as const : 'native' as const, route: raw.userEntry ? 'user-inventory' as const : intakeIds.has(product.id) ? 'intake' as const : 'catalog' as const}, ...(raw.userEntry ? {sourceEntryId: raw.userEntry.stableId} : {}), ...(product.install?.requiredEnvRefs?.length ? {requiredEnvRefs: product.install.requiredEnvRefs} : {}), capabilities: capabilities.get(product.id) ?? [], source: product.source, tags: entry.tags, trust: product.trust, searchable: !excluded.has(product.id) && !entry.planned, planned: entry.planned,
       availability: {installationRoute: route.installability, serviceAvailable: null, runtime: 'not-assessed' as const}}
   }).sort((a, b) => a.id.localeCompare(b.id))
 }

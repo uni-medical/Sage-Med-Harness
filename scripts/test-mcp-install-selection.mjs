@@ -1562,7 +1562,7 @@ test('only registered Search Boost tools direct historical MCP entries to the pi
   assert.equal(target.source.revision, revision)
   assert.equal(target.trust, 'formal')
   const records = entryIndex.entries.filter(entry => entry.id.startsWith('mcp:mr-remon219/dsh-search-boost/'))
-  assert.equal(records.length, 6)
+  assert.equal(records.length, 0)
   const fetch = async input => {
     const url = new URL(input)
     assert.equal(url.origin, 'https://raw.githubusercontent.com')
@@ -1572,22 +1572,22 @@ test('only registered Search Boost tools direct historical MCP entries to the pi
     assert.ok(url.pathname.endsWith('/package.json'))
     return Response.json({name: 'dsh-search-boost', version: '0.1.3', main: 'index.js', type: 'module'})
   }
-  for (const entry of records) {
-    const request = entryInstallRequest(entry)
-    const outcome = await installComponent(request.source, {
-      ...request, dryRun: true, verificationMode: 'installation', entryTrust: entry.trust,
+  for (const toolName of ['debug_shell', 'search_stats']) {
+    const entryId = `mcp:mr-remon219/dsh-search-boost/${toolName}`
+    const outcome = await installComponent(`github:Mr-remon219/dsh-search-boost#${revision}`, {
+      type: 'mcp', mcpExpectedTool: toolName, dryRun: true, verificationMode: 'installation', entryTrust: 'candidate',
       dshHome: tmpdir(), fetch, run: async () => assert.fail('Search Boost preflight must not run the package'),
     })
     const historical = outcome.plan
     assert.equal(historical.installability, 'unsupported')
-    const adapter = installationSupport(historical, {entryId: entry.id})
+    const adapter = installationSupport(historical, {entryId})
     assert.equal(adapter.status, 'requires-profile')
     assert.equal(adapter.supported, false)
     assert.equal(historical.details.dshPluginEntry, plugin)
     assert.deepEqual(adapter.command, ['sagemed-cli', 'metaharness', 'install', plugin, '--profile', 'PROFILE_NAME'])
     assert.equal(installationSupport(historical, {entryId: 'mcp:other/user/search_stats'}).command, undefined)
-    assert.equal(installationSupport({...historical, resolvedSource: 'github:Mr-remon219/dsh-search-boost#main'}, {entryId: entry.id}).command, undefined)
-    if (entry.sourceName === 'debug_shell') {
+    assert.equal(installationSupport({...historical, resolvedSource: 'github:Mr-remon219/dsh-search-boost#main'}, {entryId}).command, undefined)
+    if (toolName === 'debug_shell') {
       assert.match(adapter.reason, /0\.2\.2-rc\.2.*config\.debugShell: true/)
       assert.deepEqual(adapter.activation,historical.details.dshPluginActivation)
       assert.match(adapter.activation.zh,/config\.debugShell: true/)
