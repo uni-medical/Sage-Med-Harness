@@ -20,7 +20,7 @@ flowchart LR
   CLI -->|search / inspect / neighbors| U["用户或 Agent"]
   CLI -->|install / uninstall| P["DSH Profile<br/>Plugin、Skill、MCP、隔离 CLI"]
   CLI -->|metaharness| H["Harness 声明 → 装配 → 运行 → 反馈"]
-  CLI -->|create| E["integrations/entry-production/"]
+  CLI -->|create| C["本地模型 / 文献检索 → 草稿与准入"]
   CLI -->|evaluate| K["integrations/qc-kit/"]
   CARDS["cards/<br/>展示卡片与市场快照"] --> W["integrations/shusheng-qingnang/"]
   W -->|med_cli / dist 模块| CLI
@@ -28,12 +28,12 @@ flowchart LR
 
 | 顶层目录 | 内容与职责 | 打包边界 |
 | :--- | :--- | :--- |
-| `domain_resources/` | `entry-index.json`（10,438 条 Entry）、`semantics/`（`entries.jsonl`, `manifest.json`, `taxonomy-v1.json`）、`install/`（`specs/` 6,454 份 YAML、`pinned_deps/`、`patches/`、`NOTES.zh.md`）、`policies/`（`entry-qa-policy.json` 及 `dev/{overrides.json,evidence/}`） | 随 `sagemed-cli` npm 包分发（独立包省去 `specs/` 改用 `dist/indexes/catalog-index.json.gz`） |
+| `domain_resources/` | `entry-index.json`（10,432 条 Entry）、`semantics/`（`entries.jsonl`, `manifest.json`, `taxonomy-v1.json`）、`install/`（`specs/` 6,453 份 YAML、`pinned_deps/`、`patches/`、`README.md`）、`policies/`（`entry-qa-policy.json` 及 `dev/{overrides.json,evidence/}`） | 随 `sagemed-cli` npm 包分发（独立包省去 `specs/` 改用 `dist/indexes/catalog-index.json.gz`） |
 | `runtime_controls/` | `inventory.json`（432 条论文机制清单）、`native-runtime.json`、`plugins/`、`checks/`、`README.md` | `inventory.json` 与 `native-runtime.json` 随 npm 包分发；`plugins/` 与 `checks/` 由发版脚本按 Git blob 校验装入独立包 |
-| `graph/` | `capabilities/`（能力索引、接口、检索质量先验）、`relations/`（组件关系及激活/审计、论文插件关系）、`compositions/`、`atlas/`（工作台能力星图） | `capabilities/`、`relations/`、`compositions/` 随 npm 包分发；`atlas/` 仅随工作台独立包分发 |
+| `graph/` | `capabilities/`（能力索引、接口、检索质量先验）、`relations/`（组件关系与论文插件关系）、`compositions/`、`atlas/`（工作台能力星图） | `capabilities/`、`relations/`、`compositions/` 随 npm 包分发；`atlas/` 仅随工作台独立包分发 |
 | `cards/` | 面向用户与工作台的卡片、质量评估汇总、展示元数据与 `market-snapshots/` | 仅随工作台独立包分发，不打入 `sagemed-cli` npm 包 |
-| `cli/` | `bin/`（`sagemed-cli.ts` / `sagemed-cli-dev.ts`）、`commands/`（7 类公开命令）、`dev-commands/`（维护命令）、`core/`（4 层核心引擎）、`scripts/`（6 个构建发版脚本）、`tests/`（24 个测试 + 2 个烟雾脚本） | 经 `tsc` 编译至 `dist/`，派生索引输出至 `dist/indexes/{catalog-index,search-index}.json` |
-| `integrations/` | `shusheng-qingnang/`（书生·青囊 DSH 插件工作台）、`qc-kit/`（可选评估引擎清单 `release.json`）、`entry-production/`（本地 Entry 生产服务） | `qc-kit/release.json` 随 npm 包分发；工作台独立发包 |
+| `cli/` | `bin/`（`sagemed-cli.ts` / `sagemed-cli-dev.ts`）、`commands/`（7 类公开命令）、`dev-commands/`（维护命令）、`core/`（4 层核心引擎）、`scripts/`（6 个构建发版脚本）、`tests/`（25 个测试 + 2 个烟雾脚本） | 经 `tsc` 编译至 `dist/`，派生索引输出至 `dist/indexes/{catalog-index,search-index}.json` |
+| `integrations/` | `shusheng-qingnang/`（书生·青囊 DSH 插件工作台）、`qc-kit/`（可选评估引擎清单 `release.json`） | `qc-kit/release.json` 随 npm 包分发；工作台独立发包 |
 | `docs/` | 关键操作与规范文档（`install`、`cli`、`metaharness`、`evaluate`、`architecture.zh`、`licenses`、`CONTRIBUTING`）及 `schemas/`、`assets/`、`examples/` | `docs/*.md`、`docs/schemas/`、`docs/assets/` 及运行示例随 npm 包分发 |
 
 用户增量库存与本地安装覆写默认保存在 `~/.dsh-med/user-inventory/`（含 `install-overrides.json`，可通过 `DSH_MED_USER_INSTALL_OVERRIDES` 单独覆盖）与 `~/.dsh-med/formal-inventory/`（可通过 `DSH_MED_USER_INVENTORY` / `DSH_MED_FORMAL_INVENTORY` 覆盖），独立于官方维护文件（`domain_resources/entry-index.json` 与 `domain_resources/policies/entry-qa-policy.json`）。
@@ -85,6 +85,5 @@ flowchart LR
 | `npm run release:standalone -- --out DIR` | 构建工作台 standalone 独立包 |
 | `node cli/tests/smoke-standalone-package.mjs DIR` | 在无宿主、无配置环境中解包并冒烟验证 CLI 与工作台 |
 | `pnpm run release:prepare -- --out DIR` | 生成离线生态发行目录 |
-| `pnpm run entry:serve` | 启动本地 Entry 生产服务（`integrations/entry-production/`） |
 
 CI（`.github/workflows/ci.yml`）在 Linux、Windows、macOS 上依次执行类型检查、构建、目录校验、确定性测试集、standalone 打包与冒烟验证。

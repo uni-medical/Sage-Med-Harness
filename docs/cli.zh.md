@@ -121,7 +121,7 @@ sagemed-cli create revise --draft "<draft-id>" --feedback "补充来源页码与
 
 ### 配置 Skill 所需的 API
 
-可选[部署 Entry 服务](../integrations/entry-production/README.md)以增强需求调研，并配置服务地址（未配置时自动走本地模型 + 公开检索兜底）：
+可选配置外部 Entry 调研服务地址以增强需求调研（未配置时自动走本地模型 + 公开检索兜底）：
 
 ```bash
 sagemed-cli metaharness edit api configure entry-service --base-url http://127.0.0.1:8093 --public

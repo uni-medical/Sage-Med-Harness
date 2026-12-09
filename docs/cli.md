@@ -119,7 +119,7 @@ Continue using the current draft ID and review digest. For paper plugins, pass `
 
 ### Configure APIs required by Skills
 
-Optionally [deploy an Entry service (Chinese)](../integrations/entry-production/README.md) for enhanced requirement research (without it, `create` uses local model + public research fallback):
+Optionally configure an external Entry research service URL (without it, `create` uses local model + public research fallback):
 
 ```bash
 sagemed-cli metaharness edit api configure entry-service --base-url http://127.0.0.1:8093 --public
