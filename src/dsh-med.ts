@@ -39,6 +39,7 @@ async function main(args: string[]): Promise<void> {
     process.stdout.write(topic && Object.hasOwn(topics, topic) ? topics[topic]! : organizedHelp); return
   }
   if (route.kind === 'legacy') return legacy(route.args)
+  if (route.kind === 'repair') return (await import('./cli/repair-cli.js')).repairCommand(route.args)
   if (route.kind === 'evaluate') return (await import('./cli/evaluate-cli.js')).evaluationCommand(route.args)
   if (route.kind === 'api') return (await import('./cli/api-config-cli.js')).apiCommand(route.args)
   if (route.kind === 'search') return (await import('./search/search-cli.js')).searchCommand(route.args)

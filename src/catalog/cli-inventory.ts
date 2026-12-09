@@ -9,6 +9,7 @@ import {defaultEntryIndexPath, loadEntryIndex, type EntryIndex} from '../entry/e
 import {defaultCapabilityRegistryPath, loadCapabilityRegistry, parseCapabilityRegistry, type CapabilityRegistry} from '../relations/capability-registry.js'
 import {INTAKE_DECISIONS, assertIntakePath, assertNoIntakePublication, publishedIntakeIds, readIntakeFile} from '../entry/entry-intake-state.js'
 import {defaultUserInventoryRoot, loadUserInventory, userInventoryPath, withUserInventory, type UserInventory, type UserInventoryReadOptions} from '../inventory/user-inventory.js'
+import {applyUserInstallOverridesToIndex, defaultUserInstallOverridesPath, loadUserInstallOverrides} from '../entry/user-install-overrides.js'
 import {snapshotDigest, freezeDigestSnapshot} from '../shared/snapshot-digest.js'
 
 /** Embedded callers require this marker before relying on explicit Formal scope. */
@@ -49,11 +50,17 @@ export async function loadCliCapabilityRegistry(path = defaultCapabilityRegistry
   const {native, intake} = await loadValidatedNativeRegistry(path)
   return withUserInventory(withNativePluginRegistry(native, undefined, intake), await loadUserInventory(userRoot, options), userInventoryPath(userRoot))
 }
-/** 数据：标准 Entry 索引和用户集合；算法：联合详情/安装/规划查找范围，保持各自来源与 Candidate 状态。此视图不能交给目录发布写入器。 */
-export async function loadCliEntryIndex(path = defaultEntryIndexPath(), userRoot = defaultUserInventoryRoot(), options: UserInventoryReadOptions = {}): Promise<EntryIndex> {
+/** 数据：标准 Entry 索引和用户集合（不含用户本地 install-overrides 映射）；供安装与修复读取官方基线。 */
+export async function loadOfficialCliEntryIndex(path = defaultEntryIndexPath(), userRoot = defaultUserInventoryRoot(), options: UserInventoryReadOptions = {}): Promise<EntryIndex> {
   const native = await loadEntryIndex(path), added = await loadUserInventory(userRoot, options)
   const runtime = resolve(path) === defaultEntryIndexPath() ? nativePluginEntries() : []
   return mergeCliEntries(native, added, runtime)
+}
+/** 数据：标准 Entry 索引、用户集合与用户本地 install-overrides；算法：读取时联合官方层与用户层状态，不写回官方文件。 */
+export async function loadCliEntryIndex(path = defaultEntryIndexPath(), userRoot = defaultUserInventoryRoot(), options: UserInventoryReadOptions = {}): Promise<EntryIndex> {
+  const official = await loadOfficialCliEntryIndex(path, userRoot, options)
+  const overrides = await loadUserInstallOverrides(defaultUserInstallOverridesPath(userRoot))
+  return applyUserInstallOverridesToIndex(official, overrides)
 }
 function mergeCliEntries(native: EntryIndex, added: Pick<UserInventory, 'entries'>, runtime: EntryIndex['entries'] = []): EntryIndex {
   const additions = [...runtime, ...added.entries.map(row => row.entry)]
@@ -137,7 +144,9 @@ export function createCliInventoryReader(root = resolve(dirname(defaultCapabilit
     async loadCliEntryIndex(_path?: string, userRoot = defaultUserInventoryRoot(), options: UserInventoryReadOptions = {}) {
       assert(_path === undefined, 'cached CLI reader uses its configured catalog root')
       // Entry fallback has its own sources; broken derived capabilities do not disable it.
-      return mergeCliEntries((await entriesSnapshot()).view, await loadUserInventory(userRoot, options))
+      const official = mergeCliEntries((await entriesSnapshot()).view, await loadUserInventory(userRoot, options))
+      const overrides = await loadUserInstallOverrides(defaultUserInstallOverridesPath(userRoot))
+      return applyUserInstallOverridesToIndex(official, overrides)
     },
   }
 }

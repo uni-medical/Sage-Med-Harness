@@ -99,6 +99,7 @@ export const organizedFullHelp = `${detailedHelp}
   sagemed-cli catalog recover --apply [--json]
   sagemed-cli catalog recover --scope intake --workspace FILE --apply
   sagemed-cli catalog promote --api-url URL --id ID [--token-env NAME]
+  sagemed-cli repair status|demote|promote|run|reset|sync-official ...（别名 receipt；双层安装回执与 Formal↔Candidate 修复）
   sagemed-cli forge github|build|verify|ecosystem [原 biomed-forge 参数]
 
 兼容映射（保留已有脚本调用）：
@@ -221,7 +222,7 @@ context/result 读取已有记录；assessment 接入外部评价；trajectory �
 执行、程序检查和科学评价分别记录。execute 和 runs 的旧调用继续兼容。
 `
 
-export type CliRoute = { kind: 'help' | 'legacy' | 'graph' | 'entry-edit' | 'create' | 'forge' | 'meta' | 'execute' | 'check' | 'search' | 'api' | 'evaluate'; args: string[] }
+export type CliRoute = { kind: 'help' | 'legacy' | 'graph' | 'entry-edit' | 'create' | 'forge' | 'meta' | 'execute' | 'check' | 'search' | 'api' | 'evaluate' | 'repair'; args: string[] }
 
 /** 数据：run 或旧 runs 的参数；算法：识别记录子命令，保留原执行参数和各读取服务的协议。 */
 function runRoute(args: string[], recordsOnly = false): CliRoute {
@@ -242,6 +243,7 @@ export function resolveCliRoute(argv: string[]): CliRoute {
   if (!command || ['--help', '-h'].includes(command)) return {kind: 'help', args: []}
   if (command === '--help-all') {if (args.length) throw Error('--help-all does not accept arguments'); return {kind: 'help', args: ['all']}}
   if (command === 'api') return {kind: 'api', args}
+  if (command === 'repair' || command === 'receipt') return {kind: 'repair', args}
   if (command === 'evaluate') return {kind: 'evaluate', args}
   if (command === 'create') return {kind: 'create', args}
   if (command === 'paper2plugin') throw Error('论文组件操作使用 sagemed-cli create --help')

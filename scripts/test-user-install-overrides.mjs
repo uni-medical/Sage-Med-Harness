@@ -1,0 +1,255 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { createHash } from 'node:crypto'
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import {
+  applyUserInstallOverridesToEntry,
+  loadUserInstallOverrides,
+  matchingUserInstallOverride,
+  parseUserInstallOverrides,
+  parseUserInstallOverrideSpec,
+  recordUserInstallDemotion,
+  recordUserInstallPromotion,
+  resolveSystemInstallRecord,
+} from '../dist/entry/user-install-overrides.js'
+import { findEntry, loadEntryIndex } from '../dist/entry/entry-index.js'
+import { loadCatalog } from '../dist/catalog/catalog.js'
+import { loadEntryQaPolicy } from '../dist/entry/entry-qa-policy.js'
+
+const execFileAsync = promisify(execFile)
+const ROOT = process.cwd()
+const CLI_BIN = resolve(ROOT, 'dist/dsh-med.js')
+const FORMAL_SKILL_ID = 'skill:rrmaram2000/matlab-toolbox-skills/matlab-medical-imaging-toolbox-v2-d34fe022'
+const FORMAL_CLI_WITH_ENV_ID = 'cli:arcinstitute/sragent/sragent-3af3a53a'
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+async function runCli(args, env) {
+  try {
+    const { stdout, stderr } = await execFileAsync(process.execPath, [CLI_BIN, ...args], {
+      cwd: ROOT,
+      env: { ...process.env, ...env },
+      maxBuffer: 16 * 1024 * 1024,
+    })
+    return { exitCode: 0, stdout, stderr }
+  } catch (error) {
+    return {
+      exitCode: typeof error.code === 'number' ? error.code : 1,
+      stdout: error.stdout ?? '',
+      stderr: error.stderr ?? '',
+    }
+  }
+}
+
+test('system layer checks all 3 official files, user layer manages formal<->candidate, and repair loop restores formal', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'sage-main-two-layer-'))
+  try {
+    const overridesPath = join(work, 'install-overrides.json')
+    const dshHome = join(work, 'dsh-home')
+    const userInv = join(work, 'user-inventory')
+    const env = {
+      DSH_HOME: dshHome,
+      DSH_MED_USER_INVENTORY: userInv,
+      DSH_MED_USER_INSTALL_OVERRIDES: overridesPath,
+    }
+
+    const officialEntryIndexPath = resolve(ROOT, 'data/entry-index.json')
+    const officialQaPolicyPath = resolve(ROOT, 'data/entry-qa-policy.json')
+    const entryIndexBefore = sha256(await readFile(officialEntryIndexPath))
+    const qaPolicyBefore = sha256(await readFile(officialQaPolicyPath))
+
+    // 1. Direct programmatic check of all 3 official system-layer files
+    const [entryIndex, catalog, qaPolicy] = await Promise.all([
+      loadEntryIndex(),
+      loadCatalog(),
+      loadEntryQaPolicy(ROOT),
+    ])
+    const formalSkill = findEntry(entryIndex, FORMAL_SKILL_ID)
+    assert.ok(formalSkill)
+    const sysRecord = resolveSystemInstallRecord(formalSkill, catalog, qaPolicy)
+    assert.equal(sysRecord.officialTrust, 'formal')
+    assert.equal(sysRecord.entryIndexPresent, true)
+    assert.equal(sysRecord.pluginSpecPresent, true)
+    assert.equal(sysRecord.qaPolicyEligible, true)
+    assert.equal(sysRecord.systemReady, true)
+
+    // 2. CLI `receipt status` (alias of `repair status`) exposes systemLayer + aiRepairContext
+    const status0 = await runCli(['receipt', 'status', FORMAL_CLI_WITH_ENV_ID, '--json'], env)
+    assert.equal(status0.exitCode, 0, status0.stderr)
+    const status0Json = JSON.parse(status0.stdout)
+    assert.equal(status0Json.officialTrust, 'formal')
+    assert.equal(status0Json.effectiveTrust, 'formal')
+    assert.equal(status0Json.systemLayer.systemReady, true)
+    assert.equal(status0Json.systemLayer.pluginSpecPresent, true)
+    assert.equal(status0Json.systemLayer.qaPolicyEligible, true)
+    assert.ok(status0Json.aiRepairContext.requiredEnvRefs.includes('OPENAI_API_KEY'))
+
+    // 3. Dry-run install defaults to system layer
+    const drySys = await runCli(['install', FORMAL_SKILL_ID, '--dry-run', '--json'], env)
+    assert.equal(drySys.exitCode, 0, drySys.stderr)
+    const drySysJson = JSON.parse(drySys.stdout)
+    assert.equal(drySysJson.installLayer, 'system')
+    assert.equal(drySysJson.systemLayer.systemReady, true)
+
+    // 4. Demote Formal -> Candidate in user layer (official files stay untouched)
+    const demote = await runCli(['repair', 'demote', FORMAL_SKILL_ID, '--reason', 'local network proxy blocked default source', '--json'], env)
+    assert.equal(demote.exitCode, 0, demote.stderr)
+    const demoteJson = JSON.parse(demote.stdout)
+    assert.equal(demoteJson.officialTrust, 'formal')
+    assert.equal(demoteJson.effectiveTrust, 'candidate')
+    assert.equal(demoteJson.officialCatalogUnchanged, true)
+
+    // 5. inspect --section configuration shows both officialTrust=formal and effectiveTrust=candidate
+    const inspected = await runCli(['inspect', FORMAL_SKILL_ID, '--section', 'configuration', '--json'], env)
+    assert.equal(inspected.exitCode, 0, inspected.stderr)
+    const inspectedJson = JSON.parse(inspected.stdout)
+    assert.equal(inspectedJson.officialTrust, 'formal')
+    assert.equal(inspectedJson.effectiveTrust, 'candidate')
+    assert.equal(inspectedJson.systemLayer.systemReady, true)
+    assert.equal(inspectedJson.userInstallOverride.trust, 'candidate')
+
+    // 6. Real install of demoted candidate is gated without --allow-unreviewed
+    const gated = await runCli(['install', FORMAL_SKILL_ID], env)
+    assert.notEqual(gated.exitCode, 0)
+    assert.match(gated.stderr, /candidate/)
+
+    // 7. Create a 2-round repair plan: Round 1 fails (bad source) -> Round 2 succeeds using the pinned offline archive!
+    const planFile = join(work, 'repair-plan.json')
+    await writeFile(planFile, JSON.stringify({
+      attempts: [
+        { source: 'github:nonexistent-owner/nonexistent-repo#0000000000000000000000000000000000000000', type: 'skill', reason: 'round 1 intentionally broken source' },
+        { source: formalSkill.install.source, type: 'skill', requiredEnvRefs: ['LOCAL_ANALYSIS_API_KEY'], reason: 'round 2 verified offline archive' },
+      ],
+    }, null, 2), 'utf8')
+
+    // 8. Run iterative repair loop: Round 1 fails -> Round 2 installs, saves local config, and promotes back to formal
+    const repair = await runCli(['repair', 'run', FORMAL_SKILL_ID, '--plan-file', planFile, '--max-rounds', '3', '--no-user-path', '--json'], env)
+    assert.equal(repair.exitCode, 0, repair.stderr || repair.stdout)
+    const repairJson = JSON.parse(repair.stdout)
+    assert.equal(repairJson.status, 'repaired')
+    assert.equal(repairJson.roundsExecuted, 2)
+    assert.equal(repairJson.effectiveTrust, 'formal')
+    assert.equal(repairJson.roundResults[0].promoted, false)
+    assert.equal(repairJson.roundResults[1].promoted, true)
+    assert.equal(repairJson.savedInstall.source, formalSkill.install.source)
+    assert.deepEqual(repairJson.savedInstall.requiredEnvRefs, ['LOCAL_ANALYSIS_API_KEY'])
+
+    // 8b. Subsequent real install defaults to system layer and succeeds cleanly in a fresh DSH_HOME
+    const freshInstall = await runCli(['install', FORMAL_SKILL_ID, '--no-user-path', '--json'], { ...env, DSH_HOME: join(work, 'dsh-home-fresh') })
+    assert.equal(freshInstall.exitCode, 0, freshInstall.stderr || freshInstall.stdout)
+    const freshJson = JSON.parse(freshInstall.stdout)
+    assert.equal(freshJson.status, 'installed')
+    assert.equal(freshJson.installLayer, 'system')
+    assert.equal(freshJson.systemLayer.systemReady, true)
+
+    // 9. sync-official preview works against verified user receipt without mutating official QA file
+    const syncPreview = await runCli(['repair', 'sync-official', FORMAL_SKILL_ID, '--json'], env)
+    assert.equal(syncPreview.exitCode, 0, syncPreview.stderr)
+    const syncPreviewJson = JSON.parse(syncPreview.stdout)
+    assert.equal(syncPreviewJson.status, 'preview')
+    assert.equal(syncPreviewJson.next.eligible, true)
+
+    // 10. Reset returns to pure system-layer baseline
+    const reset = await runCli(['repair', 'reset', FORMAL_SKILL_ID, '--json'], env)
+    assert.equal(reset.exitCode, 0, reset.stderr)
+    const resetJson = JSON.parse(reset.stdout)
+    assert.equal(resetJson.removed, true)
+    assert.equal(resetJson.effectiveTrust, 'formal')
+
+    // 11. Official files remained completely untouched byte-for-byte throughout all user-layer operations
+    assert.equal(sha256(await readFile(officialEntryIndexPath)), entryIndexBefore)
+    assert.equal(sha256(await readFile(officialQaPolicyPath)), qaPolicyBefore)
+  } finally {
+    await rm(work, { recursive: true, force: true })
+  }
+})
+
+test('user install overrides enforce parser boundaries, symlink rejection, env ref validation, and revision pinning', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'sage-main-overrides-sec-'))
+  try {
+    // Reject invalid env ref names (lowercase / secrets / shell chars)
+    assert.throws(() => parseUserInstallOverrideSpec({ requiredEnvRefs: ['lowercase_bad'] }), /uppercase/)
+    assert.throws(() => parseUserInstallOverrideSpec({ requiredEnvRefs: ['API_KEY=secret'] }), /uppercase/)
+    assert.throws(() => parseUserInstallOverrideSpec({ source: 'bad\nline' }), /invalid install\.source/)
+    assert.throws(() => parseUserInstallOverrideSpec({ arbitraryShell: 'rm -rf /' }), /unsupported install override field/)
+
+    // Reject promoting candidate -> formal without passing QA evidence
+    assert.throws(() => parseUserInstallOverrides({
+      _locked: false,
+      schemaVersion: 1,
+      kind: 'dsh-med-user-install-overrides',
+      entries: [{
+        id: 'mcp:example/repo/tool',
+        source: { repository: 'https://github.com/example/repo', revision: 'a'.repeat(40) },
+        componentId: 'example/repo:mcp:pkg',
+        officialTrust: 'candidate',
+        trust: 'formal',
+        reason: 'missing qa',
+        updatedAt: '2026-12-09T00:00:00.000Z',
+        attempts: 1,
+      }],
+      history: [],
+    }), /passing local QA evidence/)
+
+    // Reject symlinks for overrides file
+    const realFile = join(work, 'real.json')
+    const linkFile = join(work, 'link.json')
+    await writeFile(realFile, '{"_locked":false,"schemaVersion":1,"kind":"dsh-med-user-install-overrides","entries":[],"history":[]}\n', 'utf8')
+    await symlink(realFile, linkFile)
+    await assert.rejects(() => loadUserInstallOverrides(linkFile), /symlink|symbolic/i)
+
+    // Revision pinning: stale override for an old commit is ignored
+    const overridesPath = join(work, 'pinned.json')
+    const sampleEntry = {
+      schemaVersion: 1,
+      id: 'cli:example/tool/run',
+      type: 'cli',
+      provider: 'cli:example/tool',
+      name: 'run',
+      description: 'demo',
+      source: { repository: 'https://github.com/example/tool', revision: 'a'.repeat(40) },
+      evidence: [],
+      categories: [],
+      trust: 'formal',
+      componentId: 'formal:cli:example/tool',
+    }
+    await recordUserInstallDemotion({
+      entry: sampleEntry,
+      officialTrust: 'formal',
+      reason: 'broken on rev A',
+      overridesPath,
+    })
+    const loaded = await loadUserInstallOverrides(overridesPath)
+    assert.ok(matchingUserInstallOverride(loaded, sampleEntry))
+    const bumpedEntry = { ...sampleEntry, source: { repository: sampleEntry.source.repository, revision: 'b'.repeat(40) } }
+    assert.equal(matchingUserInstallOverride(loaded, bumpedEntry), undefined)
+    assert.equal(applyUserInstallOverridesToEntry(bumpedEntry, loaded).trust, 'formal')
+
+    // Passing promotion works once valid QA is provided
+    const promoted = await recordUserInstallPromotion({
+      entry: sampleEntry,
+      officialTrust: 'formal',
+      reason: 'local verified',
+      qa: {
+        layer: 'user',
+        status: 'installed',
+        observedAt: '2026-12-09T10:00:00.000Z',
+        verificationMode: 'startup',
+        installation: 'passed',
+        activation: 'passed',
+        startup: 'passed',
+        receiptSha256: 'c'.repeat(64),
+      },
+      install: { requiredEnvRefs: ['EXAMPLE_API_KEY'] },
+      overridesPath,
+    })
+    assert.equal(promoted.row.trust, 'formal')
+    assert.deepEqual(promoted.row.install?.requiredEnvRefs, ['EXAMPLE_API_KEY'])
+  } finally {
+    await rm(work, { recursive: true, force: true })
+  }
+})
