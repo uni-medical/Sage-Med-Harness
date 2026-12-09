@@ -1,24 +1,28 @@
-<!-- LOCKED: false -->
-# 论文插件生成与修复
+<p>
+  <img src="https://img.shields.io/badge/Language-English-2f6f5e?style=flat-square" alt="English" />
+  <a href="README.zh.md"><img src="https://img.shields.io/badge/%E5%88%87%E6%8D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-426f9b?style=flat-square" alt="中文" /></a>
+</p>
 
-论文插件使用 `sagemed-cli create` 创建和验收。该目录负责 Europe PMC 全文、冻结论文材料、生成提示与失败实现的自动修复。统一 CLI 在 `src/authoring/create-cli.ts`，使用同一草稿、独立准入、Formal 库存和 DSH 安装器。
+# Paper Plugin Generation & Repair
 
-可按仓库的示例从方法笔记生成插件、完成独立准入，并在装配后的命名 Profile 中执行一个实际任务。 [中文流程](../../README.zh.md#创造新组件) · [English walkthrough](../../README.md#create-new-components)
+Paper plugins are created and validated through `sagemed-cli create`. This directory handles Europe PMC full-text retrieval, frozen paper materials, generation prompts, and automated repair of failing implementations. The unified CLI lives at `cli/commands/create/create-cli.ts` and shares the same draft workflow, independent admission checks, Formal inventory, and DSH installer.
+
+You can follow the repository walkthrough to generate a plugin from a method note, pass independent admission, and run a real task in an assembled named Profile: [English walkthrough](../../../../README.md#create-new-components) · [中文流程](../../../../README.zh.md#创造新组件)
 
 ```bash
 sagemed-cli search "context compression" --limit 5
-sagemed-cli create draft "实现证据上下文机制" --from ./method.md --role contextMemory --new-plugin
+sagemed-cli create draft "Implement an evidence-based context mechanism" --from ./method.md --role contextMemory --new-plugin
 sagemed-cli create review --draft DRAFT_ID
 sagemed-cli create build --draft DRAFT_ID --accept DIGEST --checks ./independent.mjs --repair
 sagemed-cli install FORMAL_ENTRY_ID --profile paper-method
 ```
 
-自动从检索结果读取开放全文，用 `create draft QUERY --search-papers`。已知文献用 `--from PMC_ID`。两条路径共用同一个多轮验收入口。独立验收由真实 DSH Profile 执行，按 `build` 返回的 Formal Entry ID 接入 Meta Harness。
+To fetch open full text automatically from search results, run `create draft QUERY --search-papers`. For a known paper, pass `--from PMC_ID`. Both paths share the same multi-round verification entry point. Independent admission runs inside a real DSH Profile, and the resulting Formal Entry ID returned by `build` can be connected directly into Meta Harness.
 
-## 插件入口与修改
+## Plugin Entrypoint & Revisions
 
-- `apply(ctx, config)` 由 DSH 装载插件时调用，负责注册工具或机制。上下文示例在此注册 `medical-evidence` 段落。
-- `create review` 的 `accept-with-repair` 动作接受已审阅的独立检查文件路径，调用 `create build --repair --checks FILE`。每个 Plugin 默认最多修复五轮。每轮以新 Entry ID 登记修订的实现，沿用原论文、自测和独立检查，通过时返回最终 Formal ID。
-- `create revise --draft ID --feedback TEXT` 从原草稿生成可重新审阅的子草稿。反馈可以要求修改实现或自测。采纳时使用新草稿 ID 和审阅摘要。
+- `apply(ctx, config)` is invoked when DSH loads the plugin to register tools or mechanisms. The context example registers the `medical-evidence` section here.
+- The `accept-with-repair` action from `create review` takes a reviewed independent check file and invokes `create build --repair --checks FILE`. Each plugin allows up to five repair rounds by default. Every round records the revised implementation under a new Entry ID while reusing the original paper, self-tests, and independent checks, returning the final Formal ID once admission passes.
+- `create revise --draft ID --feedback TEXT` creates a child draft from the original draft for re-review. Feedback may request changes to the implementation or self-tests. When accepting, supply the new draft ID and review digest.
 
-[上下文插件实现](../../examples/metaharness/context/index.mjs) · [真实修复 Demo](../../examples/metaharness/README.md#create-自动修复-demo)
+[Context plugin implementation](../../../../docs/examples/metaharness/context/index.mjs) · [Live repair demo](../../../../docs/examples/metaharness/README.md#create-auto-repair-demo)

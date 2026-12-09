@@ -1,42 +1,47 @@
-# 书生·青囊
+<p>
+  <img src="https://img.shields.io/badge/Language-English-2f6f5e?style=flat-square" alt="English" />
+  <a href="README.zh.md"><img src="https://img.shields.io/badge/%E5%88%87%E6%8D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-426f9b?style=flat-square" alt="中文" /></a>
+</p>
 
-`sagemed-harness` · 版本以安装包内 `package.json` 为准
+# Shusheng · Qingnang (`sagemed-harness`)
 
-Sage Med-Harness 的 DSH 插件工作台。从任务出发，在「我的智能体」中搜索、使用或创造医学智能体：提出需求 → 生成 Preset/bundle → 安装 → 在当前对话试用 → 确认保存。只有明确选择优化时才进入同批任务比较；未评测不妨碍保存，但不能宣称效果已验证。
+`sagemed-harness` · Version defined in the installed package's `package.json`
 
-## 功能
+The DSH plugin workbench for Sage Med-Harness. Starting from a task inside **My Agents**, search, use, or create biomedical agents: state a requirement → generate a Preset/bundle → install → try it in the current conversation → confirm and save. Same-batch comparison runs only when optimization is explicitly requested; skipping evaluation does not block saving, but un-evaluated agents must never be claimed as validated.
 
-- **创造**：调度者 `qingnang-creator:medical-create` 复用原生会话、Agent 循环、模型、工具和权限；候选由真实 `package.json` 与 `cordis.patch.yml` 组成，可含工具源码和固定依赖。
-- **使用**：生成并安装后，在当前对话用 `run_task` 调用；任务结果返回当前对话，反馈可用于提出下一候选。普通使用不等于配对评测。
-- **优化**：明确选择后默认最多 3 次候选尝试；固定比较任务、模型与评价规则，按问题归因修改相关部分，没有持续提升时按所选停止规则结束。
-- **保存**：`publish` 请求保存确认，用户点击后才加入「我的智能体」。
-- **生态**：通过 `med_cli` 复用 SageMed CLI 的原命令；组件目录、能力星图与质量卡可离线浏览。按任务选中的 Skill、受支持的 CLI 和 npm/PyPI stdio MCP 可装配进智能体，在当前对话试用。[查看接入与验证方式](docs/medical-creator.md#装配生态组件)。
-- **材料**：显式传入文本或二进制文件，保存哈希与原始输入快照；修改版本可关联任务反馈。
+## Capabilities
 
-完整说明、最小案例与限制见 [medical-creator.md](docs/medical-creator.md)。
+- **Create**: Orchestrator `qingnang-creator:medical-create` reuses the native conversation, agent loop, model, tools, and permissions; candidates are real `package.json` + `cordis.patch.yml` bundles that may include tool source and pinned dependencies.
+- **Use**: Once generated and installed, invoke via `run_task` in the current conversation; results return inline and feedback can drive the next candidate. Ordinary usage is not paired evaluation.
+- **Optimize**: When explicitly enabled, runs up to 3 candidate attempts by default under a fixed comparison task, model, and evaluation rubric, modifying relevant parts by root cause and stopping under the selected rule when gains plateau.
+- **Save**: `publish` requests explicit confirmation before adding an agent to **My Agents**.
+- **Ecosystem**: Reuses original SageMed CLI commands via `med_cli`; component catalog, capability atlas, and quality cards can be browsed offline. Task-selected Skills, supported CLIs, and npm/PyPI stdio MCPs can be assembled into an agent and tried live in the current conversation ([integration & verification details](docs/medical-creator.md#装配生态组件)).
+- **Materials**: Accepts explicit text or binary files, recording hashes and raw input snapshots; revised versions can link back to task feedback.
 
-## 运行要求
+See [docs/medical-creator.md](docs/medical-creator.md) for full details, minimal cases, and limitations.
 
-- Node.js >= 24.9
-- DSH Harness >= 0.2.2-alpha.2, < 0.2.3-0（已实测 `0.2.2-alpha.2` 与 `0.2.2-rc.5`；暂不支持 `0.2.3-alpha`）
-- standalone 发行包已内置 CLI 与组件目录，安装后无需额外配置即可搜索。
-- 使用外部 CLI 目录时，在插件 `config` 中设置 `catalogDir`（目录查询）和 `ecosystemDir`（`med_cli`）；只填一个时两者共用。目录须包含已构建的 `dist/dsh-med.js` 及同版本数据，修改配置后重新加载插件。缺少配置时返回 `DSH_MED_CLI_UNAVAILABLE`，不会自动克隆仓库或安装依赖。
-- `ecosystemInstallTimeoutMs` 设置单次实际安装的时限（毫秒，默认 1800000，范围 1000–3600000）；检索、安装预检和 dry-run 使用 `ecosystemTimeoutMs`（默认 300000）。
+## Requirements
 
-## 安装
+- Node.js `>= 24.9`
+- DSH Harness `>= 0.2.2-alpha.2, < 0.2.3-0` (verified on `0.2.2-alpha.2` and `0.2.2-rc.5`; `0.2.3-alpha` is not yet supported)
+- Standalone releases bundle the CLI and component catalog, enabling offline search immediately after install.
+- When pointing to an external CLI checkout, set `catalogDir` (catalog queries) and `ecosystemDir` (`med_cli`) in plugin `config` (setting only one shares it for both). The directory must contain a built `dist/bin/sagemed-cli.js` and matching catalog data; reload the plugin after editing config. Missing config returns `DSH_MED_CLI_UNAVAILABLE` without auto-cloning repositories or installing dependencies.
+- `ecosystemInstallTimeoutMs` sets the per-install timeout in milliseconds (default `1800000`, range `1000–3600000`); search, install preflight, and dry-run use `ecosystemTimeoutMs` (default `300000`).
 
-DSH Desktop：打开 **Plugins → Add plugin**，输入包名 `sagemed-harness` 并安装；DSH Web / CLI：`dsh plugin --profile web add sagemed-harness`。也可以在同一位置输入本地 `.tgz` 的绝对路径安装。装好后打开侧边栏的「Sage Med-Harness」工作台。实际安装结果和原生服务缺项都会显示。在另一台电脑上安装及 `config` 示例见 [安装说明](docs/install.md)；同仓库构建与发行目录见 [生态发行说明](docs/ecosystem-release.md)。
+## Installation
+
+In DSH Desktop: open **Plugins → Add plugin**, enter `sagemed-harness`, and install. In DSH Web / CLI: `dsh plugin --profile web add sagemed-harness`. You can also pass the absolute path to a local `.tgz` package. After installing, open the **Sage Med-Harness** workbench in the sidebar; actual install results and any missing native services are surfaced directly. See [docs/install.md](docs/install.md) for cross-machine setup and `config` examples, and [docs/ecosystem-release.md](docs/ecosystem-release.md) for monorepo build and release layout.
 
 ```sh
-# 在本目录安装锁定的依赖并打包
+# Install locked dependencies and pack in this directory
 npm ci --ignore-scripts --legacy-peer-deps
 npm pack --ignore-scripts
 ```
 
-## 版本说明
+## Release Notes
 
-各版本的变更与验证边界见 `docs/release-*.md`，例如 [0.9.9](docs/release-0.9.9.md)、[0.9.0](docs/release-0.9.0.md)。验证记录只代表对应版本；安装、任务试用、同批比较与医学验证分别记录。任意插件代码或 Shell 不具备进程级隔离保证，Host/UI 扩展须在独立 Profile 中验证。
+See `docs/release-*.md` (such as [0.9.9](docs/release-0.9.9.md) and [0.9.0](docs/release-0.9.0.md)) for per-version changes and verification boundaries. Verification records apply only to their respective version; installation, task trial, paired comparison, and medical validation are tracked separately. Arbitrary plugin code or shell execution has no process-level isolation guarantee; verify host/UI extensions in an isolated Profile.
 
-## 许可
+## License
 
-插件自有代码和文档为 [MIT](LICENSE)，署名 DSH-Med contributors。根仓库的 CLI 与目录为 CC0-1.0。DeepSeek 技能、Acorn 和目录元数据的原许可见 [NOTICE](NOTICE)；组件目录记录不改变第三方组件的许可或服务条件。
+First-party plugin code and documentation are licensed under [MIT](LICENSE) (DSH-Med contributors). The root repository's CLI and catalog are CC0-1.0. Upstream licenses for DeepSeek skills, Acorn, and catalog metadata are listed in [NOTICE](NOTICE); catalog entries do not alter third-party component licenses or terms of service.

@@ -19,7 +19,10 @@
   <a href="https://huggingface.co/papers/2612.02356"><img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Papers-ffd21e?style=flat-square" alt="View the paper on Hugging Face Papers" /></a>
 </p>
 
-<p align="center">English · <a href="README.zh.md">中文</a></p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Language-English-2f6f5e?style=flat-square" alt="English" />
+  <a href="README.zh.md"><img src="https://img.shields.io/badge/%E5%88%87%E6%8D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-426f9b?style=flat-square" alt="中文" /></a>
+</p>
 
 <p align="center"><a href="#agent-workbench">Agent workbench</a> · <a href="#quick-start">Quick start</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">Explore the catalog</a> · <a href="#documentation">Documentation</a></p>
 

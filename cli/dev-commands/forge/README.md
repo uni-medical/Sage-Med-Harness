@@ -1,123 +1,128 @@
-# Python/CLI 转 DSH Bundle：Forge v1
+<p>
+  <img src="https://img.shields.io/badge/Language-English-2f6f5e?style=flat-square" alt="English" />
+  <a href="README.zh.md"><img src="https://img.shields.io/badge/%E5%88%87%E6%8D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-426f9b?style=flat-square" alt="中文" /></a>
+</p>
 
-## 它解决什么问题
+# Python / CLI to DSH Bundle: Forge v1
 
-`biomed-forge` 把一个已经有明确调用方法的 Python 脚本、Python module 或本地 CLI 包成可由 `dsh plugin add` 安装的 npm Bundle。它不靠 AI 猜参数，也不会在扫描阶段执行上游代码。
+## What Problem It Solves
 
-一句话流程：维护者写一份 `forge.json`，Forge 生成 Bundle，验证通过后再发布到 npm；用户安装 Bundle，并显式运行一次 `setup`。
+`forge` packages a Python script, Python module, or local CLI with an explicit invocation interface into an npm Bundle installable via `dsh plugin add`. It never asks an LLM to guess CLI flags and never executes upstream code during scanning.
 
-## 最短示例
+In one sentence: a maintainer writes a `forge.json` spec, Forge generates the Bundle and publishes it to npm after verification, and users install the Bundle and explicitly run `setup` once.
 
-```powershell
+## Minimal Example
+
+```bash
 pnpm install
 pnpm run build
-node dist/cli.js build examples/python-echo/forge.json --out out/python-echo
-node dist/cli.js verify out/python-echo --runtime
+sagemed-cli-dev forge build docs/examples/python-echo/forge.json --out out/python-echo
+sagemed-cli-dev forge verify out/python-echo --runtime
 ```
 
-生成物可这样安装：
+Install the generated Bundle as follows:
 
-```powershell
+```bash
 dsh plugin --profile biomedical add ./out/python-echo
 dsh plugin --profile biomedical exec python-echo-provider setup
 dsh plugin --profile biomedical exec python-echo-provider doctor
 ```
 
-`npm install` 阶段不偷偷下载 Python 依赖。`setup` 是可见的独立步骤，失败时会直接返回错误。
+`npm install` never downloads Python dependencies behind the scenes. `setup` is an explicit, visible step that returns a direct error on failure.
 
 ## GitHub Release Source Adapter
 
-GitHub Release Adapter 不是第六种 Runtime Adapter。它把固定 Release 的平台资产映射成现有 `binary-cli` 或 `archive-cli` spec，安装仍由后两者完成。普通用法只有一条命令：
+The GitHub Release Adapter is not a sixth Runtime Adapter. It maps platform assets from a pinned GitHub Release into an existing `binary-cli` or `archive-cli` spec, and those two adapters handle installation. Typical usage is a single command:
 
-```powershell
-biomed-forge github medtool.json
+```bash
+sagemed-cli-dev forge github medtool.json
 ```
 
-默认输出到 `out/medtool/`，其中固定包含 `release.json`、`release-source.json`、`forge.json` 和 `bundle/`。`--install` 增加 fresh DSH 安装、插件模块加载、setup、doctor 和真实 smoke 验证。`--out` 可改变输出目录，`--release` 供 CI 使用固定快照离线重放。
+By default it writes to `out/medtool/`, always producing `release.json`, `release-source.json`, `forge.json`, and `bundle/`. `--install` adds a fresh DSH installation, plugin module import, `setup`, `doctor`, and live smoke verification. `--out` changes the output directory, and `--release` replays a pinned snapshot offline in CI.
 
-`medtool.json` 显式声明 `owner/repository`、tag、Runtime 类型、平台、资产文件名和 executable。Adapter 默认从公开 GitHub API 获取对应 tag，并执行以下检查：
+`medtool.json` explicitly declares `owner/repository`, `tag`, runtime type, platform matrix, asset filenames, and executable path. By default the adapter queries the public GitHub API for the tag and enforces:
 
-- API `tag_name` 必须与 recipe 完全一致；draft 拒绝，prerelease 必须显式允许。
-- 每个资产名只能匹配一次，状态必须是 `uploaded`，大小不能超过 Runtime 限额。
-- 下载 URL 必须精确属于声明的 GitHub 仓库、tag 和资产名。
-- 优先使用 API 的 `sha256:` digest；旧 Release 缺少 digest 时，recipe 必须显式提供 SHA-256；两者同时存在则必须一致。
-- 保存原始 `release.json`，并分别输出 `forge.json` 和 `release-source.json`，避免把来源事实混进执行配置。
+- API `tag_name` must exactly match the recipe; drafts are rejected, and prereleases must be explicitly allowed.
+- Each asset filename must match exactly once, have state `uploaded`, and stay within runtime size limits.
+- Download URLs must belong strictly to the declared GitHub repository, tag, and asset filename.
+- Prefers the API `sha256:` digest; when an older release lacks a digest, the recipe must supply SHA-256 explicitly, and when both exist they must match.
+- Preserves raw `release.json` and writes `forge.json` and `release-source.json` separately so source facts never mix into execution configuration.
 
-网络获取限制为 30 秒和 2 MiB，不读取 GitHub token。维护者更新版本时修改 recipe 中的 tag，重新执行命令并评审快照差异。
+Network fetches are capped at 30 seconds and 2 MiB, and never read a GitHub token. To update a version, a maintainer bumps the tag in the recipe, re-runs the command, and reviews snapshot diffs.
 
-## 五种 Adapter
+## Five Runtime Adapters
 
 ### Python
 
-- `entrypoint.kind: "script"`：把 spec 目录内的普通 Python 文件复制进 Bundle。
-- `entrypoint.kind: "module"`：在隔离环境中安装精确锁定的 requirement，再通过 `python -m` 调用。
-- 每个 provider 和 runtime hash 使用独立 venv：`$DSH_HOME/providers/<provider>/<hash>/venv`。
-- requirements 只接受 `name==version`；v1 不接受范围版本、Git 分支或任意安装命令。
+- `entrypoint.kind: "script"`: copies a regular Python file inside the spec directory into the Bundle.
+- `entrypoint.kind: "module"`: installs strictly pinned requirements inside an isolated environment and invokes via `python -m`.
+- Each provider and runtime hash gets its own venv: `$DSH_HOME/providers/<provider>/<hash>/venv`.
+- Requirements accept only `name==version`; v1 rejects version ranges, Git branches, or arbitrary install commands.
 
 ### npm CLI
 
-- registry 来源必须声明精确的 `name` 和 `version`，不能使用 `^`、`~`、tag 或 Git 分支。
-- 本地 `.tgz` 必须位于 spec 目录内，并声明 SHA-256；Forge 核对后才复制进 Bundle。
-- `setup` 在 provider 专属的 `npm/` 目录安装，不写全局 npm，也不使用 Windows `.cmd` shim。
-- npm lifecycle scripts 固定禁用；依赖安装脚本的包在 v1 中会明确失败。
-- 安装后核对包名、版本、bin 名称、bin 真实路径，并在 receipt 记录 `package-lock.json` 摘要。
+- Registry sources must declare an exact `name` and `version`; `^`, `~`, tags, and Git branches are rejected.
+- Local `.tgz` archives must reside inside the spec directory with a declared SHA-256; Forge verifies the hash before copying into the Bundle.
+- `setup` installs into a provider-private `npm/` directory without touching global npm or using Windows `.cmd` shims.
+- npm lifecycle scripts are unconditionally disabled; packages relying on install scripts fail explicitly in v1.
+- Post-install verification checks package name, version, bin name, and real bin path, recording the `package-lock.json` digest in the receipt.
 
 ### Binary CLI
 
-- 一个 Bundle 可以声明多个 `win32/linux/darwin × x64/arm64` artifact，但同一平台只能有一个。
-- 本地文件必须位于 spec 目录内且不是符号链接；Forge 核对 SHA-256 后复制进 Bundle。
-- 远程文件只允许不含嵌入凭据的 HTTPS URL，在显式 `setup` 时下载。
-- `maxBytes` 和 `downloadTimeoutMs` 必须由 spec 明确声明；无 `Content-Length` 的响应也按流累计并在超限时中止。
-- 当前平台没有 artifact、哈希错误或 HTTPS 重定向降级时直接失败。
-- 安装结果位于 provider 专属 `binary/` 目录，POSIX 自动增加 executable mode，receipt 记录平台、来源和相对路径。
-- 本 Adapter 只处理单个可执行文件，不解压 zip、tar 或安装系统库。
+- A Bundle may declare multiple `win32/linux/darwin × x64/arm64` artifacts, at most one per platform.
+- Local files must reside inside the spec directory and must not be symlinks; Forge verifies SHA-256 before copying into the Bundle.
+- Remote files allow only HTTPS URLs without embedded credentials and are downloaded during explicit `setup`.
+- `maxBytes` and `downloadTimeoutMs` must be declared in the spec; responses without `Content-Length` are metered while streaming and aborted if exceeded.
+- Missing platform artifacts, hash mismatches, or HTTPS downgrade redirects fail immediately.
+- Outputs land in a provider-private `binary/` directory, POSIX sets the executable bit automatically, and the receipt records platform, source, and relative path.
+- Handles single executable files only; does not extract zip/tar archives or install system libraries.
 
-### 外部 CLI
+### External CLI
 
-- v1 只接入机器上已经存在的命令。
-- Forge 生成并安装 DSH Bundle，但不会声称这个外部命令已经被隔离。
-- 安装凭据会明确写 `isolation: external-command`。
-- 外部 CLI Adapter 不负责复制、下载或解压文件；zip 支持仍作为后续独立格式处理。
+- v1 wraps only commands already installed on the host machine.
+- Forge generates and installs the DSH Bundle without claiming that the external command is isolated.
+- Install receipts explicitly record `isolation: external-command`.
+- Does not copy, download, or extract files; zip remains a separate future format.
 
 ### Archive CLI
 
-- v1 只支持 `tar.gz`，不把 zip 的另一套路径和链接语义混进来。
-- 来源、平台矩阵、HTTPS、SHA-256、下载大小和超时规则与 Binary CLI 相同。
-- `stripComponents` 明确声明；解压后的 `executable` 使用相对 POSIX 路径。
-- 解压前遍历全部 entry，仅接受普通文件和目录；拒绝绝对路径、`..`、反斜杠、冒号、符号链接、硬链接、设备文件和路径碰撞。
-- 按 tar entry 声明大小累计 `maxExtractedBytes`，并确认 executable 在 strip 后真实存在。
-- 先解压到临时目录，检查 executable 的 realpath 和文件类型，再替换正式 `archive/` 目录。
-- Archive Bundle 依赖固定版本的 tar parser，因此完整 runtime 验证使用 `verify --install --runtime`。
+- v1 supports `tar.gz` only, avoiding mixed zip path/link semantics.
+- Source, platform matrix, HTTPS, SHA-256, download size, and timeout rules match Binary CLI.
+- `stripComponents` is declared explicitly; extracted `executable` uses a relative POSIX path.
+- Before extraction, all entries are inspected: only regular files and directories are allowed; absolute paths, `..`, backslashes, colons, symlinks, hard links, device nodes, and path collisions are rejected.
+- Accumulates `maxExtractedBytes` from tar entry sizes and confirms `executable` exists after stripping.
+- Extracts into a staging directory first, checks `executable` realpath and file type, then atomically swaps into `archive/`.
+- Because Archive Bundles rely on a pinned tar parser, full runtime verification uses `verify --install --runtime`.
 
-## Tool 参数如何变成命令行
+## How Tool Arguments Map to `argv`
 
-每个 tool 显式声明参数和 argv 片段：
+Each tool explicitly declares parameters and argv fragments:
 
-- `literal`：固定参数。
-- `positional`：位置参数。
-- `option`：如 `--count 2`。
-- `flag`：布尔值为 true 时加入 `--uppercase`。
+- `literal`: fixed argument.
+- `positional`: positional argument.
+- `option`: e.g. `--count 2`.
+- `flag`: appends `--uppercase` when boolean is `true`.
 
-Forge 只构造 argv 数组，不生成 shell 字符串，因此参数中的空格和特殊字符不会变成额外命令。
+Forge constructs an `argv` array directly rather than a shell string, so spaces and special characters in arguments cannot inject extra commands.
 
-完整示例见 [`examples/python-echo/forge.json`](../examples/python-echo/forge.json)。
+See a complete example in [`docs/examples/python-echo/forge.json`](../../../docs/examples/python-echo/forge.json).
 
-## 验证到底验证了什么
+## What Verification Actually Checks
 
-`verification-report.json` 分开记录：
+`verification-report.json` records five separate dimensions:
 
-1. `conversion`：spec 已校验、固定路径 writer 已完成。
-2. `artifact`：文件白名单和 `npm pack --dry-run`。
-3. `install`：只有使用 `--install`、成功装进临时 fresh Profile、合并配置并实际导入已安装的 Cordis 模块才通过；缺失宿主依赖会直接失败。
-4. `runtime`：只有使用 `--runtime`，完成隔离 setup 和真实 smoke 调用才通过。
-5. `scientific`：始终不因技术 smoke 自动变成通过；科学正确性需要独立 benchmark 或人工审查。
+1. `conversion`: spec validated and deterministic fixed-path writer completed.
+2. `artifact`: file allowlist check and `npm pack --dry-run`.
+3. `install`: passes only with `--install` after installing into a temporary fresh Profile, merging config, and importing the installed Cordis module; missing host dependencies fail directly.
+4. `runtime`: passes only with `--runtime` after completing isolated `setup` and a real smoke call.
+5. `scientific`: never flips to pass from technical smoke tests; scientific validity requires independent benchmarks or human review.
 
-Windows 上的 `--install` 会直接定位全局安装的 `@deepseek-ai/dsh/lib/bin.js`，不通过 `dsh.cmd` 或 shell。开发中的 DSH checkout 可用 `DSH_FORGE_DSH_ENTRY` 指向已构建的 JavaScript CLI 入口。
+On Windows, `--install` locates the globally installed `@deepseek-ai/dsh/lib/bin.js` directly instead of invoking `dsh.cmd` through a shell. For a development DSH checkout, set `DSH_FORGE_DSH_ENTRY` to the built JavaScript CLI entry point.
 
-## v1 故意不做的事
+## Intentional Non-Goals in v1
 
-- 不自动推断 CLI 参数或工具 schema。
-- 不执行上游仓库的安装脚本来“探索”接口。
-- 不支持任意 shell provisioning 命令或 npm lifecycle scripts。
-- 不处理 Conda、CUDA、OCI、workflow 或实验室设备。
-- 不把“能运行”写成“医学有效”。
+- Does not auto-infer CLI arguments or tool schemas.
+- Does not execute upstream install scripts to "discover" interfaces.
+- Does not support arbitrary shell provisioning commands or npm lifecycle scripts.
+- Does not manage Conda, CUDA, OCI, workflows, or laboratory instruments.
+- Does not equate "runs cleanly" with "clinically or scientifically valid".

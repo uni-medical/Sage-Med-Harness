@@ -1,17 +1,22 @@
-# `domain_resources/install/` — 组件安装配置目录
+<p>
+  <img src="https://img.shields.io/badge/Language-English-2f6f5e?style=flat-square" alt="English" />
+  <a href="README.zh.md"><img src="https://img.shields.io/badge/%E5%88%87%E6%8D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-426f9b?style=flat-square" alt="中文" /></a>
+</p>
 
-本目录保存静态目录中所有可安装组件的结构化安装规格、锁定依赖与兼容补丁。CLI 运行期安装流水线（`sagemed-cli install`）直接读取本目录内容，不执行外部动态解析脚本。
+# `domain_resources/install/` — Component Installation Specifications
 
-## 目录结构
+This directory stores structured installation specifications, pinned dependency locks, and reviewed compatibility patches for all installable components in the static catalog. The runtime installer (`sagemed-cli install`) reads these files directly without executing external dynamic resolver scripts.
 
-| 子目录 | 作用 | 是否随 `sagemed-cli` npm 包分发 |
-|---|---|---|
-| `specs/` | 6,454 份组件 YAML 安装规格（`skill` / `mcp` / `cli` / `dsh-plugin`），构建期编译为 `dist/indexes/catalog-index.json` | 随 npm 包发布；工作台独立包改用编译后的 `dist/indexes/catalog-index.json.gz` |
-| `pinned_deps/` | 经审核的 npm/R 依赖锁文件（如 `npm/*.package-lock.json` 与 `tooluniverse-r-*.lock.json`），保障离线/可复现安装 | 是 |
-| `patches/` | 经审核的运行时安装路由与兼容补丁：Python 覆盖脚本（`python-overlays/`）、离线归档 Skill（`skill-archives/` + `skill-archives.json`）、Skill 清单修复（`skill-manifest-repairs.json`）、路由决策（`reviewed-install-routes.json`, `mcp-install-decisions.json`）及冻结工具清单（`everycure-biolink-model.json`, `tooluniverse-*.json`） | 是 |
+## Directory Layout
 
-## 变更原则
+| Subdirectory | Purpose | Shipped in `sagemed-cli` npm package |
+| :--- | :--- | :--- |
+| `specs/` | 6,453 structured YAML distribution specs (`skill` / `mcp` / `cli` / `dsh-plugin`), compiled into `dist/indexes/catalog-index.json` at build time | Yes (standalone workbench uses compiled `dist/indexes/catalog-index.json.gz` instead) |
+| `pinned_deps/` | Reviewed npm/R dependency lockfiles (`npm/*.package-lock.json`, `tooluniverse-r-*.lock.json`) for reproducible installation | Yes |
+| `patches/` | Reviewed runtime routing and compatibility patches: Python overlays (`python-overlays/`), offline archived Skills (`skill-archives/` + `skill-archives.json`), Skill manifest repairs (`skill-manifest-repairs.json`), route decisions (`reviewed-install-routes.json`, `mcp-install-decisions.json`), and frozen tool manifests (`everycure-biolink-model.json`, `tooluniverse-*.json`) | Yes |
 
-- 所有上游来源必须固定到完整不可变 revision（40 位 Git commit SHA 或锁定包版本 + SHA-256）。
-- `specs/` 仅描述结构化分发字段，不得包含任意 shell 命令；新增/修改后需执行 `npm run build` 重新生成 `dist/indexes/catalog-index.json` 并运行 `catalog validate`。
-- 补丁与锁文件均受 `cli/core/installer/` 路径边界与校验和守卫约束，禁止符号链接或路径穿越。
+## Change Rules
+
+- Pin every upstream source to a full immutable revision (40-character Git commit SHA or exact package version + SHA-256).
+- `specs/` files contain structured distribution fields only and must never contain arbitrary shell commands; after any edit, run `pnpm run build` to regenerate `dist/indexes/catalog-index.json` and verify with `sagemed-cli-dev catalog validate`.
+- All patches and lockfiles are enforced by path-boundary and digest guards in `cli/core/installer/`; symlinks and path traversal are rejected.

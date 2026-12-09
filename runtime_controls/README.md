@@ -1,32 +1,35 @@
 <!-- LOCKED: false -->
+<p>
+  <img src="https://img.shields.io/badge/Language-English-2f6f5e?style=flat-square" alt="English" />
+  <a href="README.zh.md"><img src="https://img.shields.io/badge/%E5%88%87%E6%8D%A2%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87-426f9b?style=flat-square" alt="中文" /></a>
+</p>
 
-# 已验证的增量 Entry
+# `runtime_controls/` — Verified Runtime Controls & Paper Mechanism Plugins
 
-本目录保存通过新版三层准入的固定版本，与 `user-inventory/` 和基础 Inventory 同属 `data/`。只有实际安装、独立 DSH 行为检查、完整 DSH 集成任务全部通过的 Entry 才迁入。集成检查使用确定性模型响应，真实模型效果和科学有效性另行评价。
+This directory stores verified paper-derived mechanism plugins, three-tier admission checks, and pinned native DSH runtime facts. Only entries that pass actual installation, independent DSH host behavior checks, and full DSH integration task checks are admitted as Formal. Integration checks use deterministic model responses; live model performance and scientific validity are evaluated separately.
 
 ```mermaid
 flowchart LR
-  C[候选 Entry] --> I[实际安装]
-  I --> B[独立宿主行为]
-  B --> T[完整 Agent 集成任务]
-  T --> F[正式索引、制品与证据]
-  F --> U[复制完整目录并安装]
+  C[Candidate Entry] --> I[Real Installation]
+  I --> B[Independent Host Behavior]
+  B --> T[Full Agent Integration Task]
+  T --> F[Formal Index, Artifacts & Evidence]
+  F --> U[Copy Complete Directory & Install]
 ```
 
-| 路径 | 内容 |
-|---|---|
-| `index.json` | 正式 Entry、冻结材料、版本和准入绑定 |
-| `install.json` | Entry ID、固定安装来源、制品和证据的相对路径 |
-| `artifacts/` | 可迁移的 Plugin、Skill 或本地 MCP 完整制品 |
-| `plugins/` | 机制 Plugin 可审阅的源码版本目录 |
-| `checks/` | 独立检查模块、三层报告和安装回执快照，不含原检查环境 |
+| Path | Contents |
+| :--- | :--- |
+| `inventory.json` | Formal paper plugin inventory (432 verified mechanism plugins with source locators and evidence digests) |
+| `native-runtime.json` | Pinned native DSH runtime mechanism package facts and digests |
+| `plugins/` | Reviewable source directories for mechanism plugins (`plugins/<entry-id-suffix>/<entry-version>/`) |
+| `checks/` | Independent check modules, three-tier admission reports, and installation receipt snapshots (excluding original host environments) |
 
-交付时复制完整目录。接收方设置 `DSH_MED_FORMAL_INVENTORY` 指向副本，然后用现有 `dsh-med install ENTRY_ID --profile PROFILE` 安装。详细步骤见[从零指南 8.5](../../README.metaharness.zh.md#85接收并安装正式集合)。安装不需要重新阅读论文或调用生成模型，首次安装 MCP 仍可能下载固定依赖。使用者自行配置外部服务凭据。
+When delivering an external formal inventory bundle, copy the complete directory, point `DSH_MED_FORMAL_INVENTORY` to the copy, and install with `sagemed-cli install ENTRY_ID --profile PROFILE`. See the [Meta Harness guide](../docs/metaharness.md) for full steps. Installation does not re-read papers or call generation models; first-time MCP installs may still download pinned dependencies, and users supply their own external service credentials.
 
-旧准入版本不会仅凭历史 Formal 标签迁入。失败复查将当前条目退回候选集合，历史证据保留。不得手工移动索引行、修改 trust 或覆盖固定制品。
+Legacy admission versions are never promoted on historical Formal tags alone. Failed re-checks return the current entry to Candidate while preserving historical evidence. Never hand-edit index rows, mutate `trust`, or overwrite immutable artifacts.
 
-## 论文机制插件源码
+## Paper Mechanism Plugin Source
 
-Git 仓库提供 [论文插件清单](../paper-plugin-inventory.json) 对应的 432 个正式论文机制 Plugin 的 `index.mjs`、`tests.mjs` 和 `manifest.json`，位于 `plugins/<Entry ID 后缀>/<Entry 版本>/`。清单的 `locator.definition_file` 和 `locator.manifest` 可直接定位源码和文件指纹。每个版本的独立检查模块、三层报告及安装回执快照见清单的 `evidence`。
+This Git repository provides `index.mjs`, `tests.mjs`, and `manifest.json` for the 432 formal paper mechanism plugins listed in [inventory.json](inventory.json) under `plugins/<entry-id-suffix>/<entry-version>/`. Each record's `locator.definition_file` and `locator.manifest` identify the exact source and file digests, and `evidence` points to the corresponding independent check module, three-tier report, and installation receipt snapshot.
 
-Git 中的文件用于代码审阅、单元测试和历史 QC 核对。通过 CLI 安装或重跑完整三层准入时，使用上文的完整 Formal 集合，其中还包含冻结的论文材料、安装制品和正式索引。源码版本及历史报告摘要与完整集合一致。
+Files in Git support code review, unit testing, and historical QC audits. CLI installation and full three-tier re-admission use the complete formal inventory, which also carries frozen paper materials, installable artifacts, and the formal index.
