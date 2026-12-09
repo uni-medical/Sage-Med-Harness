@@ -62,6 +62,8 @@ function createLegacyMarket(catalog) {
   }
   const userCards=new Map(),seenCards=new Set()
   for(const card of cardRecords){if(seenCards.has(card.entryId)){userCards.delete(card.entryId);continue}seenCards.add(card.entryId);const row=rowsById.get(card.entryId);if(currentUserCard(row,card))userCards.set(card.entryId,card)}
+  const serverKeyOf=r=>r?.type==='mcp'?(userCards.get(r.id)?.binding?.source?.serverUnitId??r.componentId??r.repo??null):null
+  const serverToolCounts=new Map();for(const r of entries){const k=serverKeyOf(r);if(k)serverToolCounts.set(k,(serverToolCounts.get(k)??0)+1)}
   const caps=r=>capabilities.get(r.id)??r.caps??r.capabilities??[]
   const metadata=marketMetadata(catalog.dataDir),facts=new Map(entries.map(r=>[r.id,metadata(r)])),scores=new Map(entries.map(r=>[r.id,materialScore(userCards.get(r.id))]))
   const name=r=>String(facts.get(r.id).displayName||r.name||r.id)
@@ -92,6 +94,6 @@ function createLegacyMarket(catalog) {
       return {entries:rows.slice(page*24,page*24+24).map(summary),total:rows.length,page,pages}
     },
     facets(){const domains=new Map();for(const r of entries)for(const c of caps(r)){if(!c.domain)continue;if(!domains.has(c.domain))domains.set(c.domain,new Set());if(c.subdomain)domains.get(c.domain).add(c.subdomain)}return {domains:[...domains].sort(([a],[b])=>a.localeCompare(b)).map(([domain,subs])=>({domain,subdomains:[...subs].sort()})),...this.status}},
-    detail(id){const r=rowsById.get(id);if(!r)return null;const q=catalog.quality[id]??{};return {...summary(r),desc:purpose(r),install:pick(r.install,['installability','kind','specifier']),capabilities:caps(r),userCard:userCards.get(id)??null,quality:{judge:q.judge??null,installObservation:q.installObservation??null}}},
+    detail(id){const r=rowsById.get(id);if(!r)return null;const q=catalog.quality[id]??{};return {...summary(r),desc:purpose(r),install:pick(r.install,['installability','kind','specifier']),capabilities:caps(r),userCard:userCards.get(id)??null,serverToolCount:r.type==='mcp'?(serverToolCounts.get(serverKeyOf(r))??1):1,quality:{judge:q.judge??null,installObservation:q.installObservation??null}}},
   }
 }

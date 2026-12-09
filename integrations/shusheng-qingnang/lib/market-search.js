@@ -1,8 +1,22 @@
 /** Deterministic metadata search. No embedding/model or external request. */
 import {QUERY_ALIASES,QUERY_EQUIVALENT_CONCEPTS} from './market-query-aliases.js'
 
-export const MARKET_SEARCH_WEIGHTS=Object.freeze({stars:2,quality:5})
-export const MARKET_SEARCH_DIVERSITY=Object.freeze({window:24,recent:4,perRepeat:0.5,maxPenalty:1})
+export const MARKET_SEARCH_WEIGHTS=Object.freeze({stars:2,quality:5,origin:1.8})
+export const MARKET_SEARCH_DIVERSITY=Object.freeze({window:24,recent:4,perRepeat:0.5,maxPenalty:1,titleRecent:3,perTitleRepeat:1.5,maxTitlePenalty:3,titleSpacingAfter:2,titleSpacingPenalty:22})
+const AGGREGATE_REPO_TOKENS=new Set(['awesome','catalog','collection','collections','marketplace','registry','plugins','plugin','skills','skill','kosmos','scienceclaw','openclaw','labclaw','vitaclaw','autoresearchclaw','bioclaw','operon','tings','kit','hub','library'])
+export function repoOriginAffinity(row){
+ const repo=String(row?.repo??'').trim().toLowerCase(),repoSlug=repo.split('/').pop()??''
+ if(!repoSlug)return 0
+ const slugNorm=normalizeMarketSearchText(repoSlug),repoTokens=new Set(slugNorm.split(' ').filter(Boolean))
+ const rawTitle=String(row?.name_en||row?.name||row?.displayName||'').trim(),titleNorm=normalizeMarketSearchText(rawTitle)
+ const titleTokens=titleNorm.split(' ').filter(t=>t.length>=2&&!['mcp','cli','skill','server','tool','tools','database','integration'].includes(t))
+ const isAggregate=[...repoTokens].some(t=>AGGREGATE_REPO_TOKENS.has(t))
+ let score=isAggregate?0:0.4
+ if(titleNorm&&(slugNorm===titleNorm||slugNorm===`${titleNorm} skill`||slugNorm===`${titleNorm} skills`||slugNorm===`${titleNorm} mcp`||slugNorm===`mcp ${titleNorm}`))score+=1.4
+ else if(titleTokens.length&&titleTokens.every(t=>repoTokens.has(t))&&!isAggregate)score+=0.9
+ else if(titleTokens[0]&&repoTokens.has(titleTokens[0])&&!isAggregate)score+=0.5
+ return score
+}
 const han=/\p{Script=Han}/u,onlyHan=/^\p{Script=Han}+$/u
 export const normalizeMarketSearchText=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ')
 const normalize=normalizeMarketSearchText
@@ -77,25 +91,41 @@ export function marketSearchScore(row,query,{compiled=compileMarketQuery(query),
  const relevance=exactId?120:!compiled.length?0:names.some(name=>phrase.exact.test(name))?100:names.some(name=>phrase.prefix.test(name))?80:names.some(name=>phrase.contains.test(name))?60:names.some(name=>matchesMarketQuery(name,compiled))?45:[row.desc,row.description_zh,row.description_en].some(value=>typeof value==='string'&&matchesMarketQuery(value,compiled))?30:15
  const starsBoost=knownStars(row.stars)?MARKET_SEARCH_WEIGHTS.stars*Math.min(1,Math.log1p(row.stars)/Math.log1p(Math.max(1,maxStars))):0
  const quality=row.materialScore,qualityBoost=typeof quality==='number'&&Number.isFinite(quality)&&quality>=1&&quality<=5?MARKET_SEARCH_WEIGHTS.quality*(quality-1)/4:0
- return {exactId,relevance,starsBoost,qualityBoost,total:relevance+starsBoost+qualityBoost}
+ const originBoost=repoOriginAffinity(row)*(MARKET_SEARCH_WEIGHTS.origin/1.8)
+ return {exactId,relevance,starsBoost,qualityBoost,originBoost,total:relevance+starsBoost+qualityBoost+originBoost}
 }
 export function rankMarketSearch(rows,query,options={}){
  const compiled=options.compiled??compileMarketQuery(query)
  const pending=rows.map((row,index)=>({row,index,score:marketSearchScore(row,query,{...options,compiled})})).sort((a,b)=>b.score.total-a.score.total||a.index-b.index)
- const result=[],recent=[],cfg=MARKET_SEARCH_DIVERSITY
+ const result=[],recent=[],recentTitles=[],titleCounts=new Map(),seenClones=new Set(),cfg=MARKET_SEARCH_DIVERSITY
  const source=item=>typeof item.row.repo==='string'&&item.row.repo.trim()?item.row.repo.trim().toLowerCase():item.index
- const penalty=item=>Math.min(cfg.maxPenalty,recent.filter(repo=>repo===source(item)).length*cfg.perRepeat)
+ const titleKey=item=>{const t=normalize(item.row.displayName||item.row.name||'');return t?`${item.row.type??''}|${t}`:''}
+ const spacingPenalty=item=>{const tk=titleKey(item);return tk&&(titleCounts.get(tk)??0)>=cfg.titleSpacingAfter&&recentTitles.includes(tk)?cfg.titleSpacingPenalty:0}
+ const penalty=item=>{
+  if(item.row.cloneGroup&&seenClones.has(item.row.cloneGroup))return 0
+  const repoPen=Math.min(cfg.maxPenalty,recent.filter(repo=>repo===source(item)).length*cfg.perRepeat)
+  const tk=titleKey(item),titlePen=tk?Math.min(cfg.maxTitlePenalty,recentTitles.filter(k=>k===tk).length*cfg.perTitleRepeat):0
+  return repoPen+titlePen+spacingPenalty(item)
+ }
  let cursor=0
  while(result.length<pending.length){
   while(!pending[cursor])cursor++
-  const head=pending[cursor];let chosen=cursor,best=head.score.total-penalty(head),seen=0
-  if(!head.score.exactId)for(let i=cursor+1;i<pending.length&&seen<cfg.window-1;i++){
-   const item=pending[i];if(!item)continue;seen++
-   if(item.score.relevance!==head.score.relevance||head.score.total-item.score.total>cfg.maxPenalty)break
+  const head=pending[cursor],headPen=penalty(head),headSpaced=spacingPenalty(head)>0;let chosen=cursor,best=head.score.total-headPen,seen=0
+  if(!head.score.exactId&&headPen>0)for(let i=cursor+1;i<pending.length&&seen<cfg.window-1;i++){
+   const item=pending[i];if(!item)continue
+   if(!item.row.cloneGroup||!seenClones.has(item.row.cloneGroup))seen++
+   if((!headSpaced&&item.score.relevance!==head.score.relevance)||head.score.total-item.score.total>headPen)break
    const adjusted=item.score.total-penalty(item)
    if(adjusted>best+1e-9){chosen=i;best=adjusted}
   }
-  const item=pending[chosen];pending[chosen]=null;result.push(item.row);recent.push(source(item));if(recent.length>cfg.recent)recent.shift()
+  const item=pending[chosen];pending[chosen]=null;result.push(item.row)
+  const cg=item.row.cloneGroup
+  if(!cg||!seenClones.has(cg)){
+   if(cg)seenClones.add(cg)
+   recent.push(source(item));if(recent.length>cfg.recent)recent.shift()
+   const tk=titleKey(item)
+   if(tk){recentTitles.push(tk);if(recentTitles.length>cfg.titleRecent)recentTitles.shift();titleCounts.set(tk,(titleCounts.get(tk)??0)+1)}
+  }
  }
  return result
 }
@@ -104,7 +134,7 @@ export function rankMarketBrowse(rows,{maxStars=1}={}){
   const quality=typeof r.materialScore==='number'&&Number.isFinite(r.materialScore)&&r.materialScore>=1&&r.materialScore<=5?MARKET_SEARCH_WEIGHTS.quality*(r.materialScore-1)/4:0
   const stars=knownStars(r.stars)?2.5*Math.min(1,Math.log1p(r.stars)/Math.log1p(Math.max(1,maxStars))):0
   const risk=r.risk==='green'?1.0:r.risk==='amber'?0.2:r.risk==='red'?-2.5:0
-  const usable=r.sourceOnly?-0.8:(r.type==='skill'||r.type==='mcp'||r.type==='dsh-plugin')?0.4:0
+  const usable=r.integrable==='ready'?4.0:r.integrable==='configure'?1.2:r.integrable==='native'?0.5:r.integrable==='unsupported'?-3.5:r.sourceOnly?-0.8:(r.type==='skill'||r.type==='mcp'||r.type==='dsh-plugin')?0.4:0
   const domain=Array.isArray(r.domains)&&r.domains.some(d=>d&&d!=='general')?0.6:0
   return quality+stars+risk+usable+domain
  }
