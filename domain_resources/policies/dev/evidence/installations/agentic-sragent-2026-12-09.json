@@ -1,0 +1,90 @@
+{
+  "_locked": false,
+  "clinicalValidityClaimed": false,
+  "credentialsStored": false,
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "linux-x64",
+    "python": "3.12.3"
+  },
+  "kind": "dsh-med-live-verification-evidence",
+  "observedAt": "2026-12-09T09:47:41.000Z",
+  "schemaVersion": 1,
+  "sragentCli": {
+    "exitCode": 0,
+    "id": "cli:arcinstitute/sragent/sragent-3af3a53a",
+    "repository": "https://github.com/ArcInstitute/SRAgent",
+    "requiredEnvRefs": [
+      "ANTHROPIC_API_KEY",
+      "GOOGLE_API_KEY",
+      "OPENAI_API_KEY"
+    ],
+    "revision": "67b60c24a49385d3eed8e5121be58d13c82839cd",
+    "smokeCommand": "SRAgent --help"
+  },
+  "tooluniverseAgentic": {
+    "entrypoint": "tooluniverse-smcp-stdio",
+    "exposedCount": 22,
+    "liveCallsPassed": [
+      {
+        "family": "agentic_tools.json",
+        "passed": true,
+        "tool": "MedicalTermNormalizer"
+      },
+      {
+        "family": "agentic_tools.json",
+        "passed": true,
+        "tool": "ScientificTextSummarizer"
+      },
+      {
+        "family": "drug_discovery_agents.json",
+        "passed": true,
+        "tool": "ADMETAnalyzerAgent"
+      },
+      {
+        "family": "literature_search_tools.json",
+        "passed": true,
+        "tool": "KeywordExtractorAgent"
+      },
+      {
+        "family": "adverse_event_tools.json",
+        "passed": true,
+        "tool": "AdverseEventICDMapper"
+      }
+    ],
+    "package": "tooluniverse==1.5.1",
+    "requiredEnvRefs": [
+      "OPENAI_API_KEY",
+      "OPENAI_BASE_URL",
+      "TOOLUNIVERSE_LLM_DEFAULT_PROVIDER",
+      "TOOLUNIVERSE_LLM_MODEL_DEFAULT"
+    ],
+    "shortenedAliases": {
+      "AdverseEventPredictionQuestionGeneratorWithContext": "AdverseEventPredictionQuestionGeneratorWithCo"
+    },
+    "tools": [
+      "ADMETAnalyzerAgent",
+      "AdverseEventICDMapper",
+      "AdverseEventPredictionQuestionGenerator",
+      "AdverseEventPredictionQuestionGeneratorWithContext",
+      "ClinicalTrialDesignAgent",
+      "CompoundDiscoveryAgent",
+      "DataAnalysisValidityReviewer",
+      "DiseaseAnalyzerAgent",
+      "DrugInteractionAnalyzerAgent",
+      "DrugOptimizationAgent",
+      "IntentAnalyzerAgent",
+      "KeywordExtractorAgent",
+      "LiteratureContextReviewer",
+      "LiteratureSynthesisAgent",
+      "MedicalLiteratureReviewer",
+      "MedicalTermNormalizer",
+      "MethodologyRigorReviewer",
+      "OverallSummaryAgent",
+      "ProtocolOptimizer",
+      "QualityCheckerAgent",
+      "ResultSummarizerAgent",
+      "ScientificTextSummarizer"
+    ]
+  }
+}

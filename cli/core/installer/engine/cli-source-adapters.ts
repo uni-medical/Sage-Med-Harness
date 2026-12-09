@@ -123,6 +123,12 @@ export function reviewedPubmedCliEnvironment(repository: string, revision: strin
       && revision === simple.revision && packageName === simple.packageName && command === simple.packageName) return ['PUBMED_EMAIL']
   if (repository.toLowerCase() === 'https://github.com/wavelovey/pubmed_search'
       && revision === 'f56aa71342adbc3725901532b5f0e464219d27c8' && packageName === 'pubmed-search' && command === 'pubmed-search') return ['ENTREZ_EMAIL']
+  if (repository.toLowerCase() === 'https://github.com/arcinstitute/sragent'
+      && revision === '67b60c24a49385d3eed8e5121be58d13c82839cd' && packageName === 'SRAgent' && command === 'SRAgent') {
+    const present = ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GOOGLE_API_KEY'].filter(name => Boolean(process.env[name]?.trim()))
+    const base = present.length > 0 ? present : ['OPENAI_API_KEY']
+    return process.env.OPENAI_BASE_URL?.trim() ? [...base, 'OPENAI_BASE_URL'] : base
+  }
   return []
 }
 

@@ -21,6 +21,7 @@ import {rankSearchResults} from './search.js'
 import type {ComponentType, SearchResult} from '../../core/catalog/marketplace-types.js'
 import {createSearchRecord, matchesSearchFilters, saveSearchRecord, type SearchRecord} from './search-record.js'
 import {loadUserInventory, userInventoryPath, withUserInventory, userInventoryView} from '../../core/catalog/user-inventory.js'
+import {applyUserInstallOverridesToEntry, defaultUserInstallOverridesPath, parseUserInstallOverrides, type UserInstallOverridesPolicy} from '../../core/catalog/user-install-overrides.js'
 import {assessEntryCompatibility, probeLocalEnvironment, type EntryRuntimeCompatibility} from '../../core/installer/runtime/environment-compat.js'
 import {loadRetrievalQuality, type RetrievalQualityState} from './retrieval-quality.js'
 import {PACKAGE_ROOT, REPO_PATHS} from '../../core/shared/paths.js'
@@ -60,6 +61,7 @@ export interface SearchEntry {
   sourceEntryId?: string
   sourceEntrySha256?: string
   runtimeCompatibility?: EntryRuntimeCompatibility
+  requiredEnvRefs?: string[]
   mirrorCount?: number
 }
 export interface SearchSnapshot {
@@ -129,6 +131,7 @@ export function projectSearchEntries(products: CatalogUnitEntry[], registry: Cap
     }
     const route = entryIndexResult(product)
     return {id: product.id, ...(product.harness ? {harness: product.harness} : {}), type: product.type, name: entry.name, description: entry.description, inventoryOrigin: {kind: raw.userEntry || intakeIds.has(product.id) ? 'added' as const : 'native' as const, route: raw.userEntry ? 'user-inventory' as const : intakeIds.has(product.id) ? 'intake' as const : 'catalog' as const}, ...(raw.userEntry ? {sourceEntryId: raw.userEntry.stableId} : {}), capabilities: capabilities.get(product.id) ?? [], source: product.source, tags: entry.tags, trust: product.trust, searchable: !excluded.has(product.id) && !entry.planned, planned: entry.planned,
+      ...(product.install?.requiredEnvRefs?.length ? {requiredEnvRefs: product.install.requiredEnvRefs} : {}),
       availability: {installationRoute: route.installability, serviceAvailable: null, runtime: 'not-assessed' as const}}
   }).sort((a, b) => a.id.localeCompare(b.id))
 }
@@ -138,6 +141,8 @@ export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath 
   const paths = [REPO_PATHS.entryIndex, REPO_PATHS.graphCapabilitiesIndex, REPO_PATHS.semanticsEntriesJsonl, REPO_PATHS.qaPolicy, REPO_PATHS.devOverrides].map(p => resolve(root, p))
   paths.push(resolve(policyPath))
   paths.push(nativeSourcePath(root))
+  const overridesIndex = paths.length
+  paths.push(defaultUserInstallOverridesPath())
   if (!process.env.DSH_MED_ENTRY_POLICY) paths.push(legacyEntryEditPolicyPath())
   const statKeys = async () => Promise.all(paths.map(async (p, n) => {
     try {
@@ -173,7 +178,11 @@ export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath 
   const union = withUserInventory(withNativePluginRegistry(registry, runtime, publishedIntake), user)
   const quality = await loadRetrievalQuality(union, qualityPath)
   if (union.userInventory) union.userInventory.scope = scope
-  const entries = projectSearchEntries([...products.entries, ...runtime, ...user.entries.map(row => row.entry)], union, policy, intakeIds), sources = Object.fromEntries(paths.map((p, n) => [p, before[n]!]))
+  const installOverrides: UserInstallOverridesPolicy = rawBuffers[overridesIndex]
+    ? parseUserInstallOverrides(JSON.parse(rawBuffers[overridesIndex]!.toString('utf8')))
+    : {_locked: false, schemaVersion: 1, kind: 'dsh-med-user-install-overrides', entries: [], history: []}
+  const combinedEntries = [...products.entries, ...runtime, ...user.entries.map(row => row.entry)].map(item => applyUserInstallOverridesToEntry(item, installOverrides))
+  const entries = projectSearchEntries(combinedEntries, union, policy, intakeIds), sources = Object.fromEntries(paths.map((p, n) => [p, before[n]!]))
   sources[userInventoryPath() + '#' + scope] = userDigest
   sources['retrieval-quality:prior-v1'] = quality.diagnostics.bindingDigest
   const userRows = new Map(user.entries.map(row => [row.id, row]))

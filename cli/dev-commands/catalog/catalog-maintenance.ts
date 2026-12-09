@@ -4,7 +4,8 @@ import {createHash, randomUUID} from 'node:crypto'
 import {dirname, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {mkdir, rename, unlink, writeFile} from 'node:fs/promises'
-import {assertNoIntakePublication, withEntryWriterLock} from '../../core/catalog/entry-intake-state.js'
+import {assertNoIntakePublication, INTAKE_DECISIONS, publishedIntakeIds, withEntryWriterLock} from '../../core/catalog/entry-intake-state.js'
+import {missingPublishedImplementations} from '../../core/catalog/dsh-native-entries.js'
 import {readIntakeFile} from '../../core/shared/fs-lock.js'
 import {parseCapabilityRegistry} from '../../core/graph/capability-registry.js'
 import {parseEntryIndex} from '../../core/catalog/entry-index.js'
@@ -43,7 +44,9 @@ export async function rebindCatalog(root = defaultRoot(), apply = false) {
     assert(original._locked !== true, 'capability registry is LOCKED; explicit unlock is required')
     const registry = parseCapabilityRegistry(original)
     assert(registry.semanticsSha256 === hash(bytes[1]!), 'semantic data changed; rebuild from pinned source units instead of rebinding')
-    assert(registry.implementations.length === product.entries.length, 'Entry scope changed; rebuild from pinned source units')
+    const intakeIds = publishedIntakeIds(product, await readIntakeFile(resolve(root, INTAKE_DECISIONS), true))
+    const intake = missingPublishedImplementations(registry, product.entries, intakeIds)
+    assert(registry.implementations.length + intake.length === product.entries.length, 'Entry scope changed; rebuild from pinned source units')
     const products = new Map(product.entries.map(e => [e.id, e]))
     for (const entry of registry.implementations) {
       const current = products.get(entry.id)

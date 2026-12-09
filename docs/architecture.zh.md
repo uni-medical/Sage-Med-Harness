@@ -36,7 +36,7 @@ flowchart LR
 | `integrations/` | `shusheng-qingnang/`（书生·青囊 DSH 插件工作台）、`qc-kit/`（可选评估引擎清单 `release.json`）、`entry-production/`（本地 Entry 生产服务） | `qc-kit/release.json` 随 npm 包分发；工作台独立发包 |
 | `docs/` | 关键操作与规范文档（`install`、`cli`、`metaharness`、`evaluate`、`architecture.zh`、`licenses`、`CONTRIBUTING`）及 `schemas/`、`assets/`、`examples/` | `docs/*.md`、`docs/schemas/`、`docs/assets/` 及运行示例随 npm 包分发 |
 
-用户增量库存默认保存在 `~/.dsh-med/user-inventory/` 与 `~/.dsh-med/formal-inventory/`（可通过 `DSH_MED_USER_INVENTORY` / `DSH_MED_FORMAL_INVENTORY` 覆盖），独立于包安装目录。
+用户增量库存与本地安装覆写默认保存在 `~/.dsh-med/user-inventory/`（含 `install-overrides.json`，可通过 `DSH_MED_USER_INSTALL_OVERRIDES` 单独覆盖）与 `~/.dsh-med/formal-inventory/`（可通过 `DSH_MED_USER_INVENTORY` / `DSH_MED_FORMAL_INVENTORY` 覆盖），独立于官方维护文件（`domain_resources/entry-index.json` 与 `domain_resources/policies/entry-qa-policy.json`）。
 
 ## CLI 分层结构
 
@@ -51,13 +51,13 @@ flowchart LR
   6. `create`（`cli/commands/create/`）— 需求/论文/仓库草稿创建、审阅与准入（含 `paper2plugin/`）
   7. `evaluate`（`cli/commands/evaluate/`）— 调用 `integrations/qc-kit/release.json` 固定的六维质量评估引擎
 - **`sagemed-cli-dev`**（`cli/bin/sagemed-cli-dev.ts`）：维护与开发入口，位于 `cli/dev-commands/`：
-  - `catalog`（`validate` / `rebind` / `recover` / `promote`）、`check-entry`、`forge`、`run-tool`、`run-api`
+  - `catalog`（`validate` / `rebind` / `recover` / `promote`）、`repair`（`status` / `demote` / `promote` / `run` / `reset` / `sync-official`）、`check-entry`、`forge`、`run-tool`、`run-api`
 - **4 层共享核心**（`cli/core/`）：`shared/`（含统一路径中心 `paths.ts` 与文件锁 `fs-lock.ts`）、`catalog/`、`graph/`、`installer/{engine,runtime,adapters}/`。所有静态资产路径统一经 `cli/core/shared/paths.ts` 从 `PACKAGE_ROOT` 解析。
 
 ## 主要流程
 
 - **发现与理解**：`search` 在 Formal Entry 上做多通道检索（任务相关度、能力词法、名称标签、本体分面与关系邻居），并绑定 `entry-index.json`、`entries.jsonl` 与 `graph/capabilities/index.json` 的摘要。`inspect` 展示接口、配置、来源材料与证据。`neighbors` 读取 `graph/relations/` 与能力图，区分依赖、上下游、替代与互补。
-- **安装与卸载**：`install` 先生成不可变安装计划，再按阶段记录 `installation`、`activation`、`startup` 与 `business` 回执；未执行阶段标记为未验证。`uninstall` 仅依据回执移除受管资产。具体组件的固定版本与运行时适配细节见 [组件安装适配说明](../domain_resources/install/NOTES.zh.md)。
+- **安装与卸载**：`install` 先读取用户本地覆写（`install-overrides.json`）与官方维护目录中已保存的安装参数，生成不可变安装计划，再按阶段记录 `installation`、`activation`、`startup` 与 `business` 回执；若 `formal` 组件在真实安装中失败或需配置，自动在用户文件中降级为 `candidate` 并引导执行 `sagemed-cli-dev repair run <ENTRY_ID>` 循环修复；修复并真实通过校验后自动回填可用安装参数并恢复 `formal`（官方文件保持只读，维护者可按需执行 `sagemed-cli-dev repair sync-official <ENTRY_ID> --apply` 同步回官方 QA 策略）。`uninstall` 仅依据回执移除受管资产。具体组件的固定版本与运行时适配细节见 [组件安装适配说明](../domain_resources/install/NOTES.zh.md)。
 - **创造组件**：`create` 统一承接需求调研、本地文档与开放全文，先登记为 Candidate；仅在安装、独立宿主行为检查与完整 Agent 集成检查全部通过后晋级 Formal。
 - **Meta Harness**：`metaharness` 以单份声明描述环境与机制组件，支持 `generate` / `assemble` / `run` / `check` / `edit`；`metaharness check` 在临时 Profile 中做试跑校验，每条试跑链最多五轮。
 - **质量评估**：`evaluate` 校验 `integrations/qc-kit/release.json` 固定的评估引擎摘要，围绕六维生成带理由和证据的质量卡。
@@ -81,7 +81,7 @@ flowchart LR
 | `pnpm run typecheck` | TypeScript 严格类型检查（`cli/**/*.ts`） |
 | `pnpm run build` | 编译 `cli/` 至 `dist/` 并生成 `dist/indexes/{catalog-index,search-index}.json` |
 | `node dist/bin/sagemed-cli-dev.js catalog validate` | 校验静态目录、安装目标与 Entry QA 门禁 |
-| `node --import tsx --test cli/tests/test-*.mjs` | 运行全部 24 组确定性测试 |
+| `node --import tsx --test cli/tests/test-*.mjs` | 运行全部 25 组确定性测试 |
 | `npm run release:standalone -- --out DIR` | 构建工作台 standalone 独立包 |
 | `node cli/tests/smoke-standalone-package.mjs DIR` | 在无宿主、无配置环境中解包并冒烟验证 CLI 与工作台 |
 | `pnpm run release:prepare -- --out DIR` | 生成离线生态发行目录 |

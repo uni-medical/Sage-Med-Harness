@@ -12,7 +12,7 @@ export const organizedHelp = `sagemed-cli：发现、理解、连接、安装、
 
 子命令帮助：sagemed-cli <命令> --help
 完整参数：sagemed-cli --help-all
-维护与开发命令（catalog / check-entry / forge / run-tool / run-api）：sagemed-cli-dev --help
+维护与开发命令（catalog / repair / check-entry / forge / run-tool / run-api）：sagemed-cli-dev --help
 `
 
 export const organizedFullHelp = `${organizedHelp}
@@ -60,6 +60,7 @@ export const devHelp = `sagemed-cli-dev：维护者与开发辅助命令
   sagemed-cli-dev catalog rebind [--apply] [--json]   重绑定派生能力/接口索引摘要
   sagemed-cli-dev catalog recover [--apply] [--json]  恢复未完成的目录或补录事务
   sagemed-cli-dev catalog promote ...                 晋级已验证产物
+  sagemed-cli-dev repair status|run|demote|promote    用户侧 Formal/Candidate 切换与安装循环修复
   sagemed-cli-dev check-entry --id ID [--checks FILE] 离线检查单个用户组件的三层准入证据
   sagemed-cli-dev forge github|build|verify|ecosystem 目录锻造与生态提取工具
   sagemed-cli-dev run-tool --installed-manifest ...   直接调用已安装工具进行调试
@@ -163,7 +164,7 @@ export function resolvePublicCliRoute(argv: string[]): PublicCliRoute {
     if (args[0] === 'uninstall') return { kind: 'uninstall', args: args.slice(1) }
     return { kind: 'metaharness', args }
   }
-  if (['catalog', 'forge', 'check-entry', 'run-tool', 'run-api'].includes(command)) {
+  if (['catalog', 'repair', 'forge', 'check-entry', 'run-tool', 'run-api'].includes(command)) {
     throw Error(`'${command}' is a maintainer command; run 'sagemed-cli-dev ${command} ...'`)
   }
   throw Error(`unknown command '${command}'. Run 'sagemed-cli --help' for the 7 public commands.`)

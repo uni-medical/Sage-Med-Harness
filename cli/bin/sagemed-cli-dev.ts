@@ -20,6 +20,9 @@ async function main(args: string[]): Promise<void> {
   if (command === 'catalog') {
     return (await import('../dev-commands/catalog/catalog-cli.js')).catalogCommand(rest)
   }
+  if (command === 'repair') {
+    return (await import('../dev-commands/repair/repair-cli.js')).repairCommand(rest)
+  }
   if (command === 'check-entry') {
     return (await import('../dev-commands/check-entry/entry-check-cli.js')).entryCheckCommand(rest)
   }

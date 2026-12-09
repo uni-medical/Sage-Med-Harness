@@ -63,6 +63,8 @@ export interface EntryInstallTarget {
   requiresAllowUnreviewed: boolean
   profile?: string
   serverName?: string
+  /** Declared API/service environment variable names required to configure or run this Entry (names only, never values). */
+  requiredEnvRefs?: string[]
   /** QA binds a discovery Entry to an identical registry artifact hosted by another Provider. */
   verifiedArtifact?: {
     type: ComponentType
@@ -308,6 +310,7 @@ function entryJson(entry: CatalogUnitEntry): unknown {
       profile: entry.install.profile ?? null,
       server_name: entry.install.serverName ?? null,
       ...(entry.install.verifiedArtifact === undefined ? {} : { verified_artifact: entry.install.verifiedArtifact }),
+      ...(entry.install.requiredEnvRefs === undefined || entry.install.requiredEnvRefs.length === 0 ? {} : { required_env_refs: entry.install.requiredEnvRefs }),
     },
     popularity: entry.popularity === undefined ? null : entry.popularity,
     component_id: entry.componentId,
@@ -388,7 +391,7 @@ export function replaceEntryIndexEntries(
       installTargetsByType: catalog.installTargetsByType,
       mcp: {
         ...index.counts.mcp,
-        ...(removedByPolicy ? {
+        ...(removedByPolicy || mcp.length !== index.counts.mcp.toolEntries ? {
           providersWithEntries: new Set(mcp.map(entry => entry.componentId)).size,
           providers: new Set(mcp.map(entry => entry.componentId)).size + index.counts.mcp.staticEmptyProviders + index.counts.mcp.unknownProviders,
           genericProviders: new Set(generic.map(entry => entry.componentId)).size + index.counts.mcp.staticEmptyProviders + index.counts.mcp.unknownProviders,
@@ -496,6 +499,14 @@ function parseInstall(value: unknown, label: string): EntryInstallTarget | undef
       || (type === 'mcp' && !toolName)) throw new Error(`${label}.verified_artifact is invalid`)
     verifiedArtifact = { type, repository, revision, specifier, integrity, ...(toolName === undefined ? {} : { toolName }) }
   }
+  let requiredEnvRefs: string[] | undefined
+  if (raw.required_env_refs !== undefined && raw.required_env_refs !== null) {
+    const refs = strings(raw.required_env_refs, `${label}.required_env_refs`)
+    if (refs.length > 32 || new Set(refs).size !== refs.length || refs.some(name => !/^[A-Z][A-Z0-9_]{1,127}$/.test(name))) {
+      throw new Error(`${label}.required_env_refs must contain unique uppercase environment variable names`)
+    }
+    if (refs.length > 0) requiredEnvRefs = refs
+  }
   return {
     source: text(raw.source, `${label}.source`),
     installability,
@@ -504,6 +515,7 @@ function parseInstall(value: unknown, label: string): EntryInstallTarget | undef
     ...(profile === undefined ? {} : { profile }),
     ...(serverName === undefined ? {} : { serverName }),
     ...(verifiedArtifact === undefined ? {} : { verifiedArtifact }),
+    ...(requiredEnvRefs === undefined ? {} : { requiredEnvRefs }),
   }
 }
 
@@ -1390,6 +1402,7 @@ export function entryIndexResult(entry: CatalogUnitEntry): SearchResult {
     provider: entry.provider,
     source: entry.source.repository,
     ...(entry.install === undefined ? {} : { installSource: entry.id }),
+    ...(entry.install?.requiredEnvRefs?.length ? { requiredEnvRefs: entry.install.requiredEnvRefs } : {}),
     verification: entry.install?.verification ?? 'listed',
     installability: inactiveTool !== undefined ? 'unsupported' : support === undefined ? entry.install?.installability ?? 'unsupported' : 'configure',
     requiresAllowUnreviewed: entry.install?.requiresAllowUnreviewed ?? true,

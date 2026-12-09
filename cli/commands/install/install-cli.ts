@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { entryInstallRequest, findEntry, isEntryId } from '../../core/catalog/entry-index.js'
 import type { CatalogUnitEntry } from '../../core/catalog/entry-index.js'
+import { applyUserInstallOverridesToEntry, defaultUserInstallOverridesPath, loadUserInstallOverrides, matchingUserInstallOverride, recordUserInstallDemotion, type UserInstallOverrideRow, type UserInstallQaObservation } from '../../core/catalog/user-install-overrides.js'
 import { installComponent, listInstalledComponents, uninstallComponent } from '../../core/installer/engine/index.js'
 import type { RemoteMcpHeaderBinding } from '../../core/installer/engine/index.js'
 import type { ComponentType } from '../../core/catalog/marketplace-types.js'
@@ -138,19 +139,24 @@ export async function installCommand(argv: string[]): Promise<void> {
   }
   if (!source) throw new Error('install requires an Entry ID or source locator (or --list / --status ID)')
   let entry: CatalogUnitEntry | undefined
+  let officialEntry: CatalogUnitEntry | undefined
+  let userOverride: UserInstallOverrideRow | undefined
   let resolvedSource = source
   let entryRequest: ReturnType<typeof entryInstallRequest> | undefined
   let generatedOptions: Record<string, unknown> = {}
   let generatedEntry = false
   if (isEntryId(source)) {
-    const {loadCliEntryIndex} = await import('../../core/catalog/cli-inventory.js')
-    const index = await loadCliEntryIndex()
-    entry = findEntry(index, source)
-    if (entry === undefined) {
+    const {loadOfficialCliEntryIndex} = await import('../../core/catalog/cli-inventory.js')
+    const officialIndex = await loadOfficialCliEntryIndex()
+    officialEntry = findEntry(officialIndex, source)
+    if (officialEntry === undefined) {
       const repository = source.slice(source.indexOf(':') + 1).split('/').slice(0, 2).join('/')
       const reason = excludedRepositoryReason(repository)
       throw new Error(reason === undefined ? `Entry not found: ${source}` : `Entry excluded from active catalog: ${source}. ${reason}`)
     }
+    const overrides = await loadUserInstallOverrides()
+    userOverride = matchingUserInstallOverride(overrides, officialEntry)
+    entry = applyUserInstallOverridesToEntry(officialEntry, overrides)
     if (options.types[0] !== undefined && options.types[0] !== entry.type) throw new Error(`Entry ${source} is ${entry.type}, not ${options.types[0]}`)
     if (entry.install === undefined && /^(?:dsh-plugin|skill|mcp):user\/added\/[a-f0-9]{24}$/.test(entry.id)) {
       const {loadUserInventory} = await import('../../core/catalog/user-inventory.js')
@@ -179,59 +185,139 @@ export async function installCommand(argv: string[]): Promise<void> {
     }
     if (!generatedEntry) {
       entryRequest = entryInstallRequest(entry)
-      resolvedSource = entryRequest.source
+      resolvedSource = userOverride?.install?.source ?? entryRequest.source
     }
     if (entry.trust === 'candidate' && !options.allowUnreviewed && !options.dryRun) {
-      throw new Error('this component is not in the reviewed catalog; inspect the dry-run plan, then repeat with --allow-unreviewed to install it')
+      const repairHint = ` Run 'sagemed-cli-dev repair run ${entry.id}' to iteratively repair and promote it to formal.`
+      throw new Error(`this component is currently candidate (not formal); inspect the dry-run plan, repeat with --allow-unreviewed, or repair it.${repairHint}`)
     }
   }
-  const serverName = options.serverName ?? entryRequest?.serverName
-  const headerBindings = remoteHeaderBindings(options)
+  const savedInstall = userOverride?.install
+  const effectiveOptions: ParsedOptions = {
+    ...options,
+    types: options.types.length > 0 ? options.types : (savedInstall?.type ? [savedInstall.type] : []),
+    ...(options.profile === undefined && savedInstall?.profile !== undefined ? { profile: savedInstall.profile } : {}),
+    ...(options.skill === undefined && savedInstall?.skill !== undefined ? { skill: savedInstall.skill } : {}),
+    ...(options.bin === undefined && savedInstall?.bin !== undefined ? { bin: savedInstall.bin } : {}),
+    ...(options.asset === undefined && savedInstall?.asset !== undefined ? { asset: savedInstall.asset } : {}),
+    ...(options.entrypoint === undefined && savedInstall?.entrypoint !== undefined ? { entrypoint: savedInstall.entrypoint } : {}),
+    ...(options.version === undefined && savedInstall?.version !== undefined ? { version: savedInstall.version } : {}),
+    ...(options.sha256 === undefined && savedInstall?.sha256 !== undefined ? { sha256: savedInstall.sha256 } : {}),
+    ...(options.stripComponents === undefined && savedInstall?.stripComponents !== undefined ? { stripComponents: savedInstall.stripComponents } : {}),
+    ...(options.serverName === undefined && savedInstall?.serverName !== undefined ? { serverName: savedInstall.serverName } : {}),
+    headerEnvs: options.headerEnvs.length > 0 ? options.headerEnvs : (savedInstall?.headerEnvs ?? []),
+    headerPrefixes: options.headerPrefixes.length > 0 ? options.headerPrefixes : (savedInstall?.headerPrefixes ?? []),
+    installOnly: options.installOnly || savedInstall?.installOnly === true,
+  }
+  const serverName = effectiveOptions.serverName ?? entryRequest?.serverName
+  const headerBindings = remoteHeaderBindings(effectiveOptions)
   const catalogMcpTool = entry?.type === 'mcp' && entry.sourceName !== undefined
     && (/^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) || isOmicverseRegistryEntry(entry) || isFhirDslEntry(entry)) ? entry.sourceName : undefined
-  const outcome = await installComponent(resolvedSource, {
-    ...generatedOptions,
-    ...(options.types[0] === undefined && entryRequest === undefined ? {} : { type: options.types[0] ?? entryRequest!.type }),
-    ...(options.profile === undefined && entryRequest?.profile === undefined ? {} : { profile: options.profile ?? entryRequest!.profile }),
-    ...(options.skill === undefined ? {} : { skill: options.skill }),
-    ...(options.bin === undefined ? {} : { bin: options.bin }),
-    ...(options.asset === undefined ? {} : { asset: options.asset }),
-    ...(options.entrypoint === undefined ? {} : { entrypoint: options.entrypoint }),
-    ...(options.version === undefined ? {} : { version: options.version }),
-    ...(options.sha256 === undefined ? {} : { sha256: options.sha256 }),
-    ...(options.stripComponents === undefined ? {} : { stripComponents: options.stripComponents }),
-    ...(serverName === undefined ? {} : { serverName }),
-    ...(entryRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: entryRequest.mcpToolSelection }),
-    ...(entryRequest?.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: entryRequest.mcpExpectedTool }),
-    ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
-    ...(headerBindings === undefined ? {} : { headerBindings }),
-    dryRun: options.dryRun,
-    ...(process.env.SAGEMED_INSTALL_BUDGET_MS === undefined ? {} : { budgetMs: Number(process.env.SAGEMED_INSTALL_BUDGET_MS) }),
-    ...(process.env.SAGEMED_INSTALL_PROGRESS !== '1' ? {} : {
-      progress: ({ phase }) => { process.stderr.write(`${JSON.stringify({ installProgress: phase })}\n`) },
-    }),
-    verificationMode: options.installOnly ? 'installation' : 'startup',
-    allowUnreviewed: options.allowUnreviewed || (generatedEntry && entry?.trust === 'formal'),
-    ...(entry === undefined ? {} : { entryTrust: entry.trust }),
-    configureUserPath: !options.noUserPath,
-    ...(options.noUserPath ? {dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh'))} : {}),
-  })
+  const verificationMode = effectiveOptions.installOnly ? 'installation' : 'startup'
+  const shouldAutoDemote = !effectiveOptions.dryRun && officialEntry !== undefined && entry?.trust === 'formal' && process.env.DSH_MED_DISABLE_AUTO_DEMOTE !== '1'
+  let outcome
+  try {
+    outcome = await installComponent(resolvedSource, {
+      ...generatedOptions,
+      ...(effectiveOptions.types[0] === undefined && entryRequest === undefined ? {} : { type: effectiveOptions.types[0] ?? entryRequest!.type }),
+      ...(effectiveOptions.profile === undefined && entryRequest?.profile === undefined ? {} : { profile: effectiveOptions.profile ?? entryRequest!.profile }),
+      ...(effectiveOptions.skill === undefined ? {} : { skill: effectiveOptions.skill }),
+      ...(effectiveOptions.bin === undefined ? {} : { bin: effectiveOptions.bin }),
+      ...(effectiveOptions.asset === undefined ? {} : { asset: effectiveOptions.asset }),
+      ...(effectiveOptions.entrypoint === undefined ? {} : { entrypoint: effectiveOptions.entrypoint }),
+      ...(effectiveOptions.version === undefined ? {} : { version: effectiveOptions.version }),
+      ...(effectiveOptions.sha256 === undefined ? {} : { sha256: effectiveOptions.sha256 }),
+      ...(effectiveOptions.stripComponents === undefined ? {} : { stripComponents: effectiveOptions.stripComponents }),
+      ...(serverName === undefined ? {} : { serverName }),
+      ...(entryRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: entryRequest.mcpToolSelection }),
+      ...(entryRequest?.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: entryRequest.mcpExpectedTool }),
+      ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
+      ...(headerBindings === undefined ? {} : { headerBindings }),
+      dryRun: effectiveOptions.dryRun,
+      ...(process.env.SAGEMED_INSTALL_BUDGET_MS === undefined ? {} : { budgetMs: Number(process.env.SAGEMED_INSTALL_BUDGET_MS) }),
+      ...(process.env.SAGEMED_INSTALL_PROGRESS !== '1' ? {} : {
+        progress: ({ phase }) => { process.stderr.write(`${JSON.stringify({ installProgress: phase })}\n`) },
+      }),
+      verificationMode,
+      allowUnreviewed: effectiveOptions.allowUnreviewed || (generatedEntry && entry?.trust === 'formal') || (userOverride?.trust === 'formal'),
+      ...(entry === undefined ? {} : { entryTrust: entry.trust }),
+      configureUserPath: !effectiveOptions.noUserPath,
+      ...(effectiveOptions.noUserPath ? {dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh'))} : {}),
+    })
+  } catch (error) {
+    if (shouldAutoDemote && officialEntry !== undefined) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (!/already exists/i.test(message)) {
+        const qa: UserInstallQaObservation = {
+          status: 'failed',
+          observedAt: new Date().toISOString(),
+          verificationMode,
+          installation: 'failed',
+          activation: 'not-run',
+          startup: 'not-run',
+          error: message.slice(0, 4000),
+        }
+        const { path: overridesPath } = await recordUserInstallDemotion({
+          entry: officialEntry,
+          officialTrust: officialEntry.trust,
+          reason: `auto-demoted after real install failure: ${message.slice(0, 500)}`,
+          qa,
+        })
+        throw new Error(`${message} (demoted to candidate in ${overridesPath}; run 'sagemed-cli-dev repair run ${officialEntry.id}' to iteratively repair and restore formal)`)
+      }
+    }
+    throw error
+  }
+  let demotedInfo: { demotedToCandidate: true; userOverridesPath: string; repairCommand: string } | undefined
+  if (shouldAutoDemote && officialEntry !== undefined && outcome.status === 'configure') {
+    const qa: UserInstallQaObservation = {
+      status: 'configure',
+      observedAt: new Date().toISOString(),
+      verificationMode,
+      installation: outcome.stages?.installation.status ?? 'not-run',
+      activation: outcome.stages?.activation.status ?? 'not-run',
+      startup: outcome.stages?.startup.status ?? 'not-run',
+      ...(outcome.installationId === undefined ? {} : { installationId: outcome.installationId }),
+      ...(outcome.installedPath === undefined ? {} : { installedPath: outcome.installedPath }),
+      ...(outcome.error === undefined ? {} : { error: outcome.error.slice(0, 4000) }),
+    }
+    const { path: overridesPath } = await recordUserInstallDemotion({
+      entry: officialEntry,
+      officialTrust: officialEntry.trust,
+      reason: `auto-demoted after install required configuration: ${(outcome.error ?? 'configuration required').slice(0, 500)}`,
+      qa,
+    })
+    demotedInfo = {
+      demotedToCandidate: true,
+      userOverridesPath: overridesPath,
+      repairCommand: `sagemed-cli-dev repair run ${officialEntry.id}`,
+    }
+  }
   const support = entry === undefined ? undefined : loadEntrySupport(entry)
   if (options.json) process.stdout.write(`${JSON.stringify(entry === undefined ? outcome : { ...outcome,
     ...(support === undefined ? {} : { configuration: support.configuration, configurationGuidance: configurationGuidance(support.configuration) }),
-    entry: { id: entry.id, provider: entry.provider, installSource: entryRequest?.source ?? resolvedSource,
+    ...(demotedInfo === undefined ? {} : demotedInfo),
+    ...(userOverride === undefined ? {} : { userInstallOverride: { trust: userOverride.trust, officialTrust: userOverride.officialTrust, install: userOverride.install ?? null, overridesPath: defaultUserInstallOverridesPath() } }),
+    entry: { id: entry.id, provider: entry.provider, officialTrust: officialEntry?.trust ?? entry.trust, trust: entry.trust, installSource: resolvedSource,
+      ...(entry.install?.requiredEnvRefs?.length ? { requiredEnvRefs: entry.install.requiredEnvRefs } : {}),
       ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
       ...(options.dryRun ? { source: { repository: entry.source.repository, revision: entry.source.revision } } : {}),
       ...(support === undefined ? {} : { installationObservation: support.installationObservation }) },
   }, null, 2)}\n`)
   else {
     if (entry !== undefined) process.stdout.write(`entry: ${entry.id}\nprovider: ${entry.provider}\n`)
+    if (entry?.install?.requiredEnvRefs?.length) process.stdout.write(`required-api-env: ${entry.install.requiredEnvRefs.join(', ')}\n`)
+    if (userOverride !== undefined) process.stdout.write(`user-override: trust=${userOverride.trust} (official=${userOverride.officialTrust}; file=${defaultUserInstallOverridesPath()})\n`)
     process.stdout.write(`${outcome.status}: ${outcome.plan.type} ${outcome.plan.resolvedSource}\n`)
     if (outcome.plan.profile !== undefined) process.stdout.write(`profile: ${outcome.plan.profile}\n`)
     if (outcome.installedPath !== undefined) process.stdout.write(`installed: ${outcome.installedPath}\n`)
     if (outcome.installationId !== undefined) process.stdout.write(`installation-id: ${outcome.installationId}\n`)
     if (outcome.stages !== undefined) process.stdout.write(`verification: installation=${outcome.stages.installation.status}; activation=${outcome.stages.activation.status}; startup=${outcome.stages.startup.status}; business=${outcome.stages.business.status}\n`)
     if (outcome.status === 'configure' && outcome.error !== undefined) process.stdout.write(`configuration-required: ${outcome.error}\n`)
+    if (demotedInfo !== undefined) {
+      process.stderr.write(`demoted: ${entry!.id} marked candidate in ${demotedInfo.userOverridesPath}\n`)
+      process.stderr.write(`repair: ${demotedInfo.repairCommand}\n`)
+    }
     if (support !== undefined && (outcome.status === 'configure' || options.dryRun)) {
       for (const line of configurationGuidance(support.configuration)) process.stdout.write(`${line}\n`)
     }
