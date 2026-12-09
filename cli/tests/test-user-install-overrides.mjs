@@ -106,21 +106,31 @@ test('two-file formal<->candidate lifecycle, saved install reuse, and iterative 
     assert.equal(repairJson.savedInstallOverride.installOnly, true)
     assert.match(repairJson.qa.receiptSha256, /^[a-f0-9]{64}$/)
 
-    // 6. Subsequent `sagemed-cli install <ID>` in a fresh DSH_HOME automatically reuses saved install info (including installOnly: true) and succeeds!
+    // 6. Subsequent `sagemed-cli install <ID>` in a fresh DSH_HOME defaults to the healthy system layer first and succeeds!
     const freshHomeEnv = { ...env, DSH_HOME: join(work, 'dsh-home-reuse') }
     const reuseInstall = runCli(SAGEMED_BIN, ['install', OFFLINE_SKILL_ID, '--json'], freshHomeEnv)
     assert.equal(reuseInstall.status, 0, reuseInstall.stderr || reuseInstall.stdout)
     const reuseJson = JSON.parse(reuseInstall.stdout)
     assert.equal(reuseJson.status, 'installed')
+    assert.equal(reuseJson.installLayer, 'system')
+    assert.equal(reuseJson.systemLayer.systemReady, true)
     assert.equal(reuseJson.entry.trust, 'formal')
     assert.equal(reuseJson.userInstallOverride.install.installOnly, true)
 
-    // 7. When a saved formal install breaks at runtime, `sagemed-cli install` auto-demotes back to candidate in user file.
+    // 6b. `receipt status` alias exposes all 3 system files + user override + aiRepairContext
+    const receiptStatus = runCli(SAGEMED_DEV_BIN, ['receipt', 'status', OFFLINE_SKILL_ID, '--json'], env)
+    assert.equal(receiptStatus.status, 0, receiptStatus.stderr)
+    const receiptStatusJson = JSON.parse(receiptStatus.stdout)
+    assert.equal(receiptStatusJson.systemLayer.systemReady, true)
+    assert.equal(receiptStatusJson.systemLayer.qaPolicyEligible, true)
+    assert.equal(receiptStatusJson.aiRepairContext.needsRepair, false)
+
+    // 7. When a formal install breaks at runtime via explicit user override, `sagemed-cli install` auto-demotes back to candidate in user file.
     const savedPolicy = await loadUserInstallOverrides(overridesPath)
     savedPolicy.entries[0].install.source = 'github:nonexistent-owner/broken-at-runtime#0000000000000000000000000000000000000000'
     await writeFile(overridesPath, JSON.stringify(savedPolicy, null, 2) + '\n')
 
-    const brokenInstall = runCli(SAGEMED_BIN, ['install', OFFLINE_SKILL_ID, '--json'], { ...env, DSH_HOME: join(work, 'dsh-home-broken') })
+    const brokenInstall = runCli(SAGEMED_BIN, ['install', OFFLINE_SKILL_ID, '--skill', 'nonexistent-skill-subpath', '--json'], { ...env, DSH_HOME: join(work, 'dsh-home-broken') })
     assert.notEqual(brokenInstall.status, 0)
     assert.match(brokenInstall.stderr, /demoted to candidate/)
     assert.match(brokenInstall.stderr, /sagemed-cli-dev repair run/)

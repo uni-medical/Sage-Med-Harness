@@ -5,14 +5,16 @@ import { mkdir, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { assertIntakePath, readIntakeFile, withIntakeFileLock } from '../shared/fs-lock.js'
 import { defaultUserInventoryRoot } from './user-inventory.js'
+import { entryQaIdentity, type EntryQaPolicy, type EntryQaRecord } from './entry-qa-policy.js'
 import type { CatalogUnitEntry, EntryIndex, EntryTrust } from './entry-index.js'
-import type { ComponentType } from './marketplace-types.js'
+import type { CatalogEntry, ComponentType } from './marketplace-types.js'
 
 const MAX_OVERRIDES_BYTES = 16 * 1024 * 1024
 const COMPONENT_TYPES = new Set<ComponentType>(['dsh-plugin', 'skill', 'mcp', 'cli'])
 const TRUST_VALUES = new Set<EntryTrust>(['formal', 'candidate'])
 const QA_STATUS_VALUES = new Set(['installed', 'configure', 'failed'] as const)
 const VERIFICATION_MODES = new Set(['installation', 'startup'] as const)
+const RECEIPT_LAYERS = new Set(['system', 'user'] as const)
 const STAGE_VALUES = new Set(['passed', 'failed', 'timeout', 'configure', 'unverified', 'skipped', 'not-applicable', 'not-run'] as const)
 const HISTORY_ACTIONS = new Set([
   'demote',
@@ -25,6 +27,7 @@ const HISTORY_ACTIONS = new Set([
 
 export type UserInstallQaStatus = 'installed' | 'configure' | 'failed'
 export type UserInstallStageStatus = 'passed' | 'failed' | 'timeout' | 'configure' | 'unverified' | 'skipped' | 'not-applicable' | 'not-run'
+export type InstallReceiptLayer = 'system' | 'user'
 export type UserInstallOverrideAction =
   | 'demote'
   | 'promote'
@@ -33,7 +36,7 @@ export type UserInstallOverrideAction =
   | 'repair-failed'
   | 'reset'
 
-/** User-saved installation parameters applied automatically before falling back to official catalog specs. */
+/** User-saved installation parameters used as local fallback when the system layer cannot install on this machine. */
 export interface UserInstallOverrideSpec {
   source?: string
   type?: ComponentType
@@ -48,12 +51,14 @@ export interface UserInstallOverrideSpec {
   serverName?: string
   headerEnvs?: string[]
   headerPrefixes?: string[]
+  requiredEnvRefs?: string[]
   installOnly?: boolean
   notes?: string
 }
 
 /** Observed real local installation / startup outcome recorded in the user's own file. */
 export interface UserInstallQaObservation {
+  layer?: InstallReceiptLayer
   status: UserInstallQaStatus
   observedAt: string
   verificationMode: 'installation' | 'startup'
@@ -100,6 +105,21 @@ export interface UserInstallOverridesPolicy {
   history: UserInstallOverrideHistory[]
 }
 
+/** Snapshot of the 3 official system-layer files for one Entry (entry-index, install/specs, entry-qa-policy). */
+export interface SystemLayerInstallRecord {
+  entryId: string
+  officialTrust: EntryTrust
+  entryIndexPresent: boolean
+  pluginSpecId: string | null
+  pluginSpecPresent: boolean
+  qaPolicyIdentity: string
+  qaPolicyRecord: EntryQaRecord | null
+  qaPolicyEligible: boolean
+  /** True only when all 3 system files agree this Entry is formal and installable through the system layer. */
+  systemReady: boolean
+  requiredEnvRefs: string[]
+}
+
 const emptyPolicy = (): UserInstallOverridesPolicy => ({
   _locked: false,
   schemaVersion: 1,
@@ -108,7 +128,7 @@ const emptyPolicy = (): UserInstallOverridesPolicy => ({
   history: [],
 })
 
-/** Default path for the user's own local install overrides file, separate from the official repo catalog. */
+/** Default path for the user's own local install overrides & receipts file, separate from official repo files. */
 export function defaultUserInstallOverridesPath(userRoot = defaultUserInventoryRoot()): string {
   return resolve(process.env.DSH_MED_USER_INSTALL_OVERRIDES ?? resolve(userRoot, 'install-overrides.json'))
 }
@@ -133,14 +153,14 @@ function assertStringArray(value: unknown, field: string, maxItems = 64, maxLeng
   return value.map(item => assertSafeText(item, field, maxLength))
 }
 
-/** Strict parser for user-saved install parameter overrides. */
+/** Strict parser for user-saved install parameter overrides (never stores secret values or arbitrary shell). */
 export function parseUserInstallOverrideSpec(raw: unknown): UserInstallOverrideSpec {
   assert(raw !== null && typeof raw === 'object' && !Array.isArray(raw), 'install override spec must be an object')
   const row = raw as Record<string, unknown>
   const allowed = new Set([
     'source', 'type', 'profile', 'skill', 'bin', 'asset', 'entrypoint',
     'version', 'sha256', 'stripComponents', 'serverName', 'headerEnvs',
-    'headerPrefixes', 'installOnly', 'notes',
+    'headerPrefixes', 'requiredEnvRefs', 'installOnly', 'notes',
   ])
   for (const key of Object.keys(row)) assert(allowed.has(key), `unsupported install override field: ${key}`)
 
@@ -178,6 +198,11 @@ export function parseUserInstallOverrideSpec(raw: unknown): UserInstallOverrideS
   if (headerEnvs !== undefined) spec.headerEnvs = headerEnvs
   const headerPrefixes = assertStringArray(row.headerPrefixes, 'install.headerPrefixes')
   if (headerPrefixes !== undefined) spec.headerPrefixes = headerPrefixes
+  if (row.requiredEnvRefs !== undefined) {
+    const refs = assertStringArray(row.requiredEnvRefs, 'install.requiredEnvRefs', 32, 128)!
+    assert(new Set(refs).size === refs.length && refs.every(name => /^[A-Z][A-Z0-9_]{1,127}$/.test(name)), 'install.requiredEnvRefs must contain unique uppercase environment variable names')
+    if (refs.length > 0) spec.requiredEnvRefs = refs
+  }
   if (row.installOnly !== undefined) {
     assert(typeof row.installOnly === 'boolean', 'invalid install.installOnly')
     spec.installOnly = row.installOnly
@@ -206,6 +231,10 @@ export function parseUserInstallQaObservation(raw: unknown): UserInstallQaObserv
     installation: row.installation as UserInstallStageStatus,
     activation: row.activation as UserInstallStageStatus,
     startup: row.startup as UserInstallStageStatus,
+  }
+  if (row.layer !== undefined) {
+    assert(typeof row.layer === 'string' && RECEIPT_LAYERS.has(row.layer as InstallReceiptLayer), 'invalid qa.layer')
+    qa.layer = row.layer as InstallReceiptLayer
   }
   const installationId = assertSafeOptionalText(row.installationId, 'qa.installationId', 300)
   if (installationId !== undefined) qa.installationId = installationId
@@ -357,77 +386,98 @@ export async function updateUserInstallOverrides<T>(
   })
 }
 
-/** Match an override strictly against one Entry's pinned repository, revision, and componentId. */
-export function matchingUserInstallOverride(
-  policy: UserInstallOverridesPolicy,
-  entry: Pick<CatalogUnitEntry, 'id' | 'componentId' | 'source'>,
-): UserInstallOverrideRow | undefined {
-  const repo = normalizeRepository(entry.source.repository)
-  return policy.entries.find(row =>
-    row.id === entry.id &&
-    row.componentId === entry.componentId &&
-    row.source.revision === entry.source.revision &&
-    normalizeRepository(row.source.repository) === repo,
-  )
+/** Check all 3 official system-layer files (entry-index, install/specs, entry-qa-policy) for one Entry. */
+export function resolveSystemInstallRecord(
+  entry: CatalogUnitEntry,
+  catalog: readonly CatalogEntry[],
+  qaPolicy: EntryQaPolicy | undefined,
+): SystemLayerInstallRecord {
+  const src = entry.install?.source
+  const pluginSpec = src === undefined ? undefined : catalog.find(item => item.id === src || item.install.specifier === src)
+  const qaPolicyIdentity = entryQaIdentity(entry)
+  const qaPolicyRecord = qaPolicy?.records[qaPolicyIdentity] ?? null
+  const qaPolicyEligible = qaPolicyRecord?.eligible === true
+  const isNativeOrUser = entry.componentId.startsWith('dsh-native:') || entry.id.startsWith('dsh-plugin:user/added/')
+  const pluginSpecPresent = isNativeOrUser ? true : pluginSpec !== undefined
+  const systemReady = entry.trust === 'formal'
+    && (isNativeOrUser || (pluginSpecPresent && (qaPolicy === undefined || qaPolicyEligible)))
+  return {
+    entryId: entry.id,
+    officialTrust: entry.trust,
+    entryIndexPresent: true,
+    pluginSpecId: pluginSpec?.id ?? null,
+    pluginSpecPresent,
+    qaPolicyIdentity,
+    qaPolicyRecord,
+    qaPolicyEligible,
+    systemReady,
+    requiredEnvRefs: [...(entry.install?.requiredEnvRefs ?? [])],
+  }
 }
 
-/** Overlay a user's trust and saved install override onto an official CatalogUnitEntry (read-time projection only). */
+/** Return the matching user override only if it binds to the exact same Entry ID, repository, and pinned revision. */
+export function matchingUserInstallOverride(
+  policy: UserInstallOverridesPolicy,
+  entry: Pick<CatalogUnitEntry, 'id' | 'source' | 'componentId'>,
+): UserInstallOverrideRow | undefined {
+  const row = policy.entries.find(item => item.id === entry.id)
+  if (!row) return undefined
+  if (normalizeRepository(row.source.repository) !== normalizeRepository(entry.source.repository)) return undefined
+  if (row.source.revision !== entry.source.revision) return undefined
+  if (row.componentId !== entry.componentId) return undefined
+  return row
+}
+
+/** Project one official CatalogUnitEntry with the user's own local overrides applied (never mutates official file). */
 export function applyUserInstallOverridesToEntry(
   entry: CatalogUnitEntry,
   policy: UserInstallOverridesPolicy,
 ): CatalogUnitEntry {
-  const row = matchingUserInstallOverride(policy, entry)
-  if (!row) return entry
+  const override = matchingUserInstallOverride(policy, entry)
+  if (!override) return entry
 
-  const nextSource = row.install?.source ?? entry.install?.source
-  const nextProfile = row.install?.profile ?? entry.install?.profile
-  const nextServerName = row.install?.serverName ?? entry.install?.serverName
+  const mergedRequiredEnvRefs = override.install?.requiredEnvRefs?.length
+    ? [...new Set([...(entry.install?.requiredEnvRefs ?? []), ...override.install.requiredEnvRefs])].sort()
+    : entry.install?.requiredEnvRefs
 
-  let nextInstall = entry.install
-  if (row.trust === 'candidate') {
-    if (entry.install !== undefined || nextSource !== undefined) {
-      nextInstall = {
-        ...(entry.install ?? {
-          source: nextSource!,
-          installability: 'inspect' as const,
-          verification: 'listed' as const,
-          requiresAllowUnreviewed: true,
-        }),
-        ...(nextSource === undefined ? {} : { source: nextSource }),
-        ...(nextProfile === undefined ? {} : { profile: nextProfile }),
-        ...(nextServerName === undefined ? {} : { serverName: nextServerName }),
-        requiresAllowUnreviewed: true,
-        verification: 'listed' as const,
-        installability: row.qa?.status === 'configure' ? 'configure' as const : 'inspect' as const,
+  const nextInstall = entry.install === undefined
+    ? (override.install?.source === undefined
+      ? undefined
+      : {
+          source: override.install.source,
+          installability: override.trust === 'formal' ? ('ready' as const) : ('configure' as const),
+          verification: override.trust === 'formal' ? ('runtime-tested' as const) : ('listed' as const),
+          requiresAllowUnreviewed: override.trust !== 'formal',
+          ...(override.install.profile === undefined ? {} : { profile: override.install.profile }),
+          ...(override.install.serverName === undefined ? {} : { serverName: override.install.serverName }),
+          ...(mergedRequiredEnvRefs === undefined ? {} : { requiredEnvRefs: mergedRequiredEnvRefs }),
+        })
+    : {
+        ...entry.install,
+        ...(override.install?.source === undefined ? {} : { source: override.install.source }),
+        ...(override.install?.profile === undefined ? {} : { profile: override.install.profile }),
+        ...(override.install?.serverName === undefined ? {} : { serverName: override.install.serverName }),
+        ...(mergedRequiredEnvRefs === undefined ? {} : { requiredEnvRefs: mergedRequiredEnvRefs }),
+        ...(override.trust === 'formal'
+          ? {
+              installability: entry.install.installability === 'unsupported' ? ('ready' as const) : entry.install.installability,
+              verification: isPassingUserInstallQa(override.qa) ? ('runtime-tested' as const) : entry.install.verification,
+              requiresAllowUnreviewed: false,
+            }
+          : {
+              installability: entry.install.installability === 'ready' ? ('configure' as const) : entry.install.installability,
+              requiresAllowUnreviewed: true,
+            }),
       }
-    }
-  } else {
-    if (entry.install !== undefined || nextSource !== undefined) {
-      nextInstall = {
-        ...(entry.install ?? {
-          source: nextSource!,
-          installability: 'ready' as const,
-          verification: 'runtime-tested' as const,
-          requiresAllowUnreviewed: false,
-        }),
-        ...(nextSource === undefined ? {} : { source: nextSource }),
-        ...(nextProfile === undefined ? {} : { profile: nextProfile }),
-        ...(nextServerName === undefined ? {} : { serverName: nextServerName }),
-        requiresAllowUnreviewed: false,
-        verification: 'runtime-tested' as const,
-        installability: 'ready' as const,
-      }
-    }
-  }
 
   return {
     ...entry,
-    trust: row.trust,
+    trust: override.trust,
     ...(nextInstall === undefined ? {} : { install: nextInstall }),
   }
 }
 
-/** Recompute summary counts after applying user overrides to an EntryIndex view. */
+/** Project an EntryIndex with the user's own local overrides applied and reconcile all Formal/Candidate counts. */
 export function applyUserInstallOverridesToIndex(
   index: EntryIndex,
   policy: UserInstallOverridesPolicy,
@@ -442,30 +492,23 @@ export function applyUserInstallOverridesToIndex(
   if (!changed) return index
 
   const counts = structuredClone(index.counts)
-  counts.formalEntries = 0
-  counts.candidateEntries = 0
   for (const type of ['dsh-plugin', 'skill', 'mcp', 'cli'] as const) {
-    counts.byType[type].entries = 0
-    counts.byType[type].formal = 0
-    counts.byType[type].candidate = 0
+    const selected = entries.filter(entry => entry.type === type)
+    const formal = selected.filter(entry => entry.trust === 'formal').length
+    counts.byType[type] = { entries: selected.length, formal, candidate: selected.length - formal }
   }
-  for (const entry of entries) {
-    counts.byType[entry.type].entries++
-    if (entry.trust === 'formal') {
-      counts.formalEntries++
-      counts.byType[entry.type].formal++
-    } else {
-      counts.candidateEntries++
-      counts.byType[entry.type].candidate++
-    }
-  }
+  const formalEntries = entries.filter(entry => entry.trust === 'formal').length
+  counts.entries = entries.length
+  counts.formalEntries = formalEntries
+  counts.candidateEntries = entries.length - formalEntries
   const mcp = entries.filter(entry => entry.type === 'mcp')
-  counts.mcp.formalToolEntries = mcp.filter(entry => entry.trust === 'formal').length
+  counts.mcp.toolEntries = mcp.length
+  counts.mcp.formalToolEntries = counts.byType.mcp.formal
   counts.mcp.formalProviders = new Set(mcp.filter(entry => entry.trust === 'formal').map(entry => entry.componentId)).size
   return { ...index, entries, counts }
 }
 
-/** Demote an Entry to `candidate` in the user's own file without mutating official catalog files. */
+/** Demote an Entry to `candidate` in the user's own file (official maintained catalog remains untouched). */
 export async function recordUserInstallDemotion(options: {
   entry: CatalogUnitEntry
   officialTrust: EntryTrust
@@ -576,7 +619,7 @@ export async function recordUserInstallPromotion(options: {
   return { row, path }
 }
 
-/** Remove a user override for one Entry, reverting back to the official maintained catalog baseline. */
+/** Remove a user override for one Entry, reverting back to the official system-layer baseline. */
 export async function resetUserInstallOverride(options: {
   id: string
   officialTrust: EntryTrust
@@ -599,7 +642,7 @@ export async function resetUserInstallOverride(options: {
           action: 'reset',
           previousTrust: existing.trust,
           nextTrust: options.officialTrust,
-          reason: options.reason ?? 'reset to official catalog baseline',
+          reason: options.reason ?? 'reset to official system-layer baseline',
         },
       ],
     }

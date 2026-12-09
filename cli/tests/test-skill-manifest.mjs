@@ -12,7 +12,7 @@ import { installComponent } from '../../dist/core/installer/engine/orchestrate.j
 import { materializeGithubSkill } from '../../dist/core/installer/engine/skill.js'
 import { reviewedSkillArchive } from '../../dist/core/installer/engine/skill-archives.js'
 import { reviewedSkillTutorials } from '../../dist/core/installer/engine/skill-source-paths.js'
-import { entryInstallRequest, loadEntryIndex } from '../../dist/core/catalog/entry-index.js'
+import { entryInstallRequest, findEntry, loadEntryIndex } from '../../dist/core/catalog/entry-index.js'
 import { componentHome, resolveSkillImports, snapshotSkill } from '../../integrations/shusheng-qingnang/lib/creator/skill-imports.js'
 import { createBundle, normalizeSpec, verifyBundle } from '../../integrations/shusheng-qingnang/lib/creator/bundles.js'
 import { acceptsPreparationRevision, installationOperationId } from '../../integrations/shusheng-qingnang/lib/creator/installation-jobs.js'
@@ -24,21 +24,23 @@ test('a valid Skill declaration keeps its original bytes', () => {
 
 test('Data Analysis Skill installs offline from the reviewed MIT revision', async () => {
   const index = await loadEntryIndex()
-  const entry = index.entries.find(row => row.id.endsWith('skills--skills-re-55e36ff3'))
+  const legacyId = 'skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-re-55e36ff3'
+  const canonical = findEntry(index, legacyId)
+  assert.ok(canonical)
+  assert.equal(canonical.trust, 'formal')
+  const repository = 'https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-'
+  const selection = 'Skills/Research_Tools/Data_Analysis'
   const revision = 'cdf76d3b94fd3dfe5ea55283b733bf4513313cc0'
   const discovery = '9b94a3cde1d03e30639d2469d3d8672749898a8a'
-  assert.equal(entry.trust, 'formal')
-  assert.equal(entry.source.revision, discovery)
-  assert.equal(reviewedSkillArchive(entry.source.repository, discovery, entry.selection), undefined)
+  assert.equal(reviewedSkillArchive(repository, discovery, selection), undefined)
   const root = await mkdtemp(join(tmpdir(), 'sage-data-analysis-archive-'))
   try {
     const noNetwork = async () => { throw new Error('unexpected network or subprocess in an archived Skill installation') }
-    const request = entryInstallRequest(entry)
-    assert(request.source.endsWith('#' + revision))
-    const result = await installComponent(request.source, {type: 'skill', entryTrust: entry.trust,
+    const source = `github:mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-?path=${encodeURIComponent(selection)}#${revision}`
+    const result = await installComponent(source, {type: 'skill', entryTrust: 'formal',
       dshHome: root, verificationMode: 'installation', fetch: noNetwork, run: noNetwork})
     assert.equal(result.status, 'installed')
-    assert.equal(result.plan.details.subpath, entry.selection)
+    assert.equal(result.plan.details.subpath, selection)
     assert.equal(result.plan.revision, revision)
     assert.equal(result.plan.requiresAllowUnreviewed, false)
     assert.equal(result.plan.details.skillRuntimeName, 'biomedical-data-analysis')

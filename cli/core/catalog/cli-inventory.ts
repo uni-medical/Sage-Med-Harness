@@ -85,7 +85,7 @@ function mergeCliEntries(native: EntryIndex, added: Pick<UserInventory, 'entries
 export function createCliInventoryReader(root = PACKAGE_ROOT) {
   root = resolve(root)
   const registryPath = resolve(root, REPO_PATHS.graphCapabilitiesIndex), entryPath = resolve(root, REPO_PATHS.entryIndex)
-  const files = [registryPath, resolve(root, REPO_PATHS.semanticsEntriesJsonl), entryPath, resolve(root, REPO_PATHS.devOverrides), nativeSourcePath(root)]
+  const files = [registryPath, resolve(root, REPO_PATHS.semanticsEntriesJsonl), entryPath, resolve(root, REPO_PATHS.devOverrides), resolve(root, REPO_PATHS.entryAliases), nativeSourcePath(root)]
   type EntriesSnapshot = {fingerprint: string; entries: EntryIndex; runtime: EntryIndex['entries']; view: EntryIndex}
   type Snapshot = {fingerprint: string; registry: CapabilityRegistry}
   let cached: Snapshot | undefined, pending: Promise<Snapshot> | undefined
@@ -99,7 +99,7 @@ export function createCliInventoryReader(root = PACKAGE_ROOT) {
       try {
         const stat = (await statDataFile(path)).info
         assert(stat.isFile(), 'CLI inventory requires a regular file: ' + path)
-        const maximum = i === 2 ? 64 : i === 3 ? 8 : i === 4 ? 1 : 512
+        const maximum = i === 2 ? 64 : i === 3 ? 8 : i === 4 ? 4 : i === 5 ? 1 : 512
         assert(stat.size <= maximum * 1024 * 1024, 'CLI inventory file exceeds its size bound: ' + path)
         return [stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeMs, stat.ctimeMs].map(String).join(':')
       } catch (error) {

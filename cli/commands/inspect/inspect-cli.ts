@@ -59,10 +59,12 @@ export async function inspectCommand(args: string[]): Promise<void> {
   if (options.get('--section') === 'configuration') {
     if (options.size !== 1) throw Error('inspect --section configuration accepts only an Entry ID and optional --json')
     const {findEntry} = await import('../../core/catalog/entry-index.js'), {loadOfficialCliEntryIndex} = await import('../../core/catalog/cli-inventory.js'), {loadEntrySupport} = await import('../../core/catalog/entry-support.js')
-    const {applyUserInstallOverridesToEntry, defaultUserInstallOverridesPath, loadUserInstallOverrides, matchingUserInstallOverride} = await import('../../core/catalog/user-install-overrides.js')
+    const {loadCatalog} = await import('../../core/catalog/catalog.js'), {loadEntryQaPolicy} = await import('../../core/catalog/entry-qa-policy.js'), {PACKAGE_ROOT} = await import('../../core/shared/paths.js')
+    const {applyUserInstallOverridesToEntry, defaultUserInstallOverridesPath, loadUserInstallOverrides, matchingUserInstallOverride, resolveSystemInstallRecord} = await import('../../core/catalog/user-install-overrides.js')
     const officialEntry = findEntry(await loadOfficialCliEntryIndex(), id)
     if (!officialEntry) throw Error('unknown Entry ID')
-    const overrides = await loadUserInstallOverrides()
+    const [catalog, qaPolicy, overrides] = await Promise.all([loadCatalog(), loadEntryQaPolicy(PACKAGE_ROOT).catch(() => undefined), loadUserInstallOverrides()])
+    const systemLayer = resolveSystemInstallRecord(officialEntry, catalog, qaPolicy)
     const userInstallOverride = matchingUserInstallOverride(overrides, officialEntry) ?? null
     const entry = applyUserInstallOverridesToEntry(officialEntry, overrides)
     const {nativePluginBinding} = await import('../../core/catalog/dsh-native-entries.js'), native = nativePluginBinding(entry.install?.source ?? '')
@@ -70,7 +72,7 @@ export async function inspectCommand(args: string[]): Promise<void> {
     const {loadUserInventory, defaultUserInventoryRoot} = await import('../../core/catalog/user-inventory.js'), {userPluginDirectory} = await import('../create/user-plugin-files.js')
     const {formalInventoryRoot, isFormalAdmission} = await import('../../core/catalog/formal-inventory.js')
     const user = id.startsWith('dsh-plugin:user/added/') ? (await loadUserInventory()).entries.find(row => row.id === id) : undefined
-    process.stdout.write(JSON.stringify({entryId: id, officialTrust: officialEntry.trust, effectiveTrust: entry.trust, requiredEnvRefs: entry.install?.requiredEnvRefs ?? [], userInstallOverride, userOverridesPath: defaultUserInstallOverridesPath(), harness: entry.harness ?? null, install: entry.install ?? null, support: loadEntrySupport(entry) ?? null, ...(user ? {sourceDirectory: userPluginDirectory(user, isFormalAdmission(user) ? formalInventoryRoot(defaultUserInventoryRoot()) : defaultUserInventoryRoot()), entryVersion: user.version} : {}), ...(native ? {nativeRuntime: {package: native.name, version: native.version, binding: 'reuse-base-profile-instance', documentedParameters: native.configurationKeys, configurationPath: 'mechanisms.' + native.role + '.entryConfig.' + id, ...(native.name === '@deepseek-ai/dsh-compaction-basic' ? {inheritedChildDefaults: hostCompactionConfig} : {})}} : {}), runtimeVerified: false}) + '\n'); return
+    process.stdout.write(JSON.stringify({entryId: id, officialTrust: officialEntry.trust, effectiveTrust: entry.trust, systemLayer, requiredEnvRefs: entry.install?.requiredEnvRefs ?? [], userInstallOverride, userOverridesPath: defaultUserInstallOverridesPath(), harness: entry.harness ?? null, install: entry.install ?? null, support: loadEntrySupport(entry) ?? null, ...(user ? {sourceDirectory: userPluginDirectory(user, isFormalAdmission(user) ? formalInventoryRoot(defaultUserInventoryRoot()) : defaultUserInventoryRoot()), entryVersion: user.version} : {}), ...(native ? {nativeRuntime: {package: native.name, version: native.version, binding: 'reuse-base-profile-instance', documentedParameters: native.configurationKeys, configurationPath: 'mechanisms.' + native.role + '.entryConfig.' + id, ...(native.name === '@deepseek-ai/dsh-compaction-basic' ? {inheritedChildDefaults: hostCompactionConfig} : {})}} : {}), runtimeVerified: false}) + '\n'); return
   }
   const taskSpec = options.get('--task-spec')
   const task = parseDirectoryTaskSpec(taskSpec ? await readDirectoryJson(taskSpec) : options.get('--query') ?? id)

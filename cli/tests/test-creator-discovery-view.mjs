@@ -89,12 +89,127 @@ assert.equal(checked(entries[0], {...auditDetail, userCard: {...auditDetail.user
 assert.equal(hint(entries[0]), undefined)
 assert.deepEqual(hint({...entries[0], runtimeCompatibility: {status: 'missing-deps'}}), {kind: 'local-dependencies-not-detected', basis: 'environment-estimate'})
 
+// P0-1: Verified green cards surface explicit green verdict (never undefined), and keyless integrable entries surface ready-keyless.
+const greenDetail = {
+  ...detail,
+  integrable: 'ready',
+  install: {installability: 'ready', requires: []},
+  serverToolCount: 7,
+  userCard: {...card, binding: {...card.binding, normalizedScope: 'tool'}, risk: {level: 'green', verdict: '暂未发现风险', subcategory: '未见敏感行为 · 含可执行脚本', threats: []}},
+}
+const greenChecked = checked(entries[0], greenDetail)
+assert.deepEqual(greenChecked.entries[0].hint, {kind: 'ready-keyless'})
+assert.deepEqual(greenChecked.entries[0].auditHint, {risk: 'green', verdict: 'verified-low-risk'})
+
+// P0-2 & P0-4: Monolithic shared-package scope + runtime optional credentials & inactive stdio HTTP exposure.
+const monolithRedDetail = {
+  ...detail,
+  id: 'mcp:example/monolith/opentargets_lookup',
+  repo: 'example/monolith',
+  integrable: 'ready',
+  install: {installability: 'ready', requires: []},
+  serverToolCount: 2500,
+  userCard: {
+    ...card,
+    binding: {...card.binding, normalizedScope: 'tool', source: {...card.binding.source, unitId: 'entry:monolith:tool', serverUnitId: 'install:monolith'}},
+    risk: {level: 'red', verdict: '不建议安装', subcategory: '敏感行为未作说明', threats: [{type: '外部通信'}, {type: '凭据与授权'}]},
+    behaviour: {'联网': ['查询公共科研数据库'], '账号与权限': ['需要 API 密钥或账号']},
+  },
+}
+const monolithEntry = {...entries[0], id: monolithRedDetail.id, source: {repository: 'https://github.com/example/monolith', revision: source.revision}}
+const monolithChecked = checked(monolithEntry, monolithRedDetail)
+assert.deepEqual(monolithChecked.entries[0].hint, {kind: 'ready-keyless'})
+assert.deepEqual(monolithChecked.entries[0].auditHint, {
+  risk: 'red',
+  behaviors: ['外部通信'],
+  reason: '敏感行为未作说明',
+  scope: 'shared-package',
+  credentials: 'optional',
+})
+
+const stdioOptionalDetail = {
+  ...detail,
+  id: 'mcp:example/stdio-ot/graphql_query',
+  repo: 'example/stdio-ot',
+  integrable: 'ready',
+  install: {installability: 'ready', requires: []},
+  serverToolCount: 12,
+  userCard: {
+    ...card,
+    binding: {...card.binding, normalizedScope: 'tool'},
+    risk: {level: 'amber', verdict: '需确认', subcategory: '扫描命中待复核', threats: [{type: '凭据与授权'}, {type: '服务暴露'}]},
+    behaviour: {'运行方式': ['MCP 工具服务', '对外开放本地服务'], '账号与权限': ['需要 API 密钥或账号']},
+  },
+}
+const stdioEntry = {...entries[0], id: stdioOptionalDetail.id, source: {repository: 'https://github.com/example/stdio-ot', revision: source.revision}}
+const stdioChecked = checked(stdioEntry, stdioOptionalDetail)
+assert.deepEqual(stdioChecked.entries[0].auditHint, {
+  risk: 'amber',
+  reason: '扫描命中待复核',
+  credentials: 'optional',
+  inactiveInStdio: ['服务暴露'],
+})
+const stdioAuditInspect = discoveryView(
+  {status: 'completed', data: {items: [{kind: 'record', value: stdioEntry}]}},
+  planCli({args: ['inspect', stdioEntry.id, '--section', 'audit']}),
+  {market: market(stdioOptionalDetail)},
+).data.audit
+assert.equal(stdioAuditInspect.credentials, 'optional')
+assert.deepEqual(stdioAuditInspect.inactiveInStdio, ['服务暴露'])
+assert.deepEqual(stdioAuditInspect.details.behaviors['账号与权限'], ['可选 API 密钥（免密钥可调用公开接口）'])
+assert.ok(stdioAuditInspect.details.behaviors['运行方式'].includes('可选本地 HTTP 服务（托管 stdio 模式下不启用）'))
+
+// P0-3: Least-privilege ranking prefers focused verified-green packages over monolithic shared red/amber packages at comparable relevance.
+const focusedGreenEntry = {...entries[0], id: 'mcp:example/focused-ot/query_graphql', source: {repository: 'https://github.com/example/focused-ot', revision: source.revision}, match: {...entries[0].match, score: 0.061}}
+const monolithSlightlyHigher = {...monolithEntry, match: {...entries[0].match, score: 0.067}}
+const multiMarket = {
+  status: {auditDataAvailable: true},
+  detail(lookupId) {
+    if (lookupId === focusedGreenEntry.id) return {...greenDetail, id: focusedGreenEntry.id, repo: 'example/focused-ot'}
+    if (lookupId === monolithSlightlyHigher.id) return monolithRedDetail
+    return null
+  },
+}
+const rankedPage = searchPages.start(
+  {status: 'completed', data: {queryId: 'least-privilege', entries: [monolithSlightlyHigher, focusedGreenEntry]}},
+  'research-session',
+  multiMarket,
+).data
+assert.equal(rankedPage.entries[0].id, focusedGreenEntry.id)
+assert.equal(rankedPage.entries[1].id, monolithSlightlyHigher.id)
+
+// Option B alignment: true clones / same-repo mirrors collapse to canonical primary while distinct same-title components keep disambiguated displayName.
+const tuMirrorA = {...entries[0], id: 'skill:mims-harvard/tooluniverse/plugin-mirror', type: 'skill', name: 'ToolUniverse', source: {repository: 'https://github.com/mims-harvard/tooluniverse', revision: source.revision}, match: {...entries[0].match, score: 0.080}}
+const tuCanonical = {...tuMirrorA, id: 'skill:mims-harvard/tooluniverse/canonical', match: {...entries[0].match, score: 0.079}}
+const tuKosmos = {...tuMirrorA, id: 'skill:jimmc414/kosmos/tu', source: {repository: 'https://github.com/jimmc414/kosmos', revision: source.revision}, match: {...entries[0].match, score: 0.075}}
+const tuLifangdaClone = {...tuMirrorA, id: 'skill:lifangda/claude-plugins/tu', source: {repository: 'https://github.com/lifangda/claude-plugins', revision: source.revision}, match: {...entries[0].match, score: 0.074}}
+const optionBMarket = {
+  status: {auditDataAvailable: true},
+  detail(lookupId) {
+    if (lookupId === tuMirrorA.id) return {...greenDetail, id: tuMirrorA.id, type: 'skill', repo: 'mims-harvard/tooluniverse', canonicalId: tuCanonical.id, disambiguated_zh: 'ToolUniverse · 笔记本输出与分析路由'}
+    if (lookupId === tuCanonical.id) return {...greenDetail, id: tuCanonical.id, type: 'skill', repo: 'mims-harvard/tooluniverse', canonicalId: tuCanonical.id, disambiguated_zh: 'ToolUniverse · 笔记本输出与分析路由'}
+    if (lookupId === tuKosmos.id) return {...greenDetail, id: tuKosmos.id, type: 'skill', repo: 'jimmc414/kosmos', canonicalId: tuKosmos.id, disambiguated_zh: 'ToolUniverse · 科学工具与工作流'}
+    if (lookupId === tuLifangdaClone.id) return {...greenDetail, id: tuLifangdaClone.id, type: 'skill', repo: 'lifangda/claude-plugins', canonicalId: tuKosmos.id, disambiguated_zh: 'ToolUniverse · 科学工具与工作流'}
+    return null
+  },
+}
+const optionBPage = searchPages.start(
+  {status: 'completed', data: {queryId: 'option-b-dedup', entries: [tuMirrorA, tuCanonical, tuKosmos, tuLifangdaClone]}},
+  'research-session',
+  optionBMarket,
+).data
+assert.deepEqual(optionBPage.entries.map(e => e.id), [tuCanonical.id, tuKosmos.id])
+assert.equal(optionBPage.entries[0].displayName, 'ToolUniverse · 笔记本输出与分析路由')
+assert.equal(optionBPage.entries[1].displayName, 'ToolUniverse · 科学工具与工作流')
+
 const dryRun = planCli({args: ['metaharness', 'install', id, '--dry-run', '--json']})
 const nativePlan = {type: 'mcp', revision: source.revision, resolvedSource: 'github:example/retrieval?path=server#' + source.revision, details: {repository: source.repository}}
 const planned = {status: 'completed', operationPerformed: false, data: {status: 'planned', plan: nativePlan, entry: {id, source}}}
 assert.equal(discoveryView(planned, dryRun, {market: market(detail)}).audit.status, 'current')
 assert.equal(discoveryView(planned, dryRun, {market: market(detail)}).audit.coverage, 'planned-git-source')
 assert.equal(discoveryView(planned, dryRun, {market: market(detail)}).data, planned.data)
+assert.deepEqual(discoveryView(planned, dryRun, {market: market(detail)}).hint, {kind: 'ready-keyless'})
+assert.equal(discoveryView({...planned, adapter: {supported: false}}, dryRun, {market: market(detail)}).hint, undefined)
 function auditPlan(plan) {
   return discoveryView({...planned, data: {...planned.data, plan}}, dryRun, {market: market(detail)}).audit
 }

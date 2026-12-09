@@ -20,6 +20,7 @@ import { reviewedCandidateMcpSourceChannel } from './candidate-mcp-source-channe
 import { reviewedCandidateCliSourceChannel } from './candidate-cli-source-channels.js'
 import { entrySupportReferences, excludedRepositoryReason, loadEntrySupport, parseEntrySupportReferences } from './entry-support.js'
 import type { EntrySupportReferences } from './entry-support.js'
+import { loadEntryAliases, resolveBundledEntryAlias } from './entry-aliases.js'
 import { applyReviewedInstallRoute } from '../installer/engine/reviewed-install-routes.js'
 import { isMedikodeReleaseDistribution, medikodeInstall } from '../installer/adapters/medikode-install.js'
 import { AACT_LOCAL, isAactLocalDistribution, isAactLocalEntry } from '../installer/adapters/aact-local-runtime.js'
@@ -174,6 +175,8 @@ export interface EntryIndex {
   unmappedInstallTargets: string[]
   /** Local migration diagnostics only; never an implicit installation redirect. */
   cliMigrations?: Record<string, string[]>
+  /** Deduplicated verified-clone alias map (`oldCloneId -> canonicalEntryId`). */
+  entryAliases?: Record<string, string>
 }
 
 interface CatalogDocument {
@@ -408,6 +411,11 @@ export function replaceEntryIndexEntries(
     const currentIds = new Set(validated.entries.map(entry => entry.id))
     validated.cliMigrations = Object.fromEntries(Object.entries(index.cliMigrations)
       .filter(([previous, replacements]) => !currentIds.has(previous) && replacements.every(id => currentIds.has(id))))
+  }
+  if (index.entryAliases !== undefined) {
+    const currentIds = new Set(validated.entries.map(entry => entry.id))
+    validated.entryAliases = Object.fromEntries(Object.entries(index.entryAliases)
+      .filter(([dropped, canonical]) => !currentIds.has(dropped) && currentIds.has(canonical)))
   }
   return validated
 }
@@ -1334,6 +1342,8 @@ export async function loadEntryIndex(path = defaultEntryIndexPath()): Promise<En
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
+  const aliases = await loadEntryAliases(resolve(dirname(resolved), 'entry-aliases.json'), new Set(index.entries.map(entry => entry.id)))
+  if (aliases !== undefined) index.entryAliases = aliases
   return index
 }
 
@@ -1442,6 +1452,8 @@ export function findEntry(index: EntryIndex, id: string): CatalogUnitEntry | und
     if (compared < 0) low = middle + 1
     else high = middle - 1
   }
+  const aliasTarget = index.entryAliases?.[id] ?? resolveBundledEntryAlias(id)
+  if (aliasTarget !== undefined && aliasTarget !== id) return findEntry(index, aliasTarget)
   if (id.startsWith('cli:')) {
     const migrated = index.cliMigrations?.[id]
     if (migrated !== undefined) throw new Error(`CLI Entry ${id} has a corrected implementation identity. Select explicitly: ${migrated.join(', ')}`)

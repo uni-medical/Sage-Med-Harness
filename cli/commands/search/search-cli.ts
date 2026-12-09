@@ -10,7 +10,8 @@ import {fileURLToPath} from 'node:url'
 import {loadEntryIndex, parseEntryIndex, entryIndexResult, type CatalogUnitEntry} from '../../core/catalog/entry-index.js'
 import {parseCapabilityRegistry, type CapabilityRegistry} from '../../core/graph/capability-registry.js'
 import {buildCapabilityRetrievalIndex, retrieveCapabilities, type CapabilityRetrievalIndex, type RetrievalHit} from './capability-retrieval.js'
-import {semanticDirectoryNeighbors, type DirectorySemanticNeighbor} from '../../core/graph/directory-semantic-neighbors.js'
+import {computeRegistryPortIdf, semanticDirectoryNeighbors, type DirectorySemanticNeighbor} from '../../core/graph/directory-semantic-neighbors.js'
+import {semanticCompatibility} from '../metaharness/task-composition-planner.js'
 import {parseDirectoryTaskSpec} from '../../core/graph/directory-task-spec.js'
 import {applyRegistryEdits, defaultEntryEditPolicyPath, legacyEntryEditPolicyPath, loadEntryEditPolicy, type EntryEditPolicy} from '../../core/catalog/entry-edit-policy.js'
 import {INTAKE_DECISIONS, assertNoIntakePublication, publishedIntakeIds} from '../../core/catalog/entry-intake-state.js'
@@ -70,25 +71,135 @@ export interface SearchSnapshot {
   quality?: RetrievalQualityState
 }
 export interface SearchFilters {harness?: EntryHarness; role?: HarnessRole; types?: ComponentType[]; source?: 'native' | 'added'}
+export interface NeighborSummary {
+  upstream: number; downstream: number; complements: number; alternatives: number; packageSiblings?: number
+}
 type SearchNeighbor = Pick<DirectorySemanticNeighbor, 'kind' | 'basis' | 'match' | 'runtimeVerified'> & {seedEntryId: string}
 type NeighborSearchHit = RetrievalHit & {neighbors?: SearchNeighbor[]}
+const GENERIC_PORT_TYPES = new Set(['string', 'text', 'number', 'integer', 'boolean', 'object', 'json', 'array', 'file', 'files', 'data', 'table', 'csv', 'url', 'uri'])
+const isUnknownPortValue = (value: string | undefined): boolean => value === undefined || ['', 'unknown', 'unspecified', 'not-specified', 'any'].includes(value.trim().toLowerCase())
+const normPortToken = (value: string | undefined): string => (value ?? '').trim().toLowerCase()
 
-/** 数据：直接命中、当前索引及合格集合；算法：复用 neighbors 扩展前五项的一层关系，按种子相关度和关系数量降权，去重后排序。 */
+function portsCompatibleForSummary(sourceType: string, sourceFormat: string | undefined, targetType: string, targetFormat: string | undefined): boolean {
+  const sFmt = normPortToken(sourceFormat)
+  const tFmt = normPortToken(targetFormat)
+  const produced = {semanticType: normPortToken(sourceType), ...(sFmt ? {format: sFmt} : {})}
+  const required = {semanticType: normPortToken(targetType), ...(tFmt ? {format: tFmt} : {})}
+  return semanticCompatibility(produced, required).status !== 'incompatible'
+}
+
+function attachNeighborSummaries<T extends SearchEntry & {match: {score: number; capabilityIds: string[]; neighbors?: SearchNeighbor[]; neighborSummary?: NeighborSummary}}>(
+  rows: T[],
+  registry: CapabilityRegistry | undefined,
+  eligibleIds: ReadonlySet<string>,
+): T[] {
+  if (!registry || !rows.length) return rows
+  const idfStats = computeRegistryPortIdf(registry.implementations, registry.capabilities)
+  const outputsByType = new Map<string, Array<{entryId: string; rawType: string; format?: string}>>()
+  const inputsByType = new Map<string, Array<{entryId: string; rawType: string; format?: string}>>()
+  const entriesByTask = new Map<string, Set<string>>()
+  const capsByEntry = new Map<string, typeof registry.capabilities>()
+  for (const cap of registry.capabilities) {
+    if (!eligibleIds.has(cap.implementationId)) continue
+    const own = capsByEntry.get(cap.implementationId)
+    if (own) own.push(cap); else capsByEntry.set(cap.implementationId, [cap])
+    const normTask = normPortToken(cap.task)
+    if (normTask) {
+      const taskSet = entriesByTask.get(normTask) ?? new Set<string>()
+      taskSet.add(cap.implementationId)
+      entriesByTask.set(normTask, taskSet)
+    }
+    for (const inp of cap.inputs ?? []) {
+      const key = normPortToken(inp.type)
+      if (isUnknownPortValue(inp.type) || GENERIC_PORT_TYPES.has(key) || idfStats.isSuperHubPort(key)) continue
+      const list = inputsByType.get(key) ?? []
+      list.push({entryId: cap.implementationId, rawType: inp.type.trim(), ...(isUnknownPortValue(inp.format) ? {} : {format: inp.format!.trim()})})
+      inputsByType.set(key, list)
+    }
+    for (const out of cap.outputs ?? []) {
+      const key = normPortToken(out.type)
+      if (isUnknownPortValue(out.type) || GENERIC_PORT_TYPES.has(key) || idfStats.isSuperHubPort(key)) continue
+      const list = outputsByType.get(key) ?? []
+      list.push({entryId: cap.implementationId, rawType: out.type.trim(), ...(isUnknownPortValue(out.format) ? {} : {format: out.format!.trim()})})
+      outputsByType.set(key, list)
+    }
+  }
+  return rows.map(row => {
+    const allCaps = capsByEntry.get(row.id) ?? []
+    const matchedCapIds = new Set(row.match.capabilityIds ?? [])
+    const scopedCaps = matchedCapIds.size > 0 ? allCaps.filter(c => matchedCapIds.has(c.id)) : allCaps
+    const caps = scopedCaps.length > 0 ? scopedCaps : allCaps
+    const upstreamSet = new Set<string>(), downstreamSet = new Set<string>(), altSet = new Set<string>()
+    for (const cap of caps) {
+      const normTask = normPortToken(cap.task)
+      if (normTask) {
+        for (const other of entriesByTask.get(normTask) ?? []) if (other !== row.id) altSet.add(other)
+      }
+      for (const inp of cap.inputs ?? []) {
+        const key = normPortToken(inp.type)
+        if (isUnknownPortValue(inp.type) || GENERIC_PORT_TYPES.has(key) || idfStats.isSuperHubPort(key)) continue
+        const reqFmt = isUnknownPortValue(inp.format) ? undefined : inp.format!.trim()
+        for (const prod of outputsByType.get(key) ?? []) {
+          if (prod.entryId !== row.id && portsCompatibleForSummary(prod.rawType, prod.format, inp.type.trim(), reqFmt)) {
+            upstreamSet.add(prod.entryId)
+          }
+        }
+      }
+      for (const out of cap.outputs ?? []) {
+        const key = normPortToken(out.type)
+        if (isUnknownPortValue(out.type) || GENERIC_PORT_TYPES.has(key) || idfStats.isSuperHubPort(key)) continue
+        const prodFmt = isUnknownPortValue(out.format) ? undefined : out.format!.trim()
+        for (const cons of inputsByType.get(key) ?? []) {
+          if (cons.entryId !== row.id && portsCompatibleForSummary(out.type.trim(), prodFmt, cons.rawType, cons.format)) {
+            downstreamSet.add(cons.entryId)
+          }
+        }
+      }
+    }
+    const complementsSet = new Set<string>([...upstreamSet, ...downstreamSet])
+    const compId = idfStats.componentByEntry.get(row.id)
+    const pkgSize = row.type === 'mcp' && compId ? (idfStats.componentSizes.get(compId) ?? 1) : 1
+    const packageSiblings = pkgSize >= 2 && pkgSize < 30 ? pkgSize - 1 : 0
+    if (!complementsSet.size && !altSet.size && !packageSiblings) return row
+    const neighborSummary: NeighborSummary = {
+      upstream: upstreamSet.size,
+      downstream: downstreamSet.size,
+      complements: complementsSet.size,
+      alternatives: altSet.size,
+      ...(packageSiblings > 0 ? {packageSiblings} : {}),
+    }
+    return {...row, match: {...row.match, neighborSummary}}
+  })
+}
+
+/** 数据：直接命中、当前索引及合格集合；算法：复用 neighbors 扩展前五项的一层关系，按种子相关度、端口 IDF 特异性和关系数量降权，去重后排序。 */
 function expandSearchNeighbors(index: CapabilityRetrievalIndex, query: string, direct: RetrievalHit[], allowed: ReadonlySet<string>): NeighborSearchHit[] {
   if (!direct.length || /^(?:skill|mcp|cli|dsh-plugin|cap):/.test(query)) return direct
   const registry = {...index.viewRegistry,
     implementations: index.viewRegistry.implementations.filter(entry => allowed.has(entry.id)),
     capabilities: index.viewRegistry.capabilities.filter(capability => allowed.has(capability.implementationId))}
+  const idfStats = computeRegistryPortIdf(index.viewRegistry.implementations, index.viewRegistry.capabilities)
   const task = parseDirectoryTaskSpec(query), rows = new Map<string, NeighborSearchHit>(direct.map(hit => [hit.entryId, {...hit, capabilityIds: [...hit.capabilityIds], channels: [...hit.channels]}]))
-  const genericTypes = new Set(['string', 'text', 'number', 'integer', 'boolean', 'object', 'json', 'array', 'file', 'files', 'data', 'table', 'csv', 'url', 'uri'])
   for (const seed of direct.slice(0, 5)) {
     // 只从本轮命中的能力扩展，避免一个多用途 Entry 的无关能力引入候选。
     const matched = new Set(seed.capabilityIds)
     const seedIndex = {...index, registry: {...registry, capabilities: registry.capabilities.filter(capability => capability.implementationId !== seed.entryId || !matched.size || matched.has(capability.id))}}
     for (const mode of ['alternatives', 'complements'] as const) {
-      const neighbors = semanticDirectoryNeighbors(seedIndex, seed.entryId, mode, task).filter(row => row.match.kind !== 'io' || !genericTypes.has(row.match.source.port.semanticType.trim().toLowerCase()))
-      const support = seed.score * 0.5 / Math.sqrt(Math.max(1, neighbors.length))
+      const neighbors = semanticDirectoryNeighbors(seedIndex, seed.entryId, mode, task, idfStats).filter(row => {
+        if (row.match.kind !== 'io') return true
+        const srcType = row.match.source.port.semanticType, dstType = row.match.target.port.semanticType
+        const srcGeneric = GENERIC_PORT_TYPES.has(normPortToken(srcType)) || idfStats.isSuperHubPort(srcType)
+        const dstGeneric = GENERIC_PORT_TYPES.has(normPortToken(dstType)) || idfStats.isSuperHubPort(dstType)
+        return !(srcGeneric && dstGeneric)
+      })
+      const baseSupport = seed.score * 0.5 / Math.sqrt(Math.max(1, neighbors.length))
       for (const [position, neighbor] of neighbors.entries()) {
+        const edgeIdf = neighbor.match.kind === 'shared-task'
+          ? idfStats.taskIdf(neighbor.match.task)
+          : Math.max(idfStats.portIdf(neighbor.match.source.port.semanticType), idfStats.portIdf(neighbor.match.target.port.semanticType))
+        const specificityFactor = Math.min(1.25, Math.max(0.25, (edgeIdf / idfStats.maxIdf) * 1.35))
+        const rankDecay = 1 / Math.sqrt(1 + position * 0.25)
+        const support = baseSupport * specificityFactor * rankDecay
         const row: NeighborSearchHit = rows.get(neighbor.entryId) ?? {entryId: neighbor.entryId, score: 0, capabilityIds: [], channels: [], viaClaimIds: [], meaning: 'retrieval-candidate-only'}
         row.score = Math.max(row.score, support)
         const match = neighbor.match, capabilityId = match.kind === 'shared-task' ? match.targetCapabilityId : match.source.entryId === neighbor.entryId ? match.source.capabilityId : match.target.capabilityId
@@ -212,7 +323,7 @@ export function prepareSearch(snapshot: SearchSnapshot, query: string, filters: 
   const isExactIdQuery = /^(?:skill|mcp|cli|dsh-plugin|cap):/.test(query)
   const eligible = snapshot.entries.filter(entry => entry.trust === 'formal' && entry.searchable && !entry.planned && matchesSearchFilters(entry, filters))
   const byId = new Map(eligible.map(entry => [entry.id, entry]))
-  let rows: Array<SearchEntry & {match: {score: number; capabilityIds: string[]; neighbors?: SearchNeighbor[]}}>
+  let rows: Array<SearchEntry & {match: {score: number; capabilityIds: string[]; neighbors?: SearchNeighbor[]; neighborSummary?: NeighborSummary}}>
   if (snapshot.registry) {
     const index = buildCapabilityRetrievalIndex(snapshot.registry, snapshot.policy, snapshot.quality)
     const found = retrieveCapabilities(index, query, {limit: 100, includeAllHits: true, excludedEntryIds: snapshot.entries.filter(entry => !byId.has(entry.id)).map(entry => entry.id), ...(filters.types ? {types: filters.types} : {})})
@@ -239,7 +350,9 @@ export function prepareSearch(snapshot: SearchSnapshot, query: string, filters: 
   rows = rows.filter(row => {if (seenIds.has(row.id)) return false; seenIds.add(row.id); return true})
   rows = rows.slice(0, limit)
   const record = createSearchRecord(snapshot, query, filters, rows)
-  return {record, response: {queryId: record.queryId, total: rows.length, entries: rows, ...(snapshot.quality ? {diagnostics: {qualityPrior: snapshot.quality.diagnostics}} : {})}}
+  const allFormalSearchableIds = new Set(snapshot.entries.filter(entry => entry.trust === 'formal' && entry.searchable && !entry.planned).map(entry => entry.id))
+  const enrichedRows = attachNeighborSummaries(rows, snapshot.registry, allFormalSearchableIds)
+  return {record, response: {queryId: record.queryId, total: enrichedRows.length, entries: enrichedRows, ...(snapshot.quality ? {diagnostics: {qualityPrior: snapshot.quality.diagnostics}} : {})}}
 }
 
 /** 数据：查询、类型和来源限制；算法：统一检索 Formal Entry 并保存同一候选集合。 */
@@ -309,6 +422,7 @@ export async function searchCommand(args: string[]): Promise<void> {
       `  Inventory：${entry.inventoryOrigin?.kind??'native'}；来源路径：${entry.inventoryOrigin?.route??'catalog'}`,
       `  类型：${entry.type}；信任：${entry.trust??'未提供'}；安装路线：${entry.availability.installationRoute??'未记录'}；API可用：${entry.availability.serviceAvailable??'未检查'}`,
       `  来源：${JSON.stringify(entry.source)}`,`  匹配分值：${match?.score??0}；能力：${(match?.capabilityIds??[]).join(', ')}`,
+      ...(match?.neighborSummary ? [`  关系网关联：上游 ${match.neighborSummary.upstream} 个 / 下游 ${match.neighborSummary.downstream} 个（上下游配套 ${match.neighborSummary.complements} 个）/ 同任务替代 ${match.neighborSummary.alternatives} 个${match.neighborSummary.packageSiblings ? ` / 同服务配套工具 ${match.neighborSummary.packageSiblings} 个` : ''}（可运行 neighbors ${entry.id} --mode complements 展开）`] : []),
       ...(match.neighbors ?? []).map(neighbor => `  关联来源：${neighbor.seedEntryId}；${neighbor.match.kind === 'shared-task' ? '替代候选' : neighbor.match.direction === 'producer' ? '上游候选' : '下游候选'}（目录能力匹配，未验证联调）`),
       ...entry.capabilities.map(capability=>`  能力：${capability.task}；输入：${JSON.stringify(capability.inputs??[])}；输出：${JSON.stringify(capability.outputs??[])}`))
   }

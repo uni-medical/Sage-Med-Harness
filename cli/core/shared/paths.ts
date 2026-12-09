@@ -27,6 +27,7 @@ export const PACKAGE_ROOT = detectPackageRoot()
 export const REPO_PATHS = Object.freeze({
   // domain_resources
   entryIndex: 'domain_resources/entry-index.json',
+  entryAliases: 'domain_resources/entry-aliases.json',
   semanticsEntriesJsonl: 'domain_resources/semantics/entries.jsonl',
   semanticsManifest: 'domain_resources/semantics/manifest.json',
   semanticsTaxonomy: 'domain_resources/semantics/taxonomy-v1.json',

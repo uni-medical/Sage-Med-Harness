@@ -36,6 +36,7 @@ const sharedWorkbenchData = [
   ['cards/user-cards.en.json.gz', 'market-user-cards.en.json.gz', false],
   ['cards/reference.json.gz', 'market-reference.json.gz', false],
   ['cards/market-snapshots/market-card-bindings.json', 'market-card-bindings.json', false],
+  ['cards/market-snapshots/market-duplicate-bindings.json', 'market-duplicate-bindings.json', false],
   ['cards/market-snapshots/market-install-bindings.json', 'market-install-bindings.json', false],
   ['cards/market-snapshots/meta.json', 'meta.json', false],
 ]

@@ -18,6 +18,7 @@ const REPO_DATA_FALLBACK = Object.freeze({
   'market-user-cards.en.json.gz': ['cards', 'user-cards.en.json.gz'],
   'market-reference.json.gz': ['cards', 'reference.json.gz'],
   'market-card-bindings.json': ['cards', 'market-snapshots', 'market-card-bindings.json'],
+  'market-duplicate-bindings.json': ['cards', 'market-snapshots', 'market-duplicate-bindings.json'],
   'market-install-bindings.json': ['cards', 'market-snapshots', 'market-install-bindings.json'],
 })
 

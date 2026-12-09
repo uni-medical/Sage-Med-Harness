@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { rename, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { loadCatalog } from '../../core/catalog/catalog.js'
 import { entryInstallRequest, findEntry, isEntryId, type CatalogUnitEntry } from '../../core/catalog/entry-index.js'
 import { loadOfficialCliEntryIndex } from '../../core/catalog/cli-inventory.js'
 import { entryQaIdentity, loadEntryQaPolicy, parseEntryQaPolicy, type EntryQaRecord } from '../../core/catalog/entry-qa-policy.js'
@@ -17,6 +18,7 @@ import {
   recordUserInstallDemotion,
   recordUserInstallPromotion,
   resetUserInstallOverride,
+  resolveSystemInstallRecord,
   type UserInstallOverrideSpec,
   type UserInstallQaObservation,
 } from '../../core/catalog/user-install-overrides.js'
@@ -106,6 +108,7 @@ function parseRunOptions(args: string[]): RepairRunOptions {
   const spec: UserInstallOverrideSpec = {}
   const headerEnvs: string[] = []
   const headerPrefixes: string[] = []
+  const requiredEnvRefs: string[] = []
   let noUserPath = false
   let planFile: string | undefined
   let maxRounds = 5
@@ -121,7 +124,7 @@ function parseRunOptions(args: string[]): RepairRunOptions {
       [
         '--source', '--type', '--profile', '--skill', '--bin', '--asset', '--entrypoint',
         '--version', '--sha256', '--strip-components', '--server-name', '--header-env',
-        '--header-prefix', '--notes', '--plan-file', '--max-rounds', '--reason',
+        '--header-prefix', '--env-ref', '--notes', '--plan-file', '--max-rounds', '--reason',
       ].includes(option)
     ) {
       const value = args[i + 1]
@@ -147,6 +150,7 @@ function parseRunOptions(args: string[]): RepairRunOptions {
       else if (option === '--server-name') spec.serverName = value
       else if (option === '--header-env') headerEnvs.push(value)
       else if (option === '--header-prefix') headerPrefixes.push(value)
+      else if (option === '--env-ref') requiredEnvRefs.push(value)
       else if (option === '--notes') spec.notes = value
       else if (option === '--plan-file') planFile = value
       else if (option === '--max-rounds') {
@@ -161,6 +165,7 @@ function parseRunOptions(args: string[]): RepairRunOptions {
   }
   if (headerEnvs.length > 0) spec.headerEnvs = headerEnvs
   if (headerPrefixes.length > 0) spec.headerPrefixes = headerPrefixes
+  if (requiredEnvRefs.length > 0) spec.requiredEnvRefs = [...new Set(requiredEnvRefs)].sort()
   const validatedSpec = Object.keys(spec).length > 0 ? parseUserInstallOverrideSpec(spec) : {}
   return {
     spec: validatedSpec,
@@ -252,24 +257,40 @@ async function statusSubcommand(args: string[]): Promise<void> {
   }
 
   const officialEntry = await resolveOfficialEntry(positional[0]!)
-  const qaPolicy = await loadEntryQaPolicy(PACKAGE_ROOT).catch(() => undefined)
+  const [catalog, qaPolicy] = await Promise.all([loadCatalog(), loadEntryQaPolicy(PACKAGE_ROOT).catch(() => undefined)])
+  const systemLayer = resolveSystemInstallRecord(officialEntry, catalog, qaPolicy)
   const officialQa = qaPolicy?.records[entryQaIdentity(officialEntry)] ?? null
   const userOverride = matchingUserInstallOverride(overrides, officialEntry) ?? null
   const effectiveEntry = applyUserInstallOverridesToEntry(officialEntry, overrides)
+  const requiredEnvRefs = effectiveEntry.install?.requiredEnvRefs ?? []
+  const missingEnvRefs = requiredEnvRefs.filter(name => !process.env[name]?.trim())
   const history = overrides.history.filter(row => row.id === officialEntry.id)
   const payload = {
     entryId: officialEntry.id,
     officialFiles: {
       entryIndex: resolve(PACKAGE_ROOT, REPO_PATHS.entryIndex),
+      installSpecsDir: resolve(PACKAGE_ROOT, REPO_PATHS.installSpecsDir),
       qaPolicy: resolve(PACKAGE_ROOT, REPO_PATHS.qaPolicy),
     },
     userOverridesPath: overridesPath,
     officialTrust: officialEntry.trust,
     effectiveTrust: effectiveEntry.trust,
+    systemLayer,
     officialInstall: officialEntry.install ?? null,
     effectiveInstall: effectiveEntry.install ?? null,
     officialQa,
     userOverride,
+    aiRepairContext: {
+      needsRepair: effectiveEntry.trust === 'candidate' || !systemLayer.systemReady,
+      requiredEnvRefs,
+      missingEnvRefs,
+      lastError: userOverride?.qa?.error ?? null,
+      suggestedCommands: {
+        demote: `sagemed-cli-dev repair demote ${officialEntry.id} --reason "<local failure reason>"`,
+        repairRun: `sagemed-cli-dev repair run ${officialEntry.id} --profile default`,
+        syncOfficial: `sagemed-cli-dev repair sync-official ${officialEntry.id} --apply`,
+      },
+    },
     history,
   }
   if (json) {
