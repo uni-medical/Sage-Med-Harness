@@ -98,3 +98,15 @@ test('market opens a reviewed local metadata tool before it has an archived card
   installEntries.set(id, {...entry, trust: 'candidate'})
   assert.equal(market.detail(id), null)
 })
+
+test('default browse ranking mixes component types and spreads repositories on page 1', () => {
+  const catalog = new Catalog(fileURLToPath(new URL('../integrations/shusheng-qingnang/data', import.meta.url)))
+  const market = createMarket(catalog)
+  const page0 = market.list(new URLSearchParams({page: '0'}))
+  assert.equal(page0.entries.length, 24)
+  const types = new Set(page0.entries.map(e => e.type))
+  assert(types.size >= 2, `Expected multiple component types on page 1, got ${[...types].join(', ')}`)
+  assert(!page0.entries.every(e => e.type === 'cli'), 'Page 1 must not be CLI-only')
+  const repos = new Set(page0.entries.map(e => (e.repo || e.id).toLowerCase()))
+  assert(repos.size >= 16, `Expected diverse repos on page 1, got only ${repos.size}`)
+})

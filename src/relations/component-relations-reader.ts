@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {lstat, readFile, realpath} from 'node:fs/promises'
+import {lstat, readFile} from 'node:fs/promises'
 import {gunzipSync} from 'node:zlib'
 import {basename, dirname, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -9,12 +9,12 @@ import {parseComponentRelationSnapshot, type ComponentRelationRecord, type Compo
 import {freezeDigestSnapshot, snapshotDigest} from '../shared/snapshot-digest.js'
 import {nativeRegistry} from '../inventory/user-inventory.js'
 import {openPaperPluginGraph, type PaperPluginRelation} from '../paper-plugin-graph/publication.js'
+import {assertIntakePath} from '../entry/entry-intake-state.js'
 import {openPaperModelGraph} from '../paper-plugin-graph/model-publication.js'
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 const isDigest = (raw: unknown): raw is string => typeof raw === 'string' && /^[a-f0-9]{64}$/.test(raw)
 const object = (raw: unknown): raw is Record<string, unknown> => !!raw && typeof raw === 'object' && !Array.isArray(raw)
-const samePath = (left: string, right: string) => process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right
 const exact = (raw: Record<string, unknown>, names: string[]) => {
   if (Object.keys(raw).some(name => !names.includes(name)) || names.some(name => !Object.hasOwn(raw, name))) throw Error('invalid component relation publication fields')
 }
@@ -33,7 +33,8 @@ async function file(path: string, optional = false): Promise<{sha256: string; by
   let stat
   try {stat = await statDataFile(path)} catch (error) {if (optional && (error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error}
   const {path: targetPath, info: before, compressed} = stat
-  if (!before.isFile() || before.isSymbolicLink() || !samePath(await realpath(targetPath), resolve(targetPath))) throw Error('component relation publication must use regular files without symlinks')
+  if (!before.isFile() || before.isSymbolicLink()) throw Error('component relation publication must use regular files without symlinks')
+  await assertIntakePath(targetPath, 'component relation publication must use regular files without symlinks')
   if (before.size > 128 * 1024 * 1024) throw Error('component relation publication exceeds file size bound')
   const raw = await readFile(targetPath), after = await lstat(targetPath)
   if (!after.isFile() || after.isSymbolicLink() || before.ino !== after.ino || before.size !== after.size || before.mtimeMs !== after.mtimeMs || raw.length !== before.size) throw Error('component relation publication changed during read')

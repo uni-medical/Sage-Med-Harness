@@ -1,7 +1,7 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {constants, existsSync} from 'node:fs'
+import {constants, existsSync, lstatSync, realpathSync} from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { link, lstat, mkdir, open, readFile, readlink, unlink, readdir, writeFile, realpath } from 'node:fs/promises'
 import type {FileHandle} from 'node:fs/promises'
@@ -24,7 +24,7 @@ export function intakeHash(value: string | Uint8Array): string {
 }
 
 /** 数据：维护者指定的路径；算法：拒绝任意层符号链接，避免经父目录逃逸。 */
-export async function assertIntakePath(path: string): Promise<void> {
+export async function assertIntakePath(path: string, message?: string): Promise<void> {
   let full = resolve(path)
   // macOS exposes /var and /tmp as fixed system aliases. Normalize only these verified OS
   // aliases, then retain the full ancestry walk: user-created links below them still fail.
@@ -39,10 +39,38 @@ export async function assertIntakePath(path: string): Promise<void> {
   let current = full
   while (true) {
     try {
-      if ((await lstat(current)).isSymbolicLink()) throw new Error(`Intake refuses symlink: ${current}`)
+      if ((await lstat(current)).isSymbolicLink()) throw new Error(message ?? `Intake refuses symlink: ${current}`)
       // Linux 原生解析一次检查完整祖先链；缺失目标继续回溯，不缓存历史路径结果。
       if (process.platform === 'linux') {
-        if (await realpath(current) !== current) throw new Error(`Intake refuses symlink: ${current}`)
+        if (await realpath(current) !== current) throw new Error(message ?? `Intake refuses symlink: ${current}`)
+        return
+      }
+    }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
+    const parent = dirname(current)
+    if (parent === current) break
+    current = parent
+  }
+}
+
+/** 数据：同步读取使用的路径；算法：与异步版保持同一祖先链与 macOS 系统别名归一化规则。 */
+export function assertIntakePathSync(path: string, message?: string): void {
+  let full = resolve(path)
+  if (process.platform === 'darwin') {
+    for (const [alias, target] of [['/var', '/private/var'], ['/tmp', '/private/tmp']] as const) {
+      if (full !== alias && !full.startsWith(alias + '/')) continue
+      try {
+        if (lstatSync(alias).isSymbolicLink() && realpathSync(alias) === target) full = resolve(target, relative(alias, full))
+      } catch { /* ignore */ }
+      break
+    }
+  }
+  let current = full
+  while (true) {
+    try {
+      if (lstatSync(current).isSymbolicLink()) throw new Error(message ?? `Intake refuses symlink: ${current}`)
+      if (process.platform === 'linux') {
+        if (realpathSync(current) !== current) throw new Error(message ?? `Intake refuses symlink: ${current}`)
         return
       }
     }

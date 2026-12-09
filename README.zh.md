@@ -23,7 +23,7 @@
 
 <p align="center"><a href="#智能体工作台">智能体工作台</a> · <a href="#快速开始">快速开始</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">浏览生态</a> · <a href="#文档">文档</a></p>
 
-书生·青囊（Sage Med-Harness）是一个面向医学 AI 智能体的开放组件生态，汇聚万级医学 **Skill、MCP、CLI 与 DSH 插件**，支持按需组装医学智能体，并提供 **sagemed-cli** 命令行工具与 **DSH 智能体工作台**。支持按任务检索与组合能力、端到端装配执行、从需求/论文/仓库创造新组件，以及持续改进并复用智能体。
+书生·青囊（Sage Med-Harness）汇集万级医学 **Skill、MCP、CLI 和 DSH 插件**，让医学能力可以被发现、理解、组合与复用。依托 **DSH 智能体工作台** 与 **sagemed-cli**，智能体从真实医学任务出发，按需装配组件，在执行反馈中持续演进。
 
 <p align="center"><img src="assets/readme/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
 
@@ -47,7 +47,10 @@
 - **持续改进**：按反馈调整提示词、技能和工具流程。开启对比优化时，在同批任务上验证新旧版本，保留有效提升，回退无效改动。
 - **保存复用**：将满意的智能体保存到「我的智能体」，后续任务直接使用，也可继续改进，积累自己的医学智能体库。
 
-<p align="center"><a href="assets/readme/workbench.zh.png"><img src="assets/readme/workbench.zh.png" width="960" alt="Sage Med-Harness 智能体工作台：从一个医学问题开始，在对话中组合组件、执行任务并保存复用。" /></a></p>
+| 智能体工作台 |
+| :---: |
+| <a href="assets/readme/workbench.zh.png"><img src="assets/readme/workbench.zh.png" alt="Sage Med-Harness 智能体工作台：从一个医学问题开始，在对话中组合组件、执行任务并保存复用。" /></a> |
+| 从一个医学问题开始，在对话中组合组件、执行任务并保存复用。 |
 
 | 组件生态 | 能力星图 |
 | :---: | :---: |

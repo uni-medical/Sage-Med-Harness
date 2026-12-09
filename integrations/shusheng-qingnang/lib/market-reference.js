@@ -7,7 +7,7 @@ import {gunzipSync} from 'node:zlib'
 import {materialScore} from './market-metadata.js'
 import {loadDisplayMetadata,displaySummary,DISPLAY_FIELDS} from './display-metadata.js'
 import {loadMarketCardBindings} from './market-card-bindings.js'
-import {compileMarketQuery,matchesMarketQuery,rankMarketSearch,normalizeMarketSearchText} from './market-search.js'
+import {compileMarketQuery,matchesMarketQuery,rankMarketSearch,rankMarketBrowse,normalizeMarketSearchText} from './market-search.js'
 import {cliDistFile} from './cli-dist.js'
 import {assertInventoryPaths,inventoryScope} from './inventory-scope.js'
 import {reviewedLongevityMetadataEntry} from './creator/longevity-mcp-queries.js'
@@ -218,10 +218,11 @@ export function createReferenceMarket(catalog,legacy,installEntries){
   if(theme!=='all')filtered=filtered.filter(r=>inTheme(r,groups[theme]))
   const coverage=emptyCoverage();for(const r of filtered)coverage[r.mechanism??'capability']++
   if(layer!=='all')filtered=filtered.filter(r=>(r.mechanism??'capability')===layer)
-  if(sort==='name'){const title=r=>lang?r['short_title_'+lang]||r['name_'+lang]||r.name:r.name;filtered.sort((a,b)=>title(a).localeCompare(title(b),lang??undefined)||compare(a,b))}
+  if(sort==='name'){const title=r=>{const raw=String(r.displayName||r.name||r.id);return lang==='en'&&/[\u4e00-\u9fff]/.test(raw)&&typeof r.name_en==='string'&&r.name_en.trim()?r.name_en:raw;};filtered.sort((a,b)=>title(a).localeCompare(title(b),lang??undefined)||compare(a,b))}
   else if(sort==='stars')filtered.sort((a,b)=>descending(a.stars,b.stars)||compare(a,b))
   else if(sort==='quality')filtered.sort((a,b)=>descending(a.materialScore,b.materialScore)||compare(a,b))
   else if(q)filtered=rankMarketSearch(filtered,q,{compiled,maxStars})
+  else filtered=rankMarketBrowse(filtered,{maxStars})
   cachedList={key,filtered,coverage,themes}
   return resultPage(filtered,coverage,themes,rawPage)
  }

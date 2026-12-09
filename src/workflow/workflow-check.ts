@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { lstat, open } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { assertIntakePath } from '../entry/entry-intake-state.js'
 import { validateTaskContract, type TaskContract } from '../metaharness/task-contract.js'
 import { verifyEvidenceReport, type EvidenceArtifact, type EvidenceReport, type EvidenceVerification } from '../relations/evidence-verifier.js'
 
@@ -17,8 +18,8 @@ const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex
 
 /** Read-only path checks include ancestors; no host-supplied file becomes a runtime attestation. */
 async function regularPath(path: string, directory = false): Promise<void> {
-  const target = resolve(path), parent = resolve(target, '..')
-  if (parent !== target) await regularPath(parent, true)
+  const target = resolve(path)
+  await assertIntakePath(target, 'workflow-check inputs must be regular paths without symlinks')
   const info = await lstat(target)
   if (info.isSymbolicLink() || (directory ? !info.isDirectory() : !info.isFile())) throw Error('workflow-check inputs must be regular paths without symlinks')
 }

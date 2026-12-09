@@ -23,7 +23,7 @@
 
 <p align="center"><a href="#agent-workbench">Agent workbench</a> · <a href="#quick-start">Quick start</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">Explore the catalog</a> · <a href="#documentation">Documentation</a></p>
 
-Sage Med-Harness is an open component ecosystem for medical AI agents, bringing together 10,000+ medical **Skills, MCP servers, CLI tools, and DSH plugins** along with **sagemed-cli** and the **DSH Agent Workbench** to assemble medical agents on demand. It supports capability discovery and composition, end-to-end task execution, component creation from requirements, papers, or repositories, and continuous agent improvement and reuse.
+Sage Med-Harness unifies 10,000+ medical **Skills, MCP servers, CLI tools, and DSH plugins**, making these capabilities discoverable, inspectable, composable, and reusable. With the **DSH Agent Workbench** and **sagemed-cli**, agents assemble components on demand for real-world medical tasks and evolve through execution feedback.
 
 <p align="center"><img src="assets/readme/ecosystem.en.svg" width="1040" alt="Give the agent a task: discover capabilities, assemble and install components, execute, and improve with feedback." /></p>
 
@@ -47,7 +47,10 @@ Built on DeepSeek Harness. Open **Sage Med-Harness** in the DSH sidebar to **cre
 - **Improve with feedback:** Refine prompts, skills, and tool workflows. When comparative optimization is enabled, test versions on the same tasks, retain valid improvements, and roll back unsuccessful changes.
 - **Save and reuse:** Save agents you want to keep to **My Agents**, reuse them in future tasks, and build your own library of medical agents.
 
-<p align="center"><a href="assets/readme/workbench.en.png"><img src="assets/readme/workbench.en.png" width="960" alt="Sage Med-Harness Agent Workbench: start from a medical research question, assemble components, run tasks, and save reusable agents." /></a></p>
+| Agent workbench |
+| :---: |
+| <a href="assets/readme/workbench.en.png"><img src="assets/readme/workbench.en.png" alt="Sage Med-Harness Agent Workbench: start from a medical research question, assemble components, run tasks, and save reusable agents." /></a> |
+| Start from a medical question, assemble components, run tasks, and save reusable agents. |
 
 | Component catalog | Capability atlas |
 | :---: | :---: |
