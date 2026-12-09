@@ -13,6 +13,7 @@ import {loadInterfaceContractStore} from '../relations/interface-contracts.js'
 import {freezeDigestSnapshot, snapshotDigest} from '../shared/snapshot-digest.js'
 import {directoryActionPage, type DirectoryPageOptions} from './directory-action-page.js'
 import {entryEditPolicyDigest, loadEntryEditPolicySync} from '../entry/entry-edit-policy.js'
+import {resolveBundledEntryAlias} from '../entry/entry-aliases.js'
 import type {composeDependencyContext} from '../dependencies/dependency-composition.js'
 import {defaultUserInventoryRoot, loadUserInventory, userInventoryView} from '../inventory/user-inventory.js'
 import {dirname, resolve} from 'node:path'
@@ -171,6 +172,9 @@ export async function createDirectoryAgentTools(options: Options = {}) {
       if (await currentUserDigest() !== userDigest) throw Error('user inventory changed during directory session; open a new session')
       assertCurrentEdits()
       const task = parseDirectoryTaskSpec(rawTask), action = parseDirectoryAgentAction(rawAction)
+      const resolveId = (id: string): string => entries.has(id) || !followsDefaultInventory ? id : (resolveBundledEntryAlias(id) ?? id)
+      if ('entryId' in action && action.entryId !== undefined) action.entryId = resolveId(action.entryId)
+      if ('entryIds' in action && action.entryIds !== undefined) action.entryIds = action.entryIds.map(resolveId)
       task.excludedEntryIds = [...new Set([...task.excludedEntryIds, ...index.viewRegistry.searchExcludedEntryIds ?? []])]
       const semanticAction = Object.fromEntries(Object.entries(action).filter(([key]) => !pageKeys.includes(key)))
       let rows: unknown[] = [], backingSnapshot: string | null = null, interfaceDigest: string | null = null

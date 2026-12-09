@@ -112,20 +112,42 @@ function collapseSameRepoSkillMirrors(rows){
  return {primaryRows:rows.filter(r=>!mirrorDrop.has(r.id)),mirrorDrop}
 }
 const cloneFoldKey=row=>row?.cloneGroup??null
-const DUPLICATE_BASES=new Set(['exact-git-tree','exact-skill-body','near-identical-skill-body'])
+const DUPLICATE_BASES=new Set(['same-repo-mirror','exact-git-tree','exact-skill-body','near-identical-skill-body'])
 function loadMarketDuplicateBindings(dataDir,snapshotBytes,components){
- const entries=new Map(),status={state:'missing',matched:0,groups:0}
+ const entries=new Map(),aliases=[],mirrorsByCanonical=new Map(),status={state:'missing',matched:0,groups:0,sameRepoAliases:0,crossRepoAliases:0}
  const file=path.join(dataDir,'market-duplicate-bindings.json')
  let stat,data
  try{
   stat=fs.lstatSync(file)
   if(!stat.isFile()||stat.isSymbolicLink()||stat.size>4*1024*1024)throw Error('Invalid marketplace duplicate binding file')
   data=JSON.parse(fs.readFileSync(file,'utf8'))
- }catch(error){if(error.code!=='ENOENT')status.state='invalid';return {entries,status}}
- if(data?.schemaVersion!==1||!Array.isArray(data.entries)||data.sourceSnapshotSha256!==createHash('sha256').update(snapshotBytes).digest('hex')){
-  status.state='stale-or-invalid';return {entries,status}
+ }catch(error){if(error.code!=='ENOENT')status.state='invalid';return {entries,aliases,mirrorsByCanonical,status}}
+ if(data?.sourceSnapshotSha256!==createHash('sha256').update(snapshotBytes).digest('hex')){
+  status.state='stale-or-invalid';return {entries,aliases,mirrorsByCanonical,status}
  }
- const validIds=new Set(components.map(c=>c.summary?.id)),byGroup=new Map(),seen=new Set()
+ const validIds=new Set(components.map(c=>c.summary?.id))
+ if(data?.schemaVersion===2&&Array.isArray(data.aliases)){
+  const seenDropped=new Set()
+  for(const row of data.aliases){
+   const droppedReferenceId=text(row?.droppedReferenceId),canonicalReferenceId=text(row?.canonicalReferenceId),basis=text(row?.basis)
+   if(!droppedReferenceId||!canonicalReferenceId||droppedReferenceId===canonicalReferenceId||seenDropped.has(droppedReferenceId)||validIds.has(droppedReferenceId)||!validIds.has(canonicalReferenceId)||!DUPLICATE_BASES.has(basis))continue
+   seenDropped.add(droppedReferenceId)
+   const item={droppedReferenceId,droppedEntryId:text(row?.droppedEntryId)||null,canonicalReferenceId,canonicalEntryId:text(row?.canonicalEntryId)||null,basis,repo:text(row?.repo),stars:typeof row?.stars==='number'?row.stars:null,materialScore:typeof row?.materialScore==='number'?row.materialScore:null,risk:RISKS.includes(row?.risk)?row.risk:'none',integrable:text(row?.integrable)||null}
+   aliases.push(item)
+   if(basis==='same-repo-mirror')status.sameRepoAliases++
+   else{
+    status.crossRepoAliases++
+    if(!mirrorsByCanonical.has(canonicalReferenceId))mirrorsByCanonical.set(canonicalReferenceId,[])
+    mirrorsByCanonical.get(canonicalReferenceId).push(item)
+   }
+  }
+  status.matched=aliases.length;status.groups=mirrorsByCanonical.size;status.state='current'
+  return {entries,aliases,mirrorsByCanonical,status}
+ }
+ if(data?.schemaVersion!==1||!Array.isArray(data.entries)){
+  status.state='stale-or-invalid';return {entries,aliases,mirrorsByCanonical,status}
+ }
+ const byGroup=new Map(),seen=new Set()
  for(const row of data.entries){
   const id=text(row?.referenceId),group=text(row?.cloneGroup),basis=text(row?.basis)
   if(!validIds.has(id)||seen.has(id)||!/^clone:(?:skill|mcp|cli|dsh-plugin):[a-f0-9]{16}$/.test(group)||!DUPLICATE_BASES.has(basis))continue
@@ -139,7 +161,7 @@ function loadMarketDuplicateBindings(dataDir,snapshotBytes,components){
   for(const m of members)entries.set(m.id,{cloneGroup:group,basis:m.basis})
  }
  status.matched=entries.size;status.state='current'
- return {entries,status}
+ return {entries,aliases,mirrorsByCanonical,status}
 }
 function buildDisambiguatedTitle(row,lang){
  const raw=String(row.displayName||row.name||row.id).trim()
@@ -443,6 +465,15 @@ export function createReferenceMarket(catalog,legacy,installEntries){
   if(row.nativeEntryId&&!nativeIds.has(row.nativeEntryId))nativeIds.set(row.nativeEntryId,row.id)
   search.set(row.id,normalizeMarketSearchText([row.id,row.nativeEntryId,row.name,row.subcomponent,row.desc,...DISPLAY_FIELDS.map(key=>row[key]),...(row.domains??[]),row.repo,row.paper?.label,row.paper?.title,...row.tags,...row.tasks,row.domain,row.functionPrimary,...row.functionLabels,...row.capabilities.flatMap(c=>[c.domain,c.subdomain,c.task,...c.database,...c.inputs.map(i=>i.type),...c.outputs.map(i=>i.type)])].join(' ')))
  }
+ for(const a of duplicateBindings.aliases){
+  if(!referenceIds.has(a.droppedReferenceId))referenceIds.set(a.droppedReferenceId,a.canonicalReferenceId)
+  if(a.droppedEntryId&&!nativeIds.has(a.droppedEntryId))nativeIds.set(a.droppedEntryId,a.canonicalReferenceId)
+ }
+ for(const [canonicalRefId,mirrors] of duplicateBindings.mirrorsByCanonical.entries()){
+  const r=byId.get(canonicalRefId)
+  if(!r)continue
+  r.mirrorVariants=mirrors.filter(m=>repoKey(m.repo)&&repoKey(m.repo)!==repoKey(r.repo))
+ }
  const {primaryRows,mirrorDrop}=collapseSameRepoSkillMirrors(rows)
  const sameRepoSkillTitles=new Map()
  for(const r of primaryRows){
@@ -479,10 +510,11 @@ export function createReferenceMarket(catalog,legacy,installEntries){
  const serverToolCounts=new Map();for(const r of rows){const k=serverKeyOf(r);if(k)serverToolCounts.set(k,(serverToolCounts.get(k)??0)+1)}
  const compare=(a,b)=>(a.nativeEntryId??a.id).localeCompare(b.nativeEntryId??b.id),descending=(a,b)=>a==null?b==null?0:1:b==null?-1:b-a
  const disambiguatedFields=r=>r.disambiguated_zh?{disambiguated_zh:r.disambiguated_zh,disambiguated_en:r.disambiguated_en}:{}
- const summary=(r,variantCount=0)=>({id:r.nativeEntryId??r.id,referenceId:r.id,name:r.name,displayName:r.displayName,type:r.type,repo:r.repo,subcomponent:r.subcomponent,revision:r.revision,desc:Array.from(r.desc).slice(0,360).join(''),...displaySummary(r),...disambiguatedFields(r),stars:r.stars,license:r.license,materialScore:r.materialScore,assessmentStatus:r.assessmentStatus,mechanism:r.mechanism,native:r.native,paper:r.paper?{label:r.paper.label}:null,risk:r.risk,sourceOnly:r.sourceOnly,nativeEntryId:r.nativeEntryId,localAvailability:r.localAvailability,installability:r.install?.installability??null,integrable:r.integrable,...(variantCount>0?{variantCount}:{}),capabilities:[...new Set(r.capabilities.map(c=>c.subdomain).filter(Boolean))].map(subdomain=>({subdomain}))})
+ const totalVariantCount=(r,foldedVariants=0)=>Math.max(foldedVariants,r.mirrorVariants?.length??0)
+ const summary=(r,variantCount=0)=>{const vc=totalVariantCount(r,variantCount);return {id:r.nativeEntryId??r.id,referenceId:r.id,name:r.name,displayName:r.displayName,type:r.type,repo:r.repo,subcomponent:r.subcomponent,revision:r.revision,desc:Array.from(r.desc).slice(0,360).join(''),...displaySummary(r),...disambiguatedFields(r),stars:r.stars,license:r.license,materialScore:r.materialScore,assessmentStatus:r.assessmentStatus,mechanism:r.mechanism,native:r.native,paper:r.paper?{label:r.paper.label}:null,risk:r.risk,sourceOnly:r.sourceOnly,nativeEntryId:r.nativeEntryId,localAvailability:r.localAvailability,installability:r.install?.installability??null,integrable:r.integrable,...(vc>0?{variantCount:vc}:{}),capabilities:[...new Set(r.capabilities.map(c=>c.subdomain).filter(Boolean))].map(subdomain=>({subdomain}))}}
  const mapped=rows.filter(r=>r.userCard).length
  const maxStars=Math.max(1,...primaryRows.map(r=>r.stars??0))
- const status={...legacy.status,source:'public-market-snapshot',catalogEntries:rows.length,visibleEntries:primaryRows.length-foldedCloneCount,collapsedSameRepoMirrors:mirrorDrop.size,collapsedTrueClones:foldedCloneCount,collidingTitleGroups:collisionStats.collidingGroups,disambiguatedEntries:collisionStats.disambiguatedEntries,duplicateBindings:duplicateBindings.status,mapped,unmapped:rows.length-mapped,sourceOnlyEntries:rows.filter(r=>r.sourceOnly).length,mechanismEntries:rows.filter(r=>r.mechanism).length,referenceCommit:data.provenance.referenceCommit,upstream:data.provenance.upstream,archivedSourceOnlyEntries:legacy.status.sourceOnlyEntries,displayMetadata:displayMetadata.status,cardBindings:cardBindings.status,auditDataAvailable:true}
+ const status={...legacy.status,source:'public-market-snapshot',catalogEntries:rows.length,visibleEntries:primaryRows.length-foldedCloneCount,collapsedSameRepoMirrors:mirrorDrop.size+(duplicateBindings.status.sameRepoAliases??0),collapsedTrueClones:foldedCloneCount+(duplicateBindings.status.crossRepoAliases??0),collidingTitleGroups:collisionStats.collidingGroups,disambiguatedEntries:collisionStats.disambiguatedEntries,duplicateBindings:duplicateBindings.status,mapped,unmapped:rows.length-mapped,sourceOnlyEntries:rows.filter(r=>r.sourceOnly).length,mechanismEntries:rows.filter(r=>r.mechanism).length,referenceCommit:data.provenance.referenceCommit,upstream:data.provenance.upstream,archivedSourceOnlyEntries:legacy.status.sourceOnlyEntries,displayMetadata:displayMetadata.status,cardBindings:cardBindings.status,auditDataAvailable:true}
  let cachedList=null
  function foldFilteredRows(ordered,preferRepresentative=true){
   const grouped=new Map(),slots=[]
@@ -534,7 +566,7 @@ export function createReferenceMarket(catalog,legacy,installEntries){
  }
  let cachedFacets=null
  return {status,list,
-  presentation(input){const id=input.id??input.entryId,key=referenceIds.get(id)??nativeIds.get(id),row=byId.get(key),repo=input.source?.repository??input.repository??input.repo,revision=input.source?.revision??input.revision;return row?.displayMetadata&&input.type===row.type&&revision===row.revision&&repoKey(repo)&&repoKey(repo)===repoKey(row.repo)?displaySummary(row):{}},
+  presentation(input){const id=input.id??input.entryId,key=referenceIds.get(id)??nativeIds.get(id),row=byId.get(key),repo=input.source?.repository??input.repository??input.repo,revision=input.source?.revision??input.revision;return row?.displayMetadata&&input.type===row.type&&revision===row.revision&&repoKey(repo)&&repoKey(repo)===repoKey(row.repo)?{...displaySummary(row),...disambiguatedFields(row)}:{}},
   facets(){if(cachedFacets)return cachedFacets;const domains=new Map();for(const r of primaryRows){for(const domain of r.domains??[])if(!domains.has(domain))domains.set(domain,new Set());for(const c of r.capabilities){if(!c.domain)continue;if(!domains.has(c.domain))domains.set(c.domain,new Set());if(c.subdomain)domains.get(c.domain).add(c.subdomain)}}domains.set('agent-mechanism',new Set());return cachedFacets={...status,coverage:list(new URLSearchParams()).coverage,themes:list(new URLSearchParams()).themes,functions:[...new Set(primaryRows.map(r=>r.functionPrimary).filter(Boolean))].sort(),domains:[...domains].sort(([a],[b])=>a.localeCompare(b)).map(([domain,subs])=>({domain,subdomains:[...subs].sort()}))}},
   detail(id,lang){
    const key=referenceIds.get(id)??nativeIds.get(id),r=byId.get(key)
@@ -544,7 +576,9 @@ export function createReferenceMarket(catalog,legacy,installEntries){
    const enOverlay=lang==='en'&&baseCard?getEnCards()[key]:null
    const userCard=enOverlay?mergeCardLocale(baseCard,enOverlay):baseCard
    const fk=cloneFoldKey(r)
-   const sourceVariants=fk?(foldGroups.get(fk)??[]).filter(v=>v.id!==r.id&&repoKey(v.repo)!==repoKey(r.repo)).map(v=>({id:v.nativeEntryId??v.id,referenceId:v.id,name:v.name,displayName:v.displayName,...displaySummary(v),...disambiguatedFields(v),repo:v.repo,subcomponent:v.subcomponent,stars:v.stars,materialScore:v.materialScore,risk:v.risk,integrable:v.integrable})):[]
+   const liveVariants=fk?(foldGroups.get(fk)??[]).filter(v=>v.id!==r.id&&repoKey(v.repo)!==repoKey(r.repo)).map(v=>({id:v.nativeEntryId??v.id,referenceId:v.id,name:v.name,displayName:v.displayName,...displaySummary(v),...disambiguatedFields(v),repo:v.repo,subcomponent:v.subcomponent,stars:v.stars,materialScore:v.materialScore,risk:v.risk,integrable:v.integrable})):[]
+   const archivedVariants=(r.mirrorVariants??[]).map(m=>({id:m.droppedEntryId??m.droppedReferenceId,referenceId:m.droppedReferenceId,name:r.name,displayName:r.displayName,...displaySummary(r),...disambiguatedFields(r),repo:m.repo,subcomponent:null,stars:m.stars,materialScore:m.materialScore,risk:m.risk,integrable:m.integrable}))
+   const sourceVariants=liveVariants.length?liveVariants:archivedVariants
    const relations=(d.relations??[]).filter(e=>byId.has(e.otherId))
      .map(e=>{const o=byId.get(e.otherId);return {...e,name:o.name,...displaySummary(o),...disambiguatedFields(o),mechanism:o.mechanism}})
    return {...r,id,userCard,serverToolCount:r.type==='mcp'?(serverToolCounts.get(serverKeyOf(r))??1):1,sourceVariants,relations,quality:r.nativeEntryId?legacy.detail(r.nativeEntryId)?.quality??{}:{}}

@@ -10,9 +10,9 @@ test('market.detail returns clean English audit cards for lang=en including the 
   const catalog = new Catalog(fileURLToPath(new URL('../integrations/shusheng-qingnang/data', import.meta.url)))
   const market = createMarket(catalog)
 
-  // Verify displayMetadata is 100% matched against market-reference
+  // Verify displayMetadata is 100% matched against physically deduplicated market-reference
   assert.equal(market.status.displayMetadata.state, 'current')
-  assert.equal(market.status.displayMetadata.matched, 10859)
+  assert.equal(market.status.displayMetadata.matched, 10060)
   assert.equal(market.status.displayMetadata.rejected, 0)
 
   const cjk = /[\u4e00-\u9fff\u3400-\u4dbf]/
@@ -123,8 +123,9 @@ test('market folds only verified true clones (>=10,000 visible) and disambiguate
   const market = createMarket(catalog)
   const cjk = /[\u4e00-\u9fff\u3400-\u4dbf]/
 
-  // 1. Only true clones (same-repo mirrors + verified cross-repo clones) are folded; total stays >= 10,000
-  assert.equal(market.status.catalogEntries, 10859)
+  // 1. Underlying snapshot is physically deduplicated (10,859 -> 10,060, -799 true clones)
+  assert.equal(market.status.catalogEntries, 10060)
+  assert.equal(market.status.visibleEntries, 10060)
   assert(market.status.collapsedSameRepoMirrors >= 150, `Expected >=150 same-repo mirror skills collapsed, got ${market.status.collapsedSameRepoMirrors}`)
   assert(market.status.collapsedTrueClones >= 500, `Expected >=500 verified cross-repo clones folded, got ${market.status.collapsedTrueClones}`)
   const allList = market.list(new URLSearchParams({page: '0'}))
@@ -154,6 +155,12 @@ test('market folds only verified true clones (>=10,000 visible) and disambiguate
   assert.equal(kosmosCard.variantCount, 1, 'Expected kosmos card to fold lifangda/claude-plugins as +1 mirror')
   const kosmosDetail = market.detail(kosmosCard.id, 'zh')
   assert(kosmosDetail.sourceVariants.some(v => v.repo.toLowerCase() === 'lifangda/claude-plugins'), 'Detail must list lifangda/claude-plugins as mirror variant')
+
+  // Capability Atlas presentation() also exposes disambiguated_zh / disambiguated_en for same-title different-content components
+  const kosmosAtlasRow = catalog.row(kosmosCard.id)
+  const kosmosPres = market.presentation(kosmosAtlasRow)
+  assert.equal(kosmosPres.disambiguated_zh, kosmosCard.disambiguated_zh)
+  assert.equal(kosmosPres.disambiguated_en, kosmosCard.disambiguated_en)
 
   const distinctZh = new Set(tuExactSkills.map(e => e.disambiguated_zh))
   const distinctEn = new Set(tuExactSkills.map(e => e.disambiguated_en))
