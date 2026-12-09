@@ -18,38 +18,38 @@
         },
         "mcp": {
           "candidate": 0,
-          "entries": 167,
-          "formal": 167
+          "entries": 191,
+          "formal": 191
         },
         "skill": {
           "candidate": 0,
-          "entries": 0,
-          "formal": 0
+          "entries": 1,
+          "formal": 1
         }
       },
       "candidate_entries": 0,
-      "entries": 187,
-      "formal_entries": 187,
-      "install_targets": 6435,
+      "entries": 212,
+      "formal_entries": 212,
+      "install_targets": 6454,
       "install_targets_by_type": {
         "cli": 183,
         "dsh-plugin": 8,
-        "mcp": 135,
+        "mcp": 154,
         "skill": 6109
       },
       "mcp": {
         "formal_providers": 20,
-        "formal_tool_entries": 167,
+        "formal_tool_entries": 191,
         "generic_providers": 19,
-        "generic_tool_entries": 146,
+        "generic_tool_entries": 147,
         "providers": 20,
         "providers_with_entries": 20,
         "revision_mismatch_components": 0,
         "revision_mismatch_tool_entries": 0,
         "specialized_providers": 1,
-        "specialized_tool_entries": 21,
+        "specialized_tool_entries": 44,
         "static_empty_providers": 0,
-        "tool_entries": 167,
+        "tool_entries": 191,
         "unknown_providers": 0
       }
     },
@@ -825,6 +825,44 @@
           "revision": "4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1"
         },
         "source_name": "action_status",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "aks129/healthclawguardrails:mcp:npm:fhir-mcp-guardrails",
+        "description": "Read the preventive-care-gap response from the configured HealthClaw FHIR backend.",
+        "evidence": [
+          "services/agent-orchestrator/package.json",
+          "services/agent-orchestrator/src/tools.ts"
+        ],
+        "id": "mcp:aks129/healthclawguardrails/care_gaps",
+        "install": {
+          "installability": "ready",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "fhir-mcp-guardrails",
+          "source": "github:aks129/HealthClawGuardrails?mcp=fhir-mcp-guardrails",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "generic-component-inventory",
+          "completeness": "lower-bound",
+          "mode": "generic"
+        },
+        "name": "care_gaps",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:aks129/healthclawguardrails",
+        "schema_version": 1,
+        "selection": "fhir-mcp-guardrails",
+        "source": {
+          "repository": "https://github.com/aks129/healthclawguardrails",
+          "revision": "4f9e7f0ad2d35e3e7470d6b5a13a08cc377fd4c1"
+        },
+        "source_name": "care_gaps",
         "trust": "formal",
         "type": "mcp"
       },
@@ -2881,6 +2919,44 @@
       {
         "categories": [],
         "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Perform protein-ligand docking via Boltz-2: input a protein sequence plus one or more ligands (SMILES), get back predicted structures and confidence scores.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/boltz_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/boltz2_docking",
+        "install": {
+          "installability": "ready",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-boltz",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-boltz",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "boltz2_docking",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "boltz2_docking",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
         "description": "Download original H5AD (HDF5-based AnnData) files from CELLxGENE datasets or get their URIs. Access unprocessed data from individual studies with complete metadata and analysis results. Requires dataset_id from CELLxGENE Discover. Note: Files can be large (GBs). Use for: accessing raw data, reproducibility, offline analysis, custom processing pipelines. Note: requires the cellxgene-census Python package; install with `pip install cellxgene-census` for live access.",
         "evidence": [
           "pyproject.toml",
@@ -3147,6 +3223,82 @@
       {
         "categories": [],
         "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Analyzes gene-gene correlations from DepMap CRISPR knockout screening data. This tool validates genetic interactions using empirical cell viability data from 1,320+ cancer cell lines in the DepMap 24Q2 dataset. It determines if two genes have correlated knockout effects, providing insights into genetic dependencies and synthetic lethal relationships.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/depmap_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/compute_depmap24q2_gene_correlations",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-depmap",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-depmap",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "compute_depmap24q2_gene_correlations",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "compute_depmap24q2_gene_correlations",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Consult a human expert for complex scientific questions requiring human judgment. This tool submits questions to human experts who can provide clinical decision support, analysis validation, treatment recommendations, and specialized opinions.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/expert_feedback_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/consult_human_expert",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-expert",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-expert",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "consult_human_expert",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "consult_human_expert",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
         "description": "Get cross-reference mappings between ontology terms using the EBI Ontology Xref Service (OxO). Maps identifiers across biomedical ontologies including Disease Ontology (DOID), HPO, MeSH, SNOMED-CT, UMLS, OMIM, ICD-10, NCIt, and more. Supports configurable mapping distance (1=direct, 2=via intermediary, 3=two hops). Example: HP:0001250 (seizures) maps to 9 terms across MeSH (D012640, D004827), SNOMED-CT (128613002, 91175000), and UMLS (C0014544). Useful for translating between terminologies in clinical and biomedical data integration.",
         "evidence": [
           "pyproject.toml",
@@ -3299,6 +3451,120 @@
       {
         "categories": [],
         "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Predict multi-omic coverage (~7,611 human tracks, RNA-seq-dominant, plus CAGE/ATAC/DNase/ChIP) directly from a DNA sequence using Borzoi (Linder 2025), the successor to Enformer. The sequence is center-cropped / N-padded to 524,288 bp. Returns the central-bin value for requested tracks, or the top-signal tracks.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/borzoi_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_borzoi_predict",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-borzoi",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-borzoi",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_borzoi_predict",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_borzoi_predict",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Score a variant with Borzoi: predicts coverage for the reference and alternate sequences (each 524,288 bp, variant at center) and returns the central-bin delta (alt - ref) per track — the canonical Borzoi expression/coverage variant-effect score, well suited to RNA-seq and splicing-proximal variants.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/borzoi_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_borzoi_variant_effect",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-borzoi",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-borzoi",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_borzoi_variant_effect",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_borzoi_variant_effect",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Deconvolve spatial transcriptomics data (e.g. 10x Visium) into per-location cell-type abundances with cell2location (Kleshchevnikov 2022), a principled Bayesian model. Two steps: (1) estimate reference cell-type signatures from an annotated single-cell/single-nucleus reference (.h5ad of raw counts) via a negative-binomial RegressionModel; (2) map those signatures onto the spatial data (.h5ad of raw counts) to estimate absolute cell-type abundance at every spot. Returns a summary of mean cell-type abundance across spots. GPU-recommended; epoch counts default LOW for CPU feasibility.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/cell2location_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_cell2location_deconvolution",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-cell2location",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-cell2location",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_cell2location_deconvolution",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_cell2location_deconvolution",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
         "description": "Map single-cell fate with CellRank 2 (Weiler 2024 / Lange 2022): build a Markov transition matrix over cells with a selectable kernel (connectivity = kNN graph only, pseudotime, or RNA-velocity), coarse-grain it with a GPCCA estimator to identify terminal macrostates, and compute each cell's probability of reaching each terminal state — the standard differentiation/lineage readout. Returns the terminal states and the per-cell fate-probability matrix (plus per-cluster mean fate probabilities when a cluster_key is supplied). Input is a server-accessible .h5ad.",
         "evidence": [
           "pyproject.toml",
@@ -3331,6 +3597,234 @@
           "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
         },
         "source_name": "run_cellrank_fate",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Annotate single-cell expression with CellTypist using a provider-converted data-only model archive. The live service never downloads or deserializes upstream pickle files.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/celltypist_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_celltypist_annotate",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-celltypist",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-celltypist",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_celltypist_annotate",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_celltypist_annotate",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Predict chromatin accessibility (ATAC/DNase) from a DNA sequence with a trained ChromBPNet model (Pampari 2025) — the bias-corrected, base-resolution successor to DeepSEA/Basset. The sequence is center-cropped/N-padded to 2,114 bp; returns predicted log total counts (coverage magnitude), total counts, and the base-resolution accessibility profile (1,000 bp). The provider must configure a reviewed Keras v3 model with CHROMBPNET_MODEL_PATH.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/chrombpnet_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_chrombpnet_predict",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-chrombpnet",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-chrombpnet",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_chrombpnet_predict",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_chrombpnet_predict",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Score a non-coding regulatory variant with ChromBPNet (Pampari 2025): predict accessibility for the reference and alternate sequences (each 2,114 bp, variant at center) and return the count log2 fold-change (alt vs ref accessibility magnitude) and the profile Jensen-Shannon divergence (change in base-resolution accessibility shape) — the canonical ChromBPNet variant-effect scores for interpreting non-coding GWAS/eQTL variants. The provider must configure a reviewed Keras v3 model with CHROMBPNET_MODEL_PATH.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/chrombpnet_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_chrombpnet_variant_effect",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-chrombpnet",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-chrombpnet",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_chrombpnet_variant_effect",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_chrombpnet_variant_effect",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Predict immune-checkpoint-inhibitor response with the official COMPASS architecture and a digest-pinned provider artifact stored as safetensors plus data-only preprocessing arrays.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/immune_compass_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_compass_prediction",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-compass",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-compass",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_compass_prediction",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_compass_prediction",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Predict genomic track activity (CAGE/DNase/ATAC/ChIP; 5,313 human or 1,643 mouse tracks) directly from a DNA sequence using Enformer (Avsec 2021), which integrates long-range regulatory interactions. The sequence is center-cropped / N-padded to 196,608 bp. Returns the central-bin value for requested tracks, or the top-signal tracks.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/enformer_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_enformer_predict",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-enformer",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-enformer",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_enformer_predict",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_enformer_predict",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Score a regulatory variant with Enformer: predicts tracks for the reference and alternate sequences (each 196,608 bp, variant at center) and returns the central-bin delta (alt - ref) per track — the canonical sequence-model variant-effect-on-expression score.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/enformer_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_enformer_variant_effect",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-enformer",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-enformer",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_enformer_variant_effect",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_enformer_variant_effect",
         "trust": "formal",
         "type": "mcp"
       },
@@ -3375,6 +3869,82 @@
       {
         "categories": [],
         "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Estimate the genetic correlation (rg) between two traits from their GWAS summary statistics with cross-trait LD Score regression (Bulik-Sullivan 2015), using the Python-3 engine (NCI CBIIT/ldsc). Input two munged .sumstats(.gz) files; returns rg with SE and p-value. Requires multi-GB LD-score reference panels staged on the server; hosted alternative: https://ldlink.nih.gov/ldscore.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/ldsc_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_ldsc_genetic_correlation",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-ldsc",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-ldsc",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_ldsc_genetic_correlation",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_ldsc_genetic_correlation",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Estimate SNP-heritability from GWAS summary statistics with LD Score regression (Bulik-Sullivan 2015), using the maintained Python-3 engine (NCI CBIIT/ldsc). Input a munged .sumstats(.gz) file; returns observed-scale h2 with SE, the LD-score-regression intercept (confounding/inflation diagnostic), and the ratio. Requires multi-GB LD-score reference panels staged on the server; hosted alternative: https://ldlink.nih.gov/ldscore.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/ldsc_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_ldsc_heritability",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-ldsc",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-ldsc",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_ldsc_heritability",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_ldsc_heritability",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
         "description": "Infer cell-cell communication from a single-cell RNA-seq dataset using LIANA (LIgand-receptor ANalysis frAmework; Dimitrov et al., Nature Communications 2022) with its CellPhoneDB permutation-test method, returning the top ligand-receptor interactions between cell types. LIANA is the consensus framework that re-implements CellPhoneDB/CellChat/NATMI/Connectome/etc. over shared curated resources. Input is a server-accessible .h5ad of log1p-normalized expression with a cell-type label column in obs. Each interaction is scored by magnitude (lr_means) and specificity (cellphone_pvals).",
         "evidence": [
           "pyproject.toml",
@@ -3407,6 +3977,82 @@
           "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
         },
         "source_name": "run_liana_cellphonedb",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Call ChIP-seq / ATAC-seq peaks from provider-approved alignment or fragment data with MACS3 `callpeak` (Model-based Analysis of ChIP-Seq; Zhang et al., Genome Biology 2008; macs3-project successor). Models read enrichment over a background/input control to identify significant signal and returns the number of peaks, the top-N peaks by score, and summary statistics parsed from the ENCODE narrowPeak output.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/macs3_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_macs3_callpeak",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-macs3",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-macs3",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_macs3_callpeak",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_macs3_callpeak",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Test single-cell differential abundance with Milo (Dann et al., Nature Biotechnology 2022). Builds a kNN graph on the data, assigns cells to overlapping neighbourhoods, counts cells per neighbourhood per biological sample, and fits a negative-binomial GLM to test each neighbourhood for a shift in abundance across a condition (design '~condition_col'). Returns the number of neighbourhoods, how many are significant at SpatialFDR<0.1, and how many of those are enriched (logFC>0) vs depleted (logFC<0). Input is a server-accessible .h5ad. Implemented via pertpy's pt.tl.Milo (falls back to milopy).",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/milo_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_milo_differential_abundance",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-milo",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-milo",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_milo_differential_abundance",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_milo_differential_abundance",
         "trust": "formal",
         "type": "mcp"
       },
@@ -3451,6 +4097,44 @@
       {
         "categories": [],
         "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Infer single-cell pseudotime with Monocle3 (Cao 2019, Trapnell lab): build a cell_data_set from raw counts and run the standard preprocess -> UMAP -> cluster_cells -> learn_graph -> order_cells pipeline, returning each cell's pseudotime along a learned principal graph (with branches/loops) — unlike Slingshot, Monocle3 learns its own graph rather than ordering preset clusters. Specify the trajectory root with root_cluster (+ cluster_key) or explicit root_cells. Input is a server-accessible .h5ad of RAW counts. If Monocle3's stochastic loop-closing routine fails, the provider retries a valid acyclic graph and reports that fallback in graph_learning.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/monocle3_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_monocle3_pseudotime",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-monocle3",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-monocle3",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_monocle3_pseudotime",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_monocle3_pseudotime",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
         "description": "Run PAGA (Partition-based Graph Abstraction; Wolf et al., Genome Biology 2019) on a single-cell AnnData to estimate connectivity between cell clusters and sketch the trajectory backbone. Builds a neighbors graph if one is absent (log-normalize -> PCA -> neighbors), runs scanpy.tl.paga, then returns the cluster x cluster connectivity matrix plus the strongest connected cluster pairs (edges above a threshold). Input is a server-accessible .h5ad whose obs contains the requested cluster_key.",
         "evidence": [
           "pyproject.toml",
@@ -3483,6 +4167,82 @@
           "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
         },
         "source_name": "run_paga_trajectory",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Retrieves cell-type-specific protein-protein interaction embeddings from PINNACLE. This tool provides access to pre-computed PINNACLE (Protein Interaction Network Contextualized Learning) embeddings that represent protein-protein interactions in specific cellular contexts. These embeddings encode functional relationships between proteins as dense vector representations, capturing both direct physical interactions and functional associations.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/pinnacle_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_pinnacle_ppi_retrieval",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-pinnacle",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-pinnacle",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_pinnacle_ppi_retrieval",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_pinnacle_ppi_retrieval",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Transfer cell-type labels to unlabeled single cells with scANVI (semi-supervised single-cell annotation; Xu 2021 / scvi-tools, Gayoso 2022). Pretrains scVI on a raw-count matrix, refines it semi-supervised on the known labels, then predicts a cell type for every cell and returns the predictions for the previously-unlabeled cells. Input is a server-accessible .h5ad of raw UMI counts whose `labels_key` obs column holds known cell types for some cells and the `unlabeled_category` sentinel (default 'Unknown') for the cells to annotate.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/scanvi_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_scanvi_annotate",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-scanvi",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-scanvi",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_scanvi_annotate",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_scanvi_annotate",
         "trust": "formal",
         "type": "mcp"
       },
@@ -3641,6 +4401,82 @@
       {
         "categories": [],
         "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Annotate single cells with SingleR (Aran 2019): correlate each cell against a labeled reference transcriptome and assign the best-matching cell-type label, per cell (not per cluster) — the standard reference-based alternative to manual marker annotation. Reference is either a built-in celldex panel (HumanPrimaryCellAtlasData, BlueprintEncodeData, MonacoImmuneData, ...) or your own labeled .h5ad (ref_adata_path + ref_labels_key). Returns a label for every cell plus label counts. Input is a server-accessible query .h5ad of log-normalized expression.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/singler_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_singler_annotate",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-singler",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-singler",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_singler_annotate",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_singler_annotate",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Infer single-cell lineages and pseudotime with Slingshot (Street 2018): from a low-dimensional embedding (obsm) + cluster labels (obs), order clusters into smooth lineages via a minimum spanning tree + simultaneous principal curves, and assign each cell a pseudotime along every lineage it belongs to. Robust for tree-shaped differentiation. Returns the lineage structure (ordered cluster sequences) and per-cell pseudotime; optionally anchor with a known start and/or terminal clusters. Input is a server-accessible .h5ad.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/slingshot_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_slingshot_trajectory",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-slingshot",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-slingshot",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_slingshot_trajectory",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_slingshot_trajectory",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
         "description": "Run Squidpy (Palla et al., Nature Methods 2022) neighborhood enrichment on spatial single-cell data. Builds a spatial neighbors graph from cell coordinates in adata.obsm['spatial'], then permutation-tests which pairs of cluster categories (e.g. cell types) are co-localized (enriched, positive z-score) or segregated (depleted, negative z-score). Returns the category x category z-score matrix plus the category labels. Input is a server-accessible spatial .h5ad with adata.obsm['spatial'] coordinates and `cluster_key` in adata.obs.",
         "evidence": [
           "pyproject.toml",
@@ -3673,6 +4509,82 @@
           "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
         },
         "source_name": "run_squidpy_nhood_enrichment",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Deconvolve a spatial-transcriptomics assay into per-spot cell-type proportions using Tangram (Biancalani 2021). Maps cell-type clusters from a single-cell reference AnnData onto a spatial AnnData (clusters mode, rna_count_based density prior) and projects the cell-type annotations to space, returning each spot's cell-type composition and the dataset-wide mean proportions. Inputs are server-accessible .h5ad files; the single-cell reference obs must contain the cluster_label column.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/tangram_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_tangram_deconvolution",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-tangram",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-tangram",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_tangram_deconvolution",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_tangram_deconvolution",
+        "trust": "formal",
+        "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mims-harvard/tooluniverse:mcp:python:tooluniverse",
+        "description": "Retrieves contextualized gene embeddings from Transcriptformer models. This tool provides access to pre-computed Transcriptformer embeddings that capture gene expression patterns learned from single-cell RNA sequencing data. The embeddings are contextualized for specific combinations of disease states and cell types, enabling precise analysis of gene behavior in relevant biological contexts.",
+        "evidence": [
+          "pyproject.toml",
+          "src/tooluniverse/data/remote_tools/transcriptformer_tools.json"
+        ],
+        "id": "mcp:mims-harvard/tooluniverse/run_transcriptformer_embedding_retrieval",
+        "install": {
+          "installability": "configure",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": "tooluniverse-transcriptformer",
+          "source": "github:mims-harvard/tooluniverse?mcp=mcp-transcriptformer",
+          "verification": "runtime-tested"
+        },
+        "mcp_inventory": {
+          "adapter": "tooluniverse-structured-config-v1",
+          "completeness": "complete",
+          "mode": "specialized"
+        },
+        "name": "run_transcriptformer_embedding_retrieval",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "mcp:mims-harvard/tooluniverse",
+        "schema_version": 1,
+        "selection": "tooluniverse",
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "source_name": "run_transcriptformer_embedding_retrieval",
         "trust": "formal",
         "type": "mcp"
       },
@@ -8487,13 +9399,46 @@
         "source_name": "db_query",
         "trust": "formal",
         "type": "mcp"
+      },
+      {
+        "categories": [],
+        "component_id": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:skill:Skills/Research_Tools/Data_Analysis",
+        "description": "",
+        "evidence": [
+          "Skills/Research_Tools/Data_Analysis/SKILL.md"
+        ],
+        "id": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-/mdbabumiamssm-llms-universal-life-science-and-clinical-skills--skills-re-55e36ff3",
+        "install": {
+          "installability": "ready",
+          "profile": null,
+          "requires_allow_unreviewed": false,
+          "server_name": null,
+          "source": "github:mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-?path=Skills%2FResearch_Tools%2FData_Analysis#cdf76d3b94fd3dfe5ea55283b733bf4513313cc0",
+          "verification": "source-reviewed"
+        },
+        "mcp_inventory": null,
+        "name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Data_Analysis",
+        "popularity": {
+          "kind": "stars",
+          "value": 0
+        },
+        "provider": "skill:mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+        "schema_version": 1,
+        "selection": "Skills/Research_Tools/Data_Analysis",
+        "source": {
+          "repository": "https://github.com/mdbabumiamssm/llms-universal-life-science-and-clinical-skills-",
+          "revision": "9b94a3cde1d03e30639d2469d3d8672749898a8a"
+        },
+        "source_name": "mdbabumiamssm/llms-universal-life-science-and-clinical-skills-:Skills/Research_Tools/Data_Analysis",
+        "trust": "formal",
+        "type": "skill"
       }
     ],
     "install_target_is_entry": false,
     "mcp_unit": "tool",
     "provenance": {
-      "catalog_source_digest": "sha256:7ed6360b3594b4afaf43bd010f1fec0d03650d1fa097d00f9cb3bb99d1186765",
-      "entry_digest": "sha256:79488fd34a8b6d1c413baa44cc55057932478005ea64be8d6ae83fac64557fd4",
+      "catalog_source_digest": "sha256:4ba51ca8fb214e7b2891c126c39707b4a202d58922bc9aa07e73cc0d5156e102",
+      "entry_digest": "sha256:a43349d7eb554b7f5becd73929a2d86dc1095140a6149cee4f86b5030f5e48c2",
       "inventory_digest": "sha256:e6f9ac9eb34025ed52e31e8e94d349895673920191388c54a76fe71eca39e32c",
       "inventory_schema_version": 8,
       "source_inventory_digests": {
@@ -8510,7 +9455,7 @@
         "digest": "sha256:7b40adb4b74fee0db7e8e7b3ca3133bd86d53cb489a30b03fe8254b3b9392d50",
         "repository": "https://github.com/mims-harvard/tooluniverse",
         "revision": "80b9a9331bdb336319c7c69f365e892aec342691",
-        "tool_entries": 21
+        "tool_entries": 44
       }
     ],
     "unmapped_install_targets": []

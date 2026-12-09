@@ -70,7 +70,7 @@ function preflightHTML(n){
 const preflightLabels={
  checking:['正在核对安装计划…','Checking the installation plan…'],
  planned:['安装计划可准备','Installation plan ready for preparation'],
- 'check-configuration':['接入前需核对 API 配置','Check API setup before preparation'],
+ 'check-configuration':['接入前需核对运行配置','Check runtime configuration before preparation'],
  'requires-configuration':['需配置','Configuration required'],
  'requires-profile':['替换命令中的 PROFILE_NAME 后，将插件安装到指定 DSH Profile。','Replace PROFILE_NAME in the command to install the plugin into that DSH Profile.'],
  'select-mcp-tool':['此命令启动 MCP 服务。请选择要装配的工具。','This command starts an MCP server. Select the tool to add to your preset.'],
@@ -159,6 +159,11 @@ function drawDetail(n,id){
    if(command){
     const row=document.createElement('li'), code=document.createElement('code');
     code.textContent=command.join(' ');row.append(code);list.append(row);
+    const activation=currentDetail.preflightActivation?.[locale()];
+    if(typeof activation==='string'){
+     const note=document.createElement('li');
+     note.textContent=activation;list.append(note);
+    }
    }
    list.hidden=list.children.length===0;
   };
@@ -170,6 +175,7 @@ function drawDetail(n,id){
     detail.preflight=Object.hasOwn(preflightLabels,result.status)&&result.status!=='checking'?result.status:'unavailable';
     detail.preflightTools=Array.isArray(result.tools)?result.tools.filter(tool=>tool&&typeof tool.id==='string'):[];
     detail.preflightCommand=Array.isArray(result.command)&&result.command.every(arg=>typeof arg==='string')?result.command:null;
+    detail.preflightActivation=result.activation;
    }
    catch{detail.preflight='unavailable'}
    if(currentDetail===detail&&$('detail').open)drawDetail(detail.record,id);

@@ -20,13 +20,14 @@ import { createHash } from 'node:crypto'
 import { dshPluginLocalSourceArgument } from '../catalog/dsh-plugin-source-argument.js'
 import { access, cp, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { parse } from 'yaml'
 import { x as extractTar } from 'tar'
 import { defaultCatalogDirectory, loadCatalog } from '../catalog/catalog.js'
 import type { CatalogEntry } from '../catalog/marketplace-types.js'
 import { loadEntryIndex } from '../entry/entry-index.js'
 import { reviewedPluginManifest, reviewedPluginManifestPolicies, reviewedPluginSourceEdits } from '../catalog/dsh-plugin-compatibility.js'
+import { searchBoostSource } from '../catalog/dsh-plugin-search-boost.js'
 import { inspectRemoteMcpAccess, probeRemoteMcpTools } from '../runtime/mcp.js'
 import { readIntakeFile } from '../entry/entry-intake-state.js'
 import { ConfigureRequiredError, configureEnvNames, githubIdentity, isConfigureFailure, isRegistryMiss, isSkillSizeLimitError, missingRequiredArgs } from './source-fallback.js'
@@ -45,6 +46,11 @@ import { isReviewedPubmedMcpPublicLaunch, PUBMED_MCP_PUBLIC } from '../adapters/
 import { AACT_LOCAL, isAactLocalDistribution } from '../adapters/aact-local-runtime.js'
 import { TU_CONNECTED_SOURCE, reviewedTuConnectedTool } from '../adapters/tooluniverse-connected-runtime.js'
 import { TOOLUNIVERSE_PATHWAY_COMMONS, isPathwayCommonsDistribution, isPathwayCommonsPlan, isPathwayCommonsTool } from '../adapters/tooluniverse-pathway-commons.js'
+import { reviewedToolUniverseDataDistribution, reviewedToolUniverseDataPlan, toolUniverseDataRoute } from '../adapters/tooluniverse-local-data.js'
+import { toolUniverseChrombpnet, validToolUniverseChrombpnetModelPath } from '../adapters/tooluniverse-chrombpnet.js'
+import { toolUniverseExpert, validToolUniverseExpertPort } from '../adapters/tooluniverse-expert.js'
+import { isToolUniverseRService } from '../adapters/tooluniverse-r-runtime.js'
+import { toolUniverseCpuWheels } from '../adapters/tooluniverse-cpu-torch.js'
 import { reviewedPythonPackagingManifest, reviewedPythonPackagingPolicy } from '../runtime/python-source-packaging.js'
 import { projectRequiresPython } from '../runtime/python-interpreter-selection.js'
 import { bootstrapReviewedSourcePythonPip } from '../runtime/python-source-pip-bootstrap.js'
@@ -168,6 +174,41 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
     && (!isPathwayCommonsPlan(plan) || entryTool !== undefined && !isPathwayCommonsTool(entryTool))) {
     throw new Error('Pathway Commons requires the reviewed ToolUniverse release and a declared Pathway Commons tool')
   }
+  const localData = toolUniverseDataRoute(inferred.catalog?.id)
+  if (localData !== undefined) {
+    if (reviewedToolUniverseDataPlan(plan) !== localData || entryTool !== undefined && !localData.tools.includes(entryTool)) {
+      throw new Error('The local ToolUniverse service requires its reviewed release and selected tool')
+    }
+    if (binding?.envRefs.some(name => !localData.envRefs.includes(name))) {
+      throw new Error('The local ToolUniverse service accepts its declared environment references')
+    }
+    for (const [name, description] of Object.entries(localData.directories)) {
+      plan.actions.push('Set ' + name + ' to the absolute directory ' + description)
+    }
+    if (localData.id === toolUniverseChrombpnet.id) {
+      plan.actions.push('Set CHROMBPNET_MODEL_PATH to an absolute path to a local Keras v3 .keras model for startup')
+    }
+    if (localData.id === 'boltz') {
+      plan.actions.push('Prepare the pinned Boltz2 CPU engine in a separate CPython 3.12 environment on Linux x86-64 with glibc 2.28 or later')
+    }
+    if (localData.id === 'macs3') {
+      plan.actions.push('Build the reviewed MACS3 and cykhash wheels using CPython 3.13 and a C/C++ compiler on Linux x86-64')
+    }
+    if (localData.id === 'ldsc') plan.actions.push('Download and verify the reviewed CBIIT LDSC engine')
+    if (localData.id === 'milo') plan.actions.push('Install the pinned pertpy, PyDESeq2 and Scanpy wheels and build the reviewed blitzgsea wheel')
+    if (toolUniverseCpuWheels(localData.id).length > 0) {
+      plan.actions.push('Download the pinned CPU-only PyTorch wheel for glibc 2.28+, Linux x86-64 and CPython 3.13')
+    }
+    if (localData.id === 'scanvi' || localData.id === 'cell2location') {
+      plan.actions.push('Build the reviewed docrep wheel from pinned source in an isolated Python environment')
+    }
+    if (localData.id === 'cell2location') plan.actions.push('Build the reviewed cell2location wheel with its headless OpenCV dependency')
+    if (isToolUniverseRService(localData.id)) plan.actions.push('Prepare the pinned R 4.3.3 runtime and Bioconductor packages in the provider on Linux x86-64 with glibc 2.39 or later')
+    if (localData.id === 'monocle3') plan.actions.push('Build the pinned Monocle3 source packages using make, gcc, g++ and gfortran')
+    if (localData.id === toolUniverseExpert.id) {
+      plan.actions.push('Set TOOLUNIVERSE_EXPERT_PORT to an unused local TCP port. While a consultation is pending, open http://127.0.0.1:<port> to review and reply.')
+    }
+  }
   const longevityQuery = longevityMetadataTarget(inferred.catalog?.id)
   if (longevityQuery !== undefined
     && (reviewedLongevityMetadataPlan(plan) !== longevityQuery || entryTool !== undefined && entryTool !== longevityQuery.tool)) {
@@ -184,6 +225,13 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
       const { dshPluginEntry, ...details } = plan.details
       return { ...plan, actions: [], details: { ...details,
         unsupportedReason: `The pinned DSH Plugin ${dshPluginEntry} does not register ${plan.details.expectedTool}.` } }
+    }
+    if (plan.details.dshPluginEntry === searchBoostSource.entry && plan.revision === searchBoostSource.revision
+      && plan.details.expectedTool === searchBoostSource.diagnostic.tool) {
+      const hint = searchBoostSource.diagnostic.configuration
+      plan.details.dshPluginActivation = hint
+      plan.details.unsupportedReason = [plan.details.unsupportedReason, hint.en].filter(Boolean).join(' ')
+      plan.actions.push(hint.en)
     }
     if (alias !== undefined && plan.verification === 'catalog-reviewed' && !plan.requiresAllowUnreviewed) {
       plan.details.catalogMcpToolAlias = { sourceName: entryTool, protocolName: alias }
@@ -323,6 +371,7 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
   const catalog = inferred.catalog
   const taiwanHealthMcp = catalog !== undefined && isTaiwanHealthMcpDistribution(catalog)
   const fhirDsl = isFhirDslDistribution(catalog)
+  const localToolUniverseData = reviewedToolUniverseDataDistribution(catalog)
   const platformProblem = appleHealthClickHousePlatformProblem(process.platform)
   if (type === 'mcp' && platformProblem !== undefined) {
     const pinned = catalog === undefined ? parseGithubLocator(requestedSource) : undefined
@@ -367,7 +416,7 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
   const localFileInstallation = options.verificationMode === 'installation' && type === 'mcp'
     && /^(?:github|npm|pypi):/.test(inferred.catalog?.install.specifier ?? requestedSource)
   if (type === 'mcp' && missingEnvRefs.length > 0 && !localFileInstallation && !everyCureMcp && !taiwanHealthMcp
-    && !fhirDsl && !reviewedFhirHydrantSpecifier(catalog?.install)) {
+    && !fhirDsl && localToolUniverseData === undefined && !reviewedFhirHydrantSpecifier(catalog?.install)) {
     return {
       type, requestedSource, resolvedSource: inferred.catalog!.install.specifier,
       revision: inferred.catalog!.source.revision, verification: 'catalog-reviewed',
@@ -651,10 +700,11 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
       const omicverseRegistry = inferred.catalog !== undefined && isOmicverseRegistryDistribution(inferred.catalog)
       const longevityMetadata = inferred.catalog !== undefined && reviewedLongevityMetadataDistribution(inferred.catalog) !== undefined
       const pathwayCommons = isPathwayCommonsDistribution(inferred.catalog)
-      const retainRevision = oxo || omicverseRegistry || longevityMetadata || pathwayCommons || reviewedTuConnectedTool({ providerKind: 'pypi', packageName: python.packageName,
+      const retainRevision = oxo || omicverseRegistry || longevityMetadata || pathwayCommons || localToolUniverseData !== undefined || reviewedTuConnectedTool({ providerKind: 'pypi', packageName: python.packageName,
         version: python.version, integrity: python.integrity, revision: inferred.catalog?.source.revision }, options.mcpToolSelection?.name ?? '') !== undefined
       const policySuffix = inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? '-tucompat' : ''
-      const scopedSuffix = omicverseRegistry ? '-registry' : longevityMetadata ? '-metadata' : pathwayCommons ? '-pathway-commons' : ''
+      const scopedSuffix = localToolUniverseData !== undefined ? '-' + localToolUniverseData.id
+        : omicverseRegistry ? '-registry' : longevityMetadata ? '-metadata' : pathwayCommons ? '-pathway-commons' : ''
       const providerPath = pypiMcpProviderPath(home, python, requirements, censusRepair) + policySuffix + scopedSuffix
       return {
         type,
@@ -2125,9 +2175,15 @@ async function installComponentPrepared(input: string, options: InstallOptions =
   // Creator dry-runs a preparation before it reads its locally saved endpoint.
   const deferredEndpoint = deepResearch && options.dryRun === true && !startupRequested()
   const optIn = plan.details.mcpToolOptInEnv
+  const localData = reviewedToolUniverseDataPlan(plan)
   const missingRequiredEnv = localInstallOnly || deferredEndpoint ? [] : (plan.details.requiredEnvRefs ?? []).filter(name => {
     const value = process.env[name]
     if (deepResearch && name === DEEP_RESEARCH_MCP.endpointEnv) return plan.details.url === undefined
+    if (localData?.id === toolUniverseExpert.id && name === toolUniverseExpert.portEnvironment) return !validToolUniverseExpertPort(value)
+    if (localData?.id === toolUniverseChrombpnet.id && name === toolUniverseChrombpnet.modelEnvironment) {
+      return !validToolUniverseChrombpnetModelPath(value)
+    }
+    if (localData !== undefined && Object.hasOwn(localData.directories, name)) return !isAbsolute(value?.trim() ?? '')
     if (optIn === name) return !mcpToolOptInEnabled(optIn, value)
     if (optIn === MEDICAL_TERMINOLOGIES_SNOMED.env && name === MEDICAL_TERMINOLOGIES_SNOMED.urlEnv) return !isSnowstormBaseUrl(value)
     return !value?.trim()

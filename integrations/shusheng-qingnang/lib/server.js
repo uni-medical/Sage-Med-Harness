@@ -300,7 +300,8 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
                 if(!matchesMarketPlan(result.data,entry))return errJson(res,'Current component plan does not match the selected entry',503)
                 if(adapter.status==='select-mcp-tool') return sendJson(res,{status:adapter.status,
                   tools:adapter.mcpEntryAlternatives.map(id=>({id,listed:view.detail(id)?.type==='mcp'}))})
-                if(adapter.status==='requires-profile') return sendJson(res,{status:adapter.status,command:adapter.command})
+                if(adapter.status==='requires-profile') return sendJson(res,{status:adapter.status,command:adapter.command,
+                  ...(adapter.activation===undefined?{}:{activation:adapter.activation})})
                 const status=adapter.status==='requires-configuration'&&adapter.configurable?'check-configuration'
                   :adapter.status==='requires-configuration'||plan.installability==='configure'?'requires-configuration'
                   :plan.installability==='unsupported'||adapter.status==='requires-native-adapter'?'requires-native-adapter'

@@ -1,0 +1,32 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse Boltz2
+description:
+  en: Use the Boltz2 docking Entry through a local Linux CPU runtime.
+  zh: 通过本地 Linux CPU 运行环境加载 Boltz2 分子对接条目。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-boltz
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-boltz
+  server_name: tooluniverse-boltz
+  args: []
+  python_requirements:
+    - mcp==1.30.0
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-09
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - boltz2_docking
+  evidence:
+    - Reviewed the fixed ToolUniverse wheel, Boltz2 configuration and CPython 3.12 engine artifacts for Linux x86-64.
+    - Keep the Boltz2 engine separate from the ToolUniverse environment to preserve their NumPy requirements.
+    - Verified clean installation, engine startup and MCP tool discovery in a named DSH Profile and in Workbench.

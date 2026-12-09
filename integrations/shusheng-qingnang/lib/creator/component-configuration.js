@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {resolve} from 'node:path'
+import {isAbsolute,resolve} from 'node:path'
 import {isSnomedMode,validSnomedSetting} from './snomed.js'
 import {isReviewedPancrePalFulltextDefault,pancrePalModeEnv,validPancrePalMode} from './pancrepal-fulltext.js'
 import {biomcpLegacyAnalysisEnvRefs,reviewedBiomcpAnalysisMode} from './biomcp-analysis.js'
@@ -10,6 +10,7 @@ import {healthClawBackendUrl, isReviewedHealthClawBackendPlan, validHealthClawBa
 import {isReviewedTogoKeggPlan, togoKeggOptIn, validTogoKeggOptIn} from './togo-mcp.js'
 import {deepResearchEndpointEnv, deepResearchLoopbackUrl, isDeepResearchLoopbackPlan} from './deep-research-mcp.js'
 import {isReviewedFhirDslPlan,validFhirDslSetting} from './fhir-dsl.js'
+import {chrombpnetModelPath,reviewedToolUniverseDataPlan,toolUniverseExpertPort,validChrombpnetModelPath,validToolUniverseExpertPort} from './tooluniverse-local-data.js'
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const configuredValue = value => typeof value === 'string' && !!value.trim() && value.length <= 4096 && !/[\x00-\x1f\x7f]/.test(value)
@@ -17,6 +18,9 @@ const validSetting = (plan, name, value) => configuredValue(value)
   && (!isSnomedMode(plan) || validSnomedSetting(name,value))
   && (!isReviewedTaiwanHealthPlan(plan) || validTaiwanHealthSetting(name,value))
   && (!isReviewedFhirDslPlan(plan) || validFhirDslSetting(name,value))
+  && (!reviewedToolUniverseDataPlan(plan)?.directories.includes(name) || isAbsolute(value.trim()))
+  && (name!==chrombpnetModelPath || reviewedToolUniverseDataPlan(plan)?.id!=='chrombpnet' || validChrombpnetModelPath(value))
+  && (name!==toolUniverseExpertPort || reviewedToolUniverseDataPlan(plan)?.id!=='expert' || validToolUniverseExpertPort(value))
   && (name !== deepResearchEndpointEnv || !isDeepResearchLoopbackPlan(plan) || deepResearchLoopbackUrl(value)!==undefined)
   && (name !== healthClawBackendUrl || !isReviewedHealthClawBackendPlan(plan) || validHealthClawBackendUrl(value))
   && (name !== togoKeggOptIn || !isReviewedTogoKeggPlan(plan) || validTogoKeggOptIn(value))
@@ -79,6 +83,17 @@ export function createComponentConfiguration({root, provider}) {
     if(isReviewedFhirDslPlan(plan)) {
       assert(Object.entries(values).every(([name,value])=>!value.trim() || validFhirDslSetting(name,value)),
         'Enter an HTTP(S) FHIR base URL without credentials, a query, or a fragment, and comma-separated resource types')
+    }
+    const localData=reviewedToolUniverseDataPlan(plan)
+    if(localData) {
+      assert(localData.directories.every(name=>!values[name]?.trim() || isAbsolute(values[name].trim())),
+        'Enter an absolute directory for each local ToolUniverse data path')
+    }
+    if(localData?.id==='expert' && values[toolUniverseExpertPort]?.trim()) {
+      assert(validToolUniverseExpertPort(values[toolUniverseExpertPort]),'Enter a local TCP port from 1 to 65535 for the ToolUniverse expert console')
+    }
+    if(localData?.id==='chrombpnet' && values[chrombpnetModelPath]?.trim()) {
+      assert(validChrombpnetModelPath(values[chrombpnetModelPath]),'Enter an absolute path to a local .keras file for ChromBPNet')
     }
     if(isDeepResearchLoopbackPlan(plan) && values[deepResearchEndpointEnv]?.trim()) {
       assert(deepResearchLoopbackUrl(values[deepResearchEndpointEnv]),'Enter the Deep Research /api/mcp URL at 127.0.0.1 or [::1]')

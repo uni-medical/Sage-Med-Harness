@@ -12,6 +12,8 @@ import { dshArgv, npmArgv, run } from '../shared/process.js'
 import { isLocalMcpEnvReference } from '../ecosystem/pipeline-fields.js'
 import { reviewedNodeSourceEntrypoint } from '../runtime/node-source-entrypoints.js'
 import { reviewedAutosearchMcpSdk1, reviewedDeepCellLayout, reviewedGithubPythonCompatibilityRequirements, reviewedPubmedSearchSdk1 } from '../runtime/python-source-dependencies.js'
+import { reviewedToolUniverseDataPlan } from '../adapters/tooluniverse-local-data.js'
+import { toolUniverseExpert, validToolUniverseExpertPort } from '../adapters/tooluniverse-expert.js'
 import { isReviewedPubmedMcpPublicLaunch } from '../adapters/pubmed-mcp-runtime.js'
 import { tuConnectedSelectionName } from '../adapters/tooluniverse-connected-runtime.js'
 import { repairLegacyFastMcpSlimOverlap } from '../runtime/python-fastmcp-overlap.js'
@@ -233,6 +235,9 @@ export function mcpArgs(plan: InstallPlan): string[] {
 
 /** 数据：显式应用环境引用；算法：NODE_ENV仅接受标准运行模式，不能借此放开其他NODE控制项。 */
 export function validateMcpEnvironmentValue(name: string, value: string | undefined): void {
+  if (name === toolUniverseExpert.portEnvironment && value !== undefined && !validToolUniverseExpertPort(value)) {
+    throw new Error('TOOLUNIVERSE_EXPERT_PORT must be a local TCP port from 1 to 65535')
+  }
   if (name === 'NODE_ENV' && value !== undefined && !['production', 'development', 'test'].includes(value)) {
     throw new Error('NODE_ENV must be production, development or test')
   }
@@ -651,12 +656,20 @@ export function mcpManagedBlock(plan: InstallPlan, prepared: PreparedMcp) {
     return [binding.name, value]
   }))
   const rMirror = reviewedBiomcpRMirrorPath(plan.details)
+  const localData = reviewedToolUniverseDataPlan(plan)
+  const healthClawOptionalSettings = plan.details.sourceBuildPolicy === 'healthclaw-locked-stdio-v2'
+    && plan.details.requiredEnvRefs?.length === 0
   const localEnvironment: Record<string, string | Scalar<string>> = Object.fromEntries((plan.details.envRefs ?? []).map(name => {
     if (!isLocalMcpEnvReference(name)) throw new Error('MCP plan contains an invalid environment reference')
-    const expression = name === 'NODE_ENV'
-      ? '(value => { if (value !== undefined && !["production", "development", "test"].includes(value)) throw new Error("NODE_ENV must be production, development or test"); return value; })(process.env.NODE_ENV)'
-      : name === BIOMCP_R_MIRROR.environment && rMirror !== undefined
-        ? `process.env.${name} || ${JSON.stringify(rMirror)}` : `process.env.${name}`
+    let expression = `process.env.${name}`
+    if (name === 'NODE_ENV') {
+      expression = '(value => { if (value !== undefined && !["production", "development", "test"].includes(value)) throw new Error("NODE_ENV must be production, development or test"); return value; })(process.env.NODE_ENV)'
+    } else if (name === BIOMCP_R_MIRROR.environment && rMirror !== undefined) {
+      expression += ` || ${JSON.stringify(rMirror)}`
+    } else if (localData?.optionalEnvRefs.includes(name) || healthClawOptionalSettings) {
+      // DSH requires strings and these reviewed settings use defaults for empty values.
+      expression += ' ?? ""'
+    }
     const value = new Scalar(expression)
     value.tag = 'tag:yaml.org,2002:js'
     return [name, value]
@@ -676,7 +689,9 @@ export function mcpManagedBlock(plan: InstallPlan, prepared: PreparedMcp) {
     localEnvironment[plan.details.runtimeDirectoryEnv] = plan.details.runtimeDirectory
   }
   const config = plan.details.transport === 'stdio'
-    ? { serverName: plan.details.serverName, transport: 'stdio', command: prepared.command, args: prepared.args, ...(plan.details.runtimeDirectory === undefined ? {} : { cwd: plan.details.runtimeDirectory }), ...(Object.keys(localEnvironment).length === 0 ? {} : { env: localEnvironment }) }
+    ? { serverName: plan.details.serverName, transport: 'stdio', command: prepared.command, args: prepared.args,
+      ...(localData !== undefined && 'toolCallTimeoutMs' in localData ? { toolCallTimeoutMs: localData.toolCallTimeoutMs } : {}),
+      ...(plan.details.runtimeDirectory === undefined ? {} : { cwd: plan.details.runtimeDirectory }), ...(Object.keys(localEnvironment).length === 0 ? {} : { env: localEnvironment }) }
     : { serverName: plan.details.serverName, transport: 'streamable-http', url: plan.details.url, ...(Object.keys(remoteHeaders).length === 0 ? {} : { headers: remoteHeaders }) }
   const document = [{ insert: [{ id, name: '@deepseek-ai/dsh-mcp-client', config }] }]
   return { id, config, block: `${begin}\n${stringify(document).trimEnd()}\n${end}\n` }
@@ -693,6 +708,7 @@ export function containsComposedMcp(rows: ReturnType<typeof composedDshRows>, id
   if ('url' in expected) return config.url === expected.url
   return config.command === expected.command && JSON.stringify(config.args ?? []) === JSON.stringify(expected.args ?? [])
     && (expected.cwd === undefined || config.cwd === expected.cwd)
+    && (expected.toolCallTimeoutMs === undefined || config.toolCallTimeoutMs === expected.toolCallTimeoutMs)
 }
 
 export function existingMcpIdentities(document: unknown): ExistingMcpIdentity[] {

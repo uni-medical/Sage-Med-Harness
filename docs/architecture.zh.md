@@ -65,9 +65,19 @@ DSH Plugin 的预检提供固定源码声明的包版本和 peer 依赖。宿主
 
 历史 MCP 工具在同一固定源码的原生 DSH Plugin 注册表中有对应项时，原生预检显示插件 Entry，工作台预检提供命名 Profile 的安装命令。固定插件未注册的历史工具继续显示安装不可用。
 
+Search Boost 的历史诊断工具来自固定提交的动态宿主脚本。在 DSH 0.2.2-rc.2 中，SageMed 安装器将诊断注册补入原生插件副本，调用沿用 DSH 当前会话的 Shell 执行器和策略。安装时指定用于诊断的 Profile。需要使用该工具时，在该 Profile 的 `cordis.patch.yml` 中设置以下配置并重新打开 Profile。 [固定动态宿主源码](https://github.com/Mr-remon219/dsh-search-boost/blob/be1c151741dee5844daf75c3b4b93dbc6bb85c57/plugin-host.js)
+
+```yaml
+- id: dsh-search-boost
+  config:
+    debugShell: true
+```
+
 青囊的公开市场快照可以通过 `market-install-bindings.json` 补齐缺少的原生入口。绑定仅适用于匹配的快照摘要，并逐条核对仓库、组件类型、组件标识和固定提交。匹配的条目从当前 CLI 读取安装来源、可用状态及审核要求。论文插件需要在工作台对应的 Formal 集合中匹配同一 Entry 版本，安装读取该集合中固定的制品。
 
 MCP Tool Entry 的安装计划携带协议工具名。已有审核的命名空间别名按目录映射解析。同一个 Provider 可以供多个 Entry 使用，启动探测会检查本次请求的工具，Creator 也按这个名称绑定。目录中显式的 `required_env_refs: []` 表示已声明的环境引用全部可选，既有配置记录键保持兼容。Creator 连接 Python stdio MCP 时，会按原生启动器的规则从当前环境解析代理绕行设置。
+
+同一 PyPI 制品可供多个独立 MCP 安装目标复用。`install.specifier` 中的可选 `serverName` 必须等于目录的 `install.server_name`。安装器仍按固定包版本、入口和制品摘要解析 Python Provider。
 
 启动 MCP 服务的 CLI 可以在安装预检中列出同一来源的 Formal 工具。npm 与 PyPI 核对固定制品和入口，GitHub 核对仓库、完整提交、组件路径和入口。存在已审核的替代安装目标时，预检还会核对固定版本及其工具范围，例如 Simple PubMed 的正式 wheel、AACT 的本机 PostgreSQL 目标，以及 TogoMCP 和 Medical MCPs 的本地 stdio 目标。TogoMCP 的 HTTP 入口列出默认工具，KEGG 工具通过本地入口显式启用。工作台可打开对应工具的详情，使用者按需选择工具并完成该工具的配置和安装验证。
 
@@ -88,6 +98,34 @@ BioThings SSE 的工作台预检提供 MyGene.info 数据库元数据工具，gg
 ToolUniverse 的两个 OxO Entry 复用固定的 `1.5.1` wheel。安装器通过上游 `--tool-config-files` 参数加载仓库登记的两项公开术语映射，并为 OxO 使用独立的 stdio 注册名和工具选择文件。工作台校验配置摘要和所选工具名。 [ToolUniverse 固定配置来源](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/data/broken_apis/oxo_tools.json) · [EMBL-EBI OxO](https://www.ebi.ac.uk/spot/oxo/search)
 
 ToolUniverse 的两个历史 Pathway Commons Entry 复用固定 `1.5.1` wheel 中的旧查询实现，使用独立的 stdio 注册和固定 MCP SDK。原生安装与工作台保留 `pc_search_pathways`、`pc_get_interactions` 的工具名、参数和返回格式。公开服务通过 HTTPS 提供通路和 SIF 交互数据。工作台校验启动参数、所选工具和安装副本的上游模块摘要。 [ToolUniverse 固定实施源码](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/pathway_commons_tool.py) · [Pathway Commons Web Services](https://www.pathwaycommons.org/pc2/)
+
+DepMap 与 Transcriptformer 复用固定 ToolUniverse `1.5.1` wheel 的各自服务模块，以独立 stdio 注册。请把 `DEPMAP_DATA_PATH` 指向含 `depmap_24q2` 的绝对目录，或把 `TRANSCRIPTFORMER_DATA_PATH` 指向含 `transcriptformer_embedding/embedding_store` 的绝对目录。两项读取使用者提供的预计算数据。原生启动器校验上游模块，并把文件读取限定在所选数据目录内。工作台从对应组件设置传递数据路径，核对启动参数、模块摘要和选中工具。 [DepMap 固定源码](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote/depmap_24q2/depmap_24q2_mcp_tool.py) · [Transcriptformer 固定源码](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote/transcriptformer/transcriptformer_tool.py)
+
+CellTypist 的历史工具通过固定 ToolUniverse `1.5.1` wheel 的原始参数约定注册 `run_celltypist_annotate`。把 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向存放输入 `.h5ad` 的绝对目录，把 `CELLTYPIST_SAFE_MODEL_DIR` 指向存放已转换的 `.npz` 阵列模型的绝对目录。可选的 `TOOLUNIVERSE_CELLTYPIST_MODELS` 指定逗号分隔的模型标识。装配沿用组件设置和本地 stdio，调用时读取数组模型并执行固定的 CellTypist `1.7.1` 标注。 [固定 ToolUniverse 服务与模型格式](https://github.com/mims-harvard/ToolUniverse/tree/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote/celltypist) · [CellTypist 1.7.1](https://pypi.org/project/celltypist/1.7.1/)
+
+COMPASS 通过固定的 ToolUniverse `1.5.1` wheel 注册 `run_compass_prediction`。Linux x86-64 和 CPython 3.13 安装使用 COMPASS `2.5.3` 与固定的 CPU PyTorch 依赖。将 `COMPASS_SAFE_MODEL_DIR` 指向包含 `metadata.json`、`model.safetensors` 和 `preprocessing.npz` 的 `compass-safe-v1` 模型目录，并将 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向本地 TPM 表目录。 [COMPASS 固定源码](https://github.com/mims-harvard/COMPASS/tree/0e5c87665247e3a300f28282c8bbcc14e26973bd) · [ToolUniverse 模型格式](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote/immune_compass/compass_tool.py)
+
+Enformer 和 Borzoi 通过固定的 ToolUniverse wheel 注册各自的两项工具。Linux x86-64 和 CPython 3.13 上的两份 Provider 复用固定的 CPU PyTorch 制品，并分别使用对应的 Transformers 版本。将 `ENFORMER_MODEL_DIR` 或 `BORZOI_MODEL_DIR` 指向包含 `config.json` 和本地权重文件的绝对目录。启动器支持 `model.safetensors` 和采用仅权重模式读取的 `pytorch_model.bin`，并保留 Enformer 参考模型的 TensorFlow gamma 特征设置。Borzoi 安装时从固定的 intervaltree 3.1.0 源码包离线构建 wheel。DSH 为两项服务配置五分钟调用时限，工作台使用 120 秒启动时限。 [Enformer 参考模型](https://huggingface.co/EleutherAI/enformer-official-rough/tree/affe5713ae9017460706a44108289b13c5fee16c) · [Borzoi 参考模型](https://huggingface.co/johahi/borzoi-replicate-0/tree/521db103372769581b8d1d616e6a3b496da490c5)
+
+ChromBPNet 通过固定 ToolUniverse wheel 注册原预测和变体比较工具。该 Provider 使用 Linux x86-64、glibc 2.27 或以上和 CPython 3.13 的 CPU TensorFlow，并固定 Keras 版本。TensorFlow wheel 从官方源分段下载，安装器在合并后核对完整的字节数和 SHA-256。运行时把 `CHROMBPNET_MODEL_PATH` 设为受信任的 Keras v3 `.keras` 文件的绝对路径。 [固定 ToolUniverse 模块](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote/chrombpnet/chrombpnet_tool.py) · [TensorFlow CPU 发行文件](https://pypi.org/project/tensorflow-cpu/2.22.0/#files)
+
+Boltz2 通过固定的 ToolUniverse `1.5.1` wheel 注册 `boltz2_docking`。原生安装和工作台使用同一套本地 stdio 配置。Linux x86-64 上需要 glibc 2.28 或以上，以及可创建虚拟环境的 CPython 3.12。安装器将 Boltz `2.2.1`、NumPy 1.x 和固定的 CPU PyTorch 装入独立环境，保留 ToolUniverse 的 NumPy 2.x 依赖。安装步骤校验发行文件并记录源码构建产物。Numba 编译缓存位于独立的受管目录。工作台装配时复核引擎文件、wheel 摘要和启动参数。随包提供的上游配置保留 Apache 2.0 授权。 [配置授权](../data/sources/tooluniverse-boltz.LICENSE) · [固定 ToolUniverse 模块](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/boltz_tool.py) · [Boltz 2.2.1 发行文件](https://pypi.org/project/boltz/2.2.1/#files)
+
+LDSC 的遗传力和遗传相关性工具共用一个 stdio Provider，分别保留原协议名。安装器从固定的 CBIIT 提交获取引擎和许可证，核对原始文件，按摘要应用 gzip、pandas 和 NumPy 的兼容改动。配置 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向汇总统计目录，`LDSC_REF_DIR` 指向参考面板的父目录。启动时核对受管引擎文件，工作台根据所选 Entry 绑定对应的工具。 [固定 CBIIT LDSC 源码](https://github.com/CBIIT/ldsc/tree/6c673952cee74bd5c57aef1555a03b1c015399a0)
+
+MACS3 通过固定 ToolUniverse wheel 注册 `run_macs3_callpeak`。当前受审的源码构建适用于 Linux x86-64、CPython 3.13 和本地 C/C++ 编译器。安装器校验 MACS3 3.0.4、cykhash 2.0.1 和构建 wheel 摘要，再离线构建并记录产物。将 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向存放比对输入的绝对目录。 [MACS3 3.0.4 源码制品](https://pypi.org/project/MACS3/3.0.4/#provenance) · [cykhash 2.0.1 制品](https://pypi.org/project/cykhash/2.0.1/)
+
+PINNACLE 和 Tangram 各自注册原协议工具，复用固定的 CPU 版 PyTorch wheel。该版本适用于 Linux x86-64、glibc 2.28 或以上及 CPython 3.13。PINNACLE 的 `PINNACLE_DATA_PATH` 指向包含 `pinnacle_embeds/ppi_embed_dict.pth` 的绝对目录，启动器按 CPU 映射读取张量和基本容器。Tangram 的 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向包含单细胞参考及空间表达 `.h5ad` 文件的绝对目录，启动器将 RNA 计数密度转换为浮点数组后交给固定 Tangram 1.0.4。工作台验证 Provider 模块和固定 wheel，并装配所选工具。Tangram 的工作台连接采用与原生启动检查相同的 120 秒启动时限。 [PINNACLE 固定数据目录](https://huggingface.co/datasets/mims-harvard/MedeaDB/tree/ef78b20b870e33eb89d7e8b6b4d9bfceecc0e46c/pinnacle_embeds) · [Tangram 固定源码](https://github.com/broadinstitute/Tangram/tree/d537ff936a1a26445a0f196c714d100d10e3e5ea)
+
+scANVI 和 cell2location 通过独立的 stdio Provider 注册原协议工具。两项使用固定 scVI-tools 与 CPU PyTorch，适用于 Linux x86-64、glibc 2.28 或以上及 CPython 3.13。将 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向本地 `.h5ad` 数据目录。scANVI 读取带部分标签的矩阵，cell2location 读取带标签的参考矩阵和空间表达矩阵。安装器从固定源码构建 docrep 和 cell2location，并在 cell2location 的安装副本中固定兼容的 Pyro 与无界面 OpenCV。工作台校验模块、wheel 和构建回执，连接时采用 120 秒启动时限。 [scVI-tools 固定源码](https://github.com/scverse/scvi-tools/tree/8bbb34c5556f6fa3f13b50a80aeffc20adbbb524) · [cell2location 固定源码](https://github.com/BayraktarLab/cell2location/tree/20afdf2ddbd651434e664129547adb8a204044fc) · [无界面 OpenCV 制品](https://pypi.org/project/opencv-python-headless/5.1.0.95/)
+
+SingleR 和 Slingshot 分别通过本地 stdio 注册原协议工具。安装器在受管 Provider 内准备固定的 R 4.3.3 与 Bioconductor 依赖，并从 ToolUniverse 的固定提交补齐 R 脚本。该运行时适用于 Linux x86-64、glibc 2.39 或以上和本机的 `dpkg-deb`。将 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向存放输入 `.h5ad` 文件的绝对目录。SingleR 支持自备参考，也能从公开 ExperimentHub 读取内置参考并复用缓存。工作台在装配和连接时核对受管 R 运行时的文件摘要。 [运行时制品锁](../data/locks/tooluniverse-r-4.3.3-noble-x64.json) · [固定 ToolUniverse 源码](https://github.com/mims-harvard/ToolUniverse/tree/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote)
+
+Monocle3 复用本地 R Provider 安装和验证流程，使用独立的 R 制品锁及固定的 Monocle3 1.3.1 源码。安装还需要可用的 make、GCC、G++ 和 GFortran。将 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向包含原始计数 `.h5ad` 文件的绝对路径，调用时指定轨迹起点。 [Monocle3 运行时制品锁](../data/locks/tooluniverse-monocle3-r-4.3.3-noble-x64.json) · [固定 Monocle3 源码](https://github.com/cole-trapnell-lab/monocle3/tree/b545460966874948eb11a57a225594a107f1694d)
+
+Milo 通过固定 ToolUniverse wheel 的单细胞工具注册原协议。安装器固定 pertpy、PyDESeq2 和 Scanpy 的 wheel，并从固定源码包构建 blitzgsea。此安装方式适用于 Linux x86-64 和 CPython 3.13。将 `TOOLUNIVERSE_REMOTE_DATA_ROOT` 指向含输入 `.h5ad` 文件的绝对目录，调用时指定样本和实验条件列。DSH 为该工具保留 5 分钟调用时限，覆盖首次计算初始化。 [固定 ToolUniverse 模块](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote/milo/milo_tool.py) · [pertpy 制品](https://pypi.org/project/pertpy/1.5.2/#provenance) · [PyDESeq2 制品](https://pypi.org/project/pydeseq2/0.7.0/#provenance) · [blitzgsea 源码包](https://pypi.org/project/blitzgsea/1.3.54/)
+
+ToolUniverse 人工专家咨询通过 stdio 注册 `consult_human_expert`，首次调用时启动同一 Provider 中的上游专家页面。安装时把 `TOOLUNIVERSE_EXPERT_PORT` 设为可用的本机端口，也可在工作台组件设置中填写。咨询等待回复期间，审核人打开 `http://127.0.0.1:<port>` 查看并提交回复。页面监听本机回环地址，Provider 退出时关闭。DSH 工具时限覆盖上游最长 60 分钟的等待参数。 [固定专家咨询源码](https://github.com/mims-harvard/ToolUniverse/blob/80b9a9331bdb336319c7c69f365e892aec342691/src/tooluniverse/remote/expert_feedback/human_expert_mcp_tools.py)
 
 EveryCure 图谱工具使用固定 Medical MCPs 源码中的独立 stdio 服务。装配时配置已有的只读 Neo4j 地址、数据库名和账户，Profile 通过变量引用读取配置。安装副本将图谱关系转换为 JSON，并从固定 Biolink 模型映射校验路径。 [Medical MCPs 源码](https://github.com/pascalwhoop/medical-mcps/tree/227d13e450e91c38ad225e28229a23b1a15642b3) · [Biolink 4.2.2 模型](https://github.com/biolink/biolink-model/blob/6a6adc35597b5e82c8f5b61b420e0ae1b6ffb9ba/biolink-model.yaml)
 
@@ -115,7 +153,7 @@ FHIR Hydrant `0.17.3` 的固定 npm MCP 使用审核后的传递依赖锁与 Nod
 
 DICOM MCP `0.1.1` 的固定 wheel 通过 `DICOM_MCP_CONFIG_PATH` 读取调用方指定的本地 YAML。启动器核对制品、注册名和参数，调用上游 stdio 服务工厂。工作台复用原生配置记录，安装计划、回执和 Bundle 只记录环境变量引用。已有工作台的无操作旧预检可在重新请求安装时生成新准备记录。命令行直接向上游入口传位置参数的方式继续可用。
 
-HealthClaw `1.10.0` 的条目复用同一个固定 stdio 启动器。工作台可保存可选的 `FHIR_BASE_URL`，已有租户和分享链接等设置继续使用原配置记录。`care_gaps` 保留 Candidate 审阅，历史测试遇到免疫接种记录被误报为仍待处理；预检提供同源的原生安装路线。
+HealthClaw `1.10.0` 的条目复用固定的 stdio 启动器。工作台可保存 `FHIR_BASE_URL`，已有租户和分享链接设置继续使用原配置记录。`care_gaps` 读取配置的 FHIR 后端结果。HealthClaw 后端 `v2.1.0` 修复了接种记录中的 `patient` 和 `vaccineCode` 字段匹配。 [后端固定版本](https://github.com/aks129/HealthClawGuardrails/tree/342dd0f98b6d84067af3f84929fa91b963c2555d)
 
 DeepCell `0.2.0` 复用固定源码中的共享模块和 Python 3.10。安装器校验原始源码摘要，在安装副本中修正 scikit-image 的边界函数导入，并校验落地文件。已有原生安装按旧受管配置摘要迁移到新制品。工作台可重新准备这一固定版本，配置记录仍按原 Entry 绑定。
 
@@ -201,6 +239,7 @@ OmicsClaw `0.1.2` 的两个交互入口使用上游运行清单声明的终端�
 - Medical MCPs 的固定源码在安装副本中适配 GWAS Catalog REST API v2 和 Pathway Commons 图查询。CLI 和原生 MCP 共用适配。GWAS 保留参数名、分页和旧集合键。Pathway Commons 图查询接收单个或多个标识符，并按请求格式读取 JSON-LD 或文本。工作台可免密钥准备这些工具。适配摘要绑定 Provider，升级时安装器核对旧安装回执和挂载内容，再更新受管入口。
 - Multiomics 的固定来源在非 Windows 平台声明 `rpy2`。安装计划列出本地 R 前提，在上游依赖范围内为已核对的 R 系列选择兼容版本。安装和复用环境时均从 Python 实际初始化 R 并求值。
 - 已审核并获准再分发的固定 Skill 源码可随发行包提供。`data/sources/skill-archives.json` 记录仓库、完整提交、可选子目录和 ZIP 的 SHA-256。安装器匹配来源、校验摘要，按正常 Skill 路径审计并保留上游授权文件。
+- Data Analysis 的 Entry 来源字段记录最初发现的提交。安装目标显式固定到 MIT 归档对应的提交 `cdf76d3b94fd3dfe5ea55283b733bf4513313cc0`，复用同一套核心指令和分析配置。 [固定版本许可证](https://github.com/mdbabumiamssm/LLMs-Universal-Life-Science-and-Clinical-Skills-/blob/cdf76d3b94fd3dfe5ea55283b733bf4513313cc0/LICENSE)
 - 来源审阅、安装验证、运行时验证与科学有效性是相互独立的状态，只记录实际完成的那一项。
 - 安装路线和运行验收独立记录。`reviewed-install-routes.json` 可以为同一条目登记已审核的目录安装目标，同时保留历史回退路线。验收记录缺失而回到 Candidate 时，已选的固定安装目标仍可在显式审阅后使用。重算保留当前目录中仍有效的旧 CLI Entry ID 迁移提示。
 - 目录条目不包含任意 shell 命令，安装命令由结构化字段生成。

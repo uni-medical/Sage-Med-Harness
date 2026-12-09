@@ -1,4 +1,5 @@
 // LOCKED: false
+import { isToolUniverseBoltzEngine, toolUniverseBoltzEngineRequirements } from '../adapters/tooluniverse-boltz.js'
 import { PAPER_SEARCH_SOURCE } from '../install/mcp-source-entrypoints.js'
 import { OPEN_GENES_MCP } from './opengenes-mcp-source.js'
 import { isOmicverseMcpArtifact } from './omicverse-mcp-source.js'
@@ -79,6 +80,7 @@ export function reviewedPypiCliArtifactRequirements(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): string[] {
+  if (platform === 'linux' && arch === 'x64' && isToolUniverseBoltzEngine(artifact)) return [...toolUniverseBoltzEngineRequirements]
   // 数据：原wheel的mcp依赖组；算法：保留原组并固定已核对SDK，不把--help通过当成服务启动通过。
   if (artifact.type === 'cli' && isOmicverseMcpArtifact(artifact)) return [...OMICVERSE_MCP_REQUIREMENTS]
   if (artifact.type === 'cli' && reviewedPaperSearchArtifact(artifact)) return [PAPER_SEARCH_MCP_REQUIREMENT]

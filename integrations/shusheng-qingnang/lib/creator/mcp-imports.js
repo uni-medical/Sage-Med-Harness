@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import { lstat, readFile, readdir } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { componentOwnerPath, verifiedComponentHome } from './component-home.js'
 export { prepareComponentHome as prepareMcpHome } from './component-home.js'
@@ -17,7 +18,7 @@ import {paperSearchSourceRevision,reviewedPaperSearchRuntime} from './paper-sear
 import {appleHealthClickHouseAdaptedFiles,isAppleHealthClickHousePlan,isReviewedAppleHealthClickHousePlan,matchesAppleHealthClickHouseDiscovery} from './apple-health-clickhouse.js'
 import {isReviewedTaiwanHealthPlan,taiwanHealthStdioRevision} from './taiwan-health-mcp.js'
 import {isReviewedScholarlyPlan,scholarlyStdioBuild} from './scholarly-mcp.js'
-import {isHealthClawCareGapsReviewPlan} from './healthclaw-mcp.js'
+import {isHealthClawCareGapsReviewPlan,isReviewedHealthClawBackendPlan} from './healthclaw-mcp.js'
 import {isReviewedTogoKeggPlan, togoKeggOptIn} from './togo-mcp.js'
 import {deepResearchEndpointEnv, deepResearchLoopbackUrl, isDeepResearchLoopbackPlan} from './deep-research-mcp.js'
 import {isOmicverseRegistryPlan, isOmicverseRegistryTool, matchesOmicverseRegistryProvider} from './omicverse-mcp.js'
@@ -26,6 +27,7 @@ import {matchesPypiMcpProvider} from './pypi-mcp-receipt.js'
 import {reviewedToolUniverseOxoConfig, toolUniverseOxoConfigSha256, toolUniverseOxoTools} from './tooluniverse-oxo.js'
 import {fhirDslCliSha256, fhirDslLibrarySha256, fhirDslResourceTypesEnv, isReviewedFhirDslPlan, matchesFhirDslLaunch} from './fhir-dsl.js'
 import {isReviewedPathwayCommonsPlan, matchesPathwayCommonsLaunch, pathwayCommonsModuleSha256, pathwayCommonsTarget, pathwayCommonsTools} from './tooluniverse-pathway-commons.js'
+import {matchesToolUniverseDataLaunch, reviewedToolUniverseDataPlan, toolUniverseStreamedWheels, toolUniverseDataPlanTarget, toolUniverseLdscManifestSha256, toolUniverseRRuntimeFor, toolUniverseBoltzEngine} from './tooluniverse-local-data.js'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const within = (root, target) => {const r = relative(resolve(root),resolve(target)); return r === '' || r !== '..' && !r.startsWith('..'+sep) && !isAbsolute(r)}
@@ -40,16 +42,77 @@ const pythonNoProxyReferences = new Map(pythonNoProxyKeys.map((key, index) => {
   const fallback = pythonNoProxyKeys[1-index]
   return [`(process.env.${key} ?? process.env.${fallback} ?? "").replace(${bracketedHost}, "$1$2$3$4")`, key]
 }))
-async function bytes(path, limit = 4 * 1024 * 1024) {
-  let cursor = resolve(path)
+async function assertMcpPreparationFile(path, limit) {
+  const target = resolve(path)
+  let cursor = target
   while (true) {
     const s = await lstat(cursor); assert(!s.isSymbolicLink(), 'MCP preparation cannot follow links')
-    if (cursor === resolve(path)) assert(s.isFile() && s.nlink === 1 && s.size <= limit, 'Invalid MCP preparation file')
+    if (cursor === target) assert(s.isFile() && s.nlink === 1 && s.size <= limit, 'Invalid MCP preparation file')
     const parent=dirname(cursor);if(parent===cursor)break;cursor=parent
   }
-  return await readFile(path)
+}
+
+async function bytes(path, limit = 4 * 1024 * 1024) {
+  await assertMcpPreparationFile(path,limit)
+  return readFile(path)
+}
+
+async function artifactDigest({path,sha256}) {
+  const name=basename(path)
+  const wheel=toolUniverseStreamedWheels.find(candidate=>candidate.filename===name && candidate.sha256===sha256)
+  if(wheel===undefined)return hash(await bytes(path,maxMcpLaunchArtifactBytes))
+  await assertMcpPreparationFile(path,wheel.bytes)
+  const checksum=createHash('sha256')
+  let size=0
+  for await(const chunk of createReadStream(path)) {
+    size+=chunk.length
+    assert(size<=wheel.bytes,'Invalid reviewed ToolUniverse wheel size')
+    checksum.update(chunk)
+  }
+  assert(size===wheel.bytes,'Invalid reviewed ToolUniverse wheel size')
+  return checksum.digest('hex')
 }
 const json = async path => JSON.parse(await bytes(path))
+
+async function snapshotToolUniverseBoltz(providerPath) {
+  const expected=toolUniverseBoltzEngine
+  const engine=join(providerPath,expected.directory)
+  const receiptPath=join(engine,'dsh-med-receipt.json')
+  const receiptBytes=await bytes(receiptPath)
+  const receipt=JSON.parse(receiptBytes)
+  assert(receipt.schemaVersion===1 && receipt.kind==='pypi-cli' && receipt.packageName===expected.packageName
+    && receipt.version===expected.version && receipt.entrypoint==='boltz' && receipt.integrity==='sha256:'+expected.wheel.sha256
+    && JSON.stringify(receipt.pythonRequirements)===JSON.stringify(expected.requirements)
+    && Array.isArray(receipt.sourceBuilds) && receipt.sourceBuilds.length===expected.sourceBuilds.length,
+    'Boltz2 engine receipt differs from the reviewed runtime')
+  const venv=join(engine,'venv')
+  const verified=[
+    {path:join(providerPath,'boltz-launch','boltz'),sha256:expected.launcherSha256},
+    {path:join(venv,'lib','python3.12','site-packages','boltz','main.py'),sha256:expected.moduleSha256},
+  ]
+  const wheels=[expected.wheel,expected.torch]
+  for(const [index,source] of expected.sourceBuilds.entries()) {
+    const build=receipt.sourceBuilds[index]
+    assert(build?.policy==='tooluniverse-boltz-cp312-linux-x64-v1' && build.platform==='linux-x64'
+      && /^Python 3\.12\.\d+$/.test(build.buildPython)
+      && build.root?.packageName===expected.packageName && build.root.version===expected.version && build.root.integrity===receipt.integrity
+      && build.source?.filename===source.filename && build.source.integrity==='sha256:'+source.sha256
+      && source.wheel.test(build.wheel?.filename) && /^sha256:[a-f0-9]{64}$/.test(build.wheel?.integrity),
+      'Boltz2 source-build receipt differs from the reviewed runtime')
+    wheels.push({filename:build.wheel.filename,sha256:build.wheel.integrity.slice('sha256:'.length)})
+  }
+  for(const wheel of wheels) {
+    assert(receipt.artifacts?.[wheel.filename]==='sha256:'+wheel.sha256,'Boltz2 wheel differs from the preparation receipt')
+    verified.push({path:join(engine,'artifacts',wheel.filename),sha256:wheel.sha256})
+  }
+  for(const artifact of verified) {
+    assert(await artifactDigest(artifact)===artifact.sha256,'Boltz2 runtime artifact differs from the reviewed installation')
+  }
+  for(const path of [join(venv,'bin','python'),join(venv,'pyvenv.cfg')]) {
+    verified.push({path,sha256:hash(await bytes(path,maxMcpLaunchArtifactBytes))})
+  }
+  return [...verified,{path:receiptPath,sha256:hash(receiptBytes)}]
+}
 
 // Both native plugin records and matched historical tools use the same Profile installation command.
 function namedDshProfileSupport(entryId, review) {
@@ -112,7 +175,11 @@ export function installationSupport(plan, {allowCredentialReferences=false,entry
     if (pin && plugin && pin[1].toLowerCase()===plugin[1] && pin[2]===plan.revision && d.sourceEntrypointKind==='library'
       && typeof tool==='string' && entryId===`mcp:${plugin[1]}/${tool}`
       && Array.isArray(d.dshPluginTools) && d.dshPluginTools.includes(tool)) {
-      return {...namedDshProfileSupport(d.dshPluginEntry,false),dshPluginEntry:d.dshPluginEntry}
+      const support = namedDshProfileSupport(d.dshPluginEntry,false)
+      const activation = d.dshPluginActivation
+      return {...support,dshPluginEntry:d.dshPluginEntry,
+        ...(typeof activation?.en==='string' && typeof activation.zh==='string'
+          ? {activation:{en:activation.en,zh:activation.zh},reason:support.reason+' '+activation.en} : {})}
     }
     return {supported:false,status:'unsupported',scope:'plan-only',reason:d.unsupportedReason,
       ...(typeof d.dshPluginEntry==='string'?{dshPluginEntry:d.dshPluginEntry}:{})}
@@ -163,14 +230,18 @@ export function installationSupport(plan, {allowCredentialReferences=false,entry
   const invalidPathwayCommons = (d.serverName==='tooluniverse-pathway-commons'
     || typeof plan.requestedSource==='string' && plan.requestedSource.split('#',1)[0]===pathwayCommonsTarget)
     && !isReviewedPathwayCommonsPlan(plan)
-  if(!pinned||!remote&&!localArtifact||!concreteTool||metadataQuery&&tool!==metadataQuery.tool||invalidOxo||invalidPathwayCommons)return {supported:false,status:'requires-native-adapter',scope:'plan-only',reason:'The MCP plan must identify a supported artifact or reviewed HTTPS endpoint and a concrete protocol tool name.'}
+  const toolUniverseData=reviewedToolUniverseDataPlan(plan)
+  const invalidToolUniverseData=toolUniverseDataPlanTarget(plan)!==undefined && toolUniverseData===undefined
+  if(!pinned||!remote&&!localArtifact||!concreteTool||metadataQuery&&tool!==metadataQuery.tool||invalidOxo||invalidPathwayCommons||invalidToolUniverseData)return {supported:false,status:'requires-native-adapter',scope:'plan-only',reason:'The MCP plan must identify a supported artifact or reviewed HTTPS endpoint and a concrete protocol tool name.'}
   let fields
   try {fields=configurationFields(plan)} catch {return {supported:false,status:'requires-native-adapter',scope:'plan-only',reason:'Unsupported service environment references; this form cannot configure launcher controls.'}}
   const required=fields.filter(field=>field.required).map(field=>field.name)
   if(required.length&&!allowCredentialReferences)return {supported:false,status:'requires-configuration',scope:'isolated-preparation',configurable:true,required,
     reason:localDeepResearch?'Enter the loopback /api/mcp URL of your running Deep Research service in component settings.'
       :fhirDsl?'Enter the FHIR base URL and comma-separated resource types in the component settings.'
-        :'Enter the required fields in the component settings. Keep credentials in that form.'}
+        :toolUniverseData?.id==='expert'?'Enter a local TCP port for the ToolUniverse expert console in component settings.'
+        :toolUniverseData?'Enter the required absolute paths for the local ToolUniverse inputs in the component settings.'
+          :'Enter the required fields in the component settings. Keep credentials in that form.'}
   return {supported:true,activation:'native-mcp-in-agent-preset',scope:'isolated-preparation-then-agent-preset',...(d.envRefs?.length?{configurable:true}:{}),portable:false,businessVerified:false}
 }
 
@@ -274,13 +345,17 @@ function pinnedPythonSource(plan) {
 
 /** Verify the regular files and directories committed to by the native providerTreeIntegrity digest.
  * Also embedded in bundles with a source-only MCP. */
-export async function verifyMcpSourceTree({ root, integrity }, signal) {
+// This function is embedded in generated Bundles, so its dependencies stay local.
+export async function verifyMcpSourceTree({ root, integrity, kind }, signal) {
   const { default: assert } = await import('node:assert/strict')
   const { createHash } = await import('node:crypto')
   const { createReadStream } = await import('node:fs')
   const { lstat, readdir } = await import('node:fs/promises')
-  const { dirname, isAbsolute, join, resolve } = await import('node:path')
+  const { basename, dirname, isAbsolute, join, resolve } = await import('node:path')
   assert(typeof root === 'string' && isAbsolute(root) && /^sha256:[a-f0-9]{64}$/.test(integrity), 'Invalid pinned MCP source tree')
+  assert(kind === undefined || kind === 'tooluniverse-r' && basename(root) === kind, 'Invalid MCP source tree kind')
+  const maxFiles = kind === undefined ? 10_000 : 16_000
+  const maxBytes = (kind === undefined ? 256 : 768) * 1024 * 1024
   for (let path = resolve(root);;) {
     assert((await lstat(path)).isDirectory(), 'MCP source tree cannot follow links')
     const parent = dirname(path)
@@ -305,7 +380,7 @@ export async function verifyMcpSourceTree({ root, integrity }, signal) {
         assert(info.isFile() && info.nlink === 1, 'MCP source tree requires regular files')
         files += 1
         size += info.size
-        assert(files <= 10000 && size <= 256 * 1024 * 1024, 'MCP source tree exceeds the native audit limit')
+        assert(files <= maxFiles && size <= maxBytes, 'MCP source tree exceeds the native audit limit')
         hash.update(`f\0${name}\0${info.size}\0`)
         let readSize = 0
         for await (const chunk of createReadStream(path, { signal })) {
@@ -377,11 +452,14 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
   const omicverseRegistry = isOmicverseRegistryPlan(plan)
   const metadataQuery = reviewedLongevityMetadataQuery(plan)
   const pathwayCommons = isReviewedPathwayCommonsPlan(plan)
+  const toolUniverseData = reviewedToolUniverseDataPlan(plan)
+  const healthClawEnvironment = isReviewedHealthClawBackendPlan(plan) ? d.envRefs : []
+  const optionalDataEnvironment = toolUniverseData?.optionalEnvironment ?? []
   const oxoConfig = reviewedToolUniverseOxoConfig(plan)
   if (d.packageName==='tooluniverse' && d.serverName==='tooluniverse-oxo') {
     assert(oxoConfig !== undefined, 'ToolUniverse OxO receipt differs from the reviewed launch')
   }
-  const scopedPypi = omicverseRegistry || metadataQuery !== undefined || pathwayCommons
+  const scopedPypi = omicverseRegistry || metadataQuery !== undefined || pathwayCommons || toolUniverseData !== undefined
   const verifiesNativePatch = nodeSource || sourceOnly || d.providerKind==='github-pypi' || d.providerKind==='remote'
     || Object.keys(fixedEnvironment).length > 0 || langCare || fhirDsl || pancrePalFulltext || scopedPypi || oxoConfig !== undefined
   if(verifiesNativePatch)assert(installationSupport(plan,{allowCredentialReferences:true}).supported, 'MCP must use its reviewed native installation plan')
@@ -391,6 +469,8 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
     const envType=new yaml.Type('tag:yaml.org,2002:js',{kind:'scalar',construct:value=>{
       const match=/^process\.env\.([A-Z][A-Z0-9_]{1,79})$/.exec(value)
       if(match)return {$medEnv:match[1]}
+      const optional = [...optionalDataEnvironment, ...healthClawEnvironment].find(name=>value===`process.env.${name} ?? ""`)
+      if(optional)return {$medEnv:optional,$medFallback:''}
       if(mirror && value===`process.env.${mirror.environment} || ${JSON.stringify(mirrorPath)}`) {
         return {$medEnv:mirror.environment,$medFallback:mirrorPath}
       }
@@ -412,7 +492,8 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
   const rows=patch.flatMap(p=>p.insert??[]).filter(p=>p.name==='@deepseek-ai/dsh-mcp-client')
   assert(rows.length===1 && rows[0].config?.serverName===plan.details.serverName, 'Expected one owned MCP client declaration')
   const config=rows[0].config
-  assert(Object.keys(config).every(k=>['serverName','transport','command','args','cwd','env','url','headers'].includes(k)), 'Unsupported MCP configuration')
+  assert(Object.keys(config).every(k=>['serverName','transport','command','args','cwd','env','url','headers','toolCallTimeoutMs'].includes(k)), 'Unsupported MCP configuration')
+  assert(config.toolCallTimeoutMs===toolUniverseData?.toolCallTimeoutMs,'MCP tool call timeout differs from its reviewed plan')
   if(verifiesNativePatch)assert(config.transport===d.transport,'MCP transport differs from the reviewed plan')
   assert(!Object.keys(config.headers??{}).length, 'MCP headers require an explicit runtime adapter')
   const localDeepResearch=isDeepResearchLoopbackPlan(plan)
@@ -426,8 +507,11 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
   }
   assert(Object.keys(environment).length===declared.length && declared.every(name=>{
     const value=environment[name]
-    return value?.$medEnv===name && (name===mirror?.environment
-      ? value.$medFallback===mirrorPath && Object.keys(value).length===2 : Object.keys(value).length===1)
+    if(value?.$medEnv!==name)return false
+    if(name===mirror?.environment)return value.$medFallback===mirrorPath && Object.keys(value).length===2
+    if(optionalDataEnvironment.includes(name))return value.$medFallback==='' && Object.keys(value).length===2
+    if(healthClawEnvironment.includes(name) && value.$medFallback==='')return Object.keys(value).length===2
+    return Object.keys(value).length===1
   }),'MCP environment must contain only the exact declared native references')
   if(mirror) {
     assert(declared.includes(mirror.environment),'BioMCP WebR mirror requires the declared override')
@@ -509,21 +593,94 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
           'Reviewed Python MCP must launch its owned environment')
         const provider = await json(join(d.providerPath,'dsh-med-receipt.json'))
         const discoveryDeferred = outcome.stages?.startup?.status === 'unverified'
-        const reviewedTools = pathwayCommons ? pathwayCommonsTools : metadataQuery && new Set([metadataQuery.tool])
+        const reviewedTools = pathwayCommons ? pathwayCommonsTools
+          : toolUniverseData ? new Set(toolUniverseData.tools) : metadataQuery && new Set([metadataQuery.tool])
         const matchesProvider = reviewedTools
           ? matchesPypiMcpProvider(plan, provider, reviewedTools, {discoveryDeferred})
           : matchesOmicverseRegistryProvider(plan, provider, {discoveryDeferred})
         assert(matchesProvider, 'Python MCP tools differ from the reviewed provider')
         const venvConfig = join(venv,'pyvenv.cfg')
         artifacts.push({path:venvConfig,sha256:hash(await bytes(venvConfig))})
-        if(pathwayCommons) {
-          assert(matchesPathwayCommonsLaunch(config.args),'Pathway Commons launcher differs from the reviewed native argv')
+        if(pathwayCommons)assert(matchesPathwayCommonsLaunch(config.args),'Pathway Commons launcher differs from the reviewed native argv')
+        if(toolUniverseData)assert(matchesToolUniverseDataLaunch(config.args,toolUniverseData),'ToolUniverse data launcher differs from the reviewed native argv')
+        const sourceModule=pathwayCommons
+          ? {module:'tooluniverse/pathway_commons_tool.py',sha256:pathwayCommonsModuleSha256} : toolUniverseData
+        if(sourceModule) {
           const lib=process.platform==='win32'?join(venv,'Lib'):join(venv,'lib')
           const pythonDirectories=process.platform==='win32'?['.']:(await readdir(lib)).filter(name=>/^python3\.\d+$/.test(name))
-          assert(pythonDirectories.length===1,'Expected one Pathway Commons Python installation')
-          const path=join(lib,pythonDirectories[0],'site-packages','tooluniverse','pathway_commons_tool.py')
-          assert(hash(await bytes(path))===pathwayCommonsModuleSha256,'Pathway Commons implementation differs from the reviewed release')
-          artifacts.push({path,sha256:pathwayCommonsModuleSha256})
+          assert(pythonDirectories.length===1,'Expected one ToolUniverse Python installation')
+          const path=join(lib,pythonDirectories[0],'site-packages',...sourceModule.module.split('/'))
+          assert(hash(await bytes(path))===sourceModule.sha256,'ToolUniverse implementation differs from the reviewed release')
+          artifacts.push({path,sha256:sourceModule.sha256})
+        }
+        if(toolUniverseData?.id==='boltz') artifacts.push(...await snapshotToolUniverseBoltz(d.providerPath))
+        if(toolUniverseData?.id==='ldsc') {
+          const engine=join(d.providerPath,'ldsc-engine')
+          const manifestPath=join(engine,'sagemed-source.json')
+          const manifest=await bytes(manifestPath)
+          assert(hash(manifest)===toolUniverseLdscManifestSha256,'LDSC engine manifest differs from the reviewed installation')
+          artifacts.push({path:manifestPath,sha256:toolUniverseLdscManifestSha256})
+          for(const [name,sha256] of Object.entries(JSON.parse(manifest).files)) {
+            assert(/^(?:LICENSE|ldsc\.py|ldscore\/[a-z_]+\.py)$/.test(name) && /^[a-f0-9]{64}$/.test(sha256),'Invalid LDSC engine file reference')
+            const path=join(engine,...name.split('/'))
+            assert(hash(await bytes(path))===sha256,'LDSC engine file differs from the reviewed installation')
+            artifacts.push({path,sha256})
+          }
+        }
+        if(toolUniverseData?.id==='macs3') {
+          const sources=[
+            {name:'cykhash-2.0.1.tar.gz',integrity:'sha256:b4794bc9f549114d8cf1d856d9f64e08ff5f246bf043cf369fdb414e9ceb97f7',
+              filename:'cykhash-2.0.1-cp313-cp313-linux_x86_64.whl'},
+            {name:'macs3-3.0.4.tar.gz',integrity:'sha256:1c2c9cc219d136b026b5e517dcbc518c3f76b9c864b8b52f00c7902f11070aef',
+              filename:'macs3-3.0.4-cp313-cp313-linux_x86_64.whl'},
+          ]
+          assert(Array.isArray(provider.sourceBuilds) && provider.sourceBuilds.length===sources.length,'MACS3 source build evidence is missing')
+          for(const [index,source] of sources.entries()) {
+            const build=provider.sourceBuilds[index]
+            assert(build?.policy==='tooluniverse-macs3-3.0.4-cp313-linux-x64-v1' && build.platform==='linux-x64'
+              && /^Python 3\.13\.\d+$/.test(build.buildPython) && build.source?.filename===source.name
+              && build.source.integrity===source.integrity && build.wheel?.filename===source.filename
+              && /^sha256:[a-f0-9]{64}$/.test(build.wheel.integrity)
+              && provider.artifacts?.[source.filename]===build.wheel.integrity,'MACS3 source build differs from the reviewed installation')
+            const path=join(d.providerPath,'artifacts',source.filename)
+            const sha256=hash(await bytes(path,maxMcpLaunchArtifactBytes))
+            assert(build.wheel.integrity==='sha256:'+sha256,'MACS3 built wheel differs from its installation receipt')
+            artifacts.push({path,sha256})
+          }
+          const path=join(venv,'bin','macs3')
+          artifacts.push({path,sha256:hash(await bytes(path))})
+        }
+        for (const wheel of toolUniverseData?.wheels??[]) {
+          assert(provider.artifacts?.[wheel.filename]==='sha256:'+wheel.sha256,'ToolUniverse wheel does not match the preparation receipt')
+          const artifact={path:join(d.providerPath,'artifacts',wheel.filename),sha256:wheel.sha256}
+          assert(await artifactDigest(artifact)===artifact.sha256,'ToolUniverse wheel differs from the reviewed artifact')
+          artifacts.push(artifact)
+        }
+        if(toolUniverseData?.sourceBuilds) {
+          const sources=toolUniverseData.sourceBuilds
+          assert(Array.isArray(provider.sourceBuilds) && provider.sourceBuilds.length===sources.length,'ToolUniverse source build evidence is missing')
+          for (const [index,source] of sources.entries()) {
+            const build=provider.sourceBuilds[index]
+            assert(build?.policy===`tooluniverse-${toolUniverseData.id}-cp313-linux-x64-v1`
+              && build.platform==='linux-x64' && /^Python 3\.13\.\d+$/.test(build.buildPython)
+              && build.root?.packageName===d.packageName && build.root.version===d.version && build.root.integrity===d.integrity
+              && build.source?.filename===source.name && build.source.integrity===source.integrity && build.sourceEdit===source.sourceEdit
+              && source.wheelFiles.includes(build.wheel?.filename) && /^sha256:[a-f0-9]{64}$/.test(build.wheel?.integrity)
+              && provider.artifacts?.[build.wheel.filename]===build.wheel.integrity,'ToolUniverse source build differs from the reviewed installation')
+            const path=join(d.providerPath,'artifacts',build.wheel.filename)
+            const sha256=hash(await bytes(path))
+            assert(build.wheel.integrity==='sha256:'+sha256,'ToolUniverse built wheel differs from its installation receipt')
+            artifacts.push({path,sha256})
+          }
+        }
+        if(toolUniverseData?.rRuntime) {
+          const runtime=provider.rRuntime
+          const expected=toolUniverseRRuntimeFor(toolUniverseData.id)
+          assert(runtime?.policy===expected.policy && runtime.service===toolUniverseData.id
+            && runtime.lockSha256===expected.lockSha256 && /^sha256:[a-f0-9]{64}$/.test(runtime.treeIntegrity??''),
+            'ToolUniverse R runtime differs from the reviewed installation')
+          sourceTree={root:join(d.providerPath,expected.directory),integrity:runtime.treeIntegrity,kind:expected.directory}
+          await verifyMcpSourceTree(sourceTree)
         }
       }
       if(sourceOnly || d.providerKind==='github-pypi') {
@@ -620,7 +777,7 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
   }
   const selected=plan.details.expectedTool??plan.details.selectedTool??plan.details.catalogMcpTool
   assert(selected===(outcome.plan.details.expectedTool??outcome.plan.details.selectedTool??outcome.plan.details.catalogMcpTool), 'MCP Entry Tool differs from the native receipt')
-  if(pathwayCommons)assert(entryId==='mcp:mims-harvard/tooluniverse/'+selected,'Pathway Commons tool differs from the selected Entry')
+  if(pathwayCommons || toolUniverseData)assert(entryId==='mcp:mims-harvard/tooluniverse/'+selected,'ToolUniverse tool differs from the selected Entry')
   if(fhirDsl)assert(entryId==='mcp:awbx/fhir-dsl/'+selected, 'FHIR DSL Tool differs from the selected Entry')
   if((sourceOnly || nodeSource || clickHouse || fhirDsl || scopedPypi) && outcome.stages?.startup?.status==='passed')assert(outcome.tools?.includes(selected), 'Native startup did not discover the selected MCP Tool')
   const tools=selected?[selected]:(outcome.tools??plan.details.tools??[])
@@ -647,7 +804,9 @@ export async function resolveMcpImports(root,selections=[],parseYaml) {
     const publicEnvRefs = isReviewedTogoKeggPlan(record.data.plan) ? [togoKeggOptIn]
       : isReviewedFhirDslPlan(record.data.plan) ? [fhirDslResourceTypesEnv] : []
     const credentials = snapshot.credentials && publicEnvRefs.length ? {...snapshot.credentials,publicEnvRefs} : snapshot.credentials
-    const config = isOmicverseRegistryPlan(record.data.plan)
+    const useNativeStartupTimeout = isOmicverseRegistryPlan(record.data.plan)
+      || ['borzoi','compass','enformer','tangram','scanvi','cell2location','singler','slingshot','monocle3'].includes(reviewedToolUniverseDataPlan(record.data.plan)?.id)
+    const config = useNativeStartupTimeout
       ? {...snapshot.config,startupTimeoutMs:120_000} : snapshot.config
     results.push({...snapshot,config,...(credentials?{credentials}:{}),operationId:selected.operationId})
   }
@@ -656,7 +815,7 @@ export async function resolveMcpImports(root,selections=[],parseYaml) {
 
 export async function verifyMcpArtifacts(receipts=[]) {
   for(const receipt of receipts) {
-    for(const artifact of receipt.artifacts)assert(hash(await bytes(artifact.path,maxMcpLaunchArtifactBytes))===artifact.sha256,'MCP dependency artifact changed or is missing; re-prepare the component on this machine')
+    for(const artifact of receipt.artifacts)assert(await artifactDigest(artifact)===artifact.sha256,'MCP dependency artifact changed or is missing; re-prepare the component on this machine')
     if(receipt.sourceTree)await verifyMcpSourceTree(receipt.sourceTree)
   }
 }

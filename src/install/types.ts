@@ -144,6 +144,7 @@ export interface InstallPlanDetails {
   unsupportedReason?: string
   dshPluginEntry?: `dsh-plugin:${string}`
   dshPluginTools?: string[]
+  dshPluginActivation?: { en: string; zh: string }
   wheelUrl?: string
   wheelFilename?: string
   url?: string

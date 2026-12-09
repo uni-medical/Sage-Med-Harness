@@ -1,0 +1,37 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse Human Expert Consultation
+description:
+  en: Ask a human reviewer to respond through the local ToolUniverse expert console.
+  zh: 通过 ToolUniverse 本地专家界面提交问题并等待人工回复。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-expert
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-expert
+  server_name: tooluniverse-expert
+  args: []
+  python_requirements:
+    - flask==3.1.3
+    - mcp==1.30.0
+    - werkzeug==3.1.9
+  env_refs:
+    - TOOLUNIVERSE_EXPERT_PORT
+  required_env_refs:
+    - TOOLUNIVERSE_EXPERT_PORT
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-09
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - consult_human_expert
+  evidence:
+    - Reviewed the pinned ToolUniverse expert console and original consultation tool.
+    - Called the selected tool in an offline named DSH Profile and submitted a synthetic answer using the local expert console.

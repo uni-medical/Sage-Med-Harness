@@ -1,0 +1,41 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse cell2location
+description:
+  en: Estimate spatial cell-type abundance from local expression and labelled reference matrices.
+  zh: 根据本地空间表达矩阵和带标签的参考矩阵估计细胞类型丰度。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-cell2location
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-cell2location
+  server_name: tooluniverse-cell2location
+  args: []
+  python_requirements:
+    - cell2location==0.1.5
+    - docrep==0.3.2
+    - mcp==1.30.0
+    - pyro-ppl==1.9.1
+    - scanpy==1.11.5
+    - scvi-tools==1.5.3
+    - torch==2.15.0
+  env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  required_env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_cell2location_deconvolution
+  evidence:
+    - Reviewed the pinned ToolUniverse cell2location source, the compatible Pyro release, and the headless OpenCV wheel.
+    - Installed the pinned CPU Provider and called the selected tool in an offline named DSH Profile on synthetic matrices.

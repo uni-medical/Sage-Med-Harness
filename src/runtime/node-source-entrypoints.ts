@@ -1,5 +1,6 @@
 // LOCKED: false
 import { createHash } from 'node:crypto'
+import { searchBoostSource } from '../catalog/dsh-plugin-search-boost.js'
 import { isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ComponentType } from '../catalog/marketplace-types.js'
@@ -97,14 +98,14 @@ export function nodeSourceLaunch(entrypoint: string, runtime: NodeSourceRuntime,
 
 const policies: ReadonlyArray<ReviewedNodeSourceEntrypoint & { repository: string; revision: string }> = [
   {
-    repository: 'mr-remon219/dsh-search-boost', revision: 'be1c151741dee5844daf75c3b4b93dbc6bb85c57',
-    packageName: 'dsh-search-boost', version: '0.1.3', bin: '', entrypoint: 'index.js', runtime: 'node', kind: 'library',
+    repository: 'mr-remon219/dsh-search-boost', revision: searchBoostSource.revision,
+    packageName: searchBoostSource.packageName, version: searchBoostSource.version, bin: '', entrypoint: 'index.js', runtime: 'node', kind: 'library',
     sourceEvidence: {
-      'package.json': '42d43c60086b20fb79ee4ed8259987200cde8a35220718e82a9f3c6cbeb778e4',
-      'index.js': 'e682dbc0efc709465fa2e5aeb455ee2a8e5f11183d415173af6443d425c01661',
+      'package.json': searchBoostSource.manifestSha256,
+      'index.js': searchBoostSource.indexSha256,
     },
-    dshPluginEntry: 'dsh-plugin:mr-remon219/dsh-search-boost/dsh-search-boost-aed82c2c',
-    dshPluginTools: ['deep_research', 'fetch_page', 'fused_search', 'research_parallel', 'search_stats'],
+    dshPluginEntry: searchBoostSource.entry,
+    dshPluginTools: ['deep_research', 'fetch_page', 'fused_search', 'research_parallel', 'search_stats', searchBoostSource.diagnostic.tool],
     diagnostic: 'The fixed package exports DSH search and fetch providers through its native plugin.',
   },
   {

@@ -1,0 +1,38 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse Tangram
+description:
+  en: Estimate cell-type proportions from local single-cell and spatial expression matrices.
+  zh: 使用本地单细胞和空间表达矩阵估计各空间位点的细胞类型比例。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-tangram
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-tangram
+  server_name: tooluniverse-tangram
+  args: []
+  python_requirements:
+    - mcp==1.30.0
+    - scanpy==1.11.5
+    - tangram-sc==1.0.4
+    - torch==2.15.0
+  env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  required_env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_tangram_deconvolution
+  evidence:
+    - Reviewed the pinned ToolUniverse Tangram provider, Tangram 1.0.4, and the CPU PyTorch release artifact.
+    - Installed and called the selected tool in an offline named DSH Profile using synthetic input.

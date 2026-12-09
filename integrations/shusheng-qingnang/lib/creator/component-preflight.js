@@ -6,6 +6,7 @@ import {isOmicverseRegistryPlan} from './omicverse-mcp.js'
 import {isReviewedFhirDslPlan,matchesFhirDslMarketPlan} from './fhir-dsl.js'
 import {reviewedLongevityMetadataQuery} from './longevity-mcp-queries.js'
 import {matchesPathwayCommonsMarketPlan} from './tooluniverse-pathway-commons.js'
+import {matchesToolUniverseDataMarketPlan} from './tooluniverse-local-data.js'
 
 /** Validate the selected Entry on the receipt from the native CLI. */
 export function matchesComponentEntry(data, entryId) {
@@ -67,6 +68,7 @@ export function matchesMarketPlan(data, entry) {
   if (!matchesTarget && !matchesMetadata && !matchesLocalAactMarketPlan(plan, selected.installSource, target)
     && !matchesFirecrawlMarketPlan(plan, selected.installSource, target)
     && !matchesPathwayCommonsMarketPlan(plan, selected.installSource, target, entry.name)
+    && !matchesToolUniverseDataMarketPlan(plan, selected.installSource, target, entry.name)
     && !matchesFhirDslMarketPlan(plan, selected.installSource, target, entry.name)
     && !matchesDeepResearchMarketPlan(plan, selected.installSource, target)
     && !matchesScholarlyMarketPlan(plan, selected.installSource, target)) return false

@@ -1,0 +1,38 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse ChromBPNet
+description:
+  en: Run the original ChromBPNet research tools with a configured local Keras model.
+  zh: 使用本地 Keras 模型运行 ChromBPNet 的研究工具。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-chrombpnet
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-chrombpnet
+  server_name: tooluniverse-chrombpnet
+  args: []
+  python_requirements:
+    - keras==3.16.0
+    - mcp==1.30.0
+    - tensorflow-cpu==2.22.0
+  env_refs:
+    - CHROMBPNET_MODEL_PATH
+  required_env_refs:
+    - CHROMBPNET_MODEL_PATH
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-09
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_chrombpnet_predict
+    - run_chrombpnet_variant_effect
+  evidence:
+    - Matched the fixed ToolUniverse module to the pinned release and reviewed the TensorFlow and Keras artifacts.
+    - Installed and called both selected Entries in an offline named DSH Profile with a synthetic local Keras model.

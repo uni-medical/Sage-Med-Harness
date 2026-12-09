@@ -2,12 +2,13 @@
 
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catalogResultForPlatform, loadCatalog } from '../dist/catalog/catalog.js'
+import { catalogResultForPlatform, loadCatalog, parseCatalogEntry } from '../dist/catalog/catalog.js'
+import { parse } from 'yaml'
 import { catalogLocatorKey } from '../dist/catalog/catalog-locator.js'
 import { loadCliEntryIndex } from '../dist/catalog/cli-inventory.js'
 import { buildEntryIndex, entryIndexResult, entryInstallRequest, findEntry, loadEntryIndex, replaceEntryIndexEntries } from '../dist/entry/entry-index.js'
@@ -17,10 +18,12 @@ import { APPLE_HEALTH_CLICKHOUSE, APPLE_HEALTH_CLICKHOUSE_TARGET, APPLE_HEALTH_D
 import { AACT_LOCAL, aactLocalTarget, isAactLocalEntry } from '../dist/adapters/aact-local-runtime.js'
 import { MEDIKODE_RELEASE } from '../dist/adapters/medikode-install.js'
 import { dicomMcpConfiguredLaunch } from '../dist/adapters/dicom-mcp-runtime.js'
+import { validToolUniverseChrombpnetModelPath } from '../dist/adapters/tooluniverse-chrombpnet.js'
 import { bindReviewedPaperSearchRuntime } from '../dist/adapters/paper-search-runtime.js'
 import { LANGCARE_MCP_RUNTIME, langcareMcpLaunch } from '../dist/adapters/langcare-mcp-runtime.js'
 import { FHIR_DSL, fhirDslLaunch, isFhirDslDistribution } from '../dist/adapters/fhir-dsl-runtime.js'
 import { readPancrePalPdfCache, validPubmedIdentifier } from '../dist/runtime/pancrepal-open-access.js'
+import { downloadReviewedPythonArtifact } from '../dist/runtime/reviewed-python-wheels.js'
 import { OATH_MCP } from '../dist/adapters/oath-mcp-runtime.js'
 import { BIOMCP_ANALYSIS_RUNTIME, BIOMCP_R_MIRROR, BIOMCP_SQLITE } from '../dist/adapters/biomcp-analysis-runtime.js'
 import { BIOMCP_WHO, isReviewedBiomcpWhoRuntime } from '../dist/adapters/biomcp-who-runtime.js'
@@ -42,6 +45,9 @@ import { OMICVERSE_REGISTRY, isOmicverseRegistryDistribution, omicverseRegistryL
 import { BIOTHINGS_METADATA, GGET_DRUG_METADATA, longevityMetadataLaunch } from '../dist/runtime/longevity-mcp-queries.js'
 import { TOOLUNIVERSE_OXO } from '../dist/adapters/tooluniverse-oxo-runtime.js'
 import { TOOLUNIVERSE_PATHWAY_COMMONS, isPathwayCommonsDistribution, pathwayCommonsLaunch } from '../dist/adapters/tooluniverse-pathway-commons.js'
+import { TOOLUNIVERSE_DATA_ROUTES, reviewedToolUniverseDataDistribution, toolUniverseDataLaunch } from '../dist/adapters/tooluniverse-local-data.js'
+import { toolUniverseCpuWheels } from '../dist/adapters/tooluniverse-cpu-torch.js'
+import { assertToolUniverseRPlatform, isToolUniverseRService } from '../dist/adapters/tooluniverse-r-runtime.js'
 import { DEEP_RESEARCH_MCP, deepResearchLoopbackUrl } from '../dist/runtime/deep-research-mcp-source.js'
 import { EVERYCURE_MCP, MEDICAL_MCPS_NATIVE_SOURCE, everyCureMcpTools, isEveryCureMcpDistribution } from '../dist/runtime/python-mcp-native-object.js'
 import { AUTOSEARCH_MCP_SDK1 } from '../dist/runtime/python-source-dependencies.js'
@@ -55,6 +61,8 @@ import { scanLinks } from '../integrations/shusheng-qingnang/lib/creator/ecosyst
 import { langCareBinary, matchesLangCareLaunch } from '../integrations/shusheng-qingnang/lib/creator/langcare.js'
 import { acceptsPreparationRevision, installationOperationId } from '../integrations/shusheng-qingnang/lib/creator/installation-jobs.js'
 import { isLegacyPathwayCommonsPlan, matchesPathwayCommonsLaunch, pathwayCommonsPreparationRevision } from '../integrations/shusheng-qingnang/lib/creator/tooluniverse-pathway-commons.js'
+import { isLegacyToolUniverseDataPlan, matchesToolUniverseDataLaunch, reviewedToolUniverseDataPlan, toolUniverseDataPreparationRevision }
+  from '../integrations/shusheng-qingnang/lib/creator/tooluniverse-local-data.js'
 import { appleHealthClickHouseRevision, isLegacyAppleHealthClickHousePlan, matchesAppleHealthClickHouseDiscovery } from '../integrations/shusheng-qingnang/lib/creator/apple-health-clickhouse.js'
 import { appleHealthElasticsearchRevision, isLegacyAppleHealthElasticsearchPlan } from '../integrations/shusheng-qingnang/lib/creator/apple-health-elasticsearch.js'
 import { everyCureNeo4jRevision, isLegacyEveryCurePlan, isLegacyMedicalMcpsGwasPlan, medicalMcpsGwasRevision, isLegacyMedicalMcpsGraphPlan, medicalMcpsGraphRevision } from '../integrations/shusheng-qingnang/lib/creator/medical-mcps.js'
@@ -62,7 +70,7 @@ import { isLegacyPdbPlan, pdbStdioRevision } from '../integrations/shusheng-qing
 import { isLegacyTaiwanHealthPlan, taiwanHealthStdioRevision, validTaiwanHealthSetting } from '../integrations/shusheng-qingnang/lib/creator/taiwan-health-mcp.js'
 import { connectConfiguredMcp } from '../integrations/shusheng-qingnang/lib/creator/mcp-credentials-runtime.js'
 import { deepResearchLoopbackRevision, isDeepResearchLoopbackPlan } from '../integrations/shusheng-qingnang/lib/creator/deep-research-mcp.js'
-import { installationSupport, prepareMcpHome, snapshotMcp, verifyMcpArtifacts } from '../integrations/shusheng-qingnang/lib/creator/mcp-imports.js'
+import { installationSupport, prepareMcpHome, snapshotMcp, verifyMcpArtifacts, verifyMcpSourceTree } from '../integrations/shusheng-qingnang/lib/creator/mcp-imports.js'
 import { matchesOmicverseRegistryProvider } from '../integrations/shusheng-qingnang/lib/creator/omicverse-mcp.js'
 import { fhirDslStdioRevision, isLegacyFhirDslPlan, matchesFhirDslLaunch, validFhirDslSetting } from '../integrations/shusheng-qingnang/lib/creator/fhir-dsl.js'
 import { connectSelectedMcp } from '../integrations/shusheng-qingnang/lib/creator/mcp-selection-runtime.js'
@@ -393,6 +401,175 @@ test('historical Pathway Commons tools bind the fixed stdio route and preserve t
   await assert.rejects(installComponent(pin.target,{...options,mcpExpectedTool:'PathwayCommons_search'}),/declared Pathway Commons tool/)
 })
 
+test('a segmented Python artifact requires exact byte ranges and verifies the assembled digest', async () => {
+  const home=await mkdtemp(join(tmpdir(),'reviewed-python-ranges-'))
+  const content=Buffer.from('reviewed artifact fixture bytes')
+  const artifact={filename:'fixture.whl',url:'https://files.pythonhosted.org/fixture.whl',
+    bytes:content.length,integrity:'sha256:'+createHash('sha256').update(content).digest('hex'),downloadParts:3}
+  const requests=[]
+  const ranged=(invalid=false)=>async (url,options)=>{
+    assert.equal(url,artifact.url)
+    const match=/^bytes=(\d+)-(\d+)$/.exec(options.headers.Range)
+    assert(match)
+    const start=Number(match[1]),end=Number(match[2])
+    requests.push(start)
+    return new Response(content.subarray(start,end+1),{status:206,headers:{
+      'content-range':'bytes '+(invalid?start+1:start)+'-'+end+'/'+content.length,
+    }})
+  }
+  try {
+    const output=await downloadReviewedPythonArtifact(artifact,home,ranged())
+    assert.deepEqual(await readFile(output),content)
+    assert.deepEqual(requests.sort((a,b)=>a-b),[0,Math.floor(content.length/3),Math.floor(2*content.length/3)])
+    const fallback=await downloadReviewedPythonArtifact({...artifact,filename:'full.whl'},home,async()=>new Response(content))
+    assert.deepEqual(await readFile(fallback),content)
+    await assert.rejects(downloadReviewedPythonArtifact({...artifact,filename:'range.whl'},home,ranged(true)),/unexpected byte range/)
+    await assert.rejects(downloadReviewedPythonArtifact({...artifact,filename:'digest.whl',integrity:'sha256:'+'0'.repeat(64)},
+      home,ranged()),/SHA-256 mismatch/)
+  }finally{
+    await rm(home,{recursive:true,force:true})
+  }
+})
+
+test('the local ToolUniverse data services bind distinct registrations to an exact wheel and declared settings', async () => {
+  const catalog=await loadCatalog()
+  const legacy='pypi:tooluniverse@1.5.1?entrypoint=tooluniverse'
+  for(const {route,tool} of TOOLUNIVERSE_DATA_ROUTES.flatMap(route=>route.tools.map(tool=>({route,tool})))) {
+    const id='mcp:mims-harvard/tooluniverse/'+tool
+    const distribution=catalog.find(row=>row.id===route.target)
+    assert.equal(reviewedToolUniverseDataDistribution(distribution),route)
+    const filename='mims-harvard__tooluniverse__mcp-'+route.id+'.yml'
+    const document=parse(await readFile(new URL('../data/plugins/'+filename,import.meta.url),'utf8'))
+    assert.throws(()=>parseCatalogEntry({...document,install:{...document.install,server_name:'different'}},filename),/serverName must match/)
+    const entry=findEntry(entryIndex,id)
+    assert(entry?.trust==='formal')
+    assert.equal(entry.install.installability, route.requiredEnvRefs.length ? 'configure' : 'ready')
+    const {source,...request}=entryInstallRequest(entry)
+    assert.equal(source,route.target)
+    assert.equal(request.mcpExpectedTool,tool)
+    assert.equal(request.mcpToolSelection,undefined)
+    const options={dryRun:true,configureUserPath:false,verificationMode:'installation',
+      fetch:async url=>{
+        assert.equal(String(url),'https://pypi.org/pypi/tooluniverse/1.5.1/json')
+        return Response.json({info:{version:route.version},urls:[{packagetype:'bdist_wheel',filename:'tooluniverse-1.5.1-py3-none-any.whl',
+          url:'https://files.pythonhosted.org/tooluniverse-1.5.1-py3-none-any.whl',digests:{sha256:route.integrity.slice(7)}}]})
+      },
+      run:async argv=>{
+        if(argv.at(-1)==='--version')return {exitCode:0,stderr:'',stdout:'Python 3.13.7\n'}
+        if(argv.at(-1)?.includes('sys.executable'))return {exitCode:0,stderr:'',stdout:process.execPath}
+        assert.match(argv.at(-1),/sys_tags/)
+        return {exitCode:0,stderr:'',stdout:'["cp313-cp313-linux_x86_64","cp313-cp313-manylinux_2_28_x86_64","cp313-cp313-manylinux_2_27_x86_64","py3-none-any"]'}
+      }}
+    const requestOptions={...options,...request,catalogMcpTool:tool}
+    if(isToolUniverseRService(route.id)) {
+      try { assertToolUniverseRPlatform() }
+      catch {
+        await assert.rejects(installComponent(source,requestOptions),/requires Linux x86-64 with glibc 2\.39 or later and dpkg-deb/)
+        continue
+      }
+    }
+    if(route.id==='macs3'||route.id==='milo') {
+      await assert.rejects(installComponent(source,{...requestOptions,run:async argv=>argv.at(-1)?.includes('sys_tags')
+        ? {exitCode:0,stderr:'',stdout:'["cp311-cp311-linux_x86_64","py3-none-any"]'} : options.run(argv)}),
+      /requires? Linux x86-64 with CPython 3.13/)
+      if(process.platform!=='linux' || process.arch!=='x64') {
+        await assert.rejects(installComponent(source,requestOptions),/requires? Linux x86-64 with CPython 3.13/)
+        continue
+      }
+    }
+    if(route.id==='boltz' && (process.platform!=='linux' || process.arch!=='x64')) {
+      await assert.rejects(installComponent(source,requestOptions),/Boltz2 CPU engine requires Linux x86-64/)
+      continue
+    }
+    if(route.id==='chrombpnet' || toolUniverseCpuWheels(route.id).length>0) {
+      const wrongRuntime=route.id==='chrombpnet'
+        ? /requires glibc 2\.27\+, Linux x86-64 and CPython 3\.13/
+        : /requires glibc 2\.28\+, Linux x86-64 and CPython 3\.13/
+      await assert.rejects(installComponent(source,{...requestOptions,run:async argv=>argv.at(-1)?.includes('sys_tags')
+        ? {exitCode:0,stderr:'',stdout:'["cp313-cp313-manylinux_2_17_x86_64","py3-none-any"]'} : options.run(argv)}),wrongRuntime)
+      if(process.platform!=='linux' || process.arch!=='x64') {
+        await assert.rejects(installComponent(source,requestOptions),wrongRuntime)
+        continue
+      }
+    }
+    const {plan}=await installComponent(source,requestOptions)
+    assert.equal(plan.details.expectedTool,tool)
+    assert.equal(plan.details.serverName,route.serverName)
+    assert.equal(plan.resolvedSource,route.resolvedSource)
+    if(route.id==='chrombpnet') {
+      assert(validToolUniverseChrombpnetModelPath(join(tmpdir(),'model.keras')))
+      assert(!validToolUniverseChrombpnetModelPath(join(tmpdir(),'model.KERAS')))
+      assert(!validToolUniverseChrombpnetModelPath('relative/model.keras'))
+    }
+    if(isToolUniverseRService(route.id)) {
+      assert(plan.actions.some(action=>action.includes('pinned R 4.3.3 runtime and Bioconductor packages')))
+    }
+    assert.equal(reviewedToolUniverseDataPlan(plan)?.id,route.id)
+    const launch=toolUniverseDataLaunch('/fixture/python',plan)
+    assert(launch && matchesToolUniverseDataLaunch(launch.args,{id:route.id}))
+    assert(!matchesToolUniverseDataLaunch(launch.args,{id:'different'}))
+    const rendered=mcpManagedBlock(plan,launch)
+    if(['milo','enformer','borzoi'].includes(route.id)) assert.equal(rendered.config.toolCallTimeoutMs,300_000)
+    if(route.id==='boltz') {
+      assert.equal(rendered.config.toolCallTimeoutMs,1_220_000)
+      assert(plan.actions.some(action=>action.includes('CPython 3.12')))
+    }
+    if(route.id==='expert') {
+      assert.equal(rendered.config.toolCallTimeoutMs,3_660_000)
+      assert.deepEqual(route.requiredEnvRefs,['TOOLUNIVERSE_EXPERT_PORT'])
+      assert.match(installationSupport(plan).reason,/local TCP port/)
+    }
+    for(const name of route.requiredEnvRefs)assert.equal(rendered.config.env[name].value,'process.env.'+name)
+    for(const name of route.optionalEnvRefs)assert.equal(rendered.config.env[name].value,'process.env.'+name+' ?? ""')
+    const support=installationSupport(plan)
+    if (route.requiredEnvRefs.length) {
+      assert.equal(support.status,'requires-configuration')
+      assert(support.configurable && installationSupport(plan,{allowCredentialReferences:true}).supported)
+      assert.deepEqual(support.required,route.requiredEnvRefs)
+    } else {
+      assert(support.supported)
+      assert.equal(support.configurable,undefined)
+    }
+    assert.deepEqual(plan.details.envRefs??[],route.envRefs)
+    assert(acceptsPreparationRevision(plan,toolUniverseDataPreparationRevision))
+    const card={id,type:'mcp',name:tool,repo:'mims-harvard/tooluniverse',revision:route.revision,install:{specifier:legacy}}
+    const data={entry:{id,source:entry.source,installSource:source,catalogMcpTool:tool},plan}
+    assert(matchesMarketPlan(data,card))
+    const wrong={...plan,details:{...plan.details,requiredEnvRefs:['UNDECLARED_TOOLUNIVERSE_INPUT']}}
+    assert(!installationSupport(wrong).supported && !acceptsPreparationRevision(wrong,toolUniverseDataPreparationRevision))
+    assert(!matchesMarketPlan({...data,plan:wrong},card))
+    const sibling=route.tools.find(name=>name!==tool)
+    if(sibling!==undefined)assert(!matchesMarketPlan(data,{...card,name:sibling}))
+    const runtimeDirectory=join(tmpdir(),'tooluniverse-7d627abe')
+    const selectionFile=join(runtimeDirectory,'selected-tools.txt')
+    assert(isLegacyToolUniverseDataPlan({...plan,requestedSource:legacy,resolvedSource:legacy,verification:'provider-metadata',
+      requiresAllowUnreviewed:true,details:{...plan.details,entrypoint:'tooluniverse',serverName:'tooluniverse-7d627abe',
+        selectionAdapter:'tooluniverse-structured-config-v1',launchEntrypoint:'tooluniverse-smcp-stdio',selectedTool:tool,
+        args:['--tools-file',selectionFile],runtimeDirectory,selectionFile}}))
+    const argv=['metaharness','install',id,'--json']
+    assert.notEqual(installationOperationId(argv),installationOperationId(argv,toolUniverseDataPreparationRevision))
+  }
+})
+
+test('a Bundle can verify the managed ToolUniverse R tree without importing Creator state', async () => {
+  const home = await mkdtemp(join(await realpath(tmpdir()), 'tooluniverse-r-bundle-'))
+  try {
+    const root = join(home, 'tooluniverse-r')
+    const launcher = join(root, 'rscript')
+    await mkdir(root)
+    await writeFile(launcher, 'fixture launcher\n')
+    const integrity = await providerTreeIntegrity(root)
+    const module = Buffer.from('export default ' + verifyMcpSourceTree.toString()).toString('base64')
+    const { default: verifyEmbedded } = await import('data:text/javascript;base64,' + module)
+    const tree = { root, integrity, kind: 'tooluniverse-r' }
+    await verifyEmbedded(tree)
+    await writeFile(launcher, 'changed launcher\n')
+    await assert.rejects(verifyEmbedded(tree), /Pinned MCP source tree changed/)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
 test('the fixed ToolUniverse OxO tools use a separate configuration and the same pinned wheel', async () => {
   const home = await mkdtemp(join(tmpdir(), 'tooluniverse-oxo-'))
   const { version, integrity, packageName, serverName, configName, configSha256, names } = TOOLUNIVERSE_OXO
@@ -536,11 +713,6 @@ test('catalog revalidation retains selected distributions when startup evidence 
     assert.equal(bin(target.install.specifier), bin(route.source))
     for (const id of route.entryIds) {
       const previous = index.get(id)
-      if (id === 'mcp:aks129/healthclawguardrails/care_gaps') {
-        assert.equal(previous.trust, 'candidate')
-        assert.equal(previous.install.requiresAllowUnreviewed, true)
-        continue
-      }
       assert.equal(previous.trust, 'formal')
       delete policy.records[entryQaIdentity(previous)]
     }
@@ -1068,6 +1240,9 @@ test('HealthClaw service settings are optional and reuse the existing configurat
   assert.equal(acceptsPreparationRevision(plan, revision), true)
   assert.equal(acceptsPreparationRevision(previous, revision), false)
   assert.equal(acceptsPreparationRevision({ ...plan, details: { ...details, sourceEvidence: {} } }, revision), false)
+  const prepared = { command: process.execPath, args: ['/fixture/stdio.js'], tools: [] }
+  const { config: launch } = mcpManagedBlock(plan, prepared)
+  for (const name of details.envRefs) assert.equal(launch.env[name].value, 'process.env.' + name + ' ?? ""')
 })
 
 test('BioMCP uses a core lock by default and retains the reviewed lock for explicit native opt-in', async () => {
@@ -1401,17 +1576,19 @@ test('only registered Search Boost tools direct historical MCP entries to the pi
     const historical = outcome.plan
     assert.equal(historical.installability, 'unsupported')
     const adapter = installationSupport(historical, {entryId: entry.id})
+    assert.equal(adapter.status, 'requires-profile')
+    assert.equal(adapter.supported, false)
+    assert.equal(historical.details.dshPluginEntry, plugin)
+    assert.deepEqual(adapter.command, ['sagemed-cli', 'metaharness', 'install', plugin, '--profile', 'PROFILE_NAME'])
+    assert.equal(installationSupport(historical, {entryId: 'mcp:other/user/search_stats'}).command, undefined)
+    assert.equal(installationSupport({...historical, resolvedSource: 'github:Mr-remon219/dsh-search-boost#main'}, {entryId: entry.id}).command, undefined)
     if (entry.sourceName === 'debug_shell') {
-      assert.equal(adapter.status, 'unsupported')
-      assert.equal(historical.details.dshPluginEntry, undefined)
-      assert.equal(adapter.command, undefined)
-      assert.match(adapter.reason, /does not register debug_shell/)
+      assert.match(adapter.reason, /0\.2\.2-rc\.2.*config\.debugShell: true/)
+      assert.deepEqual(adapter.activation,historical.details.dshPluginActivation)
+      assert.match(adapter.activation.zh,/config\.debugShell: true/)
+      assert(historical.actions.includes(historical.details.dshPluginActivation.en))
     } else {
-      assert.equal(adapter.status, 'requires-profile')
-      assert.equal(adapter.supported, false)
-      assert.deepEqual(adapter.command, ['sagemed-cli', 'metaharness', 'install', plugin, '--profile', 'PROFILE_NAME'])
-      assert.equal(installationSupport(historical, {entryId: 'mcp:other/user/search_stats'}).command, undefined)
-      assert.equal(installationSupport({...historical, resolvedSource: 'github:Mr-remon219/dsh-search-boost#main'}, {entryId: entry.id}).command, undefined)
+      assert.equal(historical.details.dshPluginActivation, undefined)
     }
   }
 })

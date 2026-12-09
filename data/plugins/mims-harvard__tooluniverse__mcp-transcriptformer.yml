@@ -1,0 +1,41 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse Transcriptformer
+description:
+  en: Read gene vectors from a local precomputed Transcriptformer embedding store.
+  zh: 从本地预计算的 Transcriptformer 数据目录中查询基因向量。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-transcriptformer
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-transcriptformer
+  server_name: tooluniverse-transcriptformer
+  args: []
+  python_requirements:
+    - fastmcp==3.4.13
+    - mcp==1.30.0
+  env_refs:
+    - TRANSCRIPTFORMER_DATA_PATH
+  required_env_refs:
+    - TRANSCRIPTFORMER_DATA_PATH
+  integrities:
+    darwin-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    darwin-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_transcriptformer_embedding_retrieval
+  evidence:
+    - Reviewed the fixed ToolUniverse transcriptformer service module against the pinned source and wheel.
+    - Installed the dedicated stdio route and verified a synthetic local dataset in a named DSH Profile.

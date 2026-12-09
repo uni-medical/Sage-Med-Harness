@@ -1,0 +1,41 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse MACS3
+description:
+  en: Call peaks from local alignment files using MACS3 3.0.4.
+  zh: 使用 MACS3 3.0.4 对本地比对文件进行峰识别。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-macs3
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-macs3
+  server_name: tooluniverse-macs3
+  args: []
+  python_requirements:
+    - cykhash==2.0.1
+    - hmmlearn==0.3.3
+    - macs3==3.0.4
+    - mcp==1.30.0
+    - numpy==2.5.5
+    - scikit-learn==1.8.0
+    - scipy==1.18.1
+  env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  required_env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_macs3_callpeak
+  evidence:
+    - Reviewed the fixed ToolUniverse MACS3 service and pinned source builds for Linux x86-64 CPython 3.13.
+    - Installed and verified the selected tools on synthetic input in an offline named DSH Profile.

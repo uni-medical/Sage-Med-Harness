@@ -4,6 +4,7 @@ import {parseEntryHarness, type EntryHarness} from '../authoring/entry-harness.j
 import { assertNoIntakePublication } from './entry-intake-state.js'
 import { createHash } from 'node:crypto'
 import { isPathwayCommonsEntry } from '../adapters/tooluniverse-pathway-commons.js'
+import { isToolUniverseDataEntry } from '../adapters/tooluniverse-local-data.js'
 import { readDataText, statDataFile } from '../shared/data-file.js'
 import { lstat, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
@@ -1344,7 +1345,7 @@ export function entryInstallRequest(entry: CatalogUnitEntry): EntryInstallReques
   const directRemoteServerName = entry.install.source.startsWith('mcp+https://') ? entry.install.serverName : undefined
   const toolUniverseSelection = entry.type === 'mcp'
     && entry.mcpInventory?.adapter === 'tooluniverse-structured-config-v1'
-    && !isPathwayCommonsEntry(entry)
+    && !isPathwayCommonsEntry(entry) && !isToolUniverseDataEntry(entry)
     && entry.sourceName !== undefined
       ? { adapter: 'tooluniverse-structured-config-v1' as const, name: entry.sourceName }
       : undefined

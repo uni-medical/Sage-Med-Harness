@@ -23,7 +23,7 @@ const GITHUB_SPECIFIER = /^github:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[a-f0-9]{40}$
 const NPM_CLI_SPECIFIER = /^npm:(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\?bin=[A-Za-z0-9][A-Za-z0-9._-]*$/
 const SMITHERY_SPECIFIER = /^smithery:[A-Za-z0-9@_.-]+(?:\/[A-Za-z0-9@_.-]+)?$/
 const NPM_MCP_SPECIFIER = /^npm:(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\?bin=[A-Za-z0-9][A-Za-z0-9._-]*$/
-const PYPI_MCP_SPECIFIER = /^pypi:[A-Za-z0-9][A-Za-z0-9._-]*@([^?]+)\?entrypoint=[A-Za-z0-9][A-Za-z0-9._-]*$/
+const PYPI_MCP_SPECIFIER = /^pypi:[A-Za-z0-9][A-Za-z0-9._-]*@([^?]+)\?entrypoint=[A-Za-z0-9][A-Za-z0-9._-]*(?:&serverName=([A-Za-z0-9][A-Za-z0-9_-]{0,31}))?$/
 const PYPI_CLI_SPECIFIER = /^pypi:[A-Za-z0-9][A-Za-z0-9._-]*@([^?]+)\?kind=cli&entrypoint=[A-Za-z0-9][A-Za-z0-9._-]*$/
 const GITHUB_RELEASE_CLI_SPECIFIER = /^github:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\?release=v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:&asset=[A-Za-z0-9][A-Za-z0-9._-]*)?(?:&entrypoint=[A-Za-z0-9][A-Za-z0-9._-]*)?$/
 const SERVER_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/
@@ -245,6 +245,10 @@ export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): Catalo
   const serverName = installSource.server_name === undefined ? undefined : text(installSource.server_name, `${label}.install.server_name`)
   if (type === 'mcp' && (serverName === undefined || !SERVER_NAME.test(serverName))) throw new Error(`${label}.install.server_name is required and must be a valid DSH MCP server name`)
   if (type !== 'mcp' && serverName !== undefined) throw new Error(`${label}.install.server_name is only valid for an MCP`)
+  const pypiServerName = PYPI_MCP_SPECIFIER.exec(specifier)?.[2]
+  if (pypiServerName !== undefined && pypiServerName !== serverName) {
+    throw new Error(`${label}.install.specifier serverName must match install.server_name`)
+  }
   let args: string[] | undefined
   if (installSource.args !== undefined) {
     if (type !== 'mcp' || !Array.isArray(installSource.args) || installSource.args.some(value => typeof value !== 'string' || /[\0\r\n]/.test(value))) throw new Error(`${label}.install.args must be a safe MCP argument array`)

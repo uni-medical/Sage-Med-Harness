@@ -1,0 +1,44 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse LDSC
+description:
+  en: Estimate SNP heritability and genetic correlation with local summary statistics and reference panels.
+  zh: 用本地汇总统计和参考面板执行 LDSC 遗传力与遗传相关性分析。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-ldsc
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-ldsc
+  server_name: tooluniverse-ldsc
+  args: []
+  python_requirements:
+    - bitarray==3.8.0
+    - mcp==1.30.0
+  env_refs:
+    - LDSC_REF_DIR
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  required_env_refs:
+    - LDSC_REF_DIR
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  integrities:
+    darwin-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    darwin-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_ldsc_genetic_correlation
+    - run_ldsc_heritability
+  evidence:
+    - Reviewed the fixed ToolUniverse LDSC module and the CBIIT LDSC engine at 6c673952cee74bd5c57aef1555a03b1c015399a0.
+    - Installed and verified the selected tools on synthetic input in an offline named DSH Profile.

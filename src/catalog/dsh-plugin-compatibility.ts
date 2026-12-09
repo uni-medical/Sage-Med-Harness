@@ -4,6 +4,7 @@ import type { CatalogUnitEntry } from '../entry/entry-index.js'
 import type { CatalogEntry } from './marketplace-types.js'
 import { creaitResearchModeSource } from './dsh-plugin-research-mode.js'
 import { omdshDeepResearchSource } from './dsh-plugin-omdsh-research.js'
+import { searchBoostDiagnosticSource, searchBoostSource } from './dsh-plugin-search-boost.js'
 
 interface DependencyEdit {
   field: 'dependencies' | 'peerDependencies'
@@ -59,6 +60,10 @@ export function reviewedDeepResearchInstall(entry: CatalogUnitEntry): CatalogUni
 }
 
 const policies: ReviewedPluginManifestPolicy[] = [
+  {
+    ...searchBoostSource, id: 'search-boost-diagnostic-dsh-0.2.2-rc.2',
+    dshVersion: searchBoostSource.diagnostic.dshVersion, dependencies: [], sourceRecipe: searchBoostDiagnosticSource,
+  },
   {
     ...omdshSource, id: 'deep-research-published-peers-v1',
     dependencies: omdshPeers.map(packageName => ({ field: 'peerDependencies', packageName, originalRange: '^0.0.1', versionPin: '0.0.1-rc.1' })),

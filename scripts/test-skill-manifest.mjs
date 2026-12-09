@@ -16,22 +16,38 @@ import { entryInstallRequest, loadEntryIndex } from '../dist/entry/entry-index.j
 import { componentHome, resolveSkillImports, snapshotSkill } from '../integrations/shusheng-qingnang/lib/creator/skill-imports.js'
 import { createBundle, normalizeSpec, verifyBundle } from '../integrations/shusheng-qingnang/lib/creator/bundles.js'
 import { acceptsPreparationRevision, installationOperationId } from '../integrations/shusheng-qingnang/lib/creator/installation-jobs.js'
-import { installationSupport } from '../integrations/shusheng-qingnang/lib/creator/mcp-imports.js'
 
 test('a valid Skill declaration keeps its original bytes', () => {
   const content = '---\r\nname: "valid-skill"\r\ndescription: Example\r\n---\r\nOriginal body.\r\n'
   assert.deepEqual(normalizeSkillManifest(content, 'valid-skill'), { content, name: 'valid-skill' })
 })
 
-test('candidate Skill installation retains the archived Git revision and selected directory', async () => {
+test('Data Analysis Skill installs offline from the reviewed MIT revision', async () => {
   const index = await loadEntryIndex()
   const entry = index.entries.find(row => row.id.endsWith('skills--skills-re-55e36ff3'))
-  assert.equal(entry.trust, 'candidate')
-  assert.equal(entryInstallRequest(entry).source, entry.install.source + '#' + entry.source.revision)
-  const support = installationSupport({ type: entry.type, requiresAllowUnreviewed: entry.install.requiresAllowUnreviewed }, { entryId: entry.id })
-  assert.equal(support.status, 'requires-review')
-  assert.equal(support.configurable, undefined)
-  assert.deepEqual(support.command, ['sagemed-cli', 'metaharness', 'install', entry.id])
+  const revision = 'cdf76d3b94fd3dfe5ea55283b733bf4513313cc0'
+  const discovery = '9b94a3cde1d03e30639d2469d3d8672749898a8a'
+  assert.equal(entry.trust, 'formal')
+  assert.equal(entry.source.revision, discovery)
+  assert.equal(reviewedSkillArchive(entry.source.repository, discovery, entry.selection), undefined)
+  const root = await mkdtemp(join(tmpdir(), 'sage-data-analysis-archive-'))
+  try {
+    const noNetwork = async () => { throw new Error('unexpected network or subprocess in an archived Skill installation') }
+    const request = entryInstallRequest(entry)
+    assert(request.source.endsWith('#' + revision))
+    const result = await installComponent(request.source, {type: 'skill', entryTrust: entry.trust,
+      dshHome: root, verificationMode: 'installation', fetch: noNetwork, run: noNetwork})
+    assert.equal(result.status, 'installed')
+    assert.equal(result.plan.details.subpath, entry.selection)
+    assert.equal(result.plan.revision, revision)
+    assert.equal(result.plan.requiresAllowUnreviewed, false)
+    assert.equal(result.plan.details.skillRuntimeName, 'biomedical-data-analysis')
+    const license = await readFile(join(result.installedPath, 'LICENSE'))
+    assert.equal(createHash('sha1').update(`blob ${license.length}\0`).update(license).digest('hex'),
+      'fd20ace0d7a1193c56d460b1f27ee18dbb6146ec')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })
 
 test('the four archived MATLAB Skill Entries install from their exact revision offline', async () => {

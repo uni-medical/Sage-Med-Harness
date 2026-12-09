@@ -1,0 +1,36 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse SingleR
+description:
+  en: Annotate cells in a local expression matrix using a supplied or built-in reference.
+  zh: 使用自备或内置参考，对本地表达矩阵中的细胞进行标注。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-singler
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-singler
+  server_name: tooluniverse-singler
+  args: []
+  python_requirements:
+    - mcp==1.30.0
+    - scanpy==1.11.5
+  env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  required_env_refs:
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_singler_annotate
+  evidence:
+    - Reviewed the pinned ToolUniverse SingleR module, R helper and Bioconductor runtime artifacts.
+    - Installed the pinned R Provider with host R masked and called the selected tool in an offline named DSH Profile on synthetic matrices.

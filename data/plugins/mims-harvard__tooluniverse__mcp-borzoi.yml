@@ -1,0 +1,41 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse Borzoi
+description:
+  en: Run the original Borzoi research tools with a configured local model.
+  zh: 使用本地 Borzoi 模型运行研究用的覆盖度轨道预测。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-borzoi
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-borzoi
+  server_name: tooluniverse-borzoi
+  args: []
+  python_requirements:
+    - borzoi-pytorch==0.5.1
+    - intervaltree==3.1.0
+    - mcp==1.30.0
+    - safetensors==0.8.0
+    - torch==2.15.0
+    - transformers==4.57.6
+  env_refs:
+    - BORZOI_MODEL_DIR
+  required_env_refs:
+    - BORZOI_MODEL_DIR
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-09
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_borzoi_predict
+    - run_borzoi_variant_effect
+  evidence:
+    - Matched the pinned model engine wheel source to revision 8a05eb15dd56871806771b2870c98a0c1dd9e0c8.
+    - Installed and called both selected Entries in an offline named DSH Profile using a synthetic local model.

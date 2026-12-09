@@ -16,6 +16,8 @@ import { withManagedProcessLock } from '../entry/entry-intake-state.js'
 import { githubIdentity, isExactPythonVersion, type SourceFallbackPin } from './source-fallback.js'
 import type { CatalogEntry, ComponentType, InstallStageReport } from '../catalog/marketplace-types.js'
 import { dshArgv, run } from '../shared/process.js'
+import { boundedBody } from '../shared/http-body.js'
+export { boundedBody } from '../shared/http-body.js'
 import { reviewedPypiCliArtifactRequirements } from '../runtime/pypi-mcp-compatibility.js'
 import { GithubTreeEntry, InstallExecutionContext, InstallOptions, InstallPlan, InstallProgressEvent, InstallationReceipt, InstalledComponentRow, InstalledComponentsReport, RemoteMcpHeaderBinding, ResolvedGithub } from './types.js'
 
@@ -183,39 +185,6 @@ export async function boundedJson(response: Response, label: string, maximum = 1
   } catch {
     throw new Error(`${label} returned invalid JSON`)
   }
-}
-
-export async function boundedBody(response: Response, maximum: number, message: string): Promise<Uint8Array> {
-  const declared = Number(response.headers.get('content-length'))
-  if (Number.isFinite(declared) && declared > maximum) {
-    void response.body?.cancel().catch(() => undefined)
-    throw new Error(message)
-  }
-  if (response.body === null) return new Uint8Array()
-  const reader = response.body.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
-      if (total > maximum) {
-        void reader.cancel(message).catch(() => undefined)
-        throw new Error(message)
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-  const bytes = new Uint8Array(total)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  return bytes
 }
 
 export function pluginRepoPath(source: ResolvedGithub, file: string): string {

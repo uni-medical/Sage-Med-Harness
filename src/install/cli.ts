@@ -38,10 +38,18 @@ import { dicomMcpConfiguredLaunch } from '../adapters/dicom-mcp-runtime.js'
 import { omicverseRegistryLaunch } from '../runtime/omicverse-mcp-source.js'
 import { longevityMetadataLaunch } from '../runtime/longevity-mcp-queries.js'
 import { pathwayCommonsLaunch } from '../adapters/tooluniverse-pathway-commons.js'
+import { reviewedToolUniverseDataPlan, toolUniverseDataLaunch, toolUniverseDataRoute } from '../adapters/tooluniverse-local-data.js'
+import { toolUniverseCpuWheels } from '../adapters/tooluniverse-cpu-torch.js'
+import { isToolUniverseBoltzEngine, toolUniverseBoltz, toolUniverseBoltzEnginePlan, toolUniverseBoltzLauncher, toolUniverseBoltzTorch } from '../adapters/tooluniverse-boltz.js'
+import { toolUniverseChrombpnet, toolUniverseChrombpnetWheels } from '../adapters/tooluniverse-chrombpnet.js'
+import { toolUniverseMiloWheels } from '../adapters/tooluniverse-milo.js'
+import { prepareToolUniverseLdscEngine } from '../adapters/tooluniverse-ldsc-engine.js'
+import { assertToolUniverseRPlatform, isToolUniverseRService } from '../adapters/tooluniverse-r-runtime.js'
+import { prepareToolUniverseRRuntime, verifyToolUniverseRRuntime } from '../runtime/tooluniverse-r.js'
 import { BIOMCP_R_MIRROR, biomcpAnalysisRootPeers, reviewedBiomcpRMirrorPath, verifyBiomcpAnalysisPeer } from '../adapters/biomcp-analysis-runtime.js'
 import { prepareBiomcpBedRuntime } from '../adapters/biomcp-bed-runtime.js'
 import { isReviewedBiomcpWhoRuntime } from '../adapters/biomcp-who-runtime.js'
-import { prepareReviewedPythonWheels } from '../runtime/reviewed-python-wheels.js'
+import { downloadReviewedPythonArtifact, prepareReviewedPythonWheels } from '../runtime/reviewed-python-wheels.js'
 import { PAPER_SEARCH_MCP_REQUIREMENT, reviewedPaperSearchArtifact, reviewedPypiCliArtifactRequirements, reviewedPypiCliUsesStdioMcp } from '../runtime/pypi-mcp-compatibility.js'
 import { probePythonHttpCli, reviewedPythonHttpCli, reviewedPythonHttpCliPath, pythonHttpCliLaunch } from '../runtime/python-http-cli.js'
 import { applyPythonCliLookupRepair } from '../runtime/python-cli-lookup-repair.js'
@@ -344,6 +352,28 @@ export async function resolvePypi(input: string, fetcher: typeof fetch, catalog:
     inspectedWheelBytes = selected.bytes
   } else {
     const supportedTags = await currentPythonWheelTags(options)
+    const dataRoute = toolUniverseDataRoute(catalog?.id)
+    if (isToolUniverseRService(dataRoute?.id)) assertToolUniverseRPlatform()
+    if (dataRoute?.id === toolUniverseBoltz.id && runtimePlatform() !== 'linux-x64') {
+      throw new Error('The reviewed Boltz2 CPU engine requires Linux x86-64')
+    }
+    if (dataRoute?.id === 'macs3'
+      && (runtimePlatform() !== 'linux-x64' || !supportedTags.has('cp313-cp313-linux_x86_64'))) {
+      throw new Error('The reviewed MACS3 source build requires Linux x86-64 with CPython 3.13')
+    }
+    if (dataRoute?.id === 'milo'
+      && (runtimePlatform() !== 'linux-x64' || !supportedTags.has('cp313-cp313-linux_x86_64'))) {
+      throw new Error('The reviewed Milo dependencies require Linux x86-64 with CPython 3.13')
+    }
+    if (dataRoute?.id === toolUniverseChrombpnet.id
+      && (runtimePlatform() !== 'linux-x64' || !wheelMatchesTags(toolUniverseChrombpnetWheels[0].filename, supportedTags))) {
+      throw new Error('The reviewed ChromBPNet TensorFlow wheel requires glibc 2.27+, Linux x86-64 and CPython 3.13')
+    }
+    const cpuTorch = toolUniverseCpuWheels(dataRoute?.id).find(artifact => artifact.filename.startsWith('torch-'))
+    if (cpuTorch !== undefined
+      && (runtimePlatform() !== 'linux-x64' || !wheelMatchesTags(cpuTorch.filename, supportedTags))) {
+      throw new Error('The reviewed ToolUniverse CPU PyTorch wheel requires glibc 2.28+, Linux x86-64 and CPython 3.13')
+    }
     wheel = wheels.filter(raw => typeof raw.filename === 'string' && wheelMatchesTags(raw.filename, supportedTags)).sort((left, right) => {
       const leftUniversal = /-py3-none-any\.whl$/i.test(String(left.filename)) ? 0 : 1
       const rightUniversal = /-py3-none-any\.whl$/i.test(String(right.filename)) ? 0 : 1
@@ -1124,9 +1154,16 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
   const provider = plan.details.providerPath!
   const args = mcpArgs(plan)
   const runner = options.run ?? run
+  const dataRoute = reviewedToolUniverseDataPlan(plan)
+  const rService = isToolUniverseRService(dataRoute?.id) ? dataRoute.id : undefined
+  const boltz = dataRoute?.id === toolUniverseBoltz.id
+  const boltzLauncher = join(provider, 'boltz-launch', 'boltz')
+  const reviewedWheels = dataRoute?.id === 'milo' ? toolUniverseMiloWheels
+    : dataRoute?.id === toolUniverseChrombpnet.id ? toolUniverseChrombpnetWheels : toolUniverseCpuWheels(dataRoute?.id)
   const launchAt = (root: string) => {
     const python = venvPython(root)
-    const reviewed = omicverseRegistryLaunch(python, plan) ?? longevityMetadataLaunch(python, plan) ?? pathwayCommonsLaunch(python, plan)
+    const reviewed = omicverseRegistryLaunch(python, plan) ?? longevityMetadataLaunch(python, plan)
+      ?? pathwayCommonsLaunch(python, plan) ?? toolUniverseDataLaunch(python, plan)
       ?? dicomMcpConfiguredLaunch(python, plan.details, args)
     if (reviewed !== undefined) return reviewed
     const launch = pythonConsoleLaunch(root, plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!, plan.details.packageName)
@@ -1137,6 +1174,22 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
     if (!existing.isDirectory() || existing.isSymbolicLink()) throw new Error('Python MCP provider target is not a safe directory')
     if (!(await clearIncompleteProvider(provider))) {
       await verifyProviderReceipt(provider, plan, 'pypi-mcp')
+      if (rService !== undefined) await verifyToolUniverseRRuntime(provider, rService)
+      if (boltz) {
+        const engine = toolUniverseBoltzEnginePlan(provider)
+        await verifyProviderReceipt(engine.details.providerPath!, engine, 'pypi-cli')
+        const info = await lstat(boltzLauncher)
+        if (!info.isFile() || (info.mode & 0o111) === 0 || await realpath(boltzLauncher) !== boltzLauncher
+          || await readFile(boltzLauncher, 'utf8') !== toolUniverseBoltzLauncher) throw new Error('Existing Boltz2 launcher differs from the reviewed installer')
+      }
+      for (const wheel of reviewedWheels) {
+        const path = join(provider, 'artifacts', wheel.filename)
+        const info = await lstat(path)
+        if (!info.isFile() || info.size !== wheel.bytes || await realpath(path) !== path) throw new Error('Existing ToolUniverse wheel is missing or unsafe')
+        const hash = createHash('sha256')
+        for await (const chunk of createReadStream(path)) hash.update(chunk)
+        if (`sha256:${hash.digest('hex')}` !== wheel.integrity) throw new Error('Existing ToolUniverse wheel differs from the reviewed artifact')
+      }
       await applyToolUniverseCensusRepair(provider, plan)
       await validatePythonProvider(provider, plan, runner)
       const launch = launchAt(provider)
@@ -1161,8 +1214,19 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
     const basePython = await pythonCommand(runner, staging)
     const downloadedWheel = join(downloadDirectory, plan.details.wheelFilename!)
     await writeFile(downloadedWheel, bytes, { flag: 'wx' })
-    const sourceBuilds = await prepareReviewedPythonWheels({ type: plan.type, entrypoint: plan.details.entrypoint!, packageName: plan.details.packageName!, version: plan.details.version!, integrity: plan.details.integrity!, basePython, cwd: staging, artifactDirectory, fetch: options.fetch ?? defaultFetch(), run: runner, env: providerEnvironment() })
+    if (dataRoute?.id === 'ldsc') await prepareToolUniverseLdscEngine(prepared, options.fetch ?? defaultFetch())
+    const rRuntime = rService === undefined ? undefined : await prepareToolUniverseRRuntime({
+      service: rService, provider: prepared, staging, basePython, fetch: options.fetch ?? defaultFetch(),
+      run: runner, env: providerEnvironment(),
+    })
+    const sourceBuilds = await prepareReviewedPythonWheels({
+      type: plan.type, entrypoint: plan.details.entrypoint!, packageName: plan.details.packageName!,
+      version: plan.details.version!, integrity: plan.details.integrity!, basePython, cwd: staging,
+      ...(dataRoute === undefined ? {} : { serverName: dataRoute.serverName }),
+      artifactDirectory, fetch: options.fetch ?? defaultFetch(), run: runner, env: providerEnvironment(),
+    })
     const localWheels = sourceBuilds.length === 0 ? [] : ['--find-links', artifactDirectory]
+    for (const wheel of reviewedWheels) localWheels.push(await downloadReviewedPythonArtifact(wheel, downloadDirectory, options.fetch ?? defaultFetch()))
     const declaredRequirements = [...(plan.details.pythonRequirements ?? []), ...await inspectPythonWheelRequirements(downloadedWheel, basePython, staging, runner)]
     const compatibilityRequirements = [...legacyFastMcpResolutionRequirements(declaredRequirements), ...pythonProxyRequirements(mcpProviderEnvironment(plan))]
     const installRequirements = [...(plan.details.pythonRequirements ?? []), ...compatibilityRequirements]
@@ -1181,10 +1245,16 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
     const artifactNames = (await readdir(artifactDirectory)).sort()
     validateResolvedPythonWheels(artifactNames, plan.details.wheelFilename!, 'Python MCP')
     const artifactIntegrities = Object.fromEntries(await Promise.all(artifactNames.map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(artifactDirectory, name))).digest('hex')}`])))
+    for (const artifact of reviewedWheels) {
+      if (artifactIntegrities[artifact.filename] !== artifact.integrity) throw new Error('Resolved ToolUniverse wheel differs from the reviewed artifact')
+    }
+    for (const build of sourceBuilds) {
+      if (artifactIntegrities[build.wheel.filename] !== build.wheel.integrity) throw new Error('Resolved Python MCP wheel differs from the reviewed build')
+    }
     const wheel = join(artifactDirectory, plan.details.wheelFilename!)
     if (createHash('sha256').update(await readFile(wheel)).digest('hex') !== digest) throw new Error('resolved Python MCP wheel does not match the reviewed artifact')
     // 已固定的旧 FastMCP wheel 闭包不能继承预热环境中新版 pydocket 等多余依赖。
-    const cloned = legacyFastMcpResolutionRequirements(declaredRequirements).length === 0
+    const cloned = reviewedWheels.length === 0 && legacyFastMcpResolutionRequirements(declaredRequirements).length === 0
       && await cloneEnvGroupVenv(join(prepared, 'venv'), dshHome(options), plan.details.pythonRequirements ?? [], plan.details.packageName, runner)
     if (!cloned) {
       const created = await runner([...basePython, '-m', 'venv', '--copies', join(prepared, 'venv')], { cwd: staging, env: providerEnvironment(), timeoutMs: 600_000 })
@@ -1206,8 +1276,10 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
         cwd: prepared, env: providerVenvEnvironment(venvPython(prepared)), timeoutMs: 120_000 })
       if (checked.exitCode !== 0) throw new Error(`CELLxGENE runtime imports failed: ${checked.stderr.trim() || checked.stdout.trim()}`)
     }
-    const preparedLaunch = launchAt(prepared)
-    await probeStdioMcpToolsPinned(preparedLaunch.command, preparedLaunch.args, { cwd: prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: runtimeRequirements })
+    if (!boltz) {
+      const preparedLaunch = launchAt(prepared)
+      await probeStdioMcpToolsPinned(preparedLaunch.command, preparedLaunch.args, { cwd: prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: runtimeRequirements })
+    }
     await mkdir(resolve(provider, '..'), { recursive: true })
     await publishPreparedDirectory(prepared, provider)
     try {
@@ -1226,11 +1298,17 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
       }
       await applyToolUniverseCensusRepair(provider, plan)
       await validatePythonProvider(provider, plan, runner)
+      if (boltz) {
+        await preparePypiCli(toolUniverseBoltzEnginePlan(provider), options)
+        await mkdir(join(provider, 'boltz-cache'), { mode: 0o700 })
+        await mkdir(dirname(boltzLauncher))
+        await writeFile(boltzLauncher, toolUniverseBoltzLauncher, { mode: 0o755, flag: 'wx' })
+      }
       const finalLaunch = launchAt(provider)
       const probe = await probeStdioMcpToolsPinned(finalLaunch.command, finalLaunch.args, { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements })
       await validatePythonProvider(provider, plan, runner)
       const artifacts = Object.fromEntries(await Promise.all((await readdir(finalArtifacts)).sort().map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(finalArtifacts, name))).digest('hex')}`])))
-      await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'pypi-mcp', packageName: plan.details.packageName, version: plan.details.version, integrity: plan.details.integrity, pythonRequirements: plan.details.pythonRequirements ?? [], compatibilityRequirements, relocation, ...(plan.details.pythonDependencyPolicy === undefined ? {} : { pythonDependencyPolicy: plan.details.pythonDependencyPolicy }), sourceBuilds, verificationMode: 'python-artifact-and-runtime-v1', entrypoint: plan.details.entrypoint, artifacts, tools: probe.tools }, null, 2)}\n`, 'utf8')
+      await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'pypi-mcp', packageName: plan.details.packageName, version: plan.details.version, integrity: plan.details.integrity, pythonRequirements: plan.details.pythonRequirements ?? [], compatibilityRequirements, relocation, ...(plan.details.pythonDependencyPolicy === undefined ? {} : { pythonDependencyPolicy: plan.details.pythonDependencyPolicy }), sourceBuilds, ...(rRuntime === undefined ? {} : { rRuntime }), verificationMode: 'python-artifact-and-runtime-v1', entrypoint: plan.details.entrypoint, artifacts, tools: probe.tools }, null, 2)}\n`, 'utf8')
       return { ...finalLaunch, tools: probe.tools, createdProvider: provider }
     } catch (error) {
       await rm(provider, { recursive: true, force: true })
@@ -1295,22 +1373,30 @@ export async function preparePypiCli(plan: InstallPlan, options: InstallOptions)
     const bytes = await boundedBody(response, 128 * 1024 * 1024, 'PyPI CLI wheel exceeds 128 MiB')
     const digest = createHash('sha256').update(bytes).digest('hex')
     if (`sha256:${digest}` !== plan.details.integrity) throw new Error('PyPI CLI wheel SHA-256 changed after installation review')
-    const basePython = await pythonCommand(runner, staging)
+    const artifact = { type: plan.type, packageName: plan.details.packageName!, version: plan.details.version!, integrity: plan.details.integrity!, entrypoint: plan.details.entrypoint! }
+    const boltzEngine = runtimePlatform() === 'linux-x64' && isToolUniverseBoltzEngine(artifact)
+    const basePython = boltzEngine ? await pythonCommand(runner, staging, '3.12', '>=3.12,<3.13') : await pythonCommand(runner, staging)
     const downloadedWheel = join(downloadDirectory, plan.details.wheelFilename!)
     await writeFile(downloadedWheel, bytes, { flag: 'wx' })
-    const artifactRequirements = reviewedPypiCliArtifactRequirements({ type: plan.type, packageName: plan.details.packageName!, version: plan.details.version!, integrity: plan.details.integrity!, entrypoint: plan.details.entrypoint! })
+    const artifactRequirements = reviewedPypiCliArtifactRequirements(artifact)
     const cliRequirements = [...new Set([...(plan.details.pythonRequirements ?? []),
       ...reviewedPypiCliRequirements(plan.details.packageName!, plan.details.version!), ...artifactRequirements])]
     if (cliRequirements.length > 0) plan.details.pythonRequirements = cliRequirements
-    // Exact Windows CLI artifacts may need a reviewed pure-Python wheel
-    // that PyPI publishes only as source. Keep all other CLI builds unchanged.
+    // Build only the reviewed source artifacts required by this CLI release.
     const sourceBuilds = artifactRequirements.length === 0 ? [] : await prepareReviewedPythonWheels({ type: plan.type, entrypoint: plan.details.entrypoint!, packageName: plan.details.packageName!, version: plan.details.version!, integrity: plan.details.integrity!, basePython, cwd: staging, artifactDirectory, fetch: options.fetch ?? defaultFetch(), run: runner, env: providerEnvironment() })
     const localWheels = sourceBuilds.length === 0 ? [] : ['--find-links', artifactDirectory]
+    if (boltzEngine) localWheels.push(await downloadReviewedPythonArtifact(toolUniverseBoltzTorch, downloadDirectory, options.fetch ?? defaultFetch()))
     const resolved = await runner([...basePython, '-m', 'pip', 'download', '--disable-pip-version-check', '--no-input', '--only-binary=:all:', ...localWheels, '--dest', artifactDirectory, downloadedWheel, ...cliRequirements], { cwd: staging, env: providerEnvironment(), timeoutMs: 900_000 })
     if (resolved.exitCode !== 0) throw new Error(`could not resolve Python CLI wheel dependencies: ${resolved.stderr.trim() || resolved.stdout.trim()}`)
     const artifactNames = (await readdir(artifactDirectory)).sort()
     validateResolvedPythonWheels(artifactNames, plan.details.wheelFilename!, 'Python CLI')
     const artifactIntegrities = Object.fromEntries(await Promise.all(artifactNames.map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(artifactDirectory, name))).digest('hex')}`])))
+    if (boltzEngine && artifactIntegrities[toolUniverseBoltzTorch.filename] !== toolUniverseBoltzTorch.integrity) {
+      throw new Error('Resolved Boltz2 CPU PyTorch wheel differs from the reviewed artifact')
+    }
+    for (const build of sourceBuilds) {
+      if (artifactIntegrities[build.wheel.filename] !== build.wheel.integrity) throw new Error('Resolved Python CLI wheel differs from the reviewed build')
+    }
     const wheel = join(artifactDirectory, plan.details.wheelFilename!)
     if (createHash('sha256').update(await readFile(wheel)).digest('hex') !== digest) throw new Error('resolved Python CLI wheel does not match the selected artifact')
     if (plan.details.dependencyIntegrities !== undefined) {

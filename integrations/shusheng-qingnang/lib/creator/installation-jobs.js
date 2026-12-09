@@ -30,6 +30,7 @@ import {isLegacyFirecrawlPlan, isReviewedFirecrawlPlan} from './firecrawl.js'
 import {isLegacyToolUniverseOxoPlan, reviewedToolUniverseOxoConfig, toolUniverseOxoRevision} from './tooluniverse-oxo.js'
 import {fhirDslStdioRevision, isLegacyFhirDslPlan, isReviewedFhirDslPlan} from './fhir-dsl.js'
 import {pathwayCommonsPreparationRevision, isLegacyPathwayCommonsPlan, isReviewedPathwayCommonsPlan} from './tooluniverse-pathway-commons.js'
+import {toolUniverseDataPreparationRevision, isLegacyToolUniverseDataPlan, reviewedToolUniverseDataPlan} from './tooluniverse-local-data.js'
 import {resolveCliImports} from './cli-imports.js'
 import {snapshotPreparedCli} from './cli-preparation.js'
 import {guardPath} from './paths.js'
@@ -110,7 +111,7 @@ export function installationOperationId(argv, revision) {
     || revision === appleHealthElasticsearchRevision || revision === medicalMcpsGwasRevision || revision === medicalMcpsGraphRevision || revision === everyCureNeo4jRevision
     || revision === pdbStdioRevision || revision === taiwanHealthStdioRevision || revision === deepResearchLoopbackRevision || revision === healthClawBackendRevision || revision === togoKeggRevision
     || revision === catalogMcpAliasRevision || revision === mcpToolSelectionRevision || revision === toolUniverseOxoRevision || revision === fhirDslStdioRevision
-    || revision === pathwayCommonsPreparationRevision
+    || revision === pathwayCommonsPreparationRevision || revision === toolUniverseDataPreparationRevision
     || revision === firecrawlRevision || revision === pythonCliReviewRevision || revision === oathCompactRevision || revision === biomcpSqliteRevision || revision === biomcpAnalysisRevision
     || revision === pancrePalFulltextDefaultRevision || revision === biomcpWhoRevision
     || revision === paperSearchAcmStdioRevision || revision === paperSearchIeeeRevision
@@ -285,6 +286,7 @@ function pendingPreparationRevision(job, receipt) {
     if (isLegacyToolUniverseOxoPlan(planned)) return toolUniverseOxoRevision
     if (isLegacyFhirDslPlan(planned)) return fhirDslStdioRevision
     if (isLegacyPathwayCommonsPlan(planned)) return pathwayCommonsPreparationRevision
+    if (isLegacyToolUniverseDataPlan(planned)) return toolUniverseDataPreparationRevision
   }
   if (job?.result?.operationPerformed === false && ['requires-configuration', 'requires-review'].includes(job.result.status)
     && planned?.requiresAllowUnreviewed === true && isArchivedMatlabSkillPlan(planned)) return archivedMatlabSkillRevision
@@ -365,6 +367,7 @@ export function acceptsPreparationRevision(plan, revision) {
   if (revision === undefined) return true
   if (revision === fhirDslStdioRevision) return isReviewedFhirDslPlan(plan)
   if (revision === pathwayCommonsPreparationRevision) return isReviewedPathwayCommonsPlan(plan)
+  if (revision === toolUniverseDataPreparationRevision) return reviewedToolUniverseDataPlan(plan)!==undefined
   if (revision === mcpToolSelectionRevision) return plan?.type === 'cli' && installationSupport(plan).status === 'select-mcp-tool'
   if (revision === archivedMatlabSkillRevision) return isArchivedMatlabSkillPlan(plan)
     && plan.verification === 'catalog-reviewed' && plan.requiresAllowUnreviewed === false

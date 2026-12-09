@@ -1,0 +1,44 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse COMPASS
+description:
+  en: Run COMPASS inference on a local TPM table with a configured data-only model for research.
+  zh: 使用配置的纯数据模型，对本地 TPM 表运行 COMPASS 研究推理。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-compass
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-compass
+  server_name: tooluniverse-compass
+  args: []
+  python_requirements:
+    - fastmcp==3.4.13
+    - immuno-compass==2.5.3
+    - mcp==1.30.0
+    - safetensors==0.8.0
+    - torch==2.10.0
+    - torchaudio==2.10.0
+    - torchvision==0.25.0
+  env_refs:
+    - COMPASS_SAFE_MODEL_DIR
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  required_env_refs:
+    - COMPASS_SAFE_MODEL_DIR
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-09
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_compass_prediction
+  evidence:
+    - Matched the COMPASS 2.5.3 wheel model and inference sources against upstream revision 0e5c87665247e3a300f28282c8bbcc14e26973bd.
+    - Verified published Linux x86-64 CPU wheel digests for PyTorch, torchvision and torchaudio.
+    - Installed and called the selected tool in an offline named DSH Profile using a synthetic data-only model and TPM table.

@@ -1,0 +1,38 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse PINNACLE
+description:
+  en: Look up cell-type-specific protein embeddings in a local PINNACLE checkpoint.
+  zh: 从本地 PINNACLE 检查点读取指定细胞类型的蛋白质嵌入。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-pinnacle
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-pinnacle
+  server_name: tooluniverse-pinnacle
+  args: []
+  python_requirements:
+    - fastmcp==3.4.13
+    - mcp==1.30.0
+    - torch==2.15.0
+  env_refs:
+    - PINNACLE_DATA_PATH
+  required_env_refs:
+    - PINNACLE_DATA_PATH
+  integrities:
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_pinnacle_ppi_retrieval
+  evidence:
+    - Reviewed the pinned ToolUniverse PINNACLE provider and the CPU PyTorch release artifact.
+    - Installed and called the selected tool in an offline named DSH Profile using synthetic input.
+    - Read back an embedding from the published immutable PINNACLE checkpoint in the same environment.

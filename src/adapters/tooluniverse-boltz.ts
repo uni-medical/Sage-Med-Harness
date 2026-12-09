@@ -1,0 +1,154 @@
+// LOCKED: false
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { InstallPlan } from '../install/types.js'
+
+export const toolUniverseBoltz = {
+  id: 'boltz',
+  serverName: 'tooluniverse-boltz',
+  tools: ['boltz2_docking'] as readonly string[],
+  module: 'tooluniverse.boltz_tool',
+  moduleSha256: '114f328366f1224ce5bcd4a2e9812748bd7be9378a5fbe3d264c495423dd1bce',
+  requirements: ['mcp==1.30.0'],
+  directories: {},
+  optionalEnvRefs: [],
+  toolCallTimeoutMs: 1_220_000,
+} as const
+
+export const toolUniverseBoltzEngine = {
+  packageName: 'boltz',
+  entrypoint: 'boltz',
+  version: '2.2.1',
+  revision: 'cb04aeccdd480fd4db707f0bbafde538397fa2ac',
+  wheelFilename: 'boltz-2.2.1-py3-none-any.whl',
+  wheelUrl: 'https://files.pythonhosted.org/packages/98/55/3eb80fdcf250a0d7bcfcccb584cae200d820fcc158dcdf3f2dbfa4662811/boltz-2.2.1-py3-none-any.whl',
+  integrity: 'sha256:b8c62bbdede1922931d9203118f62c858f11aa699bf91fd4c05a5ed6a6d8b4fc',
+  moduleSha256: 'b5ded4dac1552af2e079c335d56e64ea580b4d5ca0202a9542385ce3e318c3b3',
+  directory: 'boltz-engine',
+} as const
+
+export const toolUniverseBoltzTorch = {
+  filename: 'torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl',
+  url: 'https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl',
+  integrity: 'sha256:0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3',
+  revision: 'd0f2af8b66b20da4baa50644c0cd3f887a2eae2e',
+  bytes: 209530490,
+  downloadParts: 12,
+} as const
+
+export const toolUniverseBoltzEngineRequirements = [
+  'antlr4-python3-runtime==4.9.3',
+  'fairscale==0.4.13',
+  'modelcif==1.2',
+  'numpy==1.26.4',
+  'torch==2.15.0+cpu',
+] as const
+
+export function isToolUniverseBoltzEngine(artifact: {
+  type?: string; packageName?: string; version?: string; entrypoint?: string; integrity?: string
+}): boolean {
+  const engine = toolUniverseBoltzEngine
+  return artifact.type === 'cli' && artifact.packageName === engine.packageName
+    && artifact.version === engine.version && artifact.entrypoint === engine.entrypoint && artifact.integrity === engine.integrity
+}
+
+export function toolUniverseBoltzEnginePlan(provider: string): InstallPlan {
+  const engine = toolUniverseBoltzEngine
+  const source = 'pypi:boltz@2.2.1?entrypoint=boltz'
+  return {
+    type: 'cli',
+    requestedSource: source,
+    resolvedSource: source,
+    revision: engine.revision,
+    verification: 'catalog-reviewed',
+    requiresAllowUnreviewed: false,
+    actions: [],
+    warnings: [],
+    details: {
+      providerKind: 'pypi',
+      providerPath: join(provider, engine.directory),
+      packageName: engine.packageName,
+      entrypoint: engine.entrypoint,
+      version: engine.version,
+      wheelFilename: engine.wheelFilename,
+      wheelUrl: engine.wheelUrl,
+      integrity: engine.integrity,
+      pythonRequirements: [...toolUniverseBoltzEngineRequirements],
+    },
+  }
+}
+
+export const toolUniverseBoltzLauncher = [
+  '#!/bin/sh',
+  'set -eu',
+  'export NUMBA_CACHE_DIR="${0%/*}/../boltz-cache"',
+  'export PYTHONDONTWRITEBYTECODE=1',
+  'if [ "${1:-}" = predict ]; then set -- "$@" --accelerator cpu; fi',
+  'exec "${0%/*}/../boltz-engine/venv/bin/python" -B -I -m boltz.main "$@"',
+  '',
+].join('\n')
+
+export function toolUniverseBoltzProgram(): string {
+  const frozen = readFileSync(new URL('../../data/sources/tooluniverse-boltz-client-tools.json', import.meta.url))
+  if (createHash('sha256').update(frozen).digest('hex') !== '7020f7e07ef988ca09b261f123a8b687767cfad7c739e8affec3051be5bf2870') {
+    throw new Error('The ToolUniverse Boltz2 configuration differs from its reviewed source')
+  }
+  return String.raw`import asyncio
+import contextlib
+import hashlib
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import sys
+
+module = Path(importlib.metadata.distribution("tooluniverse").locate_file("tooluniverse/boltz_tool.py"))
+if importlib.metadata.version("tooluniverse") != "1.5.1" or hashlib.sha256(module.read_bytes()).hexdigest() != "${toolUniverseBoltz.moduleSha256}":
+    raise RuntimeError("Unexpected ToolUniverse Boltz2 implementation")
+
+provider = Path(sys.executable).parents[2]
+launcher = provider / "boltz-launch" / "boltz"
+engine = provider / "boltz-engine" / "venv" / "bin" / "python"
+cache = provider / "boltz-cache"
+if not cache.is_dir() or cache.resolve() != cache:
+    raise RuntimeError("Expected the managed Boltz2 cache directory")
+if not engine.is_file() or engine.resolve() != engine:
+    raise RuntimeError("Expected the reviewed Boltz2 environment")
+if launcher.resolve() != launcher or hashlib.sha256(launcher.read_bytes()).hexdigest() != "${createHash('sha256').update(toolUniverseBoltzLauncher).digest('hex')}":
+    raise RuntimeError("Expected the reviewed Boltz2 launcher")
+os.environ["PATH"] = str(launcher.parent) + os.pathsep + os.environ.get("PATH", "")
+
+with contextlib.redirect_stdout(sys.stderr):
+    from mcp import types
+    from mcp.server import Server
+    from mcp.server.stdio import stdio_server
+    from tooluniverse.boltz_tool import Boltz2DockingTool
+
+[config] = json.loads(${JSON.stringify(frozen.toString("utf8"))})
+config["parameter"]["properties"]["use_msa_server"]["default"] = False
+tool = Boltz2DockingTool(tool_config=config)
+server = Server("ToolUniverse Boltz2")
+serial = asyncio.Lock()
+
+@server.list_tools()
+async def list_tools():
+    return [types.Tool(name=config["name"], description=config["description"], inputSchema=config["parameter"])]
+
+def invoke(arguments):
+    with contextlib.redirect_stdout(sys.stderr):
+        return tool.run(arguments)
+
+@server.call_tool()
+async def call_tool(name, arguments):
+    if name != config["name"] or not isinstance(arguments, dict):
+        raise ValueError("Unknown ToolUniverse Boltz2 tool or invalid arguments")
+    async with serial:
+        return await asyncio.to_thread(invoke, {"use_msa_server": False, **arguments})
+
+async def run():
+    async with stdio_server() as (reader, writer):
+        await server.run(reader, writer, server.create_initialization_options())
+
+asyncio.run(run())`
+}

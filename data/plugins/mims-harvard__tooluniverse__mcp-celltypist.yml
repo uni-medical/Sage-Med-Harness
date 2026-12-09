@@ -1,0 +1,46 @@
+schema_version: 1
+type: mcp
+provider_ref: mcp:mims-harvard/tooluniverse
+name: ToolUniverse CellTypist
+description:
+  en: Annotate local expression data with CellTypist and a reviewed data-only model archive.
+  zh: 使用本地已转换的模型数组归档，对表达矩阵运行 CellTypist 标注。
+source:
+  repository: https://github.com/mims-harvard/tooluniverse
+  revision: 80b9a9331bdb336319c7c69f365e892aec342691
+install:
+  kind: mcp
+  selector: mcp-celltypist
+  specifier: pypi:tooluniverse@1.5.1?entrypoint=tooluniverse-smcp-stdio&serverName=tooluniverse-celltypist
+  server_name: tooluniverse-celltypist
+  args: []
+  python_requirements:
+    - celltypist==1.7.1
+    - mcp==1.30.0
+    - scanpy==1.11.5
+    - scikit-learn==1.8.0
+  env_refs:
+    - CELLTYPIST_SAFE_MODEL_DIR
+    - TOOLUNIVERSE_CELLTYPIST_MODELS
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  required_env_refs:
+    - CELLTYPIST_SAFE_MODEL_DIR
+    - TOOLUNIVERSE_REMOTE_DATA_ROOT
+  integrities:
+    darwin-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    darwin-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    linux-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-arm64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+    win32-x64: sha256:c3879d3c304616045bfbaa2557abcc60897166bfa44f907881debf68152bcc18
+verification:
+  status: runtime-tested
+  checked_at: 2026-12-08
+  runtime_tested: true
+  tested_platforms:
+    - linux-x64
+  runtime_tool_names:
+    - run_celltypist_annotate
+  evidence:
+    - Reviewed the fixed ToolUniverse CellTypist module and the upstream CellTypist 1.7.1 dependency.
+    - Installed the stdio service and verified labels on a synthetic expression matrix in an offline named DSH Profile.
