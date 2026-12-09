@@ -1,9 +1,7 @@
 <!-- LOCKED: false -->
 # AGENTS.md
 
-Read `docs/architecture.zh.md` before changing catalog schemas, adapters, writers, or installation metadata.
-
-Follow `docs/product-principles.zh.md` for product scope and tradeoffs. Prioritize the complete discover/use/create/improve/reuse path, reuse mature suitable tools, and keep maintenance-only capabilities optional rather than adding duplicate user flows or CLI backends.
+Read `docs/architecture.zh.md` before changing catalog schemas, adapters, writers, or installation metadata. It also defines product scope and tradeoffs: prioritize the complete discover/use/create/improve/reuse path, reuse mature suitable tools, and keep maintenance-only capabilities under `sagemed-cli-dev` rather than adding duplicate user flows or CLI backends.
 
 ## Scope
 
@@ -27,14 +25,14 @@ Follow `docs/product-principles.zh.md` for product scope and tradeoffs. Prioriti
 
 ## Catalog rules
 
-- One file under `data/plugins/` describes one installable DSH Distribution.
+- One file under `domain_resources/install/specs/` describes one installable DSH Distribution.
 - Generate install commands from structured distribution fields; catalog entries must not contain arbitrary shell commands.
 - Record only verification actually performed. Source review, runtime operation, and scientific validation are separate states.
 - Do not describe an entry as diagnostic, clinically validated, safe, or treatment-grade without direct evidence.
 
 ## Code and tests
 
-- Keep `src/` grouped by domain (see `src/README.md`); bin entry points stay at the `src/` root.
+- Keep `cli/` organized by layer (`bin/`, `commands/`, `dev-commands/`, `core/`, `scripts/`, `tests/` — see `cli/README.md`).
 - Generated-component repair agents edit only their assigned workspace. Do not write repository-root package metadata, Profile patches, host CLI code, shared locks, or transaction files while repairing a component.
 - Use ESM TypeScript with strict type checking and explicit discriminated unions.
 - Validate YAML, JSON, Git, archive, process, and network inputs at their parser boundaries.

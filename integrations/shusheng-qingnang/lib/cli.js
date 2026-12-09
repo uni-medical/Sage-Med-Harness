@@ -20,15 +20,18 @@ const MEMO_TTL_MS = 15 * 60 * 1000
 const memo = new Map()
 
 async function relationCacheKey(cfg, argv) {
-  const catalog = resolve(cfg.catalogDir), cli = await realpath(join(catalog, 'dist', 'dsh-med.js'))
-  const capabilities = join(catalog, 'data', 'capabilities')
-  const names = await readdir(capabilities).catch(error => { if (error.code === 'ENOENT') return []; throw error })
+  const catalog = resolve(cfg.catalogDir), cli = await realpath(join(catalog, 'dist', 'bin', 'sagemed-cli.js'))
+  const graphDirs = [join(catalog, 'graph', 'capabilities'), join(catalog, 'graph', 'relations'), join(catalog, 'graph', 'compositions')]
+  const graphFiles = (await Promise.all(graphDirs.map(async dir => {
+    const names = await readdir(dir).catch(error => { if (error.code === 'ENOENT') return []; throw error })
+    return names.filter(name => name.endsWith('.json') || name.endsWith('.json.gz')).sort().map(name => join(dir, name))
+  }))).flat()
   const scope=inventoryScope(cfg.inventoryRoot??defaultInventoryRoot())
   const inventory = scope.user
-  const files = [cli, join(catalog, 'data', 'entry-index.json'), join(catalog, 'data', 'standardization', 'entries.jsonl'),
-    join(catalog, 'data', 'entry-qa-policy.json'), join(catalog, 'data', 'entry-support.json'),
+  const files = [cli, join(catalog, 'domain_resources', 'entry-index.json'), join(catalog, 'domain_resources', 'semantics', 'entries.jsonl'),
+    join(catalog, 'domain_resources', 'policies', 'entry-qa-policy.json'), join(catalog, 'domain_resources', 'policies', 'dev', 'overrides.json'),
     join(inventory, 'index.json'),join(scope.formal,'index.json'),scope.policy,
-    ...names.filter(name => name.endsWith('.json')).sort().map(name => join(capabilities, name))]
+    ...graphFiles]
   const inputs = await Promise.all(files.map(async path => {
     try { const info = await stat(path, { bigint: true }); return [path, String(info.ino), String(info.size), String(info.mtimeNs)] }
     catch (error) { if (error.code === 'ENOENT') return [path, null]; throw error }
@@ -76,7 +79,7 @@ export async function runCli(cfg, args, { timeoutMs = 120000, signal } = {}) {
   // Relation IDs alone do not identify a catalog or its mutable user overlay.
   // Scope reuse to the actual executable, full argv and current local inputs.
   const cmd = finalArgs[0]
-  const cacheable = cmd === 'relations' && finalArgs.length >= 2
+  const cacheable = cmd === 'neighbors' && finalArgs.length >= 2
   // Cache metadata is an optimization. If it cannot be read, let the native
   // invocation return its ordinary result or CliError instead of a stat error.
   const ckey = cacheable ? await relationCacheKey(cfg, finalArgs).catch(() => null) : null
@@ -86,7 +89,7 @@ export async function runCli(cfg, args, { timeoutMs = 120000, signal } = {}) {
     if (hit !== undefined) return hit
   }
   try {
-    const { stdout } = await execFileP(process.execPath, ['dist/dsh-med.js', ...finalArgs], {
+    const { stdout } = await execFileP(process.execPath, ['dist/bin/sagemed-cli.js', ...finalArgs], {
       cwd: cfg.catalogDir,
       env:inventoryEnvironment(scope),
       maxBuffer: 96 * 1024 * 1024,
@@ -111,30 +114,27 @@ export async function runCli(cfg, args, { timeoutMs = 120000, signal } = {}) {
 
 /** search --json → compact rows for model consumption. */
 export async function cliSearch(cfg, { query, type, limit = 8, signal }) {
-  // The top-level search command persists records in the source checkout.
-  // query --action is the native read-only directory interface.
-  const action = { kind: 'search', query, limit: Math.max(1, Math.min(30, type ? limit * 3 : limit)), maxBytes: 32768 }
-  const args = ['query', query, '--action', JSON.stringify(action)]
+  const args = ['search', query, '--limit', String(Math.max(1, Math.min(30, limit)))]
+  if (type) args.push('--type', type)
   const res = await runCli(cfg, args, { timeoutMs: 60000, signal })
-  if (res.items?.some(item => item.kind !== 'record')) throw new CliError('Search page is fragmented; inspect the selected Entry with med_cli and the native pagination options')
-  const rows = (res.items ?? []).filter(item => item.kind === 'record').map(item => item.value).filter(row => !type || row.type === type).slice(0, limit)
+  const rows = (res.entries ?? []).filter(row => !type || row.type === type).slice(0, limit)
   return rows.map(r => ({
-    id: r.entryId,
-    name: r.standardized?.name ?? r.name ?? null,
+    id: r.id,
+    name: r.name ?? null,
     type: r.type ?? null,
     provider: r.provider ?? null,
-    stars: r.popularity?.kind === 'stars' ? r.popularity.value : null,
-    description: String(r.descriptionPreview ?? '').slice(0, 200),
-    installability: r.installability ?? null,
-    requiresAllowUnreviewed: !!r.requiresAllowUnreviewed,
-    searchScore: typeof r.ranking?.score === 'number' ? Math.round(r.ranking.score * 100) / 100 : null,
+    stars: null,
+    description: String(r.description ?? '').slice(0, 200),
+    installability: r.availability?.installationRoute ?? null,
+    requiresAllowUnreviewed: r.trust !== 'formal',
+    searchScore: typeof r.score === 'number' ? Math.round(r.score * 100) / 100 : null,
     executable: false, runtimeVerified: false,
   }))
 }
 
-/** relations --json → compact neighbor summary (the full payload is huge). */
+/** neighbors --mode relations --json → compact neighbor summary (the full payload is huge). */
 export async function cliRelations(cfg, { id, signal }) {
-  const res = await runCli(cfg, ['relations', id], { timeoutMs: 180000, signal })
+  const res = await runCli(cfg, ['neighbors', id, '--mode', 'relations'], { timeoutMs: 180000, signal })
   const out = {
     entry: null,
     capabilities: [],

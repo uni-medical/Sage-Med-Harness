@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/readme/logo.png" width="96" height="96" alt="书生·青囊 · Sage Med-Harness 标志" /></p>
+<p align="center"><img src="docs/assets/logo.png" width="96" height="96" alt="书生·青囊 · Sage Med-Harness 标志" /></p>
 
 <h1 align="center">Sage Med-Harness</h1>
 
@@ -9,8 +9,8 @@
   <a href="https://www.npmjs.com/package/sagemed-harness"><img src="https://img.shields.io/npm/v/sagemed-harness?style=flat-square&amp;logo=npm&amp;label=sagemed-harness&amp;color=2f6f5e" alt="sagemed-harness npm 包" /></a>
   <a href="https://github.com/uni-medical/Sage-Med-Harness"><img src="https://img.shields.io/github/stars/uni-medical/Sage-Med-Harness?style=flat-square&amp;logo=github&amp;color=2f6f5e" alt="GitHub Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/CLI_%26_catalog-CC0--1.0-426f9b?style=flat-square" alt="CLI 与目录许可证：CC0-1.0" /></a>
-  <a href="docs/ecosystem-licenses.md"><img src="https://img.shields.io/badge/Workbench-MIT-426f9b?style=flat-square" alt="工作台自有代码许可证：MIT" /></a>
-  <a href="docs/ecosystem-release.zh.md#安装-cli"><img src="https://img.shields.io/badge/Node.js-24.9%2B-43853d?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="使用环境：Node.js 24.9+" /></a>
+  <a href="docs/licenses.md"><img src="https://img.shields.io/badge/Workbench-MIT-426f9b?style=flat-square" alt="工作台自有代码许可证：MIT" /></a>
+  <a href="docs/install.zh.md#安装-cli"><img src="https://img.shields.io/badge/Node.js-24.9%2B-43853d?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="使用环境：Node.js 24.9+" /></a>
   <a href="https://uni-medical.github.io/sage-med-harness-homepage/"><img src="https://img.shields.io/badge/Website-Sage_Med--Harness-2f6f5e?style=flat-square" alt="Sage Med-Harness 官网" /></a>
 </p>
 
@@ -25,7 +25,7 @@
 
 书生·青囊（Sage Med-Harness）汇集万级医学 **Skill、MCP、CLI 和 DSH 插件**，让医学能力可以被发现、理解、组合与复用。依托 **DSH 智能体工作台** 与 **sagemed-cli**，智能体从真实医学任务出发，按需装配组件，在执行反馈中持续演进。
 
-<p align="center"><img src="assets/readme/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
+<p align="center"><img src="docs/assets/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
 
 ## 核心能力
 
@@ -49,12 +49,12 @@
 
 | 智能体工作台 |
 | :---: |
-| <a href="assets/readme/workbench.zh.png"><img src="assets/readme/workbench.zh.png" alt="Sage Med-Harness 智能体工作台：从一个医学问题开始，在对话中组合组件、执行任务并保存复用。" /></a> |
+| <a href="docs/assets/workbench.zh.png"><img src="docs/assets/workbench.zh.png" alt="Sage Med-Harness 智能体工作台：从一个医学问题开始，在对话中组合组件、执行任务并保存复用。" /></a> |
 | 从一个医学问题开始，在对话中组合组件、执行任务并保存复用。 |
 
 | 组件生态 | 能力星图 |
 | :---: | :---: |
-| <a href="assets/readme/catalog.zh.png"><img src="assets/readme/catalog.zh.png" alt="组件生态：检索组件、查看质量信息并接入任务。" /></a> | <a href="assets/readme/atlas.zh.png"><img src="assets/readme/atlas.zh.png" alt="能力星图：探索依赖、配套、替代与共现关系。" /></a> |
+| <a href="docs/assets/catalog.zh.png"><img src="docs/assets/catalog.zh.png" alt="组件生态：检索组件、查看质量信息并接入任务。" /></a> | <a href="docs/assets/atlas.zh.png"><img src="docs/assets/atlas.zh.png" alt="能力星图：探索依赖、配套、替代与共现关系。" /></a> |
 | 浏览万级组件、查看质量信息并带入任务。 | 在交互图谱中探索组件依赖、配套、替代与共现关系。 |
 
 ## 快速开始
@@ -88,7 +88,7 @@
 2. **打开并开始使用**
    - 点击侧边栏的 **Sage Med-Harness**，输入研究任务或从 **组件生态** / **能力星图** 选择组件带入，在对话中试用并保存到「我的智能体」。
 
-[工作台安装与离线生态包指南](docs/ecosystem-release.zh.md#安装智能体工作台)
+[工作台安装与离线生态包指南](docs/install.zh.md#安装智能体工作台)
 
 ---
 
@@ -114,19 +114,19 @@ sagemed-cli install --list
 sagemed-cli uninstall "<installation-id>"
 ```
 
-安装回执仅记录实际通过的验证阶段，详见 [CLI 使用指南](CLI.zh.md#安装组件)。
+安装回执仅记录实际通过的验证阶段，详见 [CLI 使用指南](docs/cli.zh.md#安装组件)。
 
 安装 GitHub Skill 时，安装器从固定来源整理 `SKILL.md` 的文件名和 YAML 声明，保留正文和调用约束，并用已审核的目录元数据补齐缺项。含义不明确的声明需审核。用安装回执中的 `plan.details.skillRuntimeName` 可以在 DSH 中按名查找 Skill。
 
 #### 2. 把任务直接交给 Agent（`metaharness`）
 
-完成一次[运行环境与模型配置](README.metaharness.zh.md#开始使用)后，直接用自然语言描述任务：
+完成一次[运行环境与模型配置](docs/metaharness.zh.md#开始使用)后，直接用自然语言描述任务：
 
 ```bash
 sagemed-cli metaharness "整理当前目录的肺癌文献，生成带来源的证据表和中文简报"
 ```
 
-Agent 自动检索、组合、安装并执行所需组件，并依据反馈持续迭代、保留版本与修改依据。[Meta Harness 使用指南](README.metaharness.zh.md)
+Agent 自动检索、组合、安装并执行所需组件，并依据反馈持续迭代、保留版本与修改依据。[Meta Harness 使用指南](docs/metaharness.zh.md)
 
 #### 3. 创造新组件
 
@@ -147,12 +147,12 @@ sagemed-cli create "参考开源仓库封装组件" --from https://github.com/or
 <details>
 <summary>端到端演练：起草 → 审阅 → 独立验收与自动修复 → 安装</summary>
 
-以下使用仓库自带的合成证据示例演示（需先完成 [CLI 构建](docs/metaharness-reference.zh.md#2-安装-cli) 与 [DSH 与模型配置](docs/metaharness-reference.zh.md#4-配置模型与永久插件)）。
+以下使用仓库自带的合成证据示例演示（需先完成 [CLI 构建](docs/metaharness.zh.md#2-安装-cli) 与 [DSH 与模型配置](docs/metaharness.zh.md#4-配置模型与永久插件)）。
 
 **1. 生成草稿**：返回 `review-required` 和退出码 2 表示等待审阅，读取输出中的 `draft.draftId`。
 
 ```bash
-SAMPLE=examples/metaharness/context
+SAMPLE=docs/examples/metaharness/context
 OUT=runs/paper-evidence-demo
 mkdir -p "$OUT"
 sagemed-cli create '按方法笔记实现证据上下文，严格保留提示段落名和默认文本。' \
@@ -170,35 +170,35 @@ sagemed-cli install ENTRY_ID --profile my-profile
 
 需要修改自测或设计时，执行 `sagemed-cli create revise --draft DRAFT_ID --feedback "修改意见"` 生成子草稿后重复第 2 步。
 
-[完整 CLI 参数](docs/cli-reference.zh.md#create-从需求论文或仓库创造组件) · [终端端到端装配（Meta Harness）](README.metaharness.zh.md)
+[完整 CLI 参数](docs/cli.zh.md) · [终端端到端装配（Meta Harness）](docs/metaharness.zh.md)
 
 </details>
 
 <details>
 <summary>评估组件质量</summary>
 
-配置[评估引擎](docs/ecosystem-qc.zh.md#环境与使用)、组件清单与模型接口后运行：
+配置[评估引擎](docs/evaluate.zh.md#环境与使用)、组件清单与模型接口后运行：
 
 ```bash
 sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-sources
 ```
 
-评估风险披露、文档完备、接口一致性、可维护性、成本意识和医学相关性，生成带理由与证据的质量卡。[评估指南](docs/ecosystem-qc.zh.md)
+评估风险披露、文档完备、接口一致性、可维护性、成本意识和医学相关性，生成带理由与证据的质量卡。[评估指南](docs/evaluate.zh.md)
 
 </details>
 
-[安装与目录设置](docs/ecosystem-release.zh.md#安装-cli) · [离线生态包](docs/ecosystem-release.zh.md#离线生态包) · [完整 CLI 使用指南](CLI.zh.md)
+[安装与目录设置](docs/install.zh.md#安装-cli) · [离线生态包](docs/install.zh.md#离线生态包) · [完整 CLI 使用指南](docs/cli.zh.md)
 
 ## 文档
 
 | 想做什么 | 阅读文档 |
 | :--- | :--- |
-| 安装 CLI 或工作台 | [安装指南](docs/ecosystem-release.zh.md) |
-| 检索、安装和创造组件 | [CLI 使用指南](CLI.zh.md) |
-| 执行任务、改进并复用智能体 | [Meta Harness](README.metaharness.zh.md) |
-| 为组件评分并生成质量卡 | [组件质量评估](docs/ecosystem-qc.zh.md) |
+| 安装 CLI 或工作台 | [安装指南](docs/install.zh.md) |
+| 检索、安装和创造组件 | [CLI 使用指南](docs/cli.zh.md) |
+| 执行任务、改进并复用智能体 | [Meta Harness](docs/metaharness.zh.md) |
+| 为组件评分并生成质量卡 | [组件质量评估](docs/evaluate.zh.md) |
 | 开发与接入 | [架构说明](docs/architecture.zh.md) |
-| 了解使用与分发许可 | [许可证与来源范围](docs/ecosystem-licenses.md) |
+| 了解使用与分发许可 | [许可证与来源范围](docs/licenses.md) |
 
 欢迎通过 [Issues](https://github.com/uni-medical/Sage-Med-Harness/issues) 和 [Pull Requests](https://github.com/uni-medical/Sage-Med-Harness/pulls) 贡献组件、改进文档或反馈问题。
 
@@ -208,4 +208,4 @@ sagemed-cli evaluate run --config ./my-evaluation/run.yaml --live --fetch-source
 
 ## 许可
 
-Sage Med-Harness 自有 CLI 与目录贡献采用 **[CC0-1.0](LICENSE)**；工作台插件自有代码采用 **MIT**。第三方组件、依赖与服务保留各自的许可证和条款，详见[许可范围](docs/ecosystem-licenses.md)。
+Sage Med-Harness 自有 CLI 与目录贡献采用 **[CC0-1.0](LICENSE)**；工作台插件自有代码采用 **MIT**。第三方组件、依赖与服务保留各自的许可证和条款，详见[许可范围](docs/licenses.md)。

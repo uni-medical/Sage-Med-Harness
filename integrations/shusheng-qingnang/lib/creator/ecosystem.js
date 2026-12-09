@@ -33,15 +33,15 @@ const execFileP = (file, args, options) => new Promise((resolve, reject) => {
   child.stderr?.on('data', bytes => onOutput?.(String(bytes), 'stderr'));
 });
 const MAX_OUTPUT = 4 * 1024 * 1024;
-const STATIC_INTERFACE_FILES = ['dist/dsh-med.js', 'dist/cli/organized-directory-cli.js', 'dist/directory/directory-agent-tools.js',
-  'data/entry-index.json', 'data/standardization/entries.jsonl', 'data/capabilities/index.json',
-  'data/capabilities/interfaces.json', 'data/cli-entry-migrations.json', 'data/sources/dsh-native-runtime.json'];
+const STATIC_INTERFACE_FILES = ['dist/bin/sagemed-cli.js', 'dist/commands/inspect/inspect-cli.js', 'dist/core/graph/directory-agent-tools.js',
+  'domain_resources/entry-index.json', 'domain_resources/semantics/entries.jsonl', 'graph/capabilities/index.json',
+  'graph/capabilities/interfaces.json', 'domain_resources/policies/dev/overrides.json', 'runtime_controls/native-runtime.json'];
 
 async function staticInterfaceStamp(source, scope) {
   if (!source) return null;
   const mutableFiles = [
     join(scope.user, 'index.json'), join(scope.user, '.inventory-transaction.json'), join(scope.formal, 'index.json'),
-    join(source, 'data/cli-catalog-rebinding.json'), join(source, 'data/entry-intake-publishing.json'),
+    join(source, 'domain_resources/policies/dev/.cli-catalog-rebinding.json'), join(source, 'domain_resources/policies/dev/.entry-intake-publishing.json'),
   ];
   const info = file => lstat(file, {bigint:true}).catch(error => {
     if (error.code !== 'ENOENT') throw error;
@@ -225,7 +225,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
   const scope=inventoryScope(inventory),formal=scope.formal;
   const configuration = createComponentConfiguration({root:absoluteRoot,provider:credentials});
   const state = join(absoluteRoot, 'ecosystem-state'), offlineApi = join(state, 'offline-apis.json');
-  const cli = source ? join(source, 'dist', 'dsh-med.js') : null;
+  const cli = source ? join(source, 'dist', 'bin', 'sagemed-cli.js') : null;
   assert(!source || !within(source, absoluteRoot), 'ecosystem writable root cannot be inside the source catalog');
   const timeout = cfg.ecosystemTimeoutMs ?? 300000;
   assert(Number.isSafeInteger(timeout) && timeout >= 1000 && timeout <= 300000, 'invalid ecosystem timeout');
@@ -236,7 +236,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
   const missingCli = cause => Object.assign(cliSetupError(cause), {
     operationPerformed: false, runtimeVerified: false,
     required: ['ecosystemDir or catalogDir'],
-    next: 'Set ecosystemDir (or catalogDir) in this plugin configuration to a built DSH-Med directory containing dist/dsh-med.js. Reload the plugin after changing configuration, then retry. The bundled component catalog remains available.',
+    next: 'Set ecosystemDir (or catalogDir) in this plugin configuration to a built SageMed directory containing dist/bin/sagemed-cli.js. Reload the plugin after changing configuration, then retry. The bundled component catalog remains available.',
   });
 
   async function preparedCliProtocol({entryId,operationId}, record) {
@@ -316,7 +316,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
             next: request.install ? 'Inspect the native receipt and files in the isolated component home before reconciling this interrupted preparation. Do not delete files or blindly retry.' : 'Inspect draft history and reconcile the previous operation before any manual retry.', executable: false, runtimeVerified: false};
         }
         if (request.create) {
-          const protocolFile = join(source, 'dist', 'authoring', 'create-cli.js');
+          const protocolFile = cliDistFile(source, 'create-cli.js');
           await noLinks(protocolFile, true);
           const info = await lstat(protocolFile).catch(error => {if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;});
           if (!info?.isFile()) return {status:'requires-cli-update', exitCode:null, operationPerformed:false, source,

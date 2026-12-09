@@ -6,8 +6,8 @@ import {cliDistFile} from './cli-dist.js'
  * Never discover executables via cwd, PATH, a global npm install or the network. */
 export function bundledRuntimeDir(packageDir) {
   const bundled = join(packageDir, 'runtime', 'dsh-med')
-  const entry = statSync(join(bundled, 'dist', 'dsh-med.js'), {throwIfNoEntry:false})
-  return entry?.isFile() && statSync(join(bundled, 'data'), {throwIfNoEntry:false})?.isDirectory() ? bundled : undefined
+  const entry = statSync(join(bundled, 'dist', 'bin', 'sagemed-cli.js'), {throwIfNoEntry:false})
+  return entry?.isFile() && statSync(join(bundled, 'domain_resources'), {throwIfNoEntry:false})?.isDirectory() ? bundled : undefined
 }
 
 // The retrieval contract this plugin requires from any CLI it loads. A CLI that

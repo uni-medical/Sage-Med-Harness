@@ -336,7 +336,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
           return sendJson(res, { id, quality: catalog.quality[id] ?? null })
         }
         if (req.method === 'GET' && p === '/neighbors') {
-          const res2 = await runCli(scopedCliCfg, ['relations', q.get('id') ?? ''], { timeoutMs: 180000 })
+          const res2 = await runCli(scopedCliCfg, ['neighbors', q.get('id') ?? '', '--mode', 'relations'], { timeoutMs: 180000 })
           return sendJson(res, compactRelations(res2))
         }
         if (req.method === 'GET' && p === '/search') {

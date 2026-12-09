@@ -11,6 +11,7 @@ import {compileMarketQuery,matchesMarketQuery,rankMarketSearch,rankMarketBrowse,
 import {cliDistFile} from './cli-dist.js'
 import {assertInventoryPaths,inventoryScope} from './inventory-scope.js'
 import {reviewedLongevityMetadataEntry} from './creator/longevity-mcp-queries.js'
+import {dataFilePath} from './data-file.js'
 
 export const MARKET_LAYERS=['capability','orchestration','contextMemory','permissions','evaluationFeedback']
 const TYPES=['skill','mcp','cli','dsh-plugin'],RISKS=['green','amber','red','grey','none']
@@ -27,7 +28,7 @@ const repoKey=value=>text(value).trim().replace(/^https?:\/\/(?:www\.)?github\.c
 export function marketInstallFingerprint(cfg, inventoryRoot) {
  const root=cfg.ecosystemDir||cfg.catalogDir
  if(typeof root!=='string'||!root)return ''
- const files=['entry-index.json','entry-index.json.gz'].map(file=>path.join(root,'data',file))
+ const files=['entry-index.json','entry-index.json.gz'].map(file=>path.join(root,'domain_resources',file))
  if(inventoryRoot!==undefined){
   const scope=inventoryScope(inventoryRoot)
   files.push(path.join(scope.formal,'index.json'),path.join(scope.formal,'install.json'),path.join(scope.user,'index.json'))
@@ -41,7 +42,7 @@ export function marketInstallFingerprint(cfg, inventoryRoot) {
 /** Use the same native reader and Profile inventory as the installation command. */
 export async function loadMarketInstallEntries(cfg, inventoryRoot){
  const root=cfg.ecosystemDir||cfg.catalogDir
- if(typeof root!=='string'||!root||!fs.existsSync(path.join(root,'dist','dsh-med.js')))return undefined
+ if(typeof root!=='string'||!root||!fs.existsSync(path.join(root,'dist','bin','sagemed-cli.js')))return undefined
  if(inventoryRoot!==undefined){
   const scope=inventoryScope(inventoryRoot)
   if(fs.existsSync(path.join(scope.formal,'index.json'))){
@@ -101,7 +102,7 @@ function currentCatalogTool(entry) {
 }
 
 function loadMarketInstallBindings(dataDir,snapshotBytes){
- const file=path.join(dataDir,'market-install-bindings.json')
+ const file=dataFilePath(dataDir,'market-install-bindings.json')
  let stat
  try{stat=fs.lstatSync(file)}catch(error){if(error.code==='ENOENT')return new Map();throw error}
  if(!stat.isFile()||stat.isSymbolicLink()||stat.size>1024*1024)throw Error('Invalid marketplace install binding file')
@@ -137,12 +138,12 @@ function mergeCardLocale(base, en) {
  return {...base,risk:en.risk??base.risk,function:en.function??base.function,behaviour:en.behaviour??base.behaviour,compatibility:en.compatibility??base.compatibility,quality,medical:en.medical??base.medical}
 }
 export function createReferenceMarket(catalog,legacy,installEntries){
- const file=path.join(catalog.dataDir,'market-reference.json.gz')
+ const file=dataFilePath(catalog.dataDir,'market-reference.json.gz')
  let bytes;try{bytes=fs.readFileSync(file)}catch(e){if(e.code==='ENOENT')return legacy;throw e}
  const data=JSON.parse(gunzipSync(bytes,{maxOutputLength:80*1024*1024}).toString('utf8'))
  if(data.schemaVersion!==1||!Array.isArray(data.components)||!data.provenance?.referenceCommit)throw Error('Unsupported marketplace reference snapshot')
  let enCards=null
- const getEnCards=()=>{if(enCards===null){try{enCards=JSON.parse(gunzipSync(fs.readFileSync(path.join(catalog.dataDir,'market-user-cards.en.json.gz')),{maxOutputLength:64*1024*1024}).toString('utf8')).cards??{}}catch{enCards={}}}return enCards}
+ const getEnCards=()=>{if(enCards===null){try{enCards=JSON.parse(gunzipSync(fs.readFileSync(dataFilePath(catalog.dataDir,'market-user-cards.en.json.gz')),{maxOutputLength:64*1024*1024}).toString('utf8')).cards??{}}catch{enCards={}}}return enCards}
  const displayMetadata=loadDisplayMetadata(catalog.dataDir,bytes,data.components)
  const cardBindings=loadMarketCardBindings(catalog.dataDir,bytes,data.components)
  const installBindings=loadMarketInstallBindings(catalog.dataDir,bytes)

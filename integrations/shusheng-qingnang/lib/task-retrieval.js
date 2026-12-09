@@ -36,7 +36,7 @@ export function createTaskRetrieval(cfg, catalog, { importModule, inventoryRoot 
   const loadModule = importModule ?? (url => import(url))
   const scopedInventory = inventoryRoot === undefined ? undefined : resolve(inventoryRoot)
   const scope = scopedInventory === undefined ? null : inventoryScope(scopedInventory)
-  const formalOptions = scope ? {formalRoot:scope.formal} : {formalRoot:resolve(cfg.catalogDir||'.','data','formal-inventory')}
+  const formalOptions = scope ? {formalRoot:scope.formal} : {formalRoot:resolve(cfg.catalogDir||'.','runtime_controls')}
   let modulesPromise, queryPlannerPromise, indexPromise, currentIndex, snapshot
   const DEFAULT_WARMUP_QUERY = '检索神经肿瘤相关论文，读取摘要并追踪引用'
   const INDEX_FAST_TTL_MS = 15_000
@@ -48,14 +48,14 @@ export function createTaskRetrieval(cfg, catalog, { importModule, inventoryRoot 
     const root = resolve(cfg.catalogDir || '.')
     const userRoot = scopedInventory ?? resolve(process.env.DSH_MED_USER_INVENTORY || join(homedir(), '.dsh-med', 'user-inventory'))
     const paths = [
-      join(root, 'data', 'capabilities', 'index.json'),
-      join(root, 'data', 'capabilities', 'index.json.gz'),
-      join(root, 'data', 'capabilities', 'retrieval-quality.json'),
-      join(root, 'data', 'capabilities', 'retrieval-quality.json.gz'),
-      join(root, 'data', 'entry-index.json'),
-      join(root, 'data', 'entry-index.json.gz'),
-      join(root, 'data', 'standardization', 'entries.jsonl'),
-      join(root, 'data', 'standardization', 'entries.jsonl.gz'),
+      join(root, 'graph', 'capabilities', 'index.json'),
+      join(root, 'graph', 'capabilities', 'index.json.gz'),
+      join(root, 'graph', 'capabilities', 'retrieval-quality.json'),
+      join(root, 'graph', 'capabilities', 'retrieval-quality.json.gz'),
+      join(root, 'domain_resources', 'entry-index.json'),
+      join(root, 'domain_resources', 'entry-index.json.gz'),
+      join(root, 'domain_resources', 'semantics', 'entries.jsonl'),
+      join(root, 'domain_resources', 'semantics', 'entries.jsonl.gz'),
       formalOptions.formalRoot,
       join(formalOptions.formalRoot, 'index.json'),
       userRoot,

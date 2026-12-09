@@ -1,0 +1,307 @@
+// LOCKED: false
+import {missingPublishedImplementations, nativePluginEntries, nativeSourcePath, withNativePluginRegistry} from '../../core/catalog/dsh-native-entries.js'
+import {isHarnessRole, type HarnessRole, type EntryHarness} from '../create/entry-harness.js'
+import assert from 'node:assert/strict'
+import {createHash, randomUUID} from 'node:crypto'
+import {lstat, mkdir, mkdtemp, open, readdir, rename, rm, unlink, writeFile} from 'node:fs/promises'
+import {statDataFile} from '../../core/shared/data-file.js'
+import {dirname, join, resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {loadEntryIndex, parseEntryIndex, entryIndexResult, type CatalogUnitEntry} from '../../core/catalog/entry-index.js'
+import {parseCapabilityRegistry, type CapabilityRegistry} from '../../core/graph/capability-registry.js'
+import {buildCapabilityRetrievalIndex, retrieveCapabilities, type CapabilityRetrievalIndex, type RetrievalHit} from './capability-retrieval.js'
+import {semanticDirectoryNeighbors, type DirectorySemanticNeighbor} from '../../core/graph/directory-semantic-neighbors.js'
+import {parseDirectoryTaskSpec} from '../../core/graph/directory-task-spec.js'
+import {applyRegistryEdits, defaultEntryEditPolicyPath, legacyEntryEditPolicyPath, loadEntryEditPolicy, type EntryEditPolicy} from '../../core/catalog/entry-edit-policy.js'
+import {INTAKE_DECISIONS, assertNoIntakePublication, publishedIntakeIds} from '../../core/catalog/entry-intake-state.js'
+import {assertIntakePath, readIntakeFile} from '../../core/shared/fs-lock.js'
+import {snapshotDigest} from '../../core/shared/snapshot-digest.js'
+import {my_logger} from '../../core/shared/my-logger.js'
+import {rankSearchResults} from './search.js'
+import type {ComponentType, SearchResult} from '../../core/catalog/marketplace-types.js'
+import {createSearchRecord, matchesSearchFilters, saveSearchRecord, type SearchRecord} from './search-record.js'
+import {loadUserInventory, userInventoryPath, withUserInventory, userInventoryView} from '../../core/catalog/user-inventory.js'
+import {assessEntryCompatibility, probeLocalEnvironment, type EntryRuntimeCompatibility} from '../../core/installer/runtime/environment-compat.js'
+import {loadRetrievalQuality, type RetrievalQualityState} from './retrieval-quality.js'
+import {PACKAGE_ROOT, REPO_PATHS} from '../../core/shared/paths.js'
+
+export const searchHelp = `sagemed-cli search：搜索能力或全量导出
+
+  sagemed-cli search "需求" [--type TYPE] [--role ROLE] [--limit N]
+  sagemed-cli search export
+
+检索本地已登记的 Formal Entry，包含通过准入的论文生成组件。
+按需求直接检索后，自动利用 neighbors 补充一层上游、下游和替代候选。
+export 全量导出到包内 runs/search/all-entries/，不接受筛选参数。
+完整参数：sagemed-cli search --help-all
+`
+export const searchFullHelp = `${searchHelp}
+  sagemed-cli search QUERY [--type TYPE] [--source native|added] [--role ROLE]
+                 [--limit N]
+
+source 只接受 native（原生）或 added（已登记新增，含论文生成组件）。
+省略 source 时联合搜索两类 Formal Entry，不请求生成服务。
+type 按 Entry 类型筛选。role 按 environment、orchestration、contextMemory、permissions 或 evaluationFeedback 筛选。
+limit 为统一结果的最高数量，1..50，默认 50，按相关度裁剪。
+neighbors 从前 5 个直接命中项扩展一层，合并去重后统一应用 limit；精确 ID 查询保持精确匹配。
+关联来源在 match.neighbors 中说明，只表示目录能力匹配，不代表接口已联调。
+终端显示可读结果；程序调用自动返回 JSON，无需格式开关或分页参数。
+queryId、total、entries 对应同一 Formal Entry 集合。使用所选 Entry 的 id 生成或编辑 Harness。
+领域写进 query；Formal 不表示业务已验证。
+`
+
+export interface SearchEntry {
+  id: string; type: ComponentType; name: string; description: string
+  capabilities: Array<Record<string, unknown>>; source: unknown; tags: string[]
+  trust: 'formal' | 'candidate' | null; searchable: boolean; planned: boolean
+  availability: {installationRoute: string | null; serviceAvailable: boolean | null; runtime: 'not-assessed'}
+  inventoryOrigin?: {kind: 'native' | 'added'; route: 'catalog' | 'intake' | 'user-inventory'}
+  harness?: EntryHarness
+  sourceEntryId?: string
+  sourceEntrySha256?: string
+  runtimeCompatibility?: EntryRuntimeCompatibility
+  mirrorCount?: number
+}
+export interface SearchSnapshot {
+  snapshotId: string; entries: SearchEntry[]; registry?: CapabilityRegistry
+  policy?: EntryEditPolicy; sources: Record<string, string | null>; assertCurrent(): Promise<void>
+  quality?: RetrievalQualityState
+}
+export interface SearchFilters {harness?: EntryHarness; role?: HarnessRole; types?: ComponentType[]; source?: 'native' | 'added'}
+type SearchNeighbor = Pick<DirectorySemanticNeighbor, 'kind' | 'basis' | 'match' | 'runtimeVerified'> & {seedEntryId: string}
+type NeighborSearchHit = RetrievalHit & {neighbors?: SearchNeighbor[]}
+
+/** 数据：直接命中、当前索引及合格集合；算法：复用 neighbors 扩展前五项的一层关系，按种子相关度和关系数量降权，去重后排序。 */
+function expandSearchNeighbors(index: CapabilityRetrievalIndex, query: string, direct: RetrievalHit[], allowed: ReadonlySet<string>): NeighborSearchHit[] {
+  if (!direct.length || /^(?:skill|mcp|cli|dsh-plugin|cap):/.test(query)) return direct
+  const registry = {...index.viewRegistry,
+    implementations: index.viewRegistry.implementations.filter(entry => allowed.has(entry.id)),
+    capabilities: index.viewRegistry.capabilities.filter(capability => allowed.has(capability.implementationId))}
+  const task = parseDirectoryTaskSpec(query), rows = new Map<string, NeighborSearchHit>(direct.map(hit => [hit.entryId, {...hit, capabilityIds: [...hit.capabilityIds], channels: [...hit.channels]}]))
+  const genericTypes = new Set(['string', 'text', 'number', 'integer', 'boolean', 'object', 'json', 'array', 'file', 'files', 'data', 'table', 'csv', 'url', 'uri'])
+  for (const seed of direct.slice(0, 5)) {
+    // 只从本轮命中的能力扩展，避免一个多用途 Entry 的无关能力引入候选。
+    const matched = new Set(seed.capabilityIds)
+    const seedIndex = {...index, registry: {...registry, capabilities: registry.capabilities.filter(capability => capability.implementationId !== seed.entryId || !matched.size || matched.has(capability.id))}}
+    for (const mode of ['alternatives', 'complements'] as const) {
+      const neighbors = semanticDirectoryNeighbors(seedIndex, seed.entryId, mode, task).filter(row => row.match.kind !== 'io' || !genericTypes.has(row.match.source.port.semanticType.trim().toLowerCase()))
+      const support = seed.score * 0.5 / Math.sqrt(Math.max(1, neighbors.length))
+      for (const [position, neighbor] of neighbors.entries()) {
+        const row: NeighborSearchHit = rows.get(neighbor.entryId) ?? {entryId: neighbor.entryId, score: 0, capabilityIds: [], channels: [], viaClaimIds: [], meaning: 'retrieval-candidate-only'}
+        row.score = Math.max(row.score, support)
+        const match = neighbor.match, capabilityId = match.kind === 'shared-task' ? match.targetCapabilityId : match.source.entryId === neighbor.entryId ? match.source.capabilityId : match.target.capabilityId
+        if (!row.capabilityIds.includes(capabilityId)) row.capabilityIds.push(capabilityId)
+        row.channels.push({channel: 'neighbors-' + mode, rank: position + 1, rawScore: support})
+        row.neighbors ??= []
+        row.neighbors.push({seedEntryId: seed.entryId, kind: neighbor.kind, basis: neighbor.basis, match, runtimeVerified: false})
+        rows.set(row.entryId, row)
+      }
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.score - a.score || a.entryId.localeCompare(b.entryId))
+}
+
+/** 数据：包位置；算法：使用包目录确定固定导出路径，不随调用者 cwd 改变。 */
+export const defaultSearchRoot = (): string => PACKAGE_ROOT
+/** 数据：CLI 包目录；算法：拼接唯一的全量导出目录。 */
+export const defaultSearchExportDirectory = (): string => resolve(defaultSearchRoot(), 'runs/search/all-entries')
+
+/** 数据：文件字节；算法：计算导出、分页和变更核对共用的摘要。 */
+const sha = (bytes: string | Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
+
+/** 数据：当前产品、能力表及编辑策略；算法：核对所有来源身份后，仅投影展示信息，不重写原索引。 */
+export function projectSearchEntries(products: CatalogUnitEntry[], registry: CapabilityRegistry, policy: EntryEditPolicy, intakeIds: ReadonlySet<string> = new Set()): SearchEntry[] {
+  assert(products.length === registry.implementations.length, 'search source scope changed; rebuild the capability registry')
+  const implementations = new Map(registry.implementations.map(e => [e.id, e])), view = applyRegistryEdits(registry, policy)
+  const edited = new Map(view.implementations.map(e => [e.id, e])), excluded = new Set(view.searchExcludedEntryIds ?? [])
+  const capabilities = new Map<string, Array<Record<string, unknown>>>()
+  for (const c of registry.capabilities) {
+    const list = capabilities.get(c.implementationId) ?? []
+    list.push({...c, description: c.task, evidenceKind: 'catalog-claim'}); capabilities.set(c.implementationId, list)
+  }
+  return products.map(product => {
+    const raw = implementations.get(product.id), entry = edited.get(product.id)
+    assert(raw && entry && raw.type === product.type && raw.componentId === product.componentId && raw.source.repository.toLowerCase() === product.source.repository.toLowerCase() && raw.source.revision === product.source.revision && raw.selection === (product.selection ?? null), 'search source identity changed; rebuild capability registry: ' + product.id)
+    for (const c of capabilities.get(product.id) ?? []) {
+      const repository = product.source.repository.toLowerCase().replace(/\.git\/?$/, '').replace(/\/$/, '')
+      const expected = 'cap:' + snapshotDigest([product.id, product.type, repository, product.source.revision, product.componentId, product.selection ?? null, product.sourceName ?? product.name, c.task]).slice(0, 40)
+      assert(c.id === expected, 'search source tool name or capability identity changed; rebuild capability registry: ' + product.id)
+    }
+    const route = entryIndexResult(product)
+    return {id: product.id, ...(product.harness ? {harness: product.harness} : {}), type: product.type, name: entry.name, description: entry.description, inventoryOrigin: {kind: raw.userEntry || intakeIds.has(product.id) ? 'added' as const : 'native' as const, route: raw.userEntry ? 'user-inventory' as const : intakeIds.has(product.id) ? 'intake' as const : 'catalog' as const}, ...(raw.userEntry ? {sourceEntryId: raw.userEntry.stableId} : {}), capabilities: capabilities.get(product.id) ?? [], source: product.source, tags: entry.tags, trust: product.trust, searchable: !excluded.has(product.id) && !entry.planned, planned: entry.planned,
+      availability: {installationRoute: route.installability, serviceAvailable: null, runtime: 'not-assessed' as const}}
+  }).sort((a, b) => a.id.localeCompare(b.id))
+}
+
+/** 数据：当前标准目录与来源摘要；算法：检查完整身份及语义绑定，复用 RRF 数据并绑定当前快照。 */
+export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath = defaultEntryEditPolicyPath(), scope: 'formal' | 'all' = 'formal', qualityPath = resolve(root, REPO_PATHS.graphRetrievalQuality)): Promise<SearchSnapshot> {
+  const paths = [REPO_PATHS.entryIndex, REPO_PATHS.graphCapabilitiesIndex, REPO_PATHS.semanticsEntriesJsonl, REPO_PATHS.qaPolicy, REPO_PATHS.devOverrides].map(p => resolve(root, p))
+  paths.push(resolve(policyPath))
+  paths.push(nativeSourcePath(root))
+  if (!process.env.DSH_MED_ENTRY_POLICY) paths.push(legacyEntryEditPolicyPath())
+  const statKeys = async () => Promise.all(paths.map(async (p, n) => {
+    try {
+      const { info: s } = await statDataFile(p)
+      assert(!s.isSymbolicLink() && s.isFile(), 'invalid snapshot file: ' + p)
+      return `${s.ino}:${s.size}:${s.mtimeMs}:${s.ctimeMs}`
+    } catch (error) {
+      if (n >= 3 && (error as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw error
+    }
+  }))
+  const readBuffers = async () => {
+    await assertNoIntakePublication(root)
+    await (await import('../../dev-commands/catalog/catalog-maintenance.js')).assertNoCliCatalogPublication(root)
+    return Promise.all(paths.map(async (p, n) => readIntakeFile(p, n >= 3)))
+  }
+  const readDigests = async () => (await readBuffers()).map(bytes => bytes ? sha(bytes) : null)
+  const beforeStats = await statKeys()
+  const rawBuffers = await readBuffers()
+  const before = rawBuffers.map(bytes => bytes ? sha(bytes) : null)
+  const [products, policy] = await Promise.all([
+    parseEntryIndex(JSON.parse(rawBuffers[0]!.toString('utf8'))),
+    loadEntryEditPolicy(policyPath),
+  ])
+  const registry = parseCapabilityRegistry(JSON.parse(rawBuffers[1]!.toString('utf8')))
+  assert(registry.semanticsSha256 === before[2], 'search semantic data changed; rebuild the capability registry')
+  const intakeIds = publishedIntakeIds(products, rawBuffers[4])
+  const publishedIntake = missingPublishedImplementations(registry, products.entries, intakeIds)
+  const runtime = nativePluginEntries(root)
+  // 检索只绑定 Formal 视图。Candidate 的登记或检查不应使无关的正式能力查询失效。
+  const readUser = async () => userInventoryView(await loadUserInventory(), scope)
+  const user = await readUser(), userDigest = snapshotDigest({locked: user._locked, digest: user.digest})
+  const union = withUserInventory(withNativePluginRegistry(registry, runtime, publishedIntake), user)
+  const quality = await loadRetrievalQuality(union, qualityPath)
+  if (union.userInventory) union.userInventory.scope = scope
+  const entries = projectSearchEntries([...products.entries, ...runtime, ...user.entries.map(row => row.entry)], union, policy, intakeIds), sources = Object.fromEntries(paths.map((p, n) => [p, before[n]!]))
+  sources[userInventoryPath() + '#' + scope] = userDigest
+  sources['retrieval-quality:prior-v1'] = quality.diagnostics.bindingDigest
+  const userRows = new Map(user.entries.map(row => [row.id, row]))
+  for (const entry of entries) if (entry.inventoryOrigin?.route === 'user-inventory') entry.sourceEntrySha256 = snapshotDigest(userRows.get(entry.id)!.raw)
+  const assertCurrent = async () => {
+    await assertNoIntakePublication(root)
+    await (await import('../../dev-commands/catalog/catalog-maintenance.js')).assertNoCliCatalogPublication(root)
+    const nowStats = await statKeys()
+    if (JSON.stringify(nowStats) !== JSON.stringify(beforeStats)) {
+      assert(JSON.stringify(await readDigests()) === JSON.stringify(before), 'search snapshot changed; repeat the query/export instead of reusing its cursor')
+    }
+    const current = await readUser()
+    assert(snapshotDigest({locked: current._locked, digest: current.digest}) === userDigest, 'search snapshot changed; repeat the query/export instead of reusing its cursor')
+    assert((await loadRetrievalQuality(union, qualityPath)).diagnostics.bindingDigest === quality.diagnostics.bindingDigest, 'retrieval quality metadata changed; repeat the query/export instead of reusing its cursor')
+  }
+  await assertCurrent()
+  // This projection is used only for search; archived relation/interface proofs remain bound to their original registry.
+  const currentRegistry = union
+  return {snapshotId: snapshotDigest({sources, entries}), entries, registry: currentRegistry, policy, quality, sources, assertCurrent}
+}
+
+/** 数据：本地快照、query、类型、来源与匹配上限；算法：检索排序后截取前 N 项，再生成查询记录和完整结果。 */
+export function prepareSearch(snapshot: SearchSnapshot, query: string, filters: SearchFilters = {}, limit = 50) {
+  assert(query.trim().length >= 2 && query.length <= 1200 && !/[\u0000-\u001f\u007f-\u009f]/.test(query), 'search requires a query of 2..1200 characters without control characters')
+  assert(Number.isSafeInteger(limit) && limit >= 1 && limit <= 50, 'invalid search match limit; use 1..50')
+  query = query.trim()
+  const isExactIdQuery = /^(?:skill|mcp|cli|dsh-plugin|cap):/.test(query)
+  const eligible = snapshot.entries.filter(entry => entry.trust === 'formal' && entry.searchable && !entry.planned && matchesSearchFilters(entry, filters))
+  const byId = new Map(eligible.map(entry => [entry.id, entry]))
+  let rows: Array<SearchEntry & {match: {score: number; capabilityIds: string[]; neighbors?: SearchNeighbor[]}}>
+  if (snapshot.registry) {
+    const index = buildCapabilityRetrievalIndex(snapshot.registry, snapshot.policy, snapshot.quality)
+    const found = retrieveCapabilities(index, query, {limit: 100, includeAllHits: true, excludedEntryIds: snapshot.entries.filter(entry => !byId.has(entry.id)).map(entry => entry.id), ...(filters.types ? {types: filters.types} : {})})
+    const hits = expandSearchNeighbors(index, query, found.allHits!.filter(hit => byId.has(hit.entryId)), new Set(byId.keys()))
+    rows = hits.map(hit => ({...byId.get(hit.entryId)!, match: {score: hit.score, capabilityIds: hit.capabilityIds, channels: hit.channels, ...(hit.neighbors?.length ? {neighbors: hit.neighbors} : {})}}))
+  } else if (isExactIdQuery) {
+    const entry = byId.get(query)
+    rows = entry ? [{...entry, match: {score: 1, capabilityIds: []}}] : []
+  } else {
+    const ranked = rankSearchResults(eligible.map(entry => ({id: entry.id, name: entry.name, description: entry.description, type: entry.type, provider: 'local', source: '', categories: entry.tags, score: 0, installability: 'inspect', verification: 'unverified', requiresAllowUnreviewed: true} as SearchResult)), query, 'task-relevance')
+    rows = ranked.map(hit => ({...byId.get(hit.id)!, match: {score: hit.score, capabilityIds: []}}))
+  }
+  const applyEcoEnhancements = !isExactIdQuery && Boolean(snapshot.registry) && snapshot.entries.length >= 50 && process.env.DSH_MED_DISABLE_ENV_COMPAT !== '1'
+  if (applyEcoEnhancements && rows.length > 0) {
+    const env = probeLocalEnvironment()
+    rows = rows.map(row => {
+      const compat = assessEntryCompatibility(row, env)
+      return {...row, runtimeCompatibility: compat, match: {...row.match, score: Number((row.match.score * compat.scoreMultiplier).toFixed(6))}}
+    }).sort((a, b) => b.match.score - a.match.score || a.id.localeCompare(b.id))
+  }
+  // Names are presentation metadata, not implementation identity. Distinct IDs
+  // retain their fixed sources/dependencies; only repeated IDs are deduplicated.
+  const seenIds = new Set<string>()
+  rows = rows.filter(row => {if (seenIds.has(row.id)) return false; seenIds.add(row.id); return true})
+  rows = rows.slice(0, limit)
+  const record = createSearchRecord(snapshot, query, filters, rows)
+  return {record, response: {queryId: record.queryId, total: rows.length, entries: rows, ...(snapshot.quality ? {diagnostics: {qualityPrior: snapshot.quality.diagnostics}} : {})}}
+}
+
+/** 数据：查询、类型和来源限制；算法：统一检索 Formal Entry 并保存同一候选集合。 */
+export async function searchCapabilities(query: string, filters: SearchFilters = {}, limit = 50) {
+  const snapshot = await loadSearchSnapshot()
+  const {response, record} = prepareSearch(snapshot, query, filters, limit)
+  await snapshot.assertCurrent()
+  await saveSearchRecord(record)
+  return response
+}
+
+/** 数据：完整只读目录快照；算法：固定目录内成对发布 JSON 与清单，只替换本功能自己生成的文件。 */
+export async function exportSearchSnapshot(snapshot: SearchSnapshot, directory = defaultSearchExportDirectory()) {
+  directory = resolve(directory); const parent = dirname(directory)
+  await assertIntakePath(directory); await mkdir(parent, {recursive: true})
+  const lockPath = join(parent, '.search-export.lock'), lock = await open(lockPath, 'wx')
+  let stage: string | undefined, backup: string | undefined
+  try {
+    try {
+      const names = await readdir(directory)
+      assert(names.length === 2 && names.includes('entries.json') && names.includes('manifest.json'), 'export refuses an existing directory with unrelated files')
+      const manifest = JSON.parse((await readIntakeFile(join(directory, 'manifest.json'), false))!.toString('utf8'))
+      const bytes = (await readIntakeFile(join(directory, 'entries.json'), false))!
+      assert(manifest._locked === false && manifest.artifact === 'dsh-med-search-export' && manifest.entriesSha256 === sha(bytes), 'export refuses locked, changed or unowned output')
+      assert(JSON.parse(bytes.toString('utf8'))._locked === false, 'export refuses locked entries')
+    } catch (error) {if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; const {lstat} = await import('node:fs/promises'); try {await lstat(directory); throw Error('export refuses incomplete output')} catch (check) {if ((check as NodeJS.ErrnoException).code !== 'ENOENT') throw check}}
+    stage = await mkdtemp(join(parent, '.search-stage-'))
+    const content = JSON.stringify({_locked: false, schemaVersion: 1, snapshotId: snapshot.snapshotId, entries: snapshot.entries}, null, 2) + '\n'
+    const manifest = {_locked: false, artifact: 'dsh-med-search-export', schemaVersion: 1, exportedAt: new Date().toISOString(), snapshotId: snapshot.snapshotId, entries: snapshot.entries.length, inventoryCounts: {native: snapshot.entries.filter(e => (e.inventoryOrigin?.kind ?? 'native') === 'native').length, added: snapshot.entries.filter(e => e.inventoryOrigin?.kind === 'added').length}, searchable: snapshot.entries.filter(e => e.searchable).length, excluded: snapshot.entries.filter(e => !e.searchable).length, entriesSha256: sha(content), sources: snapshot.sources}
+    await writeFile(join(stage, 'entries.json'), content, {flag: 'wx'}); await writeFile(join(stage, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', {flag: 'wx'})
+    await snapshot.assertCurrent(); await assertIntakePath(directory)
+    try {backup = join(parent, '.search-backup-' + randomUUID()); await rename(directory, backup)} catch (error) {backup = undefined; if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error}
+    try {await rename(stage, directory); stage = undefined} catch (error) {if (backup) {await rename(backup, directory); backup = undefined} throw error}
+    if (backup) {await rm(backup, {recursive: true}); backup = undefined}
+    new my_logger('search').info('exported', {directory, entries: manifest.entries})
+    return {...manifest, directory, files: {entries: join(directory, 'entries.json'), manifest: join(directory, 'manifest.json')}}
+  } finally {if (stage) await rm(stage, {recursive: true, force: true}); await lock.close(); await unlink(lockPath)}
+}
+
+/** 数据：需求、类型、来源与匹配上限；算法：本地检索后只保存排名前 N 项，完整输出这个集合，不暴露分页或格式开关。 */
+export async function searchCommand(args: string[]): Promise<void> {
+  if (!args.length || args.length === 1 && ['--help','-h'].includes(args[0]!)) {process.stdout.write(searchHelp);return}
+  if (args.length === 1 && args[0] === '--help-all') {process.stdout.write(searchFullHelp);return}
+  if (args.length === 2 && args[0] === 'export' && ['--help','-h','--help-all'].includes(args[1]!)) {process.stdout.write('sagemed-cli search export\n');return}
+  const options = new Map<string,string>(), positional: string[] = []
+  for (let index=0;index<args.length;index++) {
+    const key=args[index]!
+    if (!key.startsWith('--')) {positional.push(key);continue}
+    assert(['--type','--source','--role','--limit'].includes(key)&&!options.has(key),'unknown or removed search option: '+key)
+    const value=args[++index];assert(value&&!value.startsWith('--'),key+' requires a value');options.set(key,value)
+  }
+  assert(positional.length===1,'search requires one quoted query or export')
+  if (positional[0]==='export') {assert(!options.size,'search export accepts no options');const result=await exportSearchSnapshot(await loadSearchSnapshot(undefined, undefined, 'all'));process.stdout.write(process.stdout.isTTY ? `已导出 ${result.entries} 个 Entry：${result.directory}\n` : JSON.stringify(result)+'\n');return}
+  assert(positional[0]!.trim().length>=2&&positional[0]!.length<=1200&&!/[\u0000-\u001f\u007f-\u009f]/.test(positional[0]!),'search requires a query of 2..1200 characters without control characters')
+  const source=options.get('--source');assert(source===undefined||source==='native'||source==='added','invalid search source; use native/added or omit for both')
+  const role = options.get('--role')
+  assert(role === undefined || isHarnessRole(role), 'invalid search role: use environment, orchestration, contextMemory, permissions or evaluationFeedback')
+  const types=options.has('--type')?options.get('--type')!.split(',') as ComponentType[]:undefined
+  assert(!types||types.every(type=>['skill','cli','mcp','dsh-plugin'].includes(type)),'invalid search type')
+  const limit=options.get('--limit')??'50';assert(/^\d+$/.test(limit)&&Number(limit)>=1&&Number(limit)<=50,'invalid search limit; use 1..50')
+  const result=await searchCapabilities(positional[0]!,{...(role?{role}:{}),...(types?{types}:{}),...(source?{source:source as 'native'|'added'}:{})},Number(limit))
+  if(!process.stdout.isTTY){process.stdout.write(JSON.stringify(result)+'\n');return}
+  const lines=[`查询编号：${result.queryId}`,`匹配集合 ${result.total} 个 Entry（上限 ${limit}）。`]
+  for(const entry of result.entries){
+    const match=entry.match
+    lines.push(`${entry.id}  ${entry.name}`,entry.description,
+      `  Inventory：${entry.inventoryOrigin?.kind??'native'}；来源路径：${entry.inventoryOrigin?.route??'catalog'}`,
+      `  类型：${entry.type}；信任：${entry.trust??'未提供'}；安装路线：${entry.availability.installationRoute??'未记录'}；API可用：${entry.availability.serviceAvailable??'未检查'}`,
+      `  来源：${JSON.stringify(entry.source)}`,`  匹配分值：${match?.score??0}；能力：${(match?.capabilityIds??[]).join(', ')}`,
+      ...(match.neighbors ?? []).map(neighbor => `  关联来源：${neighbor.seedEntryId}；${neighbor.match.kind === 'shared-task' ? '替代候选' : neighbor.match.direction === 'producer' ? '上游候选' : '下游候选'}（目录能力匹配，未验证联调）`),
+      ...entry.capabilities.map(capability=>`  能力：${capability.task}；输入：${JSON.stringify(capability.inputs??[])}；输出：${JSON.stringify(capability.outputs??[])}`))
+  }
+  process.stdout.write(lines.join('\n')+'\n')
+}

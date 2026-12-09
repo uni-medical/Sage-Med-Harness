@@ -1,7 +1,7 @@
 /** Independently reconstructed assessment bindings, scoped to the published source. */
 import fs from 'node:fs'
-import path from 'node:path'
 import {createHash} from 'node:crypto'
+import {dataFilePath} from './data-file.js'
 const hash=value=>createHash('sha256').update(value).digest('hex')
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value)
@@ -27,7 +27,7 @@ export function loadMarketCardBindings(dataDir,snapshotBytes,components){
  const entries=new Map(),status={state:'missing',versionVerified:0,identityOnly:0,rejected:0}
  let data
  try{
-  const file=path.join(dataDir,'market-card-bindings.json'),stat=fs.lstatSync(file)
+  const file=dataFilePath(dataDir,'market-card-bindings.json'),stat=fs.lstatSync(file)
   if(!stat.isFile()||stat.isSymbolicLink()||stat.size>16*1024*1024)throw Error('Invalid card binding file')
   data=JSON.parse(fs.readFileSync(file,'utf8'))
  }catch(error){if(error.code!=='ENOENT')status.state='invalid';return {entries,status}}

@@ -32,14 +32,14 @@ jobs:
         run: pnpm run typecheck
       - name: Build CLI and generated indexes
         run: pnpm run build
-      - name: Validate the packaged catalog
-        run: node dist/dsh-med.js catalog validate
+      - name: Validate the packaged catalog and Entry QA policy
+        run: node dist/bin/sagemed-cli-dev.js catalog validate
       - name: Install workbench dependencies without native peer installation
         working-directory: integrations/shusheng-qingnang
         run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-      - name: Verify component installation and Creator import
-        run: node --test scripts/test-skill-manifest.mjs scripts/test-mcp-install-selection.mjs scripts/test-github-source-layout.mjs scripts/test-python-install-diagnostics.mjs scripts/test-metaharness-preset.mjs
+      - name: Run full deterministic CLI and workbench test suite
+        run: node --import tsx --test cli/tests/test-*.mjs
       - name: Build the standalone workbench package
         run: npm run release:standalone -- --out "${{ runner.temp }}/sagemed-standalone"
       - name: Extract and execute the packaged CLI without a host or configuration
-        run: node scripts/smoke-standalone-package.mjs "${{ runner.temp }}/sagemed-standalone"
+        run: node cli/tests/smoke-standalone-package.mjs "${{ runner.temp }}/sagemed-standalone"

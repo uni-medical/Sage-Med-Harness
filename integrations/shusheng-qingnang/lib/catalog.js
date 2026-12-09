@@ -19,7 +19,7 @@ export class Catalog {
     const quality = readDataJson(dataDir, 'quality.json')
     this.quality = quality
     this.evalTasks = JSON.parse(fs.readFileSync(path.join(dataDir, 'eval-tasks.json'), 'utf8'))
-    try { this.provenance = JSON.parse(fs.readFileSync(path.join(dataDir, 'meta.json'), 'utf8')) } catch { this.provenance = null }
+    try { this.provenance = readDataJson(dataDir, 'meta.json') } catch { this.provenance = null }
   }
 
   row(id) { return this.byId.get(id) ?? null }

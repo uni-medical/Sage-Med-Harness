@@ -6,7 +6,7 @@ import {cliDistFile} from '../cli-dist.js';
 /** Load only native parsers/readers, never the independent Meta Harness loop. */
 export async function loadEntryProtocol(source) {
   const drafts = await import(pathToFileURL(cliDistFile(source, 'entry-add-draft.js')).href);
-  const settings = await import(pathToFileURL(join(source, 'dist', 'metaharness', 'settings.js')).href);
+  const settings = await import(pathToFileURL(cliDistFile(source, 'metaharness-settings.js')).href);
   return {...drafts, parseSettings: settings.parseSettings};
 }
 
