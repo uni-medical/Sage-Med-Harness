@@ -588,14 +588,14 @@ export function venvPython(root: string): string {
 }
 
 /** Data: managed venv and declared console entrypoint. Algorithm: resolve the entrypoint with persisted compatibility paths, without a QA-only PYTHONPATH. */
-export function pythonConsoleLaunch(root: string, entrypoint: string, packageName = entrypoint, preloads: readonly string[] = [], strict = false): { command: string; args: string[] } {
+export function pythonConsoleLaunch(root: string, entrypoint: string, packageName = entrypoint, preloads: readonly string[] = [], strict = false, avoidUtf8Mode = false): { command: string; args: string[] } {
   if (preloads.some(module => !/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/.test(module))) throw new Error('Python preload module is invalid')
   const body = strict ? PYTHON_CONSOLE_LAUNCH.replace('def run_callable(target):', `if match is None or match.name != name:
     raise SystemExit(f"declared console script {name} is not installed")
 sys.exit(match.load()())
 def run_callable(target):`) : PYTHON_CONSOLE_LAUNCH
   const script = preloads.length === 0 ? body : 'DSH_PRELOAD_MODULES = ' + JSON.stringify(preloads) + '\n' + body
-  return { command: venvPython(root), args: ['-B', '-I', '-X', 'utf8', '-c', script, entrypoint, packageName] }
+  return { command: venvPython(root), args: [...(avoidUtf8Mode ? ['-B', '-I'] : ['-B', '-I', '-X', 'utf8']), '-c', script, entrypoint, packageName] }
 }
 
 export function venvEntrypoint(root: string, entrypoint: string): string {

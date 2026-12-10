@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
@@ -12,6 +13,7 @@ import {
   loadUserInstallOverrides,
   parseUserInstallOverrides,
 } from '../core/catalog/user-install-overrides.js'
+import { loadEntryQaPolicy } from '../core/catalog/entry-qa-policy.js'
 import { loadCliEntryIndex, loadOfficialCliEntryIndex } from '../core/catalog/cli-inventory.js'
 import { findEntry } from '../core/catalog/entry-index.js'
 
@@ -19,7 +21,9 @@ const REPO_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const SAGEMED_BIN = resolve(REPO_ROOT, 'dist/bin/sagemed-cli.js')
 const SAGEMED_DEV_BIN = resolve(REPO_ROOT, 'dist/bin/sagemed-cli-dev.js')
 const OFFICIAL_INDEX = resolve(REPO_ROOT, 'domain_resources/entry-index.json')
+const OFFICIAL_QA_POLICY = resolve(REPO_ROOT, 'domain_resources/policies/entry-qa-policy.json')
 const OFFLINE_SKILL_ID = 'skill:rrmaram2000/matlab-toolbox-skills/matlab-wavelet-toolbox-v2-7ca108ea'
+const FORMAL_CLI_WITH_ENV_ID = 'cli:arcinstitute/sragent/sragent-3af3a53a'
 
 function sha256File(bytes) {
   return createHash('sha256').update(bytes).digest('hex')
@@ -125,6 +129,23 @@ test('two-file formal<->candidate lifecycle, saved install reuse, and iterative 
     assert.equal(receiptStatusJson.systemLayer.qaPolicyEligible, true)
     assert.equal(receiptStatusJson.aiRepairContext.needsRepair, false)
 
+    // 6c. Missing API key (status=configure) must NOT auto-demote a healthy Formal entry to candidate
+    const envNoLlmKeys = { ...env, OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', GOOGLE_API_KEY: '' }
+    const cfgRun = runCli(SAGEMED_BIN, ['install', FORMAL_CLI_WITH_ENV_ID, '--no-user-path', '--json'], envNoLlmKeys)
+    assert.equal(cfgRun.status, 0, cfgRun.stderr || cfgRun.stdout)
+    const cfgJson = JSON.parse(cfgRun.stdout)
+    assert.equal(cfgJson.status, 'configure')
+    assert.equal(cfgJson.demotedToCandidate, undefined)
+    assert.equal(cfgJson.entry.trust, 'formal')
+
+    // 6d. Standalone gzipped domain_resources/policies/entry-qa-policy.json.gz loads cleanly via loadEntryQaPolicy
+    const gzRoot = join(work, 'standalone-gz-root')
+    await mkdir(join(gzRoot, 'domain_resources/policies'), { recursive: true })
+    await writeFile(join(gzRoot, 'domain_resources/policies/entry-qa-policy.json.gz'), gzipSync(await readFile(OFFICIAL_QA_POLICY)))
+    const gzQaPolicy = await loadEntryQaPolicy(gzRoot)
+    assert.equal(gzQaPolicy.schemaVersion, 1)
+    assert.ok(Object.keys(gzQaPolicy.records).length >= 9000)
+
     // 7. When a formal install breaks at runtime via explicit user override, `sagemed-cli install` auto-demotes back to candidate in user file.
     const savedPolicy = await loadUserInstallOverrides(overridesPath)
     savedPolicy.entries[0].install.source = 'github:nonexistent-owner/broken-at-runtime#0000000000000000000000000000000000000000'
@@ -161,12 +182,25 @@ test('two-file formal<->candidate lifecycle, saved install reuse, and iterative 
 test('user install overrides enforce parser boundaries, symlink rejection, and revision pinning', async () => {
   const work = await mkdtemp(join(tmpdir(), 'sagemed-override-sec-'))
   try {
-    // Symlinked overrides file must fail closed.
-    const realFile = join(work, 'real.json')
+    // Symlinked overrides file (and directory junctions on Windows without elevated file-symlink privileges) must fail closed.
+    const realDir = join(work, 'real-dir')
+    await mkdir(realDir, { recursive: true })
+    const realFile = join(realDir, 'real.json')
     const linkedFile = join(work, 'linked.json')
     await writeFile(realFile, JSON.stringify({ _locked: false, schemaVersion: 1, kind: 'dsh-med-user-install-overrides', entries: [], history: [] }))
-    await symlink(realFile, linkedFile)
-    await assert.rejects(() => loadUserInstallOverrides(linkedFile))
+    let symlinkTarget = linkedFile
+    try {
+      await symlink(realFile, linkedFile)
+    } catch (error) {
+      if (process.platform === 'win32' && error?.code === 'EPERM') {
+        const linkDir = join(work, 'link-dir')
+        await symlink(realDir, linkDir, 'junction')
+        symlinkTarget = join(linkDir, 'real.json')
+      } else {
+        throw error
+      }
+    }
+    await assert.rejects(() => loadUserInstallOverrides(symlinkTarget))
 
     // Forging candidate -> formal without passing QA must fail parser validation.
     assert.throws(() => parseUserInstallOverrides({

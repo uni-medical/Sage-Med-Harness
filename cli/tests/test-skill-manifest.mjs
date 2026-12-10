@@ -209,8 +209,9 @@ test('reviewed Skill repairs require both the pinned identity and its original b
 
 test('installs and snapshots the same normalized Skill over the normal installer entry point', async () => {
   const root = await mkdtemp(join(await realpath(tmpdir()), 'sage-skill-manifest-test-'))
+  const entryId = 'skill:example/reports/reports'
+  const skillHome = componentHome(root, entryId)
   try {
-    const entryId = 'skill:example/reports/reports'
     const revision = 'a'.repeat(40)
     const catalog = join(root, 'catalog')
     await mkdir(catalog)
@@ -222,7 +223,7 @@ test('installs and snapshots the same normalized Skill over the normal installer
       type: 'skill',
       allowUnreviewed: true,
       catalogDirectory: catalog,
-      dshHome: componentHome(root, entryId),
+      dshHome: skillHome,
       run: async argv => {
         if (argv.includes('checkout')) {
           const skill = join(argv[2], 'reports')
@@ -255,6 +256,7 @@ test('installs and snapshots the same normalized Skill over the normal installer
     assert.deepEqual(snapshot.contents['references/[preview].png'], image)
     assert.equal(snapshot.files.length, 108)
     const operations = join(root, 'ecosystem-state')
+    await mkdir(operations, { recursive: true })
     const operationId = 'a'.repeat(64)
     const { contents, ...record } = snapshot
     await writeFile(join(operations, operationId + '.json'), JSON.stringify({ status: 'completed', data: installed, skillSnapshot: record }))
@@ -279,6 +281,7 @@ test('installs and snapshots the same normalized Skill over the normal installer
     await writeFile(join(installed.installedPath, 'SKILL.md'), Uint8Array.of(0xFF))
     await assert.rejects(snapshotSkill(root, entryId, installed), /utf-8/i)
   } finally {
+    await rm(skillHome, { recursive: true, force: true })
     await rm(root, { recursive: true, force: true })
   }
 })

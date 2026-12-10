@@ -22,7 +22,7 @@ import { dedaNativeLaunch, reviewedDedaNativeObject } from '../adapters/deda-mcp
 import { EVERYCURE_MCP, MEDICAL_MCPS_GWAS_POLICY, medicalMcpsNativeLaunch, medicalMcpsPredecessorPaths, reviewedPythonMcpNativeObject } from '../runtime/python-mcp-native-object.js'
 import { reviewedNodeSourceEntrypoint, verifyReviewedNodeSourceEntrypoint } from '../runtime/node-source-entrypoints.js'
 import { inspectReviewedNodeBuild } from '../runtime/node-source-builds.js'
-import { HEALTHCARE_DICOM_PARSER_VERSION, reviewedCargoPolicy, reviewedCliAlias, reviewedCliBuildKind, reviewedCliPythonLauncher, reviewedCliRequiresExactConsole, reviewedCliUsesStdioMcp, reviewedHealthcareNpmArtifact, reviewedPypiCliRequirements, reviewedRegistryBinStartsStdioMcp, reviewedRegistryCliUsesStdioMcp } from './cli-source-adapters.js'
+import { HEALTHCARE_DICOM_PARSER_VERSION, reviewedCargoPolicy, reviewedCliAlias, reviewedCliAvoidsPythonUtf8Mode, reviewedCliBuildKind, reviewedCliPythonLauncher, reviewedCliRequiresExactConsole, reviewedCliUsesStdioMcp, reviewedHealthcareNpmArtifact, reviewedPypiCliRequirements, reviewedRegistryBinStartsStdioMcp, reviewedRegistryCliUsesStdioMcp } from './cli-source-adapters.js'
 import { togoHttpSourceRecipe, verifyTogoHttpInstalledSource } from '../runtime/python-togo-http.js'
 import { isFixedAppleHealthClickHouse, verifyAppleHealthClickHouseQueries } from '../runtime/apple-health-clickhouse-queries.js'
 import { reviewedPythonPackagingModule } from '../runtime/python-source-packaging.js'
@@ -40,8 +40,8 @@ import { longevityMetadataLaunch } from '../runtime/longevity-mcp-queries.js'
 import { pathwayCommonsLaunch } from '../adapters/tooluniverse-pathway-commons.js'
 import { reviewedToolUniverseDataPlan, toolUniverseDataLaunch, toolUniverseDataRoute } from '../adapters/tooluniverse-local-data.js'
 import { toolUniverseCpuWheels } from '../adapters/tooluniverse-cpu-torch.js'
-import { isToolUniverseBoltzEngine, toolUniverseBoltz, toolUniverseBoltzEnginePlan, toolUniverseBoltzLauncher, toolUniverseBoltzTorch } from '../adapters/tooluniverse-boltz.js'
-import { toolUniverseChrombpnet, toolUniverseChrombpnetWheels } from '../adapters/tooluniverse-chrombpnet.js'
+import { isToolUniverseBoltzEngine, toolUniverseBoltz, toolUniverseBoltzEnginePlan, toolUniverseBoltzLauncherFor, toolUniverseBoltzTorchFor } from '../adapters/tooluniverse-boltz.js'
+import { toolUniverseChrombpnet, toolUniverseChrombpnetWheelsFor } from '../adapters/tooluniverse-chrombpnet.js'
 import { toolUniverseMiloWheels } from '../adapters/tooluniverse-milo.js'
 import { prepareToolUniverseLdscEngine } from '../adapters/tooluniverse-ldsc-engine.js'
 import { assertToolUniverseRPlatform, isToolUniverseRService } from '../adapters/tooluniverse-r-runtime.js'
@@ -352,27 +352,29 @@ export async function resolvePypi(input: string, fetcher: typeof fetch, catalog:
     inspectedWheelBytes = selected.bytes
   } else {
     const supportedTags = await currentPythonWheelTags(options)
+    const platform = runtimePlatform()
+    const supportedX64 = platform === 'linux-x64' || platform === 'win32-x64'
     const dataRoute = toolUniverseDataRoute(catalog?.id)
     if (isToolUniverseRService(dataRoute?.id)) assertToolUniverseRPlatform()
-    if (dataRoute?.id === toolUniverseBoltz.id && runtimePlatform() !== 'linux-x64') {
-      throw new Error('The reviewed Boltz2 CPU engine requires Linux x86-64')
+    if (dataRoute?.id === toolUniverseBoltz.id && !supportedX64) {
+      throw new Error('The reviewed Boltz2 CPU engine requires Linux x86-64 or Windows x64')
     }
     if (dataRoute?.id === 'macs3'
-      && (runtimePlatform() !== 'linux-x64' || !supportedTags.has('cp313-cp313-linux_x86_64'))) {
+      && (platform !== 'linux-x64' || !supportedTags.has('cp313-cp313-linux_x86_64'))) {
       throw new Error('The reviewed MACS3 source build requires Linux x86-64 with CPython 3.13')
     }
     if (dataRoute?.id === 'milo'
-      && (runtimePlatform() !== 'linux-x64' || !supportedTags.has('cp313-cp313-linux_x86_64'))) {
-      throw new Error('The reviewed Milo dependencies require Linux x86-64 with CPython 3.13')
+      && (!supportedX64 || !supportedTags.has(platform === 'win32-x64' ? 'cp313-cp313-win_amd64' : 'cp313-cp313-linux_x86_64'))) {
+      throw new Error('The reviewed Milo dependencies require Linux x86-64 or Windows x64 with CPython 3.13')
     }
     if (dataRoute?.id === toolUniverseChrombpnet.id
-      && (runtimePlatform() !== 'linux-x64' || !wheelMatchesTags(toolUniverseChrombpnetWheels[0].filename, supportedTags))) {
-      throw new Error('The reviewed ChromBPNet TensorFlow wheel requires glibc 2.27+, Linux x86-64 and CPython 3.13')
+      && (!supportedX64 || !wheelMatchesTags(toolUniverseChrombpnetWheelsFor(platform)[0].filename, supportedTags))) {
+      throw new Error('The reviewed ChromBPNet TensorFlow wheel requires Linux x86-64 (glibc 2.27+) or Windows x64 with CPython 3.13')
     }
-    const cpuTorch = toolUniverseCpuWheels(dataRoute?.id).find(artifact => artifact.filename.startsWith('torch-'))
+    const cpuTorch = toolUniverseCpuWheels(dataRoute?.id, platform).find(artifact => artifact.filename.startsWith('torch-'))
     if (cpuTorch !== undefined
-      && (runtimePlatform() !== 'linux-x64' || !wheelMatchesTags(cpuTorch.filename, supportedTags))) {
-      throw new Error('The reviewed ToolUniverse CPU PyTorch wheel requires glibc 2.28+, Linux x86-64 and CPython 3.13')
+      && (!supportedX64 || !wheelMatchesTags(cpuTorch.filename, supportedTags))) {
+      throw new Error('The reviewed ToolUniverse CPU PyTorch wheel requires Linux x86-64 (glibc 2.28+) or Windows x64 with CPython 3.13')
     }
     wheel = wheels.filter(raw => typeof raw.filename === 'string' && wheelMatchesTags(raw.filename, supportedTags)).sort((left, right) => {
       const leftUniversal = /-py3-none-any\.whl$/i.test(String(left.filename)) ? 0 : 1
@@ -547,6 +549,7 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
           pythonManifest!.path, pyproject, path => tryGithubRaw(fetcher, github, path))
           ?? await reviewedPythonPackagingModule(`${github.owner}/${github.repo}`, github.revision, identity.name, identity.version,
             pythonManifest!.path, pyproject, path => tryGithubRaw(fetcher, github, path)) : undefined
+      const selectedBin = type === 'mcp' && preferredBin !== undefined ? preferredBin : locator.bin ?? preferredBin ?? scripts[0]
       return {
         repository: `${github.owner}/${github.repo}`,
         revision: github.revision,
@@ -554,12 +557,12 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
         packageName: identity.name,
         version: identity.version !== undefined && isExactPythonVersion(identity.version) ? identity.version : '0.0.0-src',
         kind: 'python',
-        ...(locator.bin !== undefined ? { bin: locator.bin } : preferredBin !== undefined ? { bin: preferredBin } : scripts[0] === undefined ? {} : { bin: scripts[0] }),
+        ...(selectedBin === undefined ? {} : { bin: selectedBin }),
         ...(localUnits.length === 0 ? {} : { localUnits }),
         ...(pythonRequirements.length === 0 ? {} : { pythonRequirements }),
         sourceManifest: pythonManifest!.path,
         sourceEvidence: { [pythonManifest!.path]: createHash('sha256').update(pyproject).digest('hex') },
-        ...(type === 'mcp' ? { requiredArgs: reviewedInventoryMcpArguments(`${github.owner}/${github.repo}`, github.revision, identity.name, identity.version ?? '', locator.bin ?? preferredBin ?? scripts[0], declarations) } : {}),
+        ...(type === 'mcp' ? { requiredArgs: reviewedInventoryMcpArguments(`${github.owner}/${github.repo}`, github.revision, identity.name, identity.version ?? '', selectedBin, declarations) } : {}),
         ...module,
       }
     }
@@ -1095,8 +1098,12 @@ export async function sourcePythonLaunch(root: string, plan: InstallPlan, runner
         && !(await listPackageConsoleScripts(root, plan.details.packageName!, runner)).includes(plan.details.entrypoint!)) {
       return { command: entrypoint, args: [] }
     }
+    const avoidUtf8 = plan.type === 'cli' && reviewedCliAvoidsPythonUtf8Mode(
+      plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '',
+      plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName ?? '',
+    )
     return pythonConsoleLaunch(root, plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!, plan.details.packageName, [],
-      plan.type === 'cli')
+      plan.type === 'cli', avoidUtf8)
   }
   const launch = pythonModuleLaunch(root, module)
   const relativeModule = module.replaceAll('.', '/') + '.py'
@@ -1156,10 +1163,12 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
   const runner = options.run ?? run
   const dataRoute = reviewedToolUniverseDataPlan(plan)
   const rService = isToolUniverseRService(dataRoute?.id) ? dataRoute.id : undefined
+  const platform = runtimePlatform()
   const boltz = dataRoute?.id === toolUniverseBoltz.id
-  const boltzLauncher = join(provider, 'boltz-launch', 'boltz')
+  const boltzLauncherSpec = toolUniverseBoltzLauncherFor(platform)
+  const boltzLauncher = join(provider, 'boltz-launch', boltzLauncherSpec.filename)
   const reviewedWheels = dataRoute?.id === 'milo' ? toolUniverseMiloWheels
-    : dataRoute?.id === toolUniverseChrombpnet.id ? toolUniverseChrombpnetWheels : toolUniverseCpuWheels(dataRoute?.id)
+    : dataRoute?.id === toolUniverseChrombpnet.id ? toolUniverseChrombpnetWheelsFor(platform) : toolUniverseCpuWheels(dataRoute?.id, platform)
   const launchAt = (root: string) => {
     const python = venvPython(root)
     const reviewed = omicverseRegistryLaunch(python, plan) ?? longevityMetadataLaunch(python, plan)
@@ -1179,8 +1188,8 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
         const engine = toolUniverseBoltzEnginePlan(provider)
         await verifyProviderReceipt(engine.details.providerPath!, engine, 'pypi-cli')
         const info = await lstat(boltzLauncher)
-        if (!info.isFile() || (info.mode & 0o111) === 0 || await realpath(boltzLauncher) !== boltzLauncher
-          || await readFile(boltzLauncher, 'utf8') !== toolUniverseBoltzLauncher) throw new Error('Existing Boltz2 launcher differs from the reviewed installer')
+        if (!info.isFile() || (process.platform !== 'win32' && (info.mode & 0o111) === 0) || await realpath(boltzLauncher) !== boltzLauncher
+          || await readFile(boltzLauncher, 'utf8') !== boltzLauncherSpec.content) throw new Error('Existing Boltz2 launcher differs from the reviewed installer')
       }
       for (const wheel of reviewedWheels) {
         const path = join(provider, 'artifacts', wheel.filename)
@@ -1193,7 +1202,8 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
       await applyToolUniverseCensusRepair(provider, plan)
       await validatePythonProvider(provider, plan, runner)
       const launch = launchAt(provider)
-      const probe = await probeStdioMcpToolsPinned(launch.command, launch.args, { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: plan.details.pythonRequirements ?? [] })
+      const probeTimeoutMs = reviewedWheels.length > 0 || boltz || process.platform === 'win32' ? 300_000 : undefined
+      const probe = await probeStdioMcpToolsPinned(launch.command, launch.args, { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: plan.details.pythonRequirements ?? [], ...(probeTimeoutMs === undefined ? {} : { timeoutMs: probeTimeoutMs }) })
       return { ...launch, tools: probe.tools }
     }
   }
@@ -1276,9 +1286,10 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
         cwd: prepared, env: providerVenvEnvironment(venvPython(prepared)), timeoutMs: 120_000 })
       if (checked.exitCode !== 0) throw new Error(`CELLxGENE runtime imports failed: ${checked.stderr.trim() || checked.stdout.trim()}`)
     }
+    const probeTimeoutMs = reviewedWheels.length > 0 || boltz || process.platform === 'win32' ? 300_000 : undefined
     if (!boltz) {
       const preparedLaunch = launchAt(prepared)
-      await probeStdioMcpToolsPinned(preparedLaunch.command, preparedLaunch.args, { cwd: prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: runtimeRequirements })
+      await probeStdioMcpToolsPinned(preparedLaunch.command, preparedLaunch.args, { cwd: prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: runtimeRequirements, ...(probeTimeoutMs === undefined ? {} : { timeoutMs: probeTimeoutMs }) })
     }
     await mkdir(resolve(provider, '..'), { recursive: true })
     await publishPreparedDirectory(prepared, provider)
@@ -1302,20 +1313,20 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
         await preparePypiCli(toolUniverseBoltzEnginePlan(provider), options)
         await mkdir(join(provider, 'boltz-cache'), { mode: 0o700 })
         await mkdir(dirname(boltzLauncher))
-        await writeFile(boltzLauncher, toolUniverseBoltzLauncher, { mode: 0o755, flag: 'wx' })
+        await writeFile(boltzLauncher, boltzLauncherSpec.content, { mode: 0o755, flag: 'wx' })
       }
       const finalLaunch = launchAt(provider)
-      const probe = await probeStdioMcpToolsPinned(finalLaunch.command, finalLaunch.args, { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements })
+      const probe = await probeStdioMcpToolsPinned(finalLaunch.command, finalLaunch.args, { cwd: provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements, ...(probeTimeoutMs === undefined ? {} : { timeoutMs: probeTimeoutMs }) })
       await validatePythonProvider(provider, plan, runner)
       const artifacts = Object.fromEntries(await Promise.all((await readdir(finalArtifacts)).sort().map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(finalArtifacts, name))).digest('hex')}`])))
       await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'pypi-mcp', packageName: plan.details.packageName, version: plan.details.version, integrity: plan.details.integrity, pythonRequirements: plan.details.pythonRequirements ?? [], compatibilityRequirements, relocation, ...(plan.details.pythonDependencyPolicy === undefined ? {} : { pythonDependencyPolicy: plan.details.pythonDependencyPolicy }), sourceBuilds, ...(rRuntime === undefined ? {} : { rRuntime }), verificationMode: 'python-artifact-and-runtime-v1', entrypoint: plan.details.entrypoint, artifacts, tools: probe.tools }, null, 2)}\n`, 'utf8')
       return { ...finalLaunch, tools: probe.tools, createdProvider: provider }
     } catch (error) {
-      await rm(provider, { recursive: true, force: true })
+      await rm(provider, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
       throw error
     }
   } finally {
-    await rm(staging, { recursive: true, force: true })
+    await rm(staging, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
   }
 }
 
@@ -1341,7 +1352,8 @@ async function checkPypiCliStartup(root: string, plan: InstallPlan, command: str
     completeStartupCheck('cli-stdio-mcp-tools')
     return
   }
-  const check = await runner([command, '--help'], { cwd: root, env: providerEnvironment(), timeoutMs: 120_000 })
+  const boltzHelp = isToolUniverseBoltzEngine({ type: plan.type, packageName: plan.details.packageName ?? '', version: plan.details.version ?? '', entrypoint: plan.details.entrypoint ?? '', integrity: plan.details.integrity ?? '' })
+  const check = await runner([command, '--help'], { cwd: root, env: providerEnvironment(), timeoutMs: boltzHelp ? 300_000 : 120_000 })
   if (check.exitCode !== 0) throw new Error(`Python CLI smoke check failed: ${check.stderr.trim() || check.stdout.trim()}`)
   const help = assertCliHelpOutput(plan.details.packageName ?? '', `${check.stdout}\n${check.stderr}`)
   completeStartupCheck(help ? `cli-help:${command}` : undefined)
@@ -1374,8 +1386,18 @@ export async function preparePypiCli(plan: InstallPlan, options: InstallOptions)
     const digest = createHash('sha256').update(bytes).digest('hex')
     if (`sha256:${digest}` !== plan.details.integrity) throw new Error('PyPI CLI wheel SHA-256 changed after installation review')
     const artifact = { type: plan.type, packageName: plan.details.packageName!, version: plan.details.version!, integrity: plan.details.integrity!, entrypoint: plan.details.entrypoint! }
-    const boltzEngine = runtimePlatform() === 'linux-x64' && isToolUniverseBoltzEngine(artifact)
-    const basePython = boltzEngine ? await pythonCommand(runner, staging, '3.12', '>=3.12,<3.13') : await pythonCommand(runner, staging)
+    const platform = runtimePlatform()
+    const boltzEngine = (platform === 'linux-x64' || platform === 'win32-x64') && isToolUniverseBoltzEngine(artifact)
+    const basePython = boltzEngine
+      ? await pythonCommand(runner, staging, '3.12', platform === 'win32-x64' ? '>=3.11,<3.13' : '>=3.12,<3.13')
+      : await pythonCommand(runner, staging)
+    let boltzTorch = toolUniverseBoltzTorchFor(platform, '3.12')
+    if (boltzEngine && platform === 'win32-x64') {
+      const ver = await runner([...basePython, '-I', '--version'], { cwd: staging, env: providerEnvironment(), timeoutMs: 15_000 })
+      const minor = /Python (3\.(?:11|12))\.\d+/.exec(`${ver.stdout}\n${ver.stderr}`)?.[1] as '3.11' | '3.12' | undefined
+      if (minor === undefined) throw new Error('Boltz2 CPU engine on Windows x64 requires CPython 3.11 or 3.12')
+      boltzTorch = toolUniverseBoltzTorchFor(platform, minor)
+    }
     const downloadedWheel = join(downloadDirectory, plan.details.wheelFilename!)
     await writeFile(downloadedWheel, bytes, { flag: 'wx' })
     const artifactRequirements = reviewedPypiCliArtifactRequirements(artifact)
@@ -1385,13 +1407,13 @@ export async function preparePypiCli(plan: InstallPlan, options: InstallOptions)
     // Build only the reviewed source artifacts required by this CLI release.
     const sourceBuilds = artifactRequirements.length === 0 ? [] : await prepareReviewedPythonWheels({ type: plan.type, entrypoint: plan.details.entrypoint!, packageName: plan.details.packageName!, version: plan.details.version!, integrity: plan.details.integrity!, basePython, cwd: staging, artifactDirectory, fetch: options.fetch ?? defaultFetch(), run: runner, env: providerEnvironment() })
     const localWheels = sourceBuilds.length === 0 ? [] : ['--find-links', artifactDirectory]
-    if (boltzEngine) localWheels.push(await downloadReviewedPythonArtifact(toolUniverseBoltzTorch, downloadDirectory, options.fetch ?? defaultFetch()))
+    if (boltzEngine) localWheels.push(await downloadReviewedPythonArtifact(boltzTorch, downloadDirectory, options.fetch ?? defaultFetch()))
     const resolved = await runner([...basePython, '-m', 'pip', 'download', '--disable-pip-version-check', '--no-input', '--only-binary=:all:', ...localWheels, '--dest', artifactDirectory, downloadedWheel, ...cliRequirements], { cwd: staging, env: providerEnvironment(), timeoutMs: 900_000 })
     if (resolved.exitCode !== 0) throw new Error(`could not resolve Python CLI wheel dependencies: ${resolved.stderr.trim() || resolved.stdout.trim()}`)
     const artifactNames = (await readdir(artifactDirectory)).sort()
     validateResolvedPythonWheels(artifactNames, plan.details.wheelFilename!, 'Python CLI')
     const artifactIntegrities = Object.fromEntries(await Promise.all(artifactNames.map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(artifactDirectory, name))).digest('hex')}`])))
-    if (boltzEngine && artifactIntegrities[toolUniverseBoltzTorch.filename] !== toolUniverseBoltzTorch.integrity) {
+    if (boltzEngine && artifactIntegrities[boltzTorch.filename] !== boltzTorch.integrity) {
       throw new Error('Resolved Boltz2 CPU PyTorch wheel differs from the reviewed artifact')
     }
     for (const build of sourceBuilds) {
@@ -1427,11 +1449,11 @@ export async function preparePypiCli(plan: InstallPlan, options: InstallOptions)
       await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'pypi-cli', packageName: plan.details.packageName, version: plan.details.version, integrity: plan.details.integrity, pythonRequirements: cliRequirements, sourceBuilds, treeIntegrity, relocation, entrypoint: plan.details.entrypoint, artifacts }, null, 2)}\n`, 'utf8')
       return command
     } catch (error) {
-      await rm(provider, { recursive: true, force: true })
+      await rm(provider, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
       throw error
     }
   } finally {
-    await rm(staging, { recursive: true, force: true })
+    await rm(staging, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
   }
 }
 
@@ -2122,6 +2144,7 @@ export async function smokeSourceCli(plan: InstallPlan, command: string, args: s
       : await probeStdioMcpToolsPinned(command, forceStdio ? [...args, '--transport', 'stdio'] : args, {
       cwd: plan.details.providerPath!, env: mcpProviderEnvironment(plan), python: venvPython(plan.details.providerPath!),
       runner: options.run ?? run, pythonRequirements: plan.details.pythonRequirements ?? [],
+      ...(process.platform === 'win32' ? { timeoutMs: 300_000 } : {}),
     })
     if (probe.tools.length === 0) throw new Error('source CLI MCP smoke check returned no tools')
     plan.details.tools = probe.tools
@@ -2135,7 +2158,7 @@ export async function smokeSourceCli(plan: InstallPlan, command: string, args: s
   try {
     if (probe !== undefined) await writeFile(join(temporary!, probe.filename), probe.content, { flag: 'wx' })
     const checked = await (options.run ?? run)([command, ...args, ...(probe === undefined ? ['--help'] : [join(temporary!, probe.filename)])], {
-      cwd: plan.details.providerPath!, env: providerEnvironment(), timeoutMs: 120_000,
+      cwd: plan.details.providerPath!, env: providerEnvironment(), timeoutMs: process.platform === 'win32' ? 300_000 : 120_000,
     })
     if (checked.exitCode !== 0) throw new Error(`source CLI smoke check failed: ${checked.stderr.trim() || checked.stdout.trim()}`)
     if (isReviewedBiomcpWhoRuntime(plan) && !checked.stdout.includes('BIOMCP_WHO_WORKSPACE')) throw new Error('BioMCP WHO CLI did not return its workspace help')

@@ -75,6 +75,7 @@ async function artifactDigest({path,sha256}) {
 const json = async path => JSON.parse(await bytes(path))
 
 async function snapshotToolUniverseBoltz(providerPath) {
+  const isWin=process.platform==='win32'
   const expected=toolUniverseBoltzEngine
   const engine=join(providerPath,expected.directory)
   const receiptPath=join(engine,'dsh-med-receipt.json')
@@ -87,20 +88,28 @@ async function snapshotToolUniverseBoltz(providerPath) {
     'Boltz2 engine receipt differs from the reviewed runtime')
   const venv=join(engine,'venv')
   const verified=[
-    {path:join(providerPath,'boltz-launch','boltz'),sha256:expected.launcherSha256},
-    {path:join(venv,'lib','python3.12','site-packages','boltz','main.py'),sha256:expected.moduleSha256},
+    {path:join(providerPath,'boltz-launch',isWin?'boltz.cmd':'boltz'),sha256:isWin?expected.winLauncherSha256:expected.launcherSha256},
+    {path:isWin?join(venv,'Lib','site-packages','boltz','main.py'):join(venv,'lib','python3.12','site-packages','boltz','main.py'),sha256:expected.moduleSha256},
   ]
-  const wheels=[expected.wheel,expected.torch]
+  let observedMinor='3.12'
+  const expectedPolicy=isWin?'tooluniverse-boltz-win32-x64-v1':'tooluniverse-boltz-cp312-linux-x64-v1'
+  const expectedPlatform=isWin?'win32-x64':'linux-x64'
+  const expectedPythonRe=isWin?/^Python (3\.(?:11|12))\.\d+$/:/^Python (3\.12)\.\d+$/
+  const wheels=[expected.wheel]
   for(const [index,source] of expected.sourceBuilds.entries()) {
     const build=receipt.sourceBuilds[index]
-    assert(build?.policy==='tooluniverse-boltz-cp312-linux-x64-v1' && build.platform==='linux-x64'
-      && /^Python 3\.12\.\d+$/.test(build.buildPython)
+    const pyMatch=expectedPythonRe.exec(build?.buildPython??'')
+    assert(build?.policy===expectedPolicy && build.platform===expectedPlatform && pyMatch
       && build.root?.packageName===expected.packageName && build.root.version===expected.version && build.root.integrity===receipt.integrity
       && build.source?.filename===source.filename && build.source.integrity==='sha256:'+source.sha256
       && source.wheel.test(build.wheel?.filename) && /^sha256:[a-f0-9]{64}$/.test(build.wheel?.integrity),
       'Boltz2 source-build receipt differs from the reviewed runtime')
+    observedMinor=pyMatch[1]
     wheels.push({filename:build.wheel.filename,sha256:build.wheel.integrity.slice('sha256:'.length)})
   }
+  const expectedTorch=isWin?expected.winTorchWheels[observedMinor]:expected.torch
+  assert(expectedTorch,'Boltz2 torch wheel is undefined for this Python minor')
+  wheels.push(expectedTorch)
   for(const wheel of wheels) {
     assert(receipt.artifacts?.[wheel.filename]==='sha256:'+wheel.sha256,'Boltz2 wheel differs from the preparation receipt')
     verified.push({path:join(engine,'artifacts',wheel.filename),sha256:wheel.sha256})
@@ -108,7 +117,8 @@ async function snapshotToolUniverseBoltz(providerPath) {
   for(const artifact of verified) {
     assert(await artifactDigest(artifact)===artifact.sha256,'Boltz2 runtime artifact differs from the reviewed installation')
   }
-  for(const path of [join(venv,'bin','python'),join(venv,'pyvenv.cfg')]) {
+  const venvPy=isWin?join(venv,'Scripts','python.exe'):join(venv,'bin','python')
+  for(const path of [venvPy,join(venv,'pyvenv.cfg')]) {
     verified.push({path,sha256:hash(await bytes(path,maxMcpLaunchArtifactBytes))})
   }
   return [...verified,{path:receiptPath,sha256:hash(receiptBytes)}]
@@ -124,6 +134,7 @@ function namedDshProfileSupport(entryId, review) {
 
 export function installationSupport(plan, {allowCredentialReferences=false,entryId} = {}) {
   if(plan.type==='skill') {
+    if(plan.installability==='unsupported') return {supported:false,status:'unsupported',scope:'plan-only',reason:plan.details?.unsupportedReason}
     if(plan.requiresAllowUnreviewed===true) return {supported:false,status:'requires-review',scope:'plan-only',requiresAllowUnreviewed:true,
       ...(/^skill:[^\s]+$/.test(entryId??'')?{command:['sagemed-cli','metaharness','install',entryId]}:{}),
       reason:'Review the fixed Skill source, then use the native CLI with --allow-unreviewed if you accept that source.'}
@@ -201,7 +212,7 @@ export function installationSupport(plan, {allowCredentialReferences=false,entry
     case 'github-pypi':
       pinned = reviewed &&
         typeof plan.revision==='string' && typeof d.repository==='string' &&
-        /^github:[^?#]+(?:\?path=[^#]+)?#([a-f0-9]{40})$/.exec(plan.resolvedSource)?.[1]===plan.revision &&
+        /^github:[^?#]+(?:\?(?:path=[^&#]+(?:&bin=[^&#]+)?|bin=[^&#]+))?#([a-f0-9]{40})$/.exec(plan.resolvedSource)?.[1]===plan.revision &&
         /^[a-z0-9][a-z0-9._-]*$/i.test(d.packageName??'') &&
         typeof d.providerPath==='string' && isAbsolute(d.providerPath) && !d.runtimeDirectoryEnv
       break
@@ -658,11 +669,12 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
         }
         if(toolUniverseData?.sourceBuilds) {
           const sources=toolUniverseData.sourceBuilds
+          const expectedPlatform=process.platform==='win32'?'win32-x64':'linux-x64'
           assert(Array.isArray(provider.sourceBuilds) && provider.sourceBuilds.length===sources.length,'ToolUniverse source build evidence is missing')
           for (const [index,source] of sources.entries()) {
             const build=provider.sourceBuilds[index]
-            assert(build?.policy===`tooluniverse-${toolUniverseData.id}-cp313-linux-x64-v1`
-              && build.platform==='linux-x64' && /^Python 3\.13\.\d+$/.test(build.buildPython)
+            assert(build?.policy===`tooluniverse-${toolUniverseData.id}-cp313-${expectedPlatform}-v1`
+              && build.platform===expectedPlatform && /^Python 3\.13\.\d+$/.test(build.buildPython)
               && build.root?.packageName===d.packageName && build.root.version===d.version && build.root.integrity===d.integrity
               && build.source?.filename===source.name && build.source.integrity===source.integrity && build.sourceEdit===source.sourceEdit
               && source.wheelFiles.includes(build.wheel?.filename) && /^sha256:[a-f0-9]{64}$/.test(build.wheel?.integrity)
@@ -805,9 +817,9 @@ export async function resolveMcpImports(root,selections=[],parseYaml) {
       : isReviewedFhirDslPlan(record.data.plan) ? [fhirDslResourceTypesEnv] : []
     const credentials = snapshot.credentials && publicEnvRefs.length ? {...snapshot.credentials,publicEnvRefs} : snapshot.credentials
     const useNativeStartupTimeout = isOmicverseRegistryPlan(record.data.plan)
-      || ['borzoi','compass','enformer','tangram','scanvi','cell2location','singler','slingshot','monocle3'].includes(reviewedToolUniverseDataPlan(record.data.plan)?.id)
+      || ['borzoi','compass','chrombpnet','boltz','enformer','tangram','scanvi','cell2location','singler','slingshot','monocle3'].includes(reviewedToolUniverseDataPlan(record.data.plan)?.id)
     const config = useNativeStartupTimeout
-      ? {...snapshot.config,startupTimeoutMs:120_000} : snapshot.config
+      ? {...snapshot.config,startupTimeoutMs:process.platform==='win32'?240_000:120_000} : snapshot.config
     results.push({...snapshot,config,...(credentials?{credentials}:{}),operationId:selected.operationId})
   }
   return results

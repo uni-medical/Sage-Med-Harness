@@ -38,6 +38,29 @@ export const toolUniverseBoltzTorch = {
   downloadParts: 12,
 } as const
 
+export const toolUniverseBoltzTorchWin312 = {
+  filename: 'torch-2.15.0+cpu-cp312-cp312-win_amd64.whl',
+  url: 'https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-win_amd64.whl',
+  integrity: 'sha256:5af9fb357790db09e62484b12032304f046c22c4b1895ca88c4cf5987ea369ca',
+  revision: 'd0f2af8b66b20da4baa50644c0cd3f887a2eae2e',
+  bytes: 126627285,
+  downloadParts: 12,
+} as const
+
+export const toolUniverseBoltzTorchWin311 = {
+  filename: 'torch-2.15.0+cpu-cp311-cp311-win_amd64.whl',
+  url: 'https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp311-cp311-win_amd64.whl',
+  integrity: 'sha256:773a685c0210c9c29e0ff4b6bc7f5ff98d3f7fa5853d62770c83babd75adf8c4',
+  revision: 'd0f2af8b66b20da4baa50644c0cd3f887a2eae2e',
+  bytes: 126609420,
+  downloadParts: 12,
+} as const
+
+export function toolUniverseBoltzTorchFor(platform: string, pythonMinor: '3.11' | '3.12' = '3.12') {
+  if (platform === 'win32-x64') return pythonMinor === '3.11' ? toolUniverseBoltzTorchWin311 : toolUniverseBoltzTorchWin312
+  return toolUniverseBoltzTorch
+}
+
 export const toolUniverseBoltzEngineRequirements = [
   'antlr4-python3-runtime==4.9.3',
   'fairscale==0.4.13',
@@ -90,9 +113,28 @@ export const toolUniverseBoltzLauncher = [
   '',
 ].join('\n')
 
+export const toolUniverseBoltzWindowsLauncher = [
+  '@echo off',
+  'setlocal',
+  'set "NUMBA_CACHE_DIR=%~dp0..\\boltz-cache"',
+  'set "PYTHONDONTWRITEBYTECODE=1"',
+  'if /I "%~1"=="predict" (',
+  '  "%~dp0..\\boltz-engine\\venv\\Scripts\\python.exe" -B -I -m boltz.main %* --accelerator cpu',
+  ') else (',
+  '  "%~dp0..\\boltz-engine\\venv\\Scripts\\python.exe" -B -I -m boltz.main %*',
+  ')',
+  '',
+].join('\r\n')
+
+export function toolUniverseBoltzLauncherFor(platform: string) {
+  return platform === 'win32-x64'
+    ? { filename: 'boltz.cmd', content: toolUniverseBoltzWindowsLauncher }
+    : { filename: 'boltz', content: toolUniverseBoltzLauncher }
+}
+
 export function toolUniverseBoltzProgram(): string {
-  const frozen = readFileSync(repoPath('installTooluniverseBoltz'))
-  if (createHash('sha256').update(frozen).digest('hex') !== '7020f7e07ef988ca09b261f123a8b687767cfad7c739e8affec3051be5bf2870') {
+  const frozenText = readFileSync(repoPath('installTooluniverseBoltz'), 'utf8').replace(/\r\n/g, '\n')
+  if (createHash('sha256').update(frozenText, 'utf8').digest('hex') !== '7020f7e07ef988ca09b261f123a8b687767cfad7c739e8affec3051be5bf2870') {
     throw new Error('The ToolUniverse Boltz2 configuration differs from its reviewed source')
   }
   return String.raw`import asyncio
@@ -102,21 +144,25 @@ import importlib.metadata
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
+from types import SimpleNamespace
 
 module = Path(importlib.metadata.distribution("tooluniverse").locate_file("tooluniverse/boltz_tool.py"))
 if importlib.metadata.version("tooluniverse") != "1.5.1" or hashlib.sha256(module.read_bytes()).hexdigest() != "${toolUniverseBoltz.moduleSha256}":
     raise RuntimeError("Unexpected ToolUniverse Boltz2 implementation")
 
 provider = Path(sys.executable).parents[2]
-launcher = provider / "boltz-launch" / "boltz"
-engine = provider / "boltz-engine" / "venv" / "bin" / "python"
+is_win = os.name == "nt"
+launcher = provider / "boltz-launch" / ("boltz.cmd" if is_win else "boltz")
+engine = provider / "boltz-engine" / "venv" / ("Scripts" if is_win else "bin") / ("python.exe" if is_win else "python")
 cache = provider / "boltz-cache"
+expected_launcher_sha = "${createHash('sha256').update(toolUniverseBoltzWindowsLauncher).digest('hex')}" if is_win else "${createHash('sha256').update(toolUniverseBoltzLauncher).digest('hex')}"
 if not cache.is_dir() or cache.resolve() != cache:
     raise RuntimeError("Expected the managed Boltz2 cache directory")
 if not engine.is_file() or engine.resolve() != engine:
     raise RuntimeError("Expected the reviewed Boltz2 environment")
-if launcher.resolve() != launcher or hashlib.sha256(launcher.read_bytes()).hexdigest() != "${createHash('sha256').update(toolUniverseBoltzLauncher).digest('hex')}":
+if launcher.resolve() != launcher or hashlib.sha256(launcher.read_bytes()).hexdigest() != expected_launcher_sha:
     raise RuntimeError("Expected the reviewed Boltz2 launcher")
 os.environ["PATH"] = str(launcher.parent) + os.pathsep + os.environ.get("PATH", "")
 
@@ -124,9 +170,30 @@ with contextlib.redirect_stdout(sys.stderr):
     from mcp import types
     from mcp.server import Server
     from mcp.server.stdio import stdio_server
+    import tooluniverse.boltz_tool as boltz_module
     from tooluniverse.boltz_tool import Boltz2DockingTool
 
-[config] = json.loads(${JSON.stringify(frozen.toString("utf8"))})
+if is_win:
+    _orig_run = subprocess.run
+    def _run_boltz(argv, *args, **kwargs):
+        if isinstance(argv, (list, tuple)) and len(argv) > 0 and str(argv[0]) == "boltz":
+            rest = list(argv[1:])
+            if rest[:1] == ["predict"] and "--accelerator" not in rest:
+                rest.extend(["--accelerator", "cpu"])
+            env = dict(kwargs.pop("env", None) or os.environ)
+            env["NUMBA_CACHE_DIR"] = str(cache)
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
+            return _orig_run([str(engine), "-B", "-I", "-m", "boltz.main", *rest], *args, env=env, **kwargs)
+        return _orig_run(argv, *args, **kwargs)
+    boltz_module.subprocess = SimpleNamespace(
+        run=_run_boltz,
+        TimeoutExpired=subprocess.TimeoutExpired,
+        CalledProcessError=subprocess.CalledProcessError,
+        PIPE=subprocess.PIPE,
+        STDOUT=subprocess.STDOUT,
+    )
+
+[config] = json.loads(${JSON.stringify(frozenText)})
 config["parameter"]["properties"]["use_msa_server"]["default"] = False
 tool = Boltz2DockingTool(tool_config=config)
 server = Server("ToolUniverse Boltz2")

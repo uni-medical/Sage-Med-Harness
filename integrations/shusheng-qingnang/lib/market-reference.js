@@ -256,26 +256,33 @@ function entryQaHash(entry) {
  ])).digest('hex')
 }
 function attachRuntimeMetadata(map, root) {
- const catDoc = readRuntimeJson(root, 'data/catalog-index.json')
+ const catDoc = readRuntimeJson(root, 'dist/indexes/catalog-index.json') ?? readRuntimeJson(root, 'data/catalog-index.json')
  const byKey = new Map()
+ const byRepoSel = new Map()
  for (const item of catDoc?.entries ?? []) {
   const e = item?.entry ?? item
   if (!e?.provider_ref || !e?.install?.specifier) continue
-  byKey.set(`${e.provider_ref}|${e.install.selector ?? ''}`, {
+  const meta = {
    specifier: e.install.specifier,
    revision: e.source?.revision ?? null,
    checkedAt: e.verification?.checked_at ?? null,
    testedPlatforms: Array.isArray(e.verification?.tested_platforms) ? e.verification.tested_platforms : [],
    status: e.verification?.status ?? null,
-  })
+  }
+  const sel = e.install.selector ?? ''
+  byKey.set(`${e.provider_ref}|${sel}`, meta)
+  if (e.type && e.source?.repository) byRepoSel.set(`${e.type}|${repoKey(e.source.repository)}|${sel}`, meta)
  }
- const qaDoc = readRuntimeJson(root, 'data/entry-qa-policy.json')
+ const qaDoc = readRuntimeJson(root, 'domain_resources/policies/entry-qa-policy.json') ?? readRuntimeJson(root, 'data/entry-qa-policy.json')
  const qaRecords = qaDoc?.records ?? null
  const catalogTargets = new Map(), qaByEntryId = new Map()
  for (const [id, entry] of map) {
   const src = text(entry.install?.source)
   const sel = /[?&](?:mcp|cli|skill|plugin)=([^&#]+)/.exec(src)?.[1] ?? ''
+  const baseProvider = text(entry.provider).replace(/--[^/]+$/, '')
   const target = byKey.get(`${entry.provider}|${sel}`)
+   ?? byKey.get(`${baseProvider}|${sel}`)
+   ?? (entry.type && entry.source?.repository ? byRepoSel.get(`${entry.type}|${repoKey(entry.source.repository)}|${sel}`) : undefined)
   if (target) catalogTargets.set(id, target)
   else if (entry.type === 'skill' && src.startsWith('github:') && !/#[a-f0-9]{40}$/i.test(src) && /^[a-f0-9]{40}$/i.test(text(entry.source?.revision))) {
    catalogTargets.set(id, { specifier: `${src}#${entry.source.revision}`, revision: entry.source.revision, checkedAt: null, testedPlatforms: [], status: null })
@@ -427,7 +434,8 @@ export function createReferenceMarket(catalog,legacy,installEntries){
   const previous=bound?legacy.detail(bound.id):null
   const specifier=String(bound?.install?.specifier??install?.specifier??'')
   const readyInstall=!!install&&install.installability==='ready'&&!install.requiresAllowUnreviewed
-  const integrable=s.native===true?'native':(!install||(!bound&&!formal))?'unsupported'
+  const deadUpstreamSkill=s.type==='skill'&&repoKey(bound?.repo??s.repo)==='jaechang-hits/sciagent-skills'&&(bound?.revision??sourceRevision)==='fe505cae14d20b6c33be2e49666425be98f005bb'
+  const integrable=s.native===true?'native':(!install||(!bound&&!formal)||deadUpstreamSkill)?'unsupported'
    :s.type==='skill'&&readyInstall?'ready'
    :s.type==='mcp'&&readyInstall&&s.id!=='mcp:aks129/healthclawguardrails/care_gaps'&&(specifier.startsWith('pypi:')||specifier.startsWith('npm:')||specifier.startsWith('mcp+https:')||specifier.startsWith('github:'))?'ready'
    :s.type==='cli'&&readyInstall&&specifier.startsWith('npm:')&&!specifier.startsWith('npm:create-medplum@')&&!/(?:^|[-_/?=])mcp(?:$|[-_/#?&])/i.test(`${specifier} ${bound?.id??s.id}`)?'ready'

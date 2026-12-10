@@ -20,7 +20,7 @@ interface PinnedArtifact {
   readonly downloadParts?: number
 }
 
-type ReviewedWheelPolicy = 'omicverse-2.3.1-asciitree-0.3.3-win313-reviewed-wheel-v1' | 'synergy-age-0.1.0-cli-win-unicode-console-0.5-reviewed-wheel-v1' | 'opengenes-0.2.0-cli-win-unicode-console-0.5-reviewed-wheel-v1' | 'pubmed-0.1.16-docopt-0.6.2-reviewed-wheel-v1' | 'biothings-0.1.6-win-unicode-console-0.5-reviewed-wheel-v1' | 'chatspatial-1.5.3-docrep-0.3.2-reviewed-wheel-v1' | 'gget-0.3.1-win-unicode-console-0.5-reviewed-wheel-v1' | 'tooluniverse-macs3-3.0.4-cp313-linux-x64-v1' | 'tooluniverse-scanvi-cp313-linux-x64-v1' | 'tooluniverse-cell2location-cp313-linux-x64-v1' | 'tooluniverse-milo-cp313-linux-x64-v1' | 'tooluniverse-borzoi-cp313-linux-x64-v1' | 'tooluniverse-boltz-cp312-linux-x64-v1'
+type ReviewedWheelPolicy = 'omicverse-2.3.1-asciitree-0.3.3-win313-reviewed-wheel-v1' | 'synergy-age-0.1.0-cli-win-unicode-console-0.5-reviewed-wheel-v1' | 'opengenes-0.2.0-cli-win-unicode-console-0.5-reviewed-wheel-v1' | 'pubmed-0.1.16-docopt-0.6.2-reviewed-wheel-v1' | 'biothings-0.1.6-win-unicode-console-0.5-reviewed-wheel-v1' | 'chatspatial-1.5.3-docrep-0.3.2-reviewed-wheel-v1' | 'gget-0.3.1-win-unicode-console-0.5-reviewed-wheel-v1' | 'tooluniverse-macs3-3.0.4-cp313-linux-x64-v1' | 'tooluniverse-scanvi-cp313-linux-x64-v1' | 'tooluniverse-scanvi-cp313-win32-x64-v1' | 'tooluniverse-cell2location-cp313-linux-x64-v1' | 'tooluniverse-cell2location-cp313-win32-x64-v1' | 'tooluniverse-milo-cp313-linux-x64-v1' | 'tooluniverse-milo-cp313-win32-x64-v1' | 'tooluniverse-borzoi-cp313-linux-x64-v1' | 'tooluniverse-borzoi-cp313-win32-x64-v1' | 'tooluniverse-boltz-cp312-linux-x64-v1' | 'tooluniverse-boltz-win32-x64-v1'
 interface ReviewedSourceWheel {
   readonly source: PinnedArtifact
   readonly dependencyName: string
@@ -36,7 +36,7 @@ interface ReviewedWheelRecipe extends ReviewedSourceWheel {
   readonly arch?: string
   readonly type?: 'cli' | 'mcp'
   readonly entrypoints?: readonly string[]
-  readonly pythonMajorMinor?: string
+  readonly pythonMajorMinor?: string | readonly string[]
   readonly serverName?: string
   readonly buildRequirements?: readonly PinnedArtifact[]
   readonly prerequisites?: readonly ReviewedSourceWheel[]
@@ -63,43 +63,59 @@ const TOOLUNIVERSE_PYTHON_BUILD = {
   pythonMajorMinor: '3.13',
 } as const
 
+const TOOLUNIVERSE_PYTHON_BUILD_WIN = {
+  ...TOOLUNIVERSE_PYTHON_BUILD,
+  platform: 'win32',
+} as const
+
+const BOLTZ_SOURCE_SPEC = Object.freeze({
+  root: { packageName: toolUniverseBoltzEngine.packageName, version: toolUniverseBoltzEngine.version, integrity: toolUniverseBoltzEngine.integrity },
+  arch: 'x64', type: 'cli' as const,
+  entrypoints: ['boltz'],
+  // ModelCIF source e313592af0e7a402eb494ff52ab98dfb388259aa
+  source: {
+    filename: 'modelcif-1.2.tar.gz',
+    url: 'https://files.pythonhosted.org/packages/25/e5/b1596a04070d7ac975534fef4e6e5f924a166b90558521f1912827906a87/modelcif-1.2.tar.gz',
+    integrity: 'sha256:517d2a7be67c96fd56dcc3b50cf7bb0b130958c325653d9925f9a5dbfe151d78',
+  },
+  dependencyName: 'modelcif', dependencyVersion: '1.2', modulePath: 'modelcif/__init__.py',
+  wheelFilename: /^modelcif-1\.2-(?:py3|py2\.py3)-none-any\.whl$/,
+  prerequisites: [
+    {
+      // ANTLR source e4c1a74c66bd5290364ea2b36c97cd724b247357
+      source: {
+        filename: 'antlr4-python3-runtime-4.9.3.tar.gz',
+        url: 'https://files.pythonhosted.org/packages/3e/38/7859ff46355f76f8d19459005ca000b6e7012f2f1ca597746cbcd1fbfe5e/antlr4-python3-runtime-4.9.3.tar.gz',
+        integrity: 'sha256:f224469b4168294902bb1efa80a8bf7855f24c99aef99cbefc1bcd3cce77881b',
+      },
+      dependencyName: 'antlr4_python3_runtime', dependencyVersion: '4.9.3', modulePath: 'antlr4/__init__.py',
+      wheelFilename: /^antlr4_python3_runtime-4\.9\.3-(?:py3|py2\.py3)-none-any\.whl$/,
+    },
+    {
+      // FairScale source 50b06d251730ca6e9a7d0aea9fbba3ad9391c0d4
+      source: {
+        filename: 'fairscale-0.4.13.tar.gz',
+        url: 'https://files.pythonhosted.org/packages/c1/08/b3334d7b543ac10dcb129cef4f84723ab696725512f18d69ab3a784b0bf5/fairscale-0.4.13.tar.gz',
+        integrity: 'sha256:1b797825c427f5dba92253fd0d8daa574e8bd651a2423497775fab1b30cfb768',
+      },
+      dependencyName: 'fairscale', dependencyVersion: '0.4.13', modulePath: 'fairscale/__init__.py',
+      wheelFilename: /^fairscale-0\.4\.13-(?:py3|py2\.py3)-none-any\.whl$/,
+    },
+  ],
+})
+
 const RECIPES: readonly ReviewedWheelRecipe[] = Object.freeze([
   Object.freeze({
     policy: 'tooluniverse-boltz-cp312-linux-x64-v1' as const,
-    root: { packageName: toolUniverseBoltzEngine.packageName, version: toolUniverseBoltzEngine.version, integrity: toolUniverseBoltzEngine.integrity },
-    platform: 'linux' as const, arch: 'x64', type: 'cli' as const,
-    entrypoints: ['boltz'],
+    platform: 'linux' as const,
     pythonMajorMinor: '3.12',
-    // ModelCIF source e313592af0e7a402eb494ff52ab98dfb388259aa
-    source: {
-      filename: 'modelcif-1.2.tar.gz',
-      url: 'https://files.pythonhosted.org/packages/25/e5/b1596a04070d7ac975534fef4e6e5f924a166b90558521f1912827906a87/modelcif-1.2.tar.gz',
-      integrity: 'sha256:517d2a7be67c96fd56dcc3b50cf7bb0b130958c325653d9925f9a5dbfe151d78',
-    },
-    dependencyName: 'modelcif', dependencyVersion: '1.2', modulePath: 'modelcif/__init__.py',
-    wheelFilename: /^modelcif-1\.2-(?:py3|py2\.py3)-none-any\.whl$/,
-    prerequisites: [
-      {
-        // ANTLR source e4c1a74c66bd5290364ea2b36c97cd724b247357
-        source: {
-          filename: 'antlr4-python3-runtime-4.9.3.tar.gz',
-          url: 'https://files.pythonhosted.org/packages/3e/38/7859ff46355f76f8d19459005ca000b6e7012f2f1ca597746cbcd1fbfe5e/antlr4-python3-runtime-4.9.3.tar.gz',
-          integrity: 'sha256:f224469b4168294902bb1efa80a8bf7855f24c99aef99cbefc1bcd3cce77881b',
-        },
-        dependencyName: 'antlr4_python3_runtime', dependencyVersion: '4.9.3', modulePath: 'antlr4/__init__.py',
-        wheelFilename: /^antlr4_python3_runtime-4\.9\.3-(?:py3|py2\.py3)-none-any\.whl$/,
-      },
-      {
-        // FairScale source 50b06d251730ca6e9a7d0aea9fbba3ad9391c0d4
-        source: {
-          filename: 'fairscale-0.4.13.tar.gz',
-          url: 'https://files.pythonhosted.org/packages/c1/08/b3334d7b543ac10dcb129cef4f84723ab696725512f18d69ab3a784b0bf5/fairscale-0.4.13.tar.gz',
-          integrity: 'sha256:1b797825c427f5dba92253fd0d8daa574e8bd651a2423497775fab1b30cfb768',
-        },
-        dependencyName: 'fairscale', dependencyVersion: '0.4.13', modulePath: 'fairscale/__init__.py',
-        wheelFilename: /^fairscale-0\.4\.13-(?:py3|py2\.py3)-none-any\.whl$/,
-      },
-    ],
+    ...BOLTZ_SOURCE_SPEC,
+  }),
+  Object.freeze({
+    policy: 'tooluniverse-boltz-win32-x64-v1' as const,
+    platform: 'win32' as const,
+    pythonMajorMinor: ['3.12', '3.11'],
+    ...BOLTZ_SOURCE_SPEC,
   }),
   Object.freeze({
     policy: 'tooluniverse-borzoi-cp313-linux-x64-v1' as const,
@@ -110,8 +126,24 @@ const RECIPES: readonly ReviewedWheelRecipe[] = Object.freeze([
     wheelFilename: /^intervaltree-3\.1\.0-(?:py3|py2\.py3)-none-any\.whl$/,
   }),
   Object.freeze({
+    policy: 'tooluniverse-borzoi-cp313-win32-x64-v1' as const,
+    ...TOOLUNIVERSE_PYTHON_BUILD_WIN,
+    serverName: 'tooluniverse-borzoi',
+    source: toolUniverseBorzoiIntervaltreeSource,
+    dependencyName: 'intervaltree', dependencyVersion: '3.1.0', modulePath: 'intervaltree/__init__.py',
+    wheelFilename: /^intervaltree-3\.1\.0-(?:py3|py2\.py3)-none-any\.whl$/,
+  }),
+  Object.freeze({
     policy: 'tooluniverse-milo-cp313-linux-x64-v1' as const,
     ...TOOLUNIVERSE_PYTHON_BUILD,
+    serverName: 'tooluniverse-milo',
+    source: toolUniverseBlitzGseaSource,
+    dependencyName: 'blitzgsea', dependencyVersion: '1.3.54', modulePath: 'blitzgsea/__init__.py',
+    wheelFilename: /^blitzgsea-1\.3\.54-py3-none-any\.whl$/,
+  }),
+  Object.freeze({
+    policy: 'tooluniverse-milo-cp313-win32-x64-v1' as const,
+    ...TOOLUNIVERSE_PYTHON_BUILD_WIN,
     serverName: 'tooluniverse-milo',
     source: toolUniverseBlitzGseaSource,
     dependencyName: 'blitzgsea', dependencyVersion: '1.3.54', modulePath: 'blitzgsea/__init__.py',
@@ -138,8 +170,24 @@ const RECIPES: readonly ReviewedWheelRecipe[] = Object.freeze([
     serverName: 'tooluniverse-scanvi',
   }),
   Object.freeze({
+    policy: 'tooluniverse-scanvi-cp313-win32-x64-v1' as const,
+    ...TOOLUNIVERSE_PYTHON_BUILD_WIN,
+    ...DOCREP_WHEEL,
+    serverName: 'tooluniverse-scanvi',
+  }),
+  Object.freeze({
     policy: 'tooluniverse-cell2location-cp313-linux-x64-v1' as const,
     ...TOOLUNIVERSE_PYTHON_BUILD,
+    serverName: 'tooluniverse-cell2location',
+    source: toolUniverseCell2locationSource,
+    sourceEdit: cell2locationHeadlessEdit,
+    dependencyName: 'cell2location', dependencyVersion: '0.1.5', modulePath: 'cell2location/__init__.py',
+    wheelFilename: /^cell2location-0\.1\.5-py3-none-any\.whl$/,
+    prerequisites: [DOCREP_WHEEL],
+  }),
+  Object.freeze({
+    policy: 'tooluniverse-cell2location-cp313-win32-x64-v1' as const,
+    ...TOOLUNIVERSE_PYTHON_BUILD_WIN,
     serverName: 'tooluniverse-cell2location',
     source: toolUniverseCell2locationSource,
     sourceEdit: cell2locationHeadlessEdit,
@@ -334,6 +382,13 @@ async function writeVerifiedArtifact(chunks: AsyncIterable<Uint8Array>, artifact
   await pipeline(verified(), createWriteStream(target, { flags: 'wx', mode: 0o600 }))
 }
 
+function isTransientDownloadError(error: unknown, deadline: AbortSignal): boolean {
+  if (deadline.aborted) return false
+  const message = error instanceof Error ? error.message : String(error)
+  if (/unexpected byte range|exceeds the byte limit|SHA-256 mismatch|HTTP 4\d\d/i.test(message)) return false
+  return true
+}
+
 async function downloadReviewedArtifactParts(
   artifact: PinnedArtifact & { readonly bytes: number; readonly downloadParts: number },
   directory: string, target: string, fetcher: typeof globalThis.fetch, deadline: AbortSignal,
@@ -351,26 +406,51 @@ async function downloadReviewedArtifactParts(
   const request = ({ start, end }: (typeof ranges)[number]) => fetcher(artifact.url, {
     redirect: 'error', signal, headers: { Range: `bytes=${start}-${end}` },
   })
-  const first = await request(ranges[0]!)
-  if (first.status === 200) {
-    await writeVerifiedArtifact(checkedArtifactChunks(first, artifact.filename, bytes, bytes), artifact, target)
+  let first: Response | undefined
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      first = await request(ranges[0]!)
+      break
+    } catch (error) {
+      if (attempt === 2 || !isTransientDownloadError(error, deadline)) throw error
+      await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)))
+    }
+  }
+  if (first!.status === 200) {
+    await writeVerifiedArtifact(checkedArtifactChunks(first!, artifact.filename, bytes, bytes), artifact, target)
     return
   }
   const temporary = await mkdtemp(join(directory, '.reviewed-parts-'))
   const parts = ranges.map((_, index) => join(temporary, String(index)))
   try {
-    await Promise.all(ranges.map(async ({ start, end }, index) => {
-      try {
-        const response = index === 0 ? first : await request({ start, end })
-        if (response.status !== 206 || response.headers.get('content-range') !== `bytes ${start}-${end}/${bytes}`) {
-          await response.body?.cancel()
-          throw new Error(`reviewed Python artifact returned an unexpected byte range: ${artifact.filename}`)
+    let cursor = 0
+    const workerCount = Math.min(4, ranges.length)
+    await Promise.all(Array.from({ length: workerCount }, async () => {
+      while (!controller.signal.aborted) {
+        const index = cursor++
+        if (index >= ranges.length) return
+        const range = ranges[index]!
+        const size = range.end - range.start + 1
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const response = index === 0 && attempt === 0 ? first! : await request(range)
+            if (response.status !== 206 || response.headers.get('content-range') !== `bytes ${range.start}-${range.end}/${bytes}`) {
+              await response.body?.cancel()
+              throw new Error(`reviewed Python artifact returned an unexpected byte range: ${artifact.filename}`)
+            }
+            await rm(parts[index]!, { force: true }).catch(() => undefined)
+            await pipeline(checkedArtifactChunks(response, artifact.filename, size, size),
+              createWriteStream(parts[index]!, { flags: 'wx', mode: 0o600 }))
+            break
+          } catch (error) {
+            await rm(parts[index]!, { force: true }).catch(() => undefined)
+            if (attempt === 2 || !isTransientDownloadError(error, deadline) || controller.signal.aborted) {
+              controller.abort(error)
+              return
+            }
+            await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)))
+          }
         }
-        const size = end - start + 1
-        await pipeline(checkedArtifactChunks(response, artifact.filename, size, size),
-          createWriteStream(parts[index]!, { flags: 'wx', mode: 0o600 }))
-      } catch (error) {
-        controller.abort(error)
       }
     }))
     controller.signal.throwIfAborted()
@@ -393,8 +473,18 @@ export async function downloadReviewedPythonArtifact(artifact: PinnedArtifact, d
     await downloadReviewedArtifactParts({ ...artifact, bytes: artifact.bytes, downloadParts: artifact.downloadParts },
       directory, target, fetcher, signal)
   } else {
-    const response = await fetcher(artifact.url, { redirect: 'error', signal })
-    await writeVerifiedArtifact(checkedArtifactChunks(response, artifact.filename, limit, artifact.bytes), artifact, target)
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await rm(target, { force: true }).catch(() => undefined)
+        const response = await fetcher(artifact.url, { redirect: 'error', signal })
+        await writeVerifiedArtifact(checkedArtifactChunks(response, artifact.filename, limit, artifact.bytes), artifact, target)
+        break
+      } catch (error) {
+        await rm(target, { force: true }).catch(() => undefined)
+        if (attempt === 2 || !isTransientDownloadError(error, signal)) throw error
+        await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)))
+      }
+    }
   }
   return target
 }
@@ -405,8 +495,9 @@ function buildEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 }
 
 /** Match an actually inspected stable interpreter version to an audited minor. */
-export function reviewedWheelRuntimeMatches(buildPython: string, requiredMinor: string): boolean {
-  return /^Python ([0-9]+\.[0-9]+)\.[0-9]+$/.exec(buildPython.trim())?.[1] === requiredMinor
+export function reviewedWheelRuntimeMatches(buildPython: string, requiredMinor: string | readonly string[]): boolean {
+  const actual = /^Python ([0-9]+\.[0-9]+)\.[0-9]+$/.exec(buildPython.trim())?.[1]
+  return actual !== undefined && (Array.isArray(requiredMinor) ? requiredMinor.includes(actual) : actual === requiredMinor)
 }
 
 /**
@@ -451,7 +542,8 @@ export async function prepareReviewedPythonWheels(options: ReviewedPythonWheelOp
   }
   const buildPython = await execute([...options.basePython, '-I', '--version'], 'interpreter inspection')
   if (recipe.pythonMajorMinor !== undefined && !reviewedWheelRuntimeMatches(buildPython, recipe.pythonMajorMinor)) {
-    throw new Error(`reviewed ${recipe.dependencyName} wheel requires Python ${recipe.pythonMajorMinor}; observed ${buildPython}`)
+    const expectedMinor = Array.isArray(recipe.pythonMajorMinor) ? recipe.pythonMajorMinor.join('/') : recipe.pythonMajorMinor
+    throw new Error(`reviewed ${recipe.dependencyName} wheel requires Python ${expectedMinor}; observed ${buildPython}`)
   }
   const venv = join(buildRoot, 'venv')
   await execute([...options.basePython, '-I', '-m', 'venv', '--copies', venv], 'build environment creation')

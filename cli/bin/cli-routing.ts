@@ -115,7 +115,7 @@ export const installationHelp = `sagemed-cli install / uninstall：安装、回�
   sagemed-cli install ID|SOURCE [--type TYPE --profile NAME --skill NAME --bin NAME]
               [--asset ID --entrypoint PATH --version VERSION --sha256 SHA --strip-components N]
               [--server-name NAME --header-env Header=ENV --header-prefix Header=PREFIX]
-              [--no-user-path --install-only --dry-run --allow-unreviewed --json]
+              [--sandbox DIR --no-user-path --install-only --dry-run --allow-unreviewed --json]
   sagemed-cli uninstall INSTALLATION_ID [--dry-run --json]
   sagemed-cli install --list [--json]            列出已安装组件、路径存在状态与安装时间
   sagemed-cli install --status INSTALLATION_ID   查看单个安装回执

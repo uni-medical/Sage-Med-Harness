@@ -36,7 +36,7 @@ def norm(name): return re.sub(r'[-_.]+','-',name).lower()
 distributions=list(md.distributions()); scripts=pathlib.Path(sysconfig.get_path('scripts')).resolve()
 rows=sorted((norm(d.metadata['Name']),d.version) for d in distributions if d.metadata['Name'])
 owners=sorted({norm(d.metadata['Name']) for d in distributions if any(e.group in ('console_scripts','gui_scripts') for e in d.entry_points) or any(pathlib.Path(d.locate_file(f)).resolve().parent==scripts for f in d.files or [])})
-overlay=pathlib.Path(sys.prefix,'lib','site-packages').resolve(); standard={pathlib.Path(sysconfig.get_path(k)).resolve() for k in ('purelib','platlib')}
+overlay=pathlib.Path(sys.prefix,'Lib' if sys.platform=='win32' else 'lib','site-packages').resolve(); standard={pathlib.Path(sysconfig.get_path(k)).resolve() for k in ('purelib','platlib')}
 nonstandard_overlay=overlay not in standard and overlay.is_dir() and any(overlay.iterdir())
 print(json.dumps({'python':platform.python_version(),'architecture':platform.machine()+'-'+str(8*__import__('struct').calcsize('P')),'baseExecutable':os.path.realpath(sys._base_executable),'distributions':rows,'scriptOwners':owners,'pipVersion':md.version('pip'),'nonstandardOverlay':nonstandard_overlay}))
 `

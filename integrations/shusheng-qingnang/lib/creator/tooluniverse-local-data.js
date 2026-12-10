@@ -15,8 +15,8 @@ const scviProgramSha256='cb47703491aa3dc0aa57b10d3a20ea628d77cf274016ad95c4d9365
 const monocle3ProgramSha256='79e62b1725cfd6c323222704f6a950a1852f9ec1275950374f05305491362265'
 const expertProgramSha256='3f9e607d498cba7c62efb5305272a1904777cbcfb1a48a2ce78bbf351b98d5c6'
 const sequenceProgramSha256='8edbbf70928cc6f3f401fb0fe73b4997b4eda5a3878e3125d9646a598582de1c'
-const boltzProgramSha256='3665927cfaa2af5b28bc9182f0f145032fa69a168465434297a469de19294c1a'
-const chrombpnetProgramSha256='411eaaa14e99b7c4511b7b92410c947a89db035b2a2ac29a2b03567cd6ccc3ed'
+const boltzProgramSha256='65f7d661cdeb67da050cd744b314bd2622c220211a86cadc873b07b7216ad16f'
+const chrombpnetProgramSha256='3966b45f60cec37501bba4c9ebd2c4701fe451f82590f537042d62177f7aa8c3'
 const compassProgramSha256='9941792fde0738dd70ad723ad2b6069fc079c5028b3c9d3822b10f6e6cfdcfc8'
 const miloProgramSha256='9fd31bd571cf6c29d141d5fb793c003892507cb2701fea05000dc85267c0841d'
 const rProgramSha256='5630641542ed9e0c128eea6a2739cc866ff5445553e6ffa9cc231a149a9845cc'
@@ -26,15 +26,28 @@ const toolUniverseRRuntime={
   lockSha256:'ab16fe992aab7a24f36b2554941aa4345fb4887c17ee8bca57ef6220e8800c6f',
 }
 export const toolUniverseLdscManifestSha256='fb79a701c153b6f6553afb5e72b19b6ee841a94c0662d3e07130baa08022a70f'
-export const toolUniverseCpuTorchWheel={
+const isWinHost=process.platform==='win32'
+const linuxCpuTorchWheel={
   filename:'torch-2.15.0+cpu-cp313-cp313-manylinux_2_28_x86_64.whl',bytes:209528982,
   sha256:'0f6f69701b2d38ddc412364dfb92e2e13e74960d33fa3573b4930ced626e81c7',
 }
-const compassCpuTorchWheel={filename:'torch-2.10.0+cpu-cp313-cp313-manylinux_2_28_x86_64.whl',bytes:188942509,sha256:'8d316e5bf121f1eab1147e49ad0511a9d92e4c45cc357d1ab0bee440da71a095'}
-const chrombpnetTensorflowWheel={
+const winCpuTorchWheel={
+  filename:'torch-2.15.0+cpu-cp313-cp313-win_amd64.whl',bytes:126626022,
+  sha256:'086f79c78c941b428410dc15f898ce2420a4580ae6983ea314692d71ce76c619',
+}
+export const toolUniverseCpuTorchWheel=isWinHost?winCpuTorchWheel:linuxCpuTorchWheel
+const linuxCompassCpuTorchWheel={filename:'torch-2.10.0+cpu-cp313-cp313-manylinux_2_28_x86_64.whl',bytes:188942509,sha256:'8d316e5bf121f1eab1147e49ad0511a9d92e4c45cc357d1ab0bee440da71a095'}
+const winCompassCpuTorchWheel={filename:'torch-2.10.0+cpu-cp313-cp313-win_amd64.whl',bytes:113670411,sha256:'b719da5af01b59126ac13eefd6ba3dd12d002dc0e8e79b8b365e55267a8189d3'}
+const compassCpuTorchWheel=isWinHost?winCompassCpuTorchWheel:linuxCompassCpuTorchWheel
+const linuxChrombpnetTensorflowWheel={
   filename:'tensorflow_cpu-2.22.0-cp313-cp313-manylinux_2_27_x86_64.whl',bytes:294040774,
   sha256:'654dc27809ec0c2e40c3e932919b273ca81e4f764e298e75ccdf7d391df2b67b',
 }
+const winChrombpnetTensorflowWheel={
+  filename:'tensorflow_cpu-2.22.0-cp313-cp313-win_amd64.whl',bytes:375147895,
+  sha256:'80b00e70a05bb9f587fbaa7d874686e139f30f02373ed49e9de603e5c9ea894b',
+}
+const chrombpnetTensorflowWheel=isWinHost?winChrombpnetTensorflowWheel:linuxChrombpnetTensorflowWheel
 const chrombpnetKerasWheel={
   filename:'keras-3.16.0-py3-none-any.whl',bytes:1730660,
   sha256:'f79877ec97dd8c654dd1ac35f8ed4fa28f0bd35997789ee34d16543457089f88',
@@ -43,17 +56,27 @@ const boltzTorchWheel={
   filename:'torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl',bytes:209530490,
   sha256:'0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3',
 }
+const boltzTorchWin312Wheel={
+  filename:'torch-2.15.0+cpu-cp312-cp312-win_amd64.whl',bytes:126627285,
+  sha256:'5af9fb357790db09e62484b12032304f046c22c4b1895ca88c4cf5987ea369ca',
+}
+const boltzTorchWin311Wheel={
+  filename:'torch-2.15.0+cpu-cp311-cp311-win_amd64.whl',bytes:126609420,
+  sha256:'773a685c0210c9c29e0ff4b6bc7f5ff98d3f7fa5853d62770c83babd75adf8c4',
+}
 export const toolUniverseBoltzEngine={
   directory:'boltz-engine',
   packageName:'boltz',
   version:'2.2.1',
   launcherSha256:'db703071a5faf8c4e859538745ce74cfc815f745d84a20d87717c790fc358dc8',
+  winLauncherSha256:'72c7931d2cef6fe739c22d5a00211e1628ecd708c134ee1bff32a6dfd2da030b',
   moduleSha256:'b5ded4dac1552af2e079c335d56e64ea580b4d5ca0202a9542385ce3e318c3b3',
   wheel:{
     filename:'boltz-2.2.1-py3-none-any.whl',
     sha256:'b8c62bbdede1922931d9203118f62c858f11aa699bf91fd4c05a5ed6a6d8b4fc',
   },
   torch:boltzTorchWheel,
+  winTorchWheels:{'3.12':boltzTorchWin312Wheel,'3.11':boltzTorchWin311Wheel},
   requirements:['antlr4-python3-runtime==4.9.3','fairscale==0.4.13','modelcif==1.2','numpy==1.26.4','torch==2.15.0+cpu'],
   sourceBuilds:[
     {filename:'antlr4-python3-runtime-4.9.3.tar.gz',sha256:'f224469b4168294902bb1efa80a8bf7855f24c99aef99cbefc1bcd3cce77881b',
@@ -64,15 +87,25 @@ export const toolUniverseBoltzEngine={
       wheel:/^modelcif-1\.2-(?:py3|py2\.py3)-none-any\.whl$/},
   ],
 }
-export const toolUniverseStreamedWheels=[toolUniverseCpuTorchWheel,compassCpuTorchWheel,chrombpnetTensorflowWheel,boltzTorchWheel]
+export const toolUniverseStreamedWheels=[
+  linuxCpuTorchWheel,winCpuTorchWheel,
+  linuxCompassCpuTorchWheel,winCompassCpuTorchWheel,
+  linuxChrombpnetTensorflowWheel,winChrombpnetTensorflowWheel,
+  boltzTorchWheel,boltzTorchWin312Wheel,boltzTorchWin311Wheel,
+]
 export const chrombpnetModelPath='CHROMBPNET_MODEL_PATH'
 export function validChrombpnetModelPath(value) {
   if(typeof value!=='string')return false
   const path=value.trim()
   return isAbsolute(path) && extname(path)==='.keras'
 }
-const compassWheels=[
-  compassCpuTorchWheel,
+const compassWheels=isWinHost?[
+  winCompassCpuTorchWheel,
+  {filename:'torchvision-0.25.0+cpu-cp313-cp313-win_amd64.whl',bytes:4322022,sha256:'783c8fc580bbfc159bff52f4f72cdd538e42b32956e70dffa42b940db114e151'},
+  {filename:'torchaudio-2.10.0+cpu-cp313-cp313-win_amd64.whl',bytes:473216,sha256:'ef9a3bc9c0dcbb766775f60bb4e1f5dc02801db0367bc45a6c76e98e041968af'},
+  {filename:'immuno_compass-2.5.3-py3-none-any.whl',bytes:4346326,sha256:'b998b000b1a8551a711e53aba7e8d9003fd14b676a7712405e80c74b505a0ab8'},
+]:[
+  linuxCompassCpuTorchWheel,
   {filename:'torchvision-0.25.0+cpu-cp313-cp313-manylinux_2_28_x86_64.whl',bytes:1927490,sha256:'90eec299e1f82cfaf080ccb789df3838cb9a54b57e2ebe33852cd392c692de5c'},
   {filename:'torchaudio-2.10.0+cpu-cp313-cp313-manylinux_2_28_x86_64.whl',bytes:414356,sha256:'9b07ad143c5d7727a48aa6923991b8d7a06a6b3c78dedee6a1aa46ff16ad3db2'},
   {filename:'immuno_compass-2.5.3-py3-none-any.whl',bytes:4346326,sha256:'b998b000b1a8551a711e53aba7e8d9003fd14b676a7712405e80c74b505a0ab8'},
@@ -93,7 +126,10 @@ const cell2locationPyroWheel={
   filename:'pyro_ppl-1.9.1-py3-none-any.whl',
   sha256:'91fb2c8740d9d3bd548180ac5ecfa04552ed8c471a1ab66870180663b8f09852',
 }
-const cell2locationOpenCvWheel={
+const cell2locationOpenCvWheel=isWinHost?{
+  filename:'opencv_python_headless-5.1.0.95-cp37-abi3-win_amd64.whl',
+  sha256:'2fd11ce2e88feb28869ad5762a31546ce0062e7c55c130c425ccd3918a19e4fa',
+}:{
   filename:'opencv_python_headless-5.1.0.95-cp37-abi3-manylinux_2_28_x86_64.whl',
   sha256:'7d387d4a64abe0c737440d38b5a90822f9bbcc10c8ce06a35904d6ecf7a2fb30',
 }
@@ -322,7 +358,7 @@ export function isLegacyToolUniverseDataPlan(plan) {
 
 export function matchesToolUniverseDataMarketPlan(plan, selectedSource, archivedSource, name) {
   const route=reviewedToolUniverseDataPlan(plan)
-  return route!==undefined && archivedSource===legacySpecifier && selectedSource===route.target && name===plan.details.expectedTool
+  return route!==undefined && (archivedSource===legacySpecifier || archivedSource===`${resolvedSource}&serverName=${route.serverName}`) && selectedSource===route.target && name===plan.details.expectedTool
 }
 
 export function matchesToolUniverseDataLaunch(args, route) {

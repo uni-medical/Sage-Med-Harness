@@ -105,12 +105,43 @@ export function reviewedCliUsesStdioMcp(repository: string, revision: string, pa
       && revision === '1e2b752559c844f5fac29d4c7a0a97969e551239' && packageName === 'tealflow-mcp' && command === 'tealflow-mcp') return true
   if (repository.toLowerCase() === 'https://github.com/darkroaster/pubmearch'
       && revision === 'f71dd9424c75a566aff1b9d18ec6151dbc96040a' && packageName === 'pubmearch' && command === 'pubmearch_mcp') return true
+  if (repository.toLowerCase() === 'https://github.com/grll/pubmedmcp'
+      && revision === 'b50dd67f949876bad0f8ffeee9aab31f8c113149' && packageName === 'pubmedmcp' && command === 'pubmedmcp') return true
+  if (repository.toLowerCase() === 'https://github.com/intersect-collaborations-llc/research-workflow-assistant'
+      && revision === '51dcaa8a22b8ee54cdcc864a7d3e92d63f2c4a1d'
+      && (packageName === command && ['bibliography-manager', 'semantic-scholar-server', 'zotero-server', 'europe-pmc-server', 'openalex-server', 'zotero-local-server', 'prisma-tracker'].includes(command)
+        || packageName === 'pubmed-mcp-server' && command === 'pubmed-server')) return true
   return repository.toLowerCase() === 'https://github.com/0xmariowu/autosearch'
     && revision === '00ad54c022a3effb9e848bb70b158b79584f6014'
     && packageName === 'autosearch' && command === 'autosearch-mcp'
     || repository.toLowerCase() === 'https://github.com/lynnlangit/precision-medicine-mcp'
       && revision === '52394602b442f25808b5c6f96d7be1029d1cbf04'
       && packageName === 'mcp-perturbation' && command === 'mcp-perturbation'
+}
+
+/** 数据：固定源码在中文等非 UTF-8 OEM 代码页 Windows 下调用 cmd.exe 子进程（如 pydra mount 检查）；算法：仅对已审 CLI 在 Windows 省略 -X utf8。 */
+export function reviewedCliAvoidsPythonUtf8Mode(repository: string, revision: string, packageName: string, command: string, platform: NodeJS.Platform = process.platform): boolean {
+  return platform === 'win32'
+    && repository.toLowerCase() === 'https://github.com/aramis-lab/clinica'
+    && revision === '71d014731410ae52bc7ba9192b9c3e84eff61383'
+    && packageName === 'clinica' && command === 'clinica'
+}
+
+/** 数据：固定源码在导入期硬依赖 POSIX 专有接口（resource / os.getuid）；算法：在 Windows 明确标记平台不支持，避免 60s 安装后崩溃。 */
+export function reviewedWindowsUnsupportedCli(repository: string, revision: string, packageName: string, command?: string, platform: NodeJS.Platform = process.platform): string | undefined {
+  if (platform !== 'win32') return undefined
+  const repo = repository.toLowerCase()
+  if (repo === 'https://github.com/genomoncology/biomcp'
+      && revision === '867e2efea8bfb6ccd6aad2cc93ef353c1bb8c2ab'
+      && packageName === 'biomcp-news-spike' && command === 'biomcp-news-pipeline') {
+    return 'platform-unsupported: biomcp-news-pipeline imports the POSIX-only Python module `resource` at startup; Windows native execution is unsupported (use Linux, macOS, or WSL2).'
+  }
+  if (repo === 'https://github.com/pwwang/immunopipe'
+      && revision === '41bef14338c0dd1683c87ed5d58778369787d0b3'
+      && packageName === 'immunopipe' && (command === undefined || command === 'immunopipe')) {
+    return 'platform-unsupported: immunopipe depends on `xqute`, which calls POSIX-only `os.getuid()` at import time; Windows native execution is unsupported (use Linux, macOS, or WSL2).'
+  }
+  return undefined
 }
 
 /** 数据：固定PubMed源码和原控制台；算法：仅转发原声明的联系配置名，不填充邮箱、不替代API密钥。 */

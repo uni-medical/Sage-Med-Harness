@@ -4,7 +4,7 @@ import { fetchGithubWithinBudget, GithubHttpError, GithubRequestBudgetError } fr
 import { createHash } from 'node:crypto'
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, delimiter, dirname, join, relative, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { x as extractTar } from 'tar'
 import { githubIdentity, isExactPythonVersion, type SourceFallbackPin } from './source-fallback.js'
@@ -20,7 +20,7 @@ import { EVERYCURE_MCP, MEDICAL_MCPS_API_POLICY, everyCureSourceRecipeKey, isEve
 import { appleHealthClickHouseQueryPolicy, previousAppleHealthClickHouseQueryPolicy } from '../runtime/apple-health-clickhouse-queries.js'
 import { nodeSourceLaunch, nodeSourceRuntime, reviewedNodeSourceEntrypoint, type NodeSourceRuntime } from '../runtime/node-source-entrypoints.js'
 import { isTaiwanHealthMcpDistribution, TAIWAN_HEALTH_MCP } from '../runtime/taiwan-health-mcp.js'
-import { reviewedNpmWorkspace, reviewedCliSourcePaths, reviewedCliPythonLauncher } from './cli-source-adapters.js'
+import { reviewedNpmWorkspace, reviewedCliSourcePaths, reviewedCliPythonLauncher, reviewedWindowsUnsupportedCli } from './cli-source-adapters.js'
 import { AUTOSEARCH_MCP_SDK1, OMICSCLAW_INTERACTIVE_POLICY, PUBMED_SEARCH_SDK1_POLICY, reviewedDeepCellLayout, reviewedPyomopArchiveVersion, reviewedPythonSourcePolicy, pyomopHttpSourceRecipe } from '../runtime/python-source-dependencies.js'
 import { PUBMED_MCP_PUBLIC } from '../adapters/pubmed-mcp-runtime.js'
 import { AACT_LOCAL } from '../adapters/aact-local-runtime.js'
@@ -29,7 +29,7 @@ import { pythonCliLookupRecipeKey } from '../runtime/python-cli-lookup-repair.js
 import { reviewedVendoredScanpyBuild } from '../runtime/python-source-version-evidence.js'
 import { reviewedCandidateCliSourceFailure } from '../../catalog/candidate-cli-source-channels.js'
 import { GithubLocator, GithubReleaseLocator, GithubTreeEntry, InstallOptions, InstallPlan, PluginInspection, ResolvedGithub, SourcePackageMissingError } from './types.js'
-import { GITHUB_FETCH_ATTEMPTS, GITHUB_NAME, GITHUB_RETRY_DELAYS_MS, LEGACY_CATALOG_LOCATORS, NPM_PACKAGE, SAFE_COMMAND, SHA, USER_AGENT, VERSION, boundedBody, boundedJson, declaredProjectReadme, defaultFetch, defaultProxyFetch, describeFetchError, exactCatalogMatch, findSourceWorkdir, githubGitTreeCache, githubTreeJsonCache, isSafeRegularFile, nodeEntrypointArgs, normalizedCatalogLocator, platformBinaryCandidates, pluginRepoPath, providerEnvironment, providerTreeIntegrity, readVerifiedSourceBlob, safeRelativeSourcePaths, slug, sourceFallbackPin, sourceNodeInterpreter, startupRequested, validateReviewedSourceTree } from './shared.js'
+import { GITHUB_FETCH_ATTEMPTS, GITHUB_NAME, GITHUB_RETRY_DELAYS_MS, LEGACY_CATALOG_LOCATORS, NPM_PACKAGE, SAFE_COMMAND, SHA, USER_AGENT, VERSION, boundedBody, boundedJson, declaredProjectReadme, defaultFetch, defaultProxyFetch, describeFetchError, exactCatalogMatch, findSourceWorkdir, githubGitTreeCache, githubTreeJsonCache, isSafeRegularFile, nodeEntrypointArgs, normalizedCatalogLocator, platformBinaryCandidates, pluginRepoPath, providerEnvironment, providerTreeIntegrity, readVerifiedSourceBlob, safeRelativeSourcePaths, slug, sourceCargoExecutable, sourceFallbackPin, sourceNodeInterpreter, startupRequested, validateReviewedSourceTree } from './shared.js'
 import { installableLocalUnitDirs, localPythonProjects, missingPipDistributions, normalizePythonName, providerVenvEnvironment, pyprojectDependencySpecs, pyprojectOptionalSpecs, pyprojectProjectIdentity, pythonCompatibilityConstraints, pythonProjectName, requiresModernStandaloneFastMcp, siblingPythonInstallTargets, sourceFastMcpConstraints, venvPipCommand, withPythonExtras } from './python.js'
 
 // Data: one github: locator or GitHub tree/blob URL.
@@ -177,7 +177,7 @@ export async function resolveGithub(locator: GithubLocator, fetcher: typeof fetc
 export async function githubRaw(fetcher: typeof fetch, source: ResolvedGithub, path: string): Promise<string> {
   if (path.startsWith('/') || path.split('/').some(segment => segment === '' || segment === '.' || segment === '..')) throw new Error('GitHub path is unsafe')
   const url = new URL(`https://raw.githubusercontent.com/${source.owner}/${source.repo}/${source.revision}/${path.split('/').map(encodeURIComponent).join('/')}`)
-  const response = await githubFetch(fetcher, url, { headers: { 'User-Agent': USER_AGENT } }, 10_000)
+  const response = await githubFetch(fetcher, url, { headers: { 'User-Agent': USER_AGENT } }, 25_000)
   if (!response.ok) throw new GithubHttpError(response.status, `could not read ${path} at ${source.revision}: HTTP ${response.status}`)
   return new TextDecoder().decode(await boundedBody(response, 2 * 1024 * 1024, `${path} exceeds 2 MiB`))
 }
@@ -496,6 +496,8 @@ export function githubSourcePackagePlan(
   const dshPluginAction = dshPluginEntry === undefined ? undefined : `Install ${dshPluginEntry} into an explicitly named DSH Profile.`
   const httpApplicationMcp = type === 'mcp' && nodePolicy?.kind === 'http-service-app'
   const sourceCliFailure = type === 'cli' ? reviewedCandidateCliSourceFailure({ ...pin, kind, packageName, version }) : undefined
+  const windowsUnsupportedCli = type === 'cli' && kind === 'python'
+    ? reviewedWindowsUnsupportedCli(identity.repositoryUrl, identity.revision, packageName, pin.bin) : undefined
   const cliRequiredEnv = type === 'cli' && kind === 'python' && pin.bin === 'start'
     ? reviewedCliPythonLauncher(identity.repositoryUrl, identity.revision, packageName)?.requiredEnvRefs : undefined
   const envRefs = catalog?.install.envRefs ?? cliRequiredEnv
@@ -506,7 +508,7 @@ export function githubSourcePackagePlan(
   }
   return {
     type,
-    ...(sourceCliFailure !== undefined || dshPluginEntry !== undefined ? { installability: 'unsupported' }
+    ...(sourceCliFailure !== undefined || windowsUnsupportedCli !== undefined || dshPluginEntry !== undefined ? { installability: 'unsupported' }
       : httpSetup === undefined && !nonExecutableMcp ? {} : { installability: 'configure' }),
     requestedSource,
     resolvedSource: `github:${identity.owner}/${identity.repo}${pathQuery}#${identity.revision}`,
@@ -515,17 +517,19 @@ export function githubSourcePackagePlan(
     verification: catalog === undefined ? 'provider-metadata' : 'catalog-reviewed',
     requiresAllowUnreviewed: catalog === undefined,
     actions: dshPluginAction !== undefined ? [dshPluginAction]
+      : windowsUnsupportedCli !== undefined ? ['run this POSIX-only CLI on Linux, macOS, or Windows Subsystem for Linux (WSL2)']
       : sourceCliFailure !== undefined ? ['select a separately reviewed source revision containing the declared CLI entrypoint'] : nonExecutableMcp ? ['provide an explicit application MCP service entrypoint for this protocol library'] : httpApplicationMcp ? ['provide the actual deployed HTTP MCP endpoint before connection'] : [
       `fetch exact Git commit ${identity.revision}`,
       `install source ${packageName}@${archiveVersion ?? version} from ${identity.owner}/${identity.repo}`,
       ...(type === 'mcp' ? [httpSetup === undefined ? 'require MCP initialize and tools/list over stdio' : 'configure the actual HTTP MCP endpoint before connection'] : ['activate the source CLI entrypoint']),
     ],
-    warnings: [...(rwaRegistrationHost ? ['Reviewed DSH stdio host invokes the original RWA shared registration function; mcp is a managed adapter selector, not an upstream declared console script.'] : []), ...(deepCell === undefined ? [] : ['DeepCell uses Python 3.10 and its fixed shared source modules as in the upstream container.']), ...(sourceCliFailure === undefined ? [] : [sourceCliFailure.diagnostic]), ...(httpSetup === undefined ? [] : [httpSetup]), ...(nodePolicy?.diagnostic === undefined ? [] : [nodePolicy.diagnostic]),
+    warnings: [...(rwaRegistrationHost ? ['Reviewed DSH stdio host invokes the original RWA shared registration function; mcp is a managed adapter selector, not an upstream declared console script.'] : []), ...(deepCell === undefined ? [] : ['DeepCell uses Python 3.10 and its fixed shared source modules as in the upstream container.']), ...(windowsUnsupportedCli === undefined ? [] : [windowsUnsupportedCli]), ...(sourceCliFailure === undefined ? [] : [sourceCliFailure.diagnostic]), ...(httpSetup === undefined ? [] : [httpSetup]), ...(nodePolicy?.diagnostic === undefined ? [] : [nodePolicy.diagnostic]),
       scanpyBuild === undefined ? 'Source-pin installation is an exact git SHA plus the source manifest version; it does not use a registry latest of a colliding name.'
         : `Scanpy will be built from the pinned vendored source as ${scanpyBuild.version}. The matched upstream commit ${scanpyBuild.upstreamRevision} derives ${scanpyBuild.upstreamVersion}.`],
     details: {
       providerKind,
       providerPath,
+      ...(windowsUnsupportedCli === undefined ? {} : { unsupportedReason: windowsUnsupportedCli }),
       ...(sourceCliFailure === undefined ? {} : { unsupportedReason: sourceCliFailure.diagnostic, sourceEntrypointKind: sourceCliFailure.kind, missingSourceFiles: sourceCliFailure.missingSourceFiles }),
       ...(dshPluginEntry === undefined ? {} : { dshPluginEntry, unsupportedReason: `The fixed source is a DSH Plugin. ${dshPluginAction}` }),
       ...(dshPluginEntry === undefined || nodePolicy?.dshPluginTools === undefined ? {} : { dshPluginTools: [...nodePolicy.dshPluginTools] }),
@@ -538,7 +542,7 @@ export function githubSourcePackagePlan(
       ...(pin.bin === undefined || httpApplicationMcp ? {} : { bin: pin.bin, entrypoint: pin.bin }),
       ...(rwaRegistrationHost ? { bin: 'mcp', entrypoint: 'mcp', sourceEntrypointKind: 'reviewed-shared-registration-host' } : {}),
       ...(dedaSource ? { bin: 'mcp-server', entrypoint: 'mcp-server', sourceEntrypointKind: 'reviewed-native-fastmcp-object' } : {}),
-      ...(type === 'mcp' ? { transport: httpSetup === undefined ? 'stdio' : 'http', serverName, args: [...(catalog?.install.args ?? pin.requiredArgs ?? [])] } : { providerId }),
+      ...(type === 'mcp' ? { transport: httpSetup === undefined ? 'stdio' : 'http', serverName, args: [...new Set([...(catalog?.install.args ?? []), ...(pin.requiredArgs ?? [])])] } : { providerId }),
       ...(envRefs === undefined ? {} : { envRefs }),
       ...(requiredEnvRefs === undefined ? {} : { requiredEnvRefs }),
       ...(localUnits === undefined || localUnits.length === 0 ? {} : { localUnits }),
@@ -578,7 +582,6 @@ export function githubSourcePackagePlan(
         ...(nodePolicy.sourcePaths === undefined ? {} : { sourcePaths: [...nodePolicy.sourcePaths] }),
         ...(pin.bin !== undefined || nodePolicy.bin === '' ? {} : { bin: nodePolicy.bin, entrypoint: nodePolicy.bin }),
       }),
-      ...(pin.requiredArgs === undefined || pin.requiredArgs.length === 0 ? {} : { requiredArgs: pin.requiredArgs }),
       ...(httpSetup === undefined ? {} : { requiredArgs: ['endpoint_url'] }),
       ...(nonExecutableMcp && dshPluginEntry === undefined ? { requiredArgs: ['mcp_server_entrypoint'] } : {}),
     },
@@ -921,7 +924,15 @@ export async function pipInstallGithubPython(
   // Keep local dependency declarations in package metadata. Explicit pinned
   // source targets participate together in the same pip resolver invocation.
   // 数据：导出的固定源码根；算法：阻止动态版本插件向上读取编排仓的 Git 元数据。
-  const buildEnvironment = { ...providerVenvEnvironment(python), GIT_CEILING_DIRECTORIES: selected }
+  const buildEnvironment: NodeJS.ProcessEnv = { ...providerVenvEnvironment(python), GIT_CEILING_DIRECTORIES: selected }
+  if (/\bmaturin\b/i.test(manifest)) {
+    const cargo = await sourceCargoExecutable()
+    if (cargo !== undefined) {
+      const cargoDir = dirname(cargo)
+      const pathKey = process.platform === 'win32' ? 'PATH' : 'PATH'
+      buildEnvironment[pathKey] = buildEnvironment[pathKey] ? `${cargoDir}${delimiter}${buildEnvironment[pathKey]}` : cargoDir
+    }
+  }
   const selectedExtras = [...new Set([...extras, ...optionalInstallGroups.filter(group => pyprojectOptionalSpecs(manifest, group).length > 0)])]
   const selectedRequirements = pyprojectDependencySpecs(manifest, selectedExtras)
   const effectiveConstraints = [...new Set([...constraints, ...pythonCompatibilityConstraints(selectedRequirements), ...sourceFastMcpConstraints(selectedRequirements)])]

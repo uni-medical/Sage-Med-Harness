@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { rename, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { loadCatalog } from '../../core/catalog/catalog.js'
 import { entryInstallRequest, findEntry, isEntryId, type CatalogUnitEntry } from '../../core/catalog/entry-index.js'
 import { loadOfficialCliEntryIndex } from '../../core/catalog/cli-inventory.js'
@@ -655,7 +656,16 @@ async function syncOfficialSubcommand(args: string[]): Promise<void> {
       const temporary = `${qaPolicyPath}.${randomUUID()}.tmp`
       try {
         await writeFile(temporary, content, { flag: 'wx' })
-        await rename(temporary, qaPolicyPath)
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          try {
+            await rename(temporary, qaPolicyPath)
+            break
+          } catch (error) {
+            const code = (error as NodeJS.ErrnoException).code
+            if (process.platform !== 'win32' || (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES') || attempt === 7) throw error
+            await delay(50 * (attempt + 1))
+          }
+        }
       } finally {
         await unlink(temporary).catch(error => {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
