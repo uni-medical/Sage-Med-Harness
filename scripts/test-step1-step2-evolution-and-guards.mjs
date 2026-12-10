@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -1319,5 +1320,238 @@ test('QA adversarial regressions: liveness floors, FASTQ tool-call 4-gram exempt
   }))
   for (const leakedPath of ['secret-gold-contract.json', 'D:\\\\secret\\\\cwd', 'D:\\\\secret\\\\evidence', 'pnpm.log']) {
     assert.equal(redacted.includes(leakedPath), false, `Path "${leakedPath}" must be redacted from publicExperiment`)
+  }
+})
+
+test('Dual-mode JIT-to-RSI: create(mode="optimize") supports evaluationBrief and contractFile with zero leakage, idempotent recovery, single v1 install, and final run_task delivery', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qn-jit-rsi-'))
+  try {
+    const SECRET_GOLD_DESIGN = 'SECRET_GOLD_VALUE_9012'
+    const SECRET_GOLD_FILE = 'SECRET_FILE_GOLD_4488'
+    let evaluatorCalls = 0
+    const {ctx, runtime, exec} = createMockHarness(tmp, async (opts, snap) => {
+      if (opts.presetId === REVIEWER_ID) {
+        evaluatorCalls++
+        if (opts.label === 'Independent evaluation design') {
+          return {
+            childId: `child-design-${evaluatorCalls}`,
+            status: 'completed',
+            output: [{
+              type: 'text',
+              text: JSON.stringify({
+                name: 'JIT Protein Variant Bench',
+                tasks: [{
+                  id: 't1',
+                  input: 'Return JSON {"verdict":"<answer>"} to result.json.',
+                  outputFile: 'result.json',
+                  checks: [{type: 'json-field-equals', path: '/verdict', value: SECRET_GOLD_DESIGN, role: 'quality'}],
+                  calibration: [
+                    {output: JSON.stringify({verdict: SECRET_GOLD_DESIGN}), valid: true, quality: 1},
+                    {output: JSON.stringify({verdict: 'WRONG_ANSWER'}), valid: true, quality: 0},
+                  ],
+                }],
+                evaluation: {mode: 'checks', protocol: 'rsi-v3', repetitions: 2, acceptancePolicy: 'quality-first'},
+              }),
+            }],
+            usage: {totalTokens: 120, complete: true},
+            modelFingerprint: snap.fingerprint,
+            requestFingerprint: snap.fingerprint,
+            toolCalls: [],
+            elapsedMs: 15,
+            evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+          }
+        }
+        // Critic review for v2
+        return {
+          childId: `child-critic-${evaluatorCalls}`,
+          status: 'completed',
+          output: [{type: 'text', text: JSON.stringify({allowed: true, reason: 'General domain method refinement', issues: []})}],
+          usage: {totalTokens: 90, complete: true},
+          modelFingerprint: snap.fingerprint,
+          requestFingerprint: snap.fingerprint,
+          toolCalls: [],
+          elapsedMs: 12,
+          evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+        }
+      }
+      // Target runs: v1 writes wrong answer, v2 writes correct answer (and concrete run_task succeeds cleanly)
+      const isV2 = opts.presetId.endsWith(':v2')
+      if (opts.prompt.includes('result.json')) {
+        const answer = isV2 ? SECRET_GOLD_DESIGN : 'WRONG_ANSWER'
+        fs.writeFileSync(path.join(opts.cwd, 'result.json'), JSON.stringify({verdict: answer}), 'utf8')
+      }
+      return {
+        childId: `child-target-${Math.random().toString(36).slice(2, 8)}`,
+        status: 'completed',
+        output: [{type: 'text', text: isV2 ? 'Concrete task delivered by winning v2.' : 'Draft v1 output.'}],
+        usage: {totalTokens: 80, complete: true},
+        modelFingerprint: snap.fingerprint,
+        requestFingerprint: snap.fingerprint,
+        toolCalls: [],
+        elapsedMs: 20,
+        evidence: {modelVerified: true, toolSetFrozen: true},
+      }
+    })
+
+    // Attach readMaterial to exec for contractFile test
+    const privateContractObj = {
+      name: 'Private Contract JIT Bench',
+      maxRounds: 2,
+      patience: 1,
+      timeoutMs: 120000,
+      paidServices: [],
+      tasks: [{
+        id: 'p1',
+        input: 'Write {"answer":"<val>"} to result.json.',
+        outputFile: 'result.json',
+        checks: [{type: 'json-field-equals', path: '/answer', value: SECRET_GOLD_FILE, role: 'quality'}],
+        calibration: [
+          {output: JSON.stringify({answer: SECRET_GOLD_FILE}), valid: true, quality: 1},
+          {output: JSON.stringify({answer: 'NOPE'}), valid: true, quality: 0},
+        ],
+      }],
+      evaluation: {mode: 'checks', protocol: 'rsi-v3', repetitions: 2, qualityFloor: null, minGain: 0.01, acceptancePolicy: 'quality-first'},
+    }
+    const privateContractBytes = Buffer.from(JSON.stringify(privateContractObj, null, 2), 'utf8')
+    const privateContractSha = createHash('sha256').update(privateContractBytes).digest('hex')
+    const execWithFs = {
+      ...exec,
+      readMaterial: async (requestedPath) => {
+        if (requestedPath === 'benchmarks/private-jit.contract.json') return privateContractBytes
+        throw new Error(`Unexpected path: ${requestedPath}`)
+      },
+    }
+
+    const service = new CreatorService(ctx, {root: tmp, runtime, schemaValidators: SCHEMA_VALIDATORS})
+    const baseSpec = {name: 'JIT 蛋白变异助手', instructions: '初始通用版本，按要求输出 JSON。', tools: []}
+
+    // 1. Negative guards: build mode rejects optimization benchmark inputs; optimize mode rejects ambiguous combos
+    await assert.rejects(
+      () => service.execute({action: 'create', mode: 'build', spec: baseSpec, evaluationBrief: 'should fail', requestId: 'bad-build-1'}, execWithFs),
+      /evaluationBrief and evaluationSettings are supported only/i,
+    )
+    await assert.rejects(
+      () => service.execute({action: 'create', mode: 'build', spec: baseSpec, contractFile: 'benchmarks/private-jit.contract.json', requestId: 'bad-build-2'}, execWithFs),
+      /contractFile is supported only/i,
+    )
+    await assert.rejects(
+      () => service.execute({action: 'create', mode: 'optimize', spec: baseSpec, contractFile: 'benchmarks/private-jit.contract.json', evaluationSettings: {maxRounds: 2}, requestId: 'bad-opt-1'}, execWithFs),
+      /Imported benchmark settings are frozen/i,
+    )
+    await assert.rejects(
+      () => service.execute({action: 'create', mode: 'optimize', spec: baseSpec, evaluationBrief: 'a', contractFile: 'benchmarks/private-jit.contract.json', requestId: 'bad-opt-2'}, execWithFs),
+      /Choose exactly one/i,
+    )
+
+    // 2. One-shot JIT create(mode="optimize") with evaluationBrief -> zero leakage + idempotent recovery + single v1 install -> v2 accept -> final run_task delivery
+    const created = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: baseSpec,
+      evaluationBrief: 'Evaluate protein sequence to ClinVar benign variant verification with deterministic JSON output.',
+      evaluationSettings: {maxRounds: 2, patience: 1, repetitions: 2, timeoutMs: 120000, acceptancePolicy: 'quality-first'},
+      requestId: 'jit-design-01',
+    }, execWithFs)
+    assert.equal(created.mode, 'optimize')
+    assert.ok(created.experimentId)
+    assert.ok(created.designId)
+    assert.equal(JSON.stringify(created).includes(SECRET_GOLD_DESIGN), false, 'Private gold must not leak from create(mode="optimize", evaluationBrief)')
+    assert.equal(evaluatorCalls, 1)
+
+    // Idempotent recovery with identical requestId + spec + brief must NOT re-invoke Evaluator
+    const recovered = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: baseSpec,
+      evaluationBrief: 'Evaluate protein sequence to ClinVar benign variant verification with deterministic JSON output.',
+      evaluationSettings: {maxRounds: 2, patience: 1, repetitions: 2, timeoutMs: 120000, acceptancePolicy: 'quality-first'},
+      requestId: 'jit-design-01',
+    }, execWithFs)
+    assert.equal(recovered.recovered, true)
+    assert.equal(recovered.experimentId, created.experimentId)
+    assert.equal(evaluatorCalls, 1)
+
+    // Reusing same requestId with a DIFFERENT spec must fail closed
+    await assert.rejects(
+      () => service.execute({
+        action: 'create',
+        mode: 'optimize',
+        spec: {...baseSpec, instructions: 'Modified spec with stale requestId'},
+        evaluationBrief: 'Evaluate protein sequence to ClinVar benign variant verification with deterministic JSON output.',
+        evaluationSettings: {maxRounds: 2, patience: 1, repetitions: 2, timeoutMs: 120000, acceptancePolicy: 'quality-first'},
+        requestId: 'jit-design-01',
+      }, execWithFs),
+      /different request/i,
+    )
+
+    // Single v1 install -> baseline -> stage v2 -> install v2 -> paired evaluate -> accepted v2 -> run_task concrete delivery
+    await service.execute({action: 'install', experimentId: created.experimentId, versionId: 'v1'}, execWithFs)
+    const baseEval = await service.execute({action: 'evaluate', experimentId: created.experimentId, versionId: 'v1'}, execWithFs)
+    assert.equal(baseEval.attempt.candidateSummary.quality, 0)
+    await service.execute({
+      action: 'stage',
+      experimentId: created.experimentId,
+      spec: {...baseSpec, instructions: '改进后的通用序列反查与 ClinVar 核查协议。'},
+      proposal: {hypothesis: 'Adding explicit lookup & artifact-first protocol fixes verdict accuracy', changeSummary: 'Refine instructions with general protocol', expectedEffect: 'Improve verdict quality on blind cohort'},
+    }, execWithFs)
+    await service.execute({action: 'install', experimentId: created.experimentId, versionId: 'v2'}, execWithFs)
+    const pairedEval = await service.execute({action: 'evaluate', experimentId: created.experimentId, versionId: 'v2'}, execWithFs)
+    assert.equal(pairedEval.attempt.decision.accepted, true)
+    assert.equal(pairedEval.attempt.candidateSummary.quality, 1)
+
+    // Option A concrete user task delivery using winning accepted v2 directly on the optimize experiment!
+    const delivered = await service.execute({
+      action: 'run_task',
+      experimentId: created.experimentId,
+      requestId: 'concrete-delivery-01',
+      task: {input: 'Deliver the final concrete clinical variant interpretation report for the user case.'},
+    }, execWithFs)
+    assert.equal(delivered.versionId, 'v2')
+    assert.equal(delivered.status, 'completed')
+    assert.match(delivered.run.output[0].text, /winning v2/)
+
+    // 3. One-shot JIT create(mode="optimize") with contractFile + SHA256 -> zero leakage + idempotent recovery + cross-collision rejection
+    const imported = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: baseSpec,
+      contractFile: 'benchmarks/private-jit.contract.json',
+      contractFileSha256: privateContractSha,
+      requestId: 'jit-file-01',
+    }, execWithFs)
+    assert.equal(imported.mode, 'optimize')
+    assert.ok(imported.experimentId)
+    assert.equal(imported.contractSource.sha256, privateContractSha)
+    assert.equal(JSON.stringify(imported).includes(SECRET_GOLD_FILE), false, 'Private contract gold must not leak from create(mode="optimize", contractFile)')
+
+    const importedRecovered = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: baseSpec,
+      contractFile: 'benchmarks/private-jit.contract.json',
+      contractFileSha256: privateContractSha,
+      requestId: 'jit-file-01',
+    }, execWithFs)
+    assert.equal(importedRecovered.recovered, true)
+    assert.equal(importedRecovered.experimentId, imported.experimentId)
+
+    // Cross-table collision: reusing contractFile requestId for evaluationBrief must fail closed
+    await assert.rejects(
+      () => service.execute({
+        action: 'create',
+        mode: 'optimize',
+        spec: baseSpec,
+        evaluationBrief: 'Collision test',
+        requestId: 'jit-file-01',
+      }, execWithFs),
+      /belongs to a supplied benchmark import/i,
+    )
+
+    // 4. Verify CREATOR_PROMPT documents both first-class modes cleanly
+    assert.match(CREATOR_PROMPT, /建智能体模式/)
+    assert.match(CREATOR_PROMPT, /直接执行任务模式/)
+    assert.match(CREATOR_PROMPT, /create\(mode="optimize", spec, evaluationBrief\|contractFile/)
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true})
   }
 })

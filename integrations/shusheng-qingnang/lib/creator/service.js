@@ -763,8 +763,10 @@ export class CreatorService {
   }
   async execute(args, exec) {
     ensure(exec?.agent && owner(exec), 'A native creator tool execution is required')
-    if(args.contractFile!==undefined||args.contractFileSha256!==undefined)ensure(args.action==='start_optimization','contractFile is supported only for start_optimization')
+    const isCreateOptimize = args.action === 'create' && args.mode === 'optimize'
+    if(args.contractFile!==undefined||args.contractFileSha256!==undefined)ensure(args.action==='start_optimization'||isCreateOptimize,'contractFile is supported only for start_optimization or create(mode="optimize")')
     if(args.contractFileSha256!==undefined)ensure(args.contractFile!==undefined,'contractFileSha256 requires contractFile')
+    if(args.evaluationBrief!==undefined||args.evaluationSettings!==undefined)ensure(args.action==='start_optimization'||isCreateOptimize,'evaluationBrief and evaluationSettings are supported only for start_optimization or create(mode="optimize")')
     if(args.page!==undefined)ensure(args.action==='inspect'&&!args.experimentId&&!args.runId&&Number.isSafeInteger(args.page)&&args.page>=0,'page is only supported for navigation inspect and must be a non-negative safe integer')
     if(args.authorizationRequestId){
       const action=this.store.state.authorizationActions?.[args.authorizationRequestId]
@@ -832,7 +834,10 @@ export class CreatorService {
     // require exclusive preset access, trial/preflight runs hold shared preset read leases,
     // and read-only examiners (designEvaluation/diagnose) or UI edits isolate to their own resource.
     if (args.action === 'create') {
-      const release = this.acquireOperationLock('create', {scopeKey: `create:${owner(exec)}`, presetMode: 'none'})
+      const scopeKey = args.mode === 'optimize' && (args.evaluationBrief !== undefined || args.contractFile !== undefined)
+        ? `create-opt:${owner(exec)}:${args.requestId ?? 'inline'}`
+        : `create:${owner(exec)}`
+      const release = this.acquireOperationLock('create', {scopeKey, presetMode: 'none'})
       try { return await this.create(args, exec) } finally { release() }
     }
     if (args.action === 'start_optimization') {
@@ -876,31 +881,81 @@ export class CreatorService {
   async create(args, exec) {
     const mode = args.mode ?? 'build'
     ensure(['build', 'optimize'].includes(mode), 'Choose build or optimize mode')
-    const contract = mode === 'build' ? validateBuildContract(args.contract ?? { name: args.spec?.name }) : validateContract(args.contract)
+    let contract, design, imported
+    if (mode === 'build') {
+      ensure(args.evaluationBrief === undefined && args.contractFile === undefined && args.contractFileSha256 === undefined && args.evaluationSettings === undefined, 'Build mode does not accept optimization benchmark inputs')
+      contract = validateBuildContract(args.contract ?? { name: args.spec?.name })
+    } else {
+      ensure(['contract', 'evaluationBrief', 'contractFile'].filter(key => args[key] !== undefined).length === 1, 'Choose exactly one of contract, contractFile or independent evaluationBrief')
+      if (args.contractFile !== undefined) ensure(args.evaluationSettings === undefined, 'Imported benchmark settings are frozen; omit evaluationSettings')
+      if (args.contract !== undefined) ensure(args.evaluationSettings === undefined, 'Put settings in the explicit contract; evaluationSettings applies only to an independent evaluationBrief')
+      if (args.contractFile === undefined && args.requestId !== undefined) {
+        const importId = 'benchmark-' + digest([owner(exec), args.requestId]).slice(0, 24)
+        ensure(!this.store.state.benchmarkImports?.[importId], 'This requestId belongs to a supplied benchmark import; recover the original request')
+      }
+      if (args.contract !== undefined) contract = validateContract(args.contract)
+    }
     const preparedSpec = await prepareSourceSpec(args, exec, this.selfName) // No persistent experiment until inputs and syntax pass.
     reviewComposition(preparedSpec.spec, [], args.componentDecisions ?? [])
-    const experimentId = `exp-${id()}`
-    const prepared = []
-    let totalBytes = 0
-    if (mode === 'optimize') for (const task of contract.tasks) {
-      exec.signal?.throwIfAborted()
-      const items = await prepareMaterials(task, null, exec, this.store.root)
-      totalBytes += items.reduce((n, item) => n + item.bytes.length, 0)
-      ensure(totalBytes <= 100 * 1024 * 1024, 'Frozen cohort materials exceed 100 MiB limit')
-      prepared.push(items)
+    if (mode === 'optimize' && (args.contractFile !== undefined || args.evaluationBrief !== undefined)) {
+      const normalized = normalizeSpec(preparedSpec.spec, this.selfName)
+      const specVersion = { id: null, bundle: { digest: `spec:${digest(normalized)}`, spec: normalized } }
+      if (args.contractFile !== undefined) {
+        imported = await this.importBenchmark(specVersion, args, exec)
+        if (imported.experimentId) {
+          const existing = this.store.get(imported.experimentId)
+          ensure(existing.ownerSessionId === owner(exec), 'Resume the owning benchmark import')
+          return { experimentId: existing.id, mode: 'optimize', status: existing.status, recovered: true, contract: publicContract(existing.contract), contractSource: clone(imported.receipt) }
+        }
+      }
+      if (args.evaluationBrief !== undefined) {
+        design = await this.designEvaluation(specVersion, args, exec)
+        if (design.experimentId) {
+          const existing = this.store.get(design.experimentId)
+          ensure(existing.ownerSessionId === owner(exec), 'Resume the owning evaluation design')
+          return { experimentId: existing.id, mode: 'optimize', status: existing.status, recovered: true, contract: publicContract(existing.contract), designId: design.id }
+        }
+      }
+      contract = validateContract(imported?.contract ?? design?.contract)
+      const declaredLabels = (normalized.externalServices ?? []).map(s => s?.label).filter(label => typeof label === 'string' && label.trim())
+      if (declaredLabels.length) contract.paidServices = [...new Set([...(contract.paidServices ?? []), ...declaredLabels])]
+      if (design) { design.status = 'creating'; this.saveDesign(design) }
+      if (imported) { imported.status = 'creating'; this.saveBenchmarkImport(imported) }
     }
-    exec.signal?.throwIfAborted()
-    const materialSnapshots = mode === 'optimize' ? prepared.map((items, index) => {
-      const snapshotId = `cohort-${experimentId}-${index}`
-      return { taskId: contract.tasks[index].id, snapshotId, materials: snapshotMaterials(items, snapshotId, this.store.root) }
-    }) : undefined
-    const memory = clone(ownedMemory(this.store.state,this.store.state.memory,owner(exec)).slice(-20))
-    const e = { id: experimentId, name: contract.name, mode, ownerSessionId: owner(exec), contract, contractDigest: digest(contract), memory, memoryDigest: digest(memory), createdAt: stamp(), status: 'draft', versions: [], attempts: [], currentVersionId: null, noImprovement: 0, ...(args.source ? { source: args.source } : {}) }
-    if (materialSnapshots) { e.materialSnapshots = materialSnapshots; e.materialDigest = digest(materialSnapshots) }
-    if(args.contractSource)e.contractSource=clone(args.contractSource)
-    this.store.put(e)
-    if(args.evaluationDesign)e.evaluationDesign=clone(args.evaluationDesign)
-    return await this.stage(e, {spec: preparedSpec.spec, componentDecisions: args.componentDecisions}, exec, preparedSpec)
+    try {
+      const experimentId = `exp-${id()}`
+      const prepared = []
+      let totalBytes = 0
+      if (mode === 'optimize') for (const task of contract.tasks) {
+        exec.signal?.throwIfAborted()
+        const items = await prepareMaterials(task, null, exec, this.store.root)
+        totalBytes += items.reduce((n, item) => n + item.bytes.length, 0)
+        ensure(totalBytes <= 100 * 1024 * 1024, 'Frozen cohort materials exceed 100 MiB limit')
+        prepared.push(items)
+      }
+      exec.signal?.throwIfAborted()
+      const materialSnapshots = mode === 'optimize' ? prepared.map((items, index) => {
+        const snapshotId = `cohort-${experimentId}-${index}`
+        return { taskId: contract.tasks[index].id, snapshotId, materials: snapshotMaterials(items, snapshotId, this.store.root) }
+      }) : undefined
+      const memory = clone(ownedMemory(this.store.state,this.store.state.memory,owner(exec)).slice(-20))
+      const e = { id: experimentId, name: contract.name, mode, ownerSessionId: owner(exec), contract, contractDigest: digest(contract), memory, memoryDigest: digest(memory), createdAt: stamp(), status: 'draft', versions: [], attempts: [], currentVersionId: null, noImprovement: 0, ...(args.source ? { source: args.source } : {}) }
+      if (materialSnapshots) { e.materialSnapshots = materialSnapshots; e.materialDigest = digest(materialSnapshots) }
+      const contractSource = imported?.receipt ?? args.contractSource
+      if (contractSource) e.contractSource = clone(contractSource)
+      this.store.put(e)
+      const evaluationDesign = design ?? args.evaluationDesign
+      if (evaluationDesign) e.evaluationDesign = clone(evaluationDesign)
+      const result = await this.stage(e, {spec: preparedSpec.spec, componentDecisions: args.componentDecisions}, exec, preparedSpec)
+      if (design) { design.status = 'completed'; design.experimentId = result.experimentId; this.saveDesign(design); return { ...result, contract: publicContract(contract), designId: design.id } }
+      if (imported) { imported.status = 'completed'; imported.experimentId = result.experimentId; imported.completedAt = stamp(); this.saveBenchmarkImport(imported); return { ...result, contract: publicContract(contract), contractSource: clone(imported.receipt) } }
+      return result
+    } catch (error) {
+      if (error.storePersistenceFailure) throw error
+      if (design) { design.status = 'failed'; design.error = error.message; this.saveDesign(design) }
+      if (imported) { imported.status = 'failed'; imported.error = error.message; this.saveBenchmarkImport(imported); throw benchmarkImportFailure(imported.id) }
+      throw error
+    }
   }
   async startOptimization(args, exec) {
     const source = this.store.get(args.experimentId)
@@ -950,7 +1005,7 @@ export class CreatorService {
   async importBenchmark(version,args,exec) {
     ensure(typeof args.requestId==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(args.requestId),'Benchmark import requires a stable requestId')
     const request=benchmarkFileRequest(args),importId='benchmark-'+digest([owner(exec),args.requestId]).slice(0,24)
-    const requestDigest=digest({request,experimentId:args.experimentId,versionId:version.id,bundleDigest:version.bundle.digest})
+    const requestDigest=digest({request,experimentId:args.experimentId??null,versionId:version.id,bundleDigest:version.bundle.digest})
     ensure(!this.store.state.evaluationDesigns?.['design-'+digest([owner(exec),args.requestId]).slice(0,24)],'This requestId belongs to an independent evaluation design')
     const prior=this.store.state.benchmarkImports?.[importId]
     if(prior){ensure(prior.requestDigest===requestDigest,'Benchmark requestId belongs to a different request');ensure(prior.status==='completed','Benchmark import has an incomplete or failed receipt; inspect private diagnostics before another explicit attempt');return clone(prior)}
