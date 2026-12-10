@@ -8,7 +8,7 @@ import {guardPath} from './paths.js'
 const hash = value => createHash('sha256').update(value).digest('hex')
 
 export function componentHome(root, entryId, {platform = process.platform, home = homedir()} = {}) {
-  if (platform === 'win32' && /^(mcp|cli):/.test(entryId)) {
+  if (platform === 'win32' && /^(mcp|cli|skill):/.test(entryId)) {
     return join(home, '.dsh-med-creator', 'c', hash(resolve(root)).slice(0, 16), hash(entryId).slice(0, 24))
   }
   return join(resolve(root), 'ecosystem-state', 'component-homes', hash(entryId))

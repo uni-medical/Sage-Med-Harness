@@ -1,6 +1,6 @@
-import { toolUniverseCompassWheels } from './tooluniverse-compass.js'
+import { toolUniverseCompassWheelsFor } from './tooluniverse-compass.js'
 import { toolUniverseSequenceModels } from './tooluniverse-sequence-models.js'
-import { toolUniverseCell2locationOpenCvWheel, toolUniverseCell2locationPyroWheel, toolUniverseScanviPyroWheel, toolUniverseScviWheel } from './tooluniverse-scvi-runtime.js'
+import { toolUniverseCell2locationOpenCvWheelFor, toolUniverseCell2locationPyroWheel, toolUniverseScanviPyroWheel, toolUniverseScviWheel } from './tooluniverse-scvi-runtime.js'
 
 export const toolUniverseCpuTorch = {
   version: '2.15.0+cpu',
@@ -11,6 +11,20 @@ export const toolUniverseCpuTorch = {
   bytes: 209528982,
 } as const
 
+export const toolUniverseCpuTorchWindows = {
+  version: '2.15.0+cpu',
+  revision: 'd0f2af8b66b20da4baa50644c0cd3f887a2eae2e',
+  filename: 'torch-2.15.0+cpu-cp313-cp313-win_amd64.whl',
+  url: 'https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp313-cp313-win_amd64.whl',
+  integrity: 'sha256:086f79c78c941b428410dc15f898ce2420a4580ae6983ea314692d71ce76c619',
+  bytes: 126626022,
+  downloadParts: 12,
+} as const
+
+export function toolUniverseCpuTorchFor(platform: string) {
+  return platform === 'win32-x64' ? toolUniverseCpuTorchWindows : toolUniverseCpuTorch
+}
+
 const tangramWheel = {
   revision: 'd537ff936a1a26445a0f196c714d100d10e3e5ea',
   filename: 'tangram_sc-1.0.4-py3-none-any.whl',
@@ -19,12 +33,13 @@ const tangramWheel = {
   bytes: 31320,
 } as const
 
-export function toolUniverseCpuWheels(route: string | undefined) {
-  if (route === 'compass') return toolUniverseCompassWheels
-  if (route === 'pinnacle') return [toolUniverseCpuTorch]
-  if (route === 'tangram') return [toolUniverseCpuTorch, tangramWheel]
-  if (route === 'scanvi') return [toolUniverseCpuTorch, toolUniverseScviWheel, toolUniverseScanviPyroWheel]
-  if (route === 'cell2location') return [toolUniverseCpuTorch, toolUniverseScviWheel, toolUniverseCell2locationPyroWheel, toolUniverseCell2locationOpenCvWheel]
+export function toolUniverseCpuWheels(route: string | undefined, platform = 'linux-x64') {
+  const cpuTorch = toolUniverseCpuTorchFor(platform)
+  if (route === 'compass') return toolUniverseCompassWheelsFor(platform)
+  if (route === 'pinnacle') return [cpuTorch]
+  if (route === 'tangram') return [cpuTorch, tangramWheel]
+  if (route === 'scanvi') return [cpuTorch, toolUniverseScviWheel, toolUniverseScanviPyroWheel]
+  if (route === 'cell2location') return [cpuTorch, toolUniverseScviWheel, toolUniverseCell2locationPyroWheel, toolUniverseCell2locationOpenCvWheelFor(platform)]
   const sequence = toolUniverseSequenceModels.find(model => model.id === route)
-  return sequence === undefined ? [] : [toolUniverseCpuTorch, sequence.engine.wheel]
+  return sequence === undefined ? [] : [cpuTorch, sequence.engine.wheel]
 }

@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import {
   applyUserInstallOverridesToEntry,
   loadUserInstallOverrides,
@@ -88,12 +89,31 @@ test('system layer checks all 3 official files, user layer manages formal<->cand
     assert.equal(status0Json.systemLayer.qaPolicyEligible, true)
     assert.ok(status0Json.aiRepairContext.requiredEnvRefs.includes('OPENAI_API_KEY'))
 
-    // 3. Dry-run install defaults to system layer
+    // 3. Dry-run install defaults to system layer and never emits repairGuidance on healthy plan
     const drySys = await runCli(['install', FORMAL_SKILL_ID, '--dry-run', '--json'], env)
     assert.equal(drySys.exitCode, 0, drySys.stderr)
     const drySysJson = JSON.parse(drySys.stdout)
     assert.equal(drySysJson.installLayer, 'system')
     assert.equal(drySysJson.systemLayer.systemReady, true)
+    assert.equal(drySysJson.repairGuidance, undefined)
+
+    // 3b. Missing API key (status=configure) must NOT auto-demote a healthy Formal entry to candidate
+    const envNoLlmKeys = { ...env, OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', GOOGLE_API_KEY: '' }
+    const cfgRun = await runCli(['install', FORMAL_CLI_WITH_ENV_ID, '--no-user-path', '--json'], envNoLlmKeys)
+    assert.equal(cfgRun.exitCode, 0, cfgRun.stderr || cfgRun.stdout)
+    const cfgJson = JSON.parse(cfgRun.stdout)
+    assert.equal(cfgJson.status, 'configure')
+    assert.equal(cfgJson.autoDemotedToCandidate, undefined)
+    assert.equal(cfgJson.entry.effectiveTrust, 'formal')
+    assert.equal(cfgJson.repairGuidance, undefined)
+
+    // 3c. Standalone gzipped data/entry-qa-policy.json.gz loads cleanly via loadEntryQaPolicy
+    const gzRoot = join(work, 'standalone-gz-root')
+    await mkdir(join(gzRoot, 'data'), { recursive: true })
+    await writeFile(join(gzRoot, 'data', 'entry-qa-policy.json.gz'), gzipSync(await readFile(officialQaPolicyPath)))
+    const gzQaPolicy = await loadEntryQaPolicy(gzRoot)
+    assert.equal(gzQaPolicy.schemaVersion, 1)
+    assert.ok(Object.keys(gzQaPolicy.records).length >= 9000)
 
     // 4. Demote Formal -> Candidate in user layer (official files stay untouched)
     const demote = await runCli(['repair', 'demote', FORMAL_SKILL_ID, '--reason', 'local network proxy blocked default source', '--json'], env)
@@ -195,12 +215,25 @@ test('user install overrides enforce parser boundaries, symlink rejection, env r
       history: [],
     }), /passing local QA evidence/)
 
-    // Reject symlinks for overrides file
-    const realFile = join(work, 'real.json')
+    // Reject symlinks (and directory junctions on Windows without elevated file-symlink privileges)
+    const realDir = join(work, 'real-dir')
+    await mkdir(realDir, { recursive: true })
+    const realFile = join(realDir, 'real.json')
     const linkFile = join(work, 'link.json')
     await writeFile(realFile, '{"_locked":false,"schemaVersion":1,"kind":"dsh-med-user-install-overrides","entries":[],"history":[]}\n', 'utf8')
-    await symlink(realFile, linkFile)
-    await assert.rejects(() => loadUserInstallOverrides(linkFile), /symlink|symbolic/i)
+    let symlinkTarget = linkFile
+    try {
+      await symlink(realFile, linkFile)
+    } catch (error) {
+      if (process.platform === 'win32' && error?.code === 'EPERM') {
+        const linkDir = join(work, 'link-dir')
+        await symlink(realDir, linkDir, 'junction')
+        symlinkTarget = join(linkDir, 'real.json')
+      } else {
+        throw error
+      }
+    }
+    await assert.rejects(() => loadUserInstallOverrides(symlinkTarget), /symlink|symbolic/i)
 
     // Revision pinning: stale override for an old commit is ignored
     const overridesPath = join(work, 'pinned.json')

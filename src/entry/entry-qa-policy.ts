@@ -1,7 +1,6 @@
 // LOCKED: false
-import { mergeAcceptedEntryIntake } from './entry-intake-state.js'
+import { mergeAcceptedEntryIntake, readIntakeFile } from './entry-intake-state.js'
 import { createHash } from 'node:crypto'
-import { lstat, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { replaceEntryIndexEntries, type CatalogUnitEntry, type EntryIndex } from './entry-index.js'
 
@@ -49,12 +48,12 @@ export function parseEntryQaPolicy(raw: unknown): EntryQaPolicy {
   return { schemaVersion: 1, records }
 }
 
-/** 数据：产品根目录；算法：仅读取固定的普通策略文件；缺失或损坏时阻止发布，不回退到历史Formal。 */
+/** 数据：产品根目录；算法：仅读取固定的普通策略文件（兼容独立包 .gz 压缩副本）；缺失或损坏时阻止发布，不回退到历史Formal。 */
 export async function loadEntryQaPolicy(root: string): Promise<EntryQaPolicy> {
   const path = resolve(root, 'data/entry-qa-policy.json')
-  const info = await lstat(path)
-  if (!info.isFile() || info.isSymbolicLink() || info.size > 32 * 1024 * 1024) throw new Error('Entry QA policy must be a regular file no larger than 32 MiB')
-  return parseEntryQaPolicy(JSON.parse(await readFile(path, 'utf8')))
+  const bytes = await readIntakeFile(path, false, 32 * 1024 * 1024)
+  if (bytes === undefined) throw new Error('Entry QA policy file is missing')
+  return parseEntryQaPolicy(JSON.parse(bytes.toString('utf8')))
 }
 
 /** 数据：已审核产品目录与最新QA；算法：只撤销无当前通过证据的Formal，不自动晋级Candidate，不删来源/组件。 */

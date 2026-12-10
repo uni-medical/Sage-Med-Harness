@@ -37,6 +37,17 @@ export const toolUniverseCell2locationOpenCvWheel = {
   bytes: 63704594,
 } as const
 
+export const toolUniverseCell2locationOpenCvWindowsWheel = {
+  filename: 'opencv_python_headless-5.1.0.95-cp37-abi3-win_amd64.whl',
+  url: 'https://files.pythonhosted.org/packages/26/d1/a52c8d8e1cecf86725930170dfba1c7c1f59674ac8f131e96583aa41433d/opencv_python_headless-5.1.0.95-cp37-abi3-win_amd64.whl',
+  integrity: 'sha256:2fd11ce2e88feb28869ad5762a31546ce0062e7c55c130c425ccd3918a19e4fa',
+  bytes: 47789463,
+} as const
+
+export function toolUniverseCell2locationOpenCvWheelFor(platform: string) {
+  return platform === 'win32-x64' ? toolUniverseCell2locationOpenCvWindowsWheel : toolUniverseCell2locationOpenCvWheel
+}
+
 export const cell2locationHeadlessRequirement = 'opencv-python-headless==5.1.0.95'
 export const cell2locationHeadlessEdit = 'cell2location-headless-opencv-v1'
 export const cell2locationSourceRoot = 'cell2location-0.1.5'

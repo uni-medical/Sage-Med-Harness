@@ -791,6 +791,45 @@ export async function sourceNodeInterpreter(runtime: 'bun' | 'bash'): Promise<st
   return undefined
 }
 
+export async function sourceCargoExecutable(): Promise<string | undefined> {
+  const exe = process.platform === 'win32' ? 'cargo.exe' : 'cargo'
+  const pathNames = Object.keys(process.env).filter(name => name.toLowerCase() === 'path')
+  const directories = (process.env[pathNames[0] ?? 'PATH'] ?? '').split(process.platform === 'win32' ? ';' : ':').filter(Boolean)
+  const candidates = directories.map(directory => join(directory.replace(/^"|"$/g, ''), exe))
+  const cargoHome = process.env.CARGO_HOME?.trim()
+  if (cargoHome) candidates.push(join(cargoHome, 'bin', exe))
+  candidates.push(join(homedir(), '.cargo', 'bin', exe))
+  for (const candidate of [...new Set(candidates)]) {
+    // Rustup proxies (cargo.exe -> rustup.exe) dispatch on argv[0]; verify the
+    // resolved target is a safe regular file, but keep the cargo candidate path.
+    const executable = await realpath(candidate).catch(() => undefined)
+    if (executable === undefined) continue
+    if (await isSafeRegularFile(executable)) return candidate
+  }
+  return undefined
+}
+
+export async function sourceWeasyPrintDllDirectory(): Promise<string | undefined> {
+  if (process.platform !== 'win32') return undefined
+  const dllNames = ['libgobject-2.0-0.dll', 'gobject-2.0-0.dll']
+  const pathNames = Object.keys(process.env).filter(name => name.toLowerCase() === 'path')
+  const envDirs = [
+    ...(process.env.WEASYPRINT_DLL_DIRECTORIES ?? '').split(';'),
+    ...(process.env[pathNames[0] ?? 'PATH'] ?? '').split(';'),
+    'C:\\Program Files\\GTK3-Runtime Win64\\bin',
+    'C:\\Program Files (x86)\\GTK3-Runtime Win64\\bin',
+    'C:\\msys64\\mingw64\\bin',
+    'C:\\msys64\\ucrt64\\bin',
+  ].map(dir => dir.trim().replace(/^"|"$/g, '')).filter(Boolean)
+  for (const dir of [...new Set(envDirs)]) {
+    for (const dll of dllNames) {
+      const target = await realpath(join(dir, dll)).catch(() => undefined)
+      if (target !== undefined && await isSafeRegularFile(target)) return dir
+    }
+  }
+  return undefined
+}
+
 export async function findSourceWorkdir(root: string, kind: 'npm' | 'python'): Promise<string> {
   const manifests = kind === 'npm' ? ['package.json'] : ['pyproject.toml', 'setup.py', 'setup.cfg']
   const queue = [root]

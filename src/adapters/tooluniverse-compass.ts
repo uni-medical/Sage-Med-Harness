@@ -32,7 +32,38 @@ const cpuAudio = {
   bytes: 414356,
 } as const
 
+const cpuTorchWin = {
+  version: '2.10.0+cpu',
+  revision: '449b1768410104d3ed79d3bcfe4ba1d65c7f22c0',
+  filename: 'torch-2.10.0+cpu-cp313-cp313-win_amd64.whl',
+  url: 'https://download-r2.pytorch.org/whl/cpu/torch-2.10.0%2Bcpu-cp313-cp313-win_amd64.whl',
+  integrity: 'sha256:b719da5af01b59126ac13eefd6ba3dd12d002dc0e8e79b8b365e55267a8189d3',
+  bytes: 113670411,
+  downloadParts: 12,
+} as const
+const cpuVisionWin = {
+  version: '0.25.0+cpu',
+  revision: '8ac84ee75afb1c327902156b5336f56ad63b7e2f',
+  filename: 'torchvision-0.25.0+cpu-cp313-cp313-win_amd64.whl',
+  url: 'https://download-r2.pytorch.org/whl/cpu/torchvision-0.25.0%2Bcpu-cp313-cp313-win_amd64.whl',
+  integrity: 'sha256:783c8fc580bbfc159bff52f4f72cdd538e42b32956e70dffa42b940db114e151',
+  bytes: 4322022,
+} as const
+const cpuAudioWin = {
+  version: '2.10.0+cpu',
+  revision: '27b7ebdebd2d2e4d34a2f5c05b0fb26efbd1da63',
+  filename: 'torchaudio-2.10.0+cpu-cp313-cp313-win_amd64.whl',
+  url: 'https://download-r2.pytorch.org/whl/cpu/torchaudio-2.10.0%2Bcpu-cp313-cp313-win_amd64.whl',
+  integrity: 'sha256:ef9a3bc9c0dcbb766775f60bb4e1f5dc02801db0367bc45a6c76e98e041968af',
+  bytes: 473216,
+} as const
+
 export const toolUniverseCompassWheels = [cpuTorch, cpuVision, cpuAudio, compassWheel] as const
+
+export function toolUniverseCompassWheelsFor(platform: string) {
+  if (platform === 'win32-x64') return [cpuTorchWin, cpuVisionWin, cpuAudioWin, compassWheel] as const
+  return toolUniverseCompassWheels
+}
 
 export const toolUniverseCompass = {
   id: 'compass',

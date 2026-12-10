@@ -36,6 +36,10 @@ export function reviewedPypiCliUsesStdioMcp(artifact: PypiMcpArtifact): boolean 
       && integrity === 'sha256:efd0eade81d23b531273df54dfd2a87d873d709737e2a37167727529b5dd1b59')
     || (packageName === 'nature-academic-search' && version === '0.3.1' && entrypoint === 'nature-academic-search-mcp'
       && integrity === 'sha256:40a8c860fcaf67dfa932fd916c2de32c0095d818c4c549124d6eeedcfba466bf')
+    || (packageName === 'encode-toolkit' && version === '0.3.4' && entrypoint === 'encode-toolkit'
+      && integrity === 'sha256:f5c21278207f468f58716b3db678ee6447ab38123760b53a32f0bef939483760')
+    || (packageName === 'openemr-mcp' && version === '0.1.0' && entrypoint === 'openemr-mcp'
+      && integrity === 'sha256:437aa3fce346a1e3c446458f4c64323fa1a5b3fefff75a00719e20d8d9b1dee2')
 }
 
 /** Runtime dependency requirements for exact reviewed PyPI MCP artifacts. */
@@ -80,7 +84,7 @@ export function reviewedPypiCliArtifactRequirements(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): string[] {
-  if (platform === 'linux' && arch === 'x64' && isToolUniverseBoltzEngine(artifact)) return [...toolUniverseBoltzEngineRequirements]
+  if ((platform === 'linux' || platform === 'win32') && arch === 'x64' && isToolUniverseBoltzEngine(artifact)) return [...toolUniverseBoltzEngineRequirements]
   // 数据：原wheel的mcp依赖组；算法：保留原组并固定已核对SDK，不把--help通过当成服务启动通过。
   if (artifact.type === 'cli' && isOmicverseMcpArtifact(artifact)) return [...OMICVERSE_MCP_REQUIREMENTS]
   if (artifact.type === 'cli' && reviewedPaperSearchArtifact(artifact)) return [PAPER_SEARCH_MCP_REQUIREMENT]

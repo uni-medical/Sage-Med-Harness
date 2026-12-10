@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto'
 import { dshPluginLocalSourceArgument } from '../catalog/dsh-plugin-source-argument.js'
 import { access, cp, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { basename, delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { parse } from 'yaml'
 import { x as extractTar } from 'tar'
 import { defaultCatalogDirectory, loadCatalog } from '../catalog/catalog.js'
@@ -75,7 +75,7 @@ import type { RuntimeEvidenceRecord } from './runtime-evidence.js'
 import { createInstallStageReport } from './install-stage-tracker.js'
 import { configuredSourcePackagePolicy } from './configured-source-packages.js'
 import { CliActivationRollbackError, CliSelectionRequired, InstallOptions, InstallOutcome, InstallPlan, InstallationReceipt, McpToolSelectionState, NpmResolution, PreparedMcp, PypiResolution, ResolvedCliArtifact, ResolvedGithub, UninstallOutcome } from './types.js'
-import { assertOwnedPath, beginStartupCheck, completeStartupCheck, composedDshRows, defaultFetch, DSH_PLUGIN_SKIP_BUILD_FLAGS, dshEnvironment, dshHome, emitInstallStages, ensureManagedDirectory, GIT_LOCK_NAMES, GITHUB_NAME, installationId, installationStatePath, installExecution, isSafeRegularFile, isTransientGitFetchError, materializeReviewedBuildLfs, MCP_REMOTE, npmDependencyEnvironment, omitExportedSourceLinks, parsePypiLocator, pinnedSourceTreeCache, pluginStagingRoot, profileDependencyValue, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, remoteProbeHeaders, removeProfilePackage, replaceTextFile, reportProgress, runtimePlatform, safeProfile, sha256Bytes, slug, SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, sourceFallbackPin, sourcePinWithIdentity, startupRequested, toolUniverseSelectionPlan, validateTypeOptions, verifyProviderReceipt, withInstallStateLock, writeReceipt } from './shared.js'
+import { assertOwnedPath, beginStartupCheck, completeStartupCheck, composedDshRows, defaultFetch, DSH_PLUGIN_SKIP_BUILD_FLAGS, dshEnvironment, dshHome, emitInstallStages, ensureManagedDirectory, GIT_LOCK_NAMES, GITHUB_NAME, installationId, installationStatePath, installExecution, isSafeRegularFile, isTransientGitFetchError, materializeReviewedBuildLfs, MCP_REMOTE, npmDependencyEnvironment, omitExportedSourceLinks, parsePypiLocator, pinnedSourceTreeCache, pluginStagingRoot, profileDependencyValue, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, remoteProbeHeaders, removeProfilePackage, replaceTextFile, reportProgress, runtimePlatform, safeProfile, sha256Bytes, slug, SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, sourceCargoExecutable, sourceFallbackPin, sourcePinWithIdentity, sourceWeasyPrintDllDirectory, startupRequested, toolUniverseSelectionPlan, validateTypeOptions, verifyProviderReceipt, withInstallStateLock, writeReceipt } from './shared.js'
 import { cloneEnvGroupVenv, completeSourcePythonCliPackage, ensureVenvPip, legacyFastMcpResolutionRequirements, mergedPythonRequirements, preferredPythonRetry, providerVenvEnvironment, pyprojectDependencySpecs, pythonCommand, pythonProxyRequirements, sourcePythonContractEnvironment, sourcePythonContractLedgers, venvPipCommand, venvPython, verifyGithubPythonReceipt } from './python.js'
 import { githubNodeSourceLaunch, githubSourcePackagePlan, inspectPlugin, locateGithubNpmDirectory, materializePinnedGithubPaths, parseGithubLocator, parseGithubReleaseLocator, pinnedGithubSourcePaths, pinnedGithubSourcePlan, pipInstallGithubPython, resolveGithub, safeGithubArchivePath, safeGithubSubpath, sourcePythonComponentDirectory, sourcePythonWorkdir, verifyGithubSourcePackageReceipt } from './github.js'
 import { containsComposedMcp, ensureLegacyFastMcp, existingMcpIdentities, locateManagedMcpBlock, mayReplaceOwnedMcpBlock, mcpArgs, mcpManagedBlock, mcpProviderEnvironment, mergeGlobalMcpPatch, npmMcpProviderPath, prepareGithubPythonMcp, prepareMcpRuntimeDirectory, prepareMcpToolSelection, probeGithubNpmMcp, probeStdioMcpToolsPinned, pypiMcpProviderPath, removeMcpConfiguration, removeMcpToolSelection, resolveMcp, restoreMcpToolSelection, validateMcpEnvironmentValue, validateRemoteMcpHost } from './mcp.js'
@@ -189,7 +189,7 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
       plan.actions.push('Set CHROMBPNET_MODEL_PATH to an absolute path to a local Keras v3 .keras model for startup')
     }
     if (localData.id === 'boltz') {
-      plan.actions.push('Prepare the pinned Boltz2 CPU engine in a separate CPython 3.12 environment on Linux x86-64 with glibc 2.28 or later')
+      plan.actions.push('Prepare the pinned Boltz2 CPU engine in a separate CPython 3.12 (or 3.11 on Windows x64) environment')
     }
     if (localData.id === 'macs3') {
       plan.actions.push('Build the reviewed MACS3 and cykhash wheels using CPython 3.13 and a C/C++ compiler on Linux x86-64')
@@ -197,7 +197,7 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
     if (localData.id === 'ldsc') plan.actions.push('Download and verify the reviewed CBIIT LDSC engine')
     if (localData.id === 'milo') plan.actions.push('Install the pinned pertpy, PyDESeq2 and Scanpy wheels and build the reviewed blitzgsea wheel')
     if (toolUniverseCpuWheels(localData.id).length > 0) {
-      plan.actions.push('Download the pinned CPU-only PyTorch wheel for glibc 2.28+, Linux x86-64 and CPython 3.13')
+      plan.actions.push('Download the pinned CPU-only PyTorch wheel for Linux x86-64 (glibc 2.28+) or Windows x64 and CPython 3.13')
     }
     if (localData.id === 'scanvi' || localData.id === 'cell2location') {
       plan.actions.push('Build the reviewed docrep wheel from pinned source in an isolated Python environment')
@@ -311,6 +311,15 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
       plan.details.unsupportedReason = 'The published package is missing its dicom-parser runtime dependency.'
     }
     await planIsolatedCliRuntime(plan, options)
+    if (plan.details.providerKind === 'github-cargo') {
+      const cargo = await sourceCargoExecutable()
+      plan.details.runtimeRequirements = ['cargo']
+      plan.details.runtimeExecutablePresent = cargo !== undefined
+      if (cargo === undefined) {
+        plan.installability = 'configure'
+        plan.warnings.push('This CLI requires Cargo (Rust toolchain). Install Rust/Cargo and repeat preparation.')
+      }
+    }
     const refs = reviewedPubmedCliEnvironment(plan.details.repository ?? '', plan.revision ?? '', plan.details.packageName ?? '', plan.details.entrypoint ?? plan.details.bin ?? '')
     if (refs.length > 0) plan.details = { ...plan.details,
       envRefs: [...new Set([...(plan.details.envRefs ?? []), ...refs])],
@@ -343,6 +352,28 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
     if (!process.env[name]?.trim() && options.verificationMode !== 'installation') {
       plan.installability = 'configure'
       plan.actions = [`configure ${name} with original tu connect records and running scientific HTTP services`]
+    }
+  }
+  if (plan.type === 'mcp' && plan.details.providerKind === 'github-pypi'
+    && plan.details.repository?.toLowerCase() === 'https://github.com/genomoncology/biomcp'
+    && plan.details.packageName === 'biomcp-cli') {
+    const cargo = await sourceCargoExecutable()
+    if (cargo === undefined) {
+      plan.details.runtimeRequirements = ['cargo']
+      plan.details.runtimeExecutablePresent = false
+      plan.installability = 'configure'
+      plan.warnings.push('Building biomcp-cli from pinned Rust/Maturin source requires Cargo (Rust toolchain). Install Rust/Cargo and repeat preparation.')
+    }
+  }
+  if (process.platform === 'win32' && plan.type === 'mcp' && plan.details.providerKind === 'github-pypi'
+    && plan.details.repository?.toLowerCase() === 'https://github.com/lynnlangit/precision-medicine-mcp'
+    && plan.details.packageName === 'mcp-patient-report') {
+    const gtkDir = await sourceWeasyPrintDllDirectory()
+    plan.details.runtimeRequirements = ['gtk3-pango']
+    plan.details.runtimeExecutablePresent = gtkDir !== undefined
+    if (gtkDir === undefined) {
+      plan.installability = 'configure'
+      plan.warnings.push('mcp-patient-report requires WeasyPrint native GTK3/Pango DLLs (libgobject-2.0-0.dll) on Windows. Install GTK3 Runtime or MSYS2 Pango and repeat preparation.')
     }
   }
   if (binding === undefined) return plan
@@ -471,19 +502,23 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
     const name = skillDirectoryName(selected ?? github.repo)
     const destination = join(home, 'skills', name)
     const archive = reviewedSkillArchive(github.repositoryUrl, github.revision, github.subpath)
+    const deadUpstream = archive === undefined && github.owner.toLowerCase() === 'jaechang-hits'
+      && github.repo.toLowerCase() === 'sciagent-skills' && github.revision === 'fe505cae14d20b6c33be2e49666425be98f005bb'
     return {
       type,
       requestedSource,
       resolvedSource: `github:${github.owner}/${github.repo}#${github.revision}`,
       revision: github.revision,
       destination,
+      ...(deadUpstream ? { installability: 'unsupported' as const } : {}),
       verification: inferred.catalog === undefined ? 'automatic-inspection' : 'catalog-reviewed',
       requiresAllowUnreviewed: inferred.catalog === undefined,
-      actions: [archive === undefined ? `fetch exact Git commit ${github.revision}` : `verify and read the packaged Skill archive ${archive.file}`, `audit and copy one Skill into ${destination}`],
-      warnings: inferred.catalog === undefined ? ['Skill files are copied but never executed during installation; their instructions and scripts remain unreviewed.'] : ['Catalog review does not establish medical or clinical validity.'],
+      actions: deadUpstream ? [] : [archive === undefined ? `fetch exact Git commit ${github.revision}` : `verify and read the packaged Skill archive ${archive.file}`, `audit and copy one Skill into ${destination}`],
+      warnings: deadUpstream ? ['Upstream GitHub repository jaechang-hits/SciAgent-Skills (commit fe505cae) returns HTTP 404 and has no offline archive.'] : inferred.catalog === undefined ? ['Skill files are copied but never executed during installation; their instructions and scripts remain unreviewed.'] : ['Catalog review does not establish medical or clinical validity.'],
       details: {
         repository: github.repositoryUrl,
         revision: github.revision,
+        ...(deadUpstream ? { unsupportedReason: 'upstream-repository-unavailable: GitHub repository jaechang-hits/SciAgent-Skills (commit fe505cae) returns HTTP 404 and has no offline archive.' } : {}),
         ...(archive === undefined ? {} : { skillSourceArchive: archive.file, sourceIntegrity: `sha256:${archive.sha256}` }),
         ...(github.subpath === undefined ? {} : { subpath: github.subpath }),
         ...(selected === undefined ? {} : { skill: selected }),
@@ -716,7 +751,7 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
         requiresAllowUnreviewed: inferred.catalog === undefined,
         actions: [`download and verify ${python.wheelFilename}`, `install ${python.packageName}==${python.version} into an isolated venv`, ...(inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? ['apply the reviewed ToolUniverse dependency compatibility policy'] : []), ...(toolSelection === undefined ? [] : [`enable ToolUniverse Tool '${toolSelection.selectedTool}' in the shared Provider`]), 'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
         warnings: [...(inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? ['ToolUniverse 1.4.1 declares markitdown[all] unconditionally; optional document-conversion extras are not installed by this compatibility policy.'] : []), 'MCP protocol verification does not establish medical or clinical validity.'],
-        details: { transport: 'stdio', providerKind: 'pypi', providerPath, packageName: python.packageName, version: python.version, entrypoint: python.entrypoint, wheelUrl: python.wheelUrl, wheelFilename: python.wheelFilename, integrity: python.integrity, serverName, args: [...new Set([...(toolSelection?.args ?? python.args), ...(pin?.requiredArgs ?? [])])], ...(toolSelection === undefined ? {} : toolSelection), ...(inferred.catalog?.install.envRefs === undefined ? {} : { envRefs: inferred.catalog.install.envRefs }), ...(inferred.catalog?.install.requiredEnvRefs === undefined ? {} : { requiredEnvRefs: inferred.catalog.install.requiredEnvRefs }), ...(pythonRequirements === undefined ? {} : { pythonRequirements }), ...(pin?.requiredArgs === undefined || pin.requiredArgs.length === 0 ? {} : { requiredArgs: pin.requiredArgs }), ...(inferred.catalog?.install.pythonDependencyPolicy === undefined ? {} : { pythonDependencyPolicy: inferred.catalog.install.pythonDependencyPolicy }) },
+        details: { transport: 'stdio', providerKind: 'pypi', providerPath, packageName: python.packageName, version: python.version, entrypoint: python.entrypoint, wheelUrl: python.wheelUrl, wheelFilename: python.wheelFilename, integrity: python.integrity, serverName, args: [...new Set([...(toolSelection?.args ?? python.args), ...(pin?.requiredArgs ?? [])])], ...(toolSelection === undefined ? {} : toolSelection), ...(inferred.catalog?.install.envRefs === undefined ? {} : { envRefs: inferred.catalog.install.envRefs }), ...(inferred.catalog?.install.requiredEnvRefs === undefined ? {} : { requiredEnvRefs: inferred.catalog.install.requiredEnvRefs }), ...(pythonRequirements === undefined ? {} : { pythonRequirements }), ...(inferred.catalog?.install.pythonDependencyPolicy === undefined ? {} : { pythonDependencyPolicy: inferred.catalog.install.pythonDependencyPolicy }) },
       }
     }
     if (inferred.catalog !== undefined && options.serverName !== undefined && options.serverName !== inferred.catalog.install.serverName) throw new Error('--server-name cannot override the reviewed catalog selection')
@@ -1163,25 +1198,27 @@ async function installSkill(plan: InstallPlan, options: InstallOptions): Promise
       const segments = repository.pathname.split('/').filter(Boolean)
       if (segments.length !== 2 || !GITHUB_NAME.test(segments[0]!) || !GITHUB_NAME.test(segments[1]!)) throw new Error('Skill source repository has an invalid GitHub owner or repository')
       const resolved: ResolvedGithub = { owner: segments[0]!, repo: segments[1]!, revision: plan.revision!, repositoryUrl: repository.toString(), ...(plan.details.subpath === undefined ? {} : { subpath: plan.details.subpath }), ...(plan.details.skill === undefined ? {} : { skill: plan.details.skill }) }
+      let preferGitPack = false
       try {
         const repo = join(staging, 'selected-skill-files')
         await mkdir(repo)
-        source = await materializeGithubSkill(resolved, plan, repo, options.fetch ?? defaultFetch())
-      } catch {
+        source = await materializeGithubSkill(resolved, plan, repo, options.fetch ?? defaultFetch(), options.fetch === undefined ? 150 : undefined)
+      } catch (err) {
+        preferGitPack = err instanceof Error && err.message.startsWith('skill-exceeds-http-file-threshold:')
         source = ''
       }
       if (source === '') {
         try {
           const sourceFetch = join(staging, 'source-fetch')
           await mkdir(sourceFetch)
-          await checkoutPinnedGithubSource(plan, sourceFetch, options.run ?? run)
+          await checkoutPinnedGithubSource(plan, sourceFetch, options.run ?? run, true, preferGitPack)
           source = await findSkill(join(sourceFetch, 'selected'), plan)
         } catch {
           try {
             const fullFetch = join(staging, 'source-fetch-full')
             await mkdir(fullFetch)
             const fullPlan = { ...plan, details: { ...plan.details, sourcePaths: [] as string[] } }
-            await checkoutPinnedGithubSource(fullPlan, fullFetch, options.run ?? run)
+            await checkoutPinnedGithubSource(fullPlan, fullFetch, options.run ?? run, true, preferGitPack)
             source = await findSkill(join(fullFetch, 'selected'), plan)
           } catch {
             const repo = join(staging, 'repo')
@@ -1233,11 +1270,11 @@ async function installSkill(plan: InstallPlan, options: InstallOptions): Promise
       }
       await rename(prepared, destination)
     } finally {
-      await rm(publication, {recursive: true, force: true})
+      await rm(publication, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
     }
     return destination
   } finally {
-    await rm(staging, { recursive: true, force: true })
+    await rm(staging, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
   }
 }
 
@@ -1245,7 +1282,7 @@ async function clearGitRepositoryLocks(repository: string): Promise<void> {
   await Promise.all(GIT_LOCK_NAMES.map(name => rm(join(repository, name), { force: true })))
 }
 
-async function checkoutPinnedGithubSource(plan: InstallPlan, destination: string, runner: typeof run, share = true): Promise<void> {
+async function checkoutPinnedGithubSource(plan: InstallPlan, destination: string, runner: typeof run, share = true, fetchWholePack = false): Promise<void> {
   if (share && process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && plan.type === 'cli' && plan.details.repository !== undefined && plan.revision !== undefined) {
     const paths = pinnedGithubSourcePaths(plan).sort()
     const key = JSON.stringify([plan.details.repository, plan.revision, paths])
@@ -1289,7 +1326,7 @@ async function checkoutPinnedGithubSource(plan: InstallPlan, destination: string
   }
   await mkdir(repository)
   // Full CLI/MCP checkouts consume every blob. A shallow, complete fetch avoids a network round trip per missing object.
-  const fetchWholeTree = process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && paths.length === 0 && (plan.type === 'cli' || plan.type === 'mcp')
+  const fetchWholeTree = fetchWholePack || (process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git' && paths.length === 0 && (plan.type === 'cli' || plan.type === 'mcp'))
   for (const argv of [
     ['git', 'init', '--bare', repository],
     ['git', '-C', repository, 'remote', 'add', 'origin', plan.details.repository!],
@@ -1573,7 +1610,7 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     await verifyBiomcpWhoRuntime(plan, provider, runner, 'reuse')
     const launch = await sourcePythonLaunch(provider, plan, runner)
     if (plan.type !== 'mcp') return { command: launch.command, args: launch.args, tools: [] }
-    const probe = await probeStdioMcpToolsPinned(launch.command, [...launch.args, ...args], { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements })
+    const probe = await probeStdioMcpToolsPinned(launch.command, [...launch.args, ...args], { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: runtimeRequirements, ...(process.platform === 'win32' ? { timeoutMs: 300_000 } : {}) })
     return { command: launch.command, args: [...launch.args, ...args], tools: probe.tools }
   }
   const stagingRoot = join(dshHome(options), 'dsh-med', 'staging')
@@ -1631,10 +1668,12 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
           ?? 'remove duplicate self force-include; package files retained',
         ...(windowsManifest === undefined ? {} : { sourceEvidence: windowsManifest.sourceEvidence }) }, null, 2) + '\n'))
     }
-    const createGithubPypiVenv = async (prefer?: '3.11' | '3.12' | '3.13') => {
-      const basePython = await pythonCommand(runner, staging, prefer, projectRequiresPython(buildManifest))
-      await rm(join(prepared, 'venv'), { recursive: true, force: true }).catch(() => undefined)
-      if (prefer === undefined && projectRequiresPython(buildManifest) === undefined && await cloneEnvGroupVenv(join(prepared, 'venv'), dshHome(options), plan.details.pythonRequirements ?? [], plan.details.packageName, runner)) {
+    const createGithubPypiVenv = async (prefer?: '3.11' | '3.12' | '3.13', extraRequiresPython?: string) => {
+      const declaredReq = projectRequiresPython(buildManifest)
+      const effectiveReq = extraRequiresPython === undefined ? declaredReq : declaredReq === undefined ? extraRequiresPython : `${declaredReq},${extraRequiresPython}`
+      const basePython = await pythonCommand(runner, staging, prefer, effectiveReq)
+      await rm(join(prepared, 'venv'), { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
+      if (prefer === undefined && effectiveReq === undefined && await cloneEnvGroupVenv(join(prepared, 'venv'), dshHome(options), plan.details.pythonRequirements ?? [], plan.details.packageName, runner)) {
         return basePython
       }
       const created = await runner([...basePython, '-m', 'venv', '--copies', join(prepared, 'venv')], { cwd: staging, env: providerEnvironment(), timeoutMs: 600_000 })
@@ -1660,7 +1699,7 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
       if (versionFailure !== undefined) throw versionFailure
       const retry = preferredPythonRetry(error instanceof Error ? error.message : String(error))
       if (retry === undefined) throw error
-      await createGithubPypiVenv(retry)
+      await createGithubPypiVenv(retry, retry === '3.12' ? '<3.13' : undefined)
       await pipInstallGithubPython(venvPython(prepared), work, selected, plan.details.packageName!, prepared, runner, plan.details.localUnits ?? [], pythonExtras, constraints, [...(policy?.requirements ?? []), ...compatibilityRequirements, ...localWheelRequirements], plan.type === 'mcp' ? [] : ['export', 'web', 'cli'])
     }
     // CLI installs retain their own dependencies. Unselected MCP extras
@@ -1683,7 +1722,7 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     if (sourceVersionIsDynamic) plan.details.version = landed
     const preparedLaunch = await sourcePythonLaunch(prepared, plan, runner)
     const entrypoint = plan.details.pythonModule ?? plan.details.entrypoint ?? plan.details.bin ?? plan.details.packageName!
-    if (plan.type === 'mcp') await probeStdioMcpToolsPinned(preparedLaunch.command, [...preparedLaunch.args, ...args], { cwd: plan.details.runtimeDirectory ?? prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements] })
+    if (plan.type === 'mcp') await probeStdioMcpToolsPinned(preparedLaunch.command, [...preparedLaunch.args, ...args], { cwd: plan.details.runtimeDirectory ?? prepared, env: mcpProviderEnvironment(plan), python: venvPython(prepared), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements], ...(process.platform === 'win32' ? { timeoutMs: 300_000 } : {}) })
     await mkdir(resolve(provider, '..'), { recursive: true })
     await publishPreparedDirectory(prepared, provider)
     published = true
@@ -1692,7 +1731,7 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     await verifyBiomcpWhoRuntime(plan, provider, runner, 'install')
     const finalLaunch = await sourcePythonLaunch(provider, plan, runner)
     const probe = plan.type === 'mcp'
-      ? await probeStdioMcpToolsPinned(finalLaunch.command, [...finalLaunch.args, ...args], { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements] })
+      ? await probeStdioMcpToolsPinned(finalLaunch.command, [...finalLaunch.args, ...args], { cwd: plan.details.runtimeDirectory ?? provider, env: mcpProviderEnvironment(plan), python: venvPython(provider), runner, pythonRequirements: [...runtimeRequirements, ...compatibilityRequirements], ...(process.platform === 'win32' ? { timeoutMs: 300_000 } : {}) })
       : { tools: [] as string[] }
     const dependencies = await runner(venvPipCommand(venvPython(provider), ['check', '--disable-pip-version-check']), { cwd: provider, env: providerVenvEnvironment(venvPython(provider)), timeoutMs: 120_000 })
     if (dependencies.exitCode !== 0) throw new Error(`installed source Python dependencies are inconsistent: ${dependencies.stdout.trim()}\n${dependencies.stderr.trim()}`.trim())
@@ -1705,11 +1744,11 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
       optionalInstallGroups: plan.type === 'mcp' ? [] : ['export', 'web', 'cli'],
       declarationsPreserved: true, pipCheckPassed: true, ...(rVersion === undefined ? {} : { rVersion }), adaptationLedger: await sourcePythonContractLedgers(provider) }
     await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'github-pypi-mcp', dependencyContractPolicyVersion: SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, dependencyContractProof, packageName: plan.details.packageName, version: plan.details.version, repository: plan.details.repository, revision: plan.revision, entrypoint, pythonModule: plan.details.pythonModule, sourceEvidence: plan.details.sourceEvidence, runtimePolicy: policy?.runtimeEvidence, pythonExtras, runtimeRequirements, dependencySelection: { repository: plan.details.repository, revision: plan.revision, packageName: plan.details.packageName, version: plan.details.version, sourceDirectory: component.sourceDirectory, sourceManifest: component.sourceManifest, manifestSha256: component.manifestSha256, pythonExtras }, compatibilityRequirements, tools: probe.tools }, null, 2)}\n`, 'utf8')
-    await rm(sourceFetch, { recursive: true, force: true })
-    await rm(staging, { recursive: true, force: true })
+    await rm(sourceFetch, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 }).catch(() => undefined)
+    await rm(staging, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 }).catch(() => undefined)
     return { command: finalLaunch.command, args: [...finalLaunch.args, ...args], tools: probe.tools, createdProvider: provider }
   } catch (error) {
-    if (published) await rm(provider, { recursive: true, force: true })
+    if (published) await rm(provider, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
     await writeFile(join(staging, 'dsh-med-failed.txt'), error instanceof Error ? error.stack ?? error.message : String(error)).catch(() => undefined)
     throw error
   }
@@ -1911,10 +1950,17 @@ async function prepareGithubCargoCli(plan: InstallPlan, options: InstallOptions)
       await writeFile(path, content, 'utf8')
     }
     const lock = await lstat(join(crate, 'Cargo.lock')).catch(() => lstat(join(selected, 'Cargo.lock')).catch(() => undefined))
-    const cargo = process.platform === 'win32' ? 'cargo.exe' : 'cargo'
+    const cargo = await sourceCargoExecutable() ?? (process.platform === 'win32' ? 'cargo.exe' : 'cargo')
+    const baseEnv = providerEnvironment()
+    const cargoDir = dirname(cargo)
+    const cargoEnv: NodeJS.ProcessEnv = {
+      ...baseEnv,
+      ...(cargoDir && cargoDir !== '.' ? { PATH: baseEnv.PATH ? `${cargoDir}${delimiter}${baseEnv.PATH}` : cargoDir } : {}),
+      CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR ?? join(staging, 'target'),
+    }
     const installed = await runner(
       [cargo, 'install', '--path', crate, ...[binName, ...policy.companions].flatMap(bin => ['--bin', bin]), '--root', prepared, '--force', ...(lock?.isFile() === true ? ['--locked'] : [])],
-      { cwd: crate, env: { ...providerEnvironment(), CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR ?? join(staging, 'target') }, timeoutMs: 1_800_000 },
+      { cwd: crate, env: cargoEnv, timeoutMs: 1_800_000 },
     )
     if (installed.exitCode !== 0) throw new Error(`github-cargo installation failed: ${installed.stderr.trim() || installed.stdout.trim()}`)
     await mkdir(resolve(provider, '..'), { recursive: true })
@@ -1923,7 +1969,7 @@ async function prepareGithubCargoCli(plan: InstallPlan, options: InstallOptions)
     await writeFile(join(provider, 'dsh-med-receipt.json'), `${JSON.stringify({ schemaVersion: 1, kind: 'github-cargo-cli', packageName: plan.details.packageName, version: plan.details.version, repository: plan.details.repository, revision: plan.revision, bin: binName, companions: policy.companions, sourceRepairs: policy.patches }, null, 2)}\n`, 'utf8')
     return target
   } finally {
-    await rm(staging, { recursive: true, force: true })
+    await rm(staging, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 }).catch(() => undefined)
   }
 }
 

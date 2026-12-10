@@ -458,9 +458,12 @@ test('the local ToolUniverse data services bind distinct registrations to an exa
         if(argv.at(-1)==='--version')return {exitCode:0,stderr:'',stdout:'Python 3.13.7\n'}
         if(argv.at(-1)?.includes('sys.executable'))return {exitCode:0,stderr:'',stdout:process.execPath}
         assert.match(argv.at(-1),/sys_tags/)
-        return {exitCode:0,stderr:'',stdout:'["cp313-cp313-linux_x86_64","cp313-cp313-manylinux_2_28_x86_64","cp313-cp313-manylinux_2_27_x86_64","py3-none-any"]'}
+        return {exitCode:0,stderr:'',stdout:process.platform==='win32'
+          ? '["cp313-cp313-win_amd64","py3-none-any"]'
+          : '["cp313-cp313-linux_x86_64","cp313-cp313-manylinux_2_28_x86_64","cp313-cp313-manylinux_2_27_x86_64","py3-none-any"]'}
       }}
     const requestOptions={...options,...request,catalogMcpTool:tool}
+    const supportedX64=(process.platform==='linux'||process.platform==='win32')&&process.arch==='x64'
     if(isToolUniverseRService(route.id)) {
       try { assertToolUniverseRPlatform() }
       catch {
@@ -468,7 +471,7 @@ test('the local ToolUniverse data services bind distinct registrations to an exa
         continue
       }
     }
-    if(route.id==='macs3'||route.id==='milo') {
+    if(route.id==='macs3') {
       await assert.rejects(installComponent(source,{...requestOptions,run:async argv=>argv.at(-1)?.includes('sys_tags')
         ? {exitCode:0,stderr:'',stdout:'["cp311-cp311-linux_x86_64","py3-none-any"]'} : options.run(argv)}),
       /requires? Linux x86-64 with CPython 3.13/)
@@ -477,17 +480,26 @@ test('the local ToolUniverse data services bind distinct registrations to an exa
         continue
       }
     }
-    if(route.id==='boltz' && (process.platform!=='linux' || process.arch!=='x64')) {
-      await assert.rejects(installComponent(source,requestOptions),/Boltz2 CPU engine requires Linux x86-64/)
+    if(route.id==='milo') {
+      await assert.rejects(installComponent(source,{...requestOptions,run:async argv=>argv.at(-1)?.includes('sys_tags')
+        ? {exitCode:0,stderr:'',stdout:'["cp311-cp311-linux_x86_64","cp311-cp311-win_amd64","py3-none-any"]'} : options.run(argv)}),
+      /requires? Linux x86-64 or Windows x64 with CPython 3\.13/)
+      if(!supportedX64) {
+        await assert.rejects(installComponent(source,requestOptions),/requires? Linux x86-64 or Windows x64 with CPython 3\.13/)
+        continue
+      }
+    }
+    if(route.id==='boltz' && !supportedX64) {
+      await assert.rejects(installComponent(source,requestOptions),/Boltz2 CPU engine requires Linux x86-64 or Windows x64/)
       continue
     }
     if(route.id==='chrombpnet' || toolUniverseCpuWheels(route.id).length>0) {
       const wrongRuntime=route.id==='chrombpnet'
-        ? /requires glibc 2\.27\+, Linux x86-64 and CPython 3\.13/
-        : /requires glibc 2\.28\+, Linux x86-64 and CPython 3\.13/
+        ? /requires Linux x86-64 \(glibc 2\.27\+\) or Windows x64 with CPython 3\.13/
+        : /requires Linux x86-64 \(glibc 2\.28\+\) or Windows x64 with CPython 3\.13/
       await assert.rejects(installComponent(source,{...requestOptions,run:async argv=>argv.at(-1)?.includes('sys_tags')
         ? {exitCode:0,stderr:'',stdout:'["cp313-cp313-manylinux_2_17_x86_64","py3-none-any"]'} : options.run(argv)}),wrongRuntime)
-      if(process.platform!=='linux' || process.arch!=='x64') {
+      if(!supportedX64) {
         await assert.rejects(installComponent(source,requestOptions),wrongRuntime)
         continue
       }

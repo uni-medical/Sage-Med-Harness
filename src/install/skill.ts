@@ -85,7 +85,7 @@ export async function collectSkillFiles(root: string): Promise<{ count: number; 
   return { count, bytes }
 }
 
-export async function materializeGithubSkill(source: ResolvedGithub, plan: InstallPlan, destination: string, fetcher: typeof fetch): Promise<string> {
+export async function materializeGithubSkill(source: ResolvedGithub, plan: InstallPlan, destination: string, fetcher: typeof fetch, maxHttpFiles?: number): Promise<string> {
   const rawSubpath = plan.details.subpath?.replace(/\\/g, '/')
   const requestedSubpath = rawSubpath === '.' ? '' : rawSubpath
   const omittedTutorials = reviewedSkillTutorials(source.repositoryUrl, source.revision, requestedSubpath)
@@ -111,20 +111,29 @@ export async function materializeGithubSkill(source: ResolvedGithub, plan: Insta
     readBytes: path => githubRawBytes(fetcher, source, path),
     loadTree: () => omissions.size === 0 ? githubTreeEntries(fetcher, source) : Promise.resolve(entries),
   })
+  if (maxHttpFiles !== undefined && materialized.files.length > maxHttpFiles) {
+    throw new Error(`skill-exceeds-http-file-threshold:${materialized.files.length}`)
+  }
   plan.details.skillSourceMaterialization = { ...materialized.evidence, ...(omissions.size === 0 ? {} : { omittedTutorials }) }
   if (omissions.size > 0) plan.warnings.push('The installed Skill retains its tutorial index with links to the external tutorial repositories.')
   let bytes = 0
-  for (const entry of materialized.files) {
-    const info = materialized.manifestBytes.get(entry.path) ?? await githubRawBytes(fetcher, source, entry.path)
-    verifySkillBlob(entry, info, materialized.evidence.links.length > 0)
-    bytes += info.byteLength
-    if (bytes > SKILL_MAX_TOTAL_BYTES) throw new Error('Skill exceeds the total size limit')
-    const relativePath = entry.outputPath
-    safeSkillSourcePath(relativePath)
-    const target = join(destination, relativePath)
-    await mkdir(resolve(target, '..'), { recursive: true })
-    await writeFile(target, info, { flag: 'wx' })
-  }
+  const files = materialized.files
+  const concurrency = Math.min(8, Math.max(1, files.length))
+  let nextIndex = 0
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (nextIndex < files.length) {
+      const entry = files[nextIndex++]!
+      const info = materialized.manifestBytes.get(entry.path) ?? await githubRawBytes(fetcher, source, entry.path)
+      verifySkillBlob(entry, info, materialized.evidence.links.length > 0)
+      bytes += info.byteLength
+      if (bytes > SKILL_MAX_TOTAL_BYTES) throw new Error('Skill exceeds the total size limit')
+      const relativePath = entry.outputPath
+      safeSkillSourcePath(relativePath)
+      const target = join(destination, relativePath)
+      await mkdir(resolve(target, '..'), { recursive: true })
+      await writeFile(target, info, { flag: 'wx' })
+    }
+  }))
   return destination
 }
 

@@ -51,8 +51,8 @@ test('a service must register the selected MCP tool, even if it discovers other 
 
 test('a fresh Skill needs valid frontmatter after installation and before bundling', async t => {
   const root = await mkdtemp(join(tmpdir(),'sagemed-skill-fixture-'))
-  t.after(() => rm(root,{recursive:true,force:true}))
   const id = 'skill:fixture/new-skill', home = componentHome(root,id)
+  t.after(async () => { await rm(home,{recursive:true,force:true}); await rm(root,{recursive:true,force:true}) })
   const installationId = 'skill-'+'a'.repeat(24), plan = {type:'skill',resolvedSource:'fixture',revision:'a'.repeat(40)}
   const installedPath = join(home,'skills','fixture'), receipts = join(home,'dsh-med','receipts')
   await mkdir(receipts,{recursive:true})

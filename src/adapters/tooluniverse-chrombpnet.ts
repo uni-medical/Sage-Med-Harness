@@ -12,24 +12,40 @@ export const toolUniverseChrombpnet = {
   requirements: ['keras==3.16.0', 'mcp==1.30.0', 'tensorflow-cpu==2.22.0'],
 } as const
 
-export const toolUniverseChrombpnetWheels = [
-  {
-    revision: 'b3c3b32d1f3d78ea64e375cf9cd344119e5a4120',
-    filename: 'tensorflow_cpu-2.22.0-cp313-cp313-manylinux_2_27_x86_64.whl',
-    url: 'https://files.pythonhosted.org/packages/b7/f6/c0571a1fb010b0d1503c2c3e104880eaec1abbf9746498ad37c37e52535e/tensorflow_cpu-2.22.0-cp313-cp313-manylinux_2_27_x86_64.whl',
-    integrity: 'sha256:654dc27809ec0c2e40c3e932919b273ca81e4f764e298e75ccdf7d391df2b67b',
-    bytes: 294040774,
-    downloadTimeoutMs: 1_500_000,
-    downloadParts: 12,
-  },
-  {
-    revision: 'fc7249af7e57c4046aae39f0ac2edd3983ebe441',
-    filename: 'keras-3.16.0-py3-none-any.whl',
-    url: 'https://files.pythonhosted.org/packages/44/1b/a39e8a195097275c7afde76c67243b5db7dcd9bbafc4b7c5c94cb4fec22f/keras-3.16.0-py3-none-any.whl',
-    integrity: 'sha256:f79877ec97dd8c654dd1ac35f8ed4fa28f0bd35997789ee34d16543457089f88',
-    bytes: 1730660,
-  },
-] as const
+const chrombpnetKerasWheel = {
+  revision: 'fc7249af7e57c4046aae39f0ac2edd3983ebe441',
+  filename: 'keras-3.16.0-py3-none-any.whl',
+  url: 'https://files.pythonhosted.org/packages/44/1b/a39e8a195097275c7afde76c67243b5db7dcd9bbafc4b7c5c94cb4fec22f/keras-3.16.0-py3-none-any.whl',
+  integrity: 'sha256:f79877ec97dd8c654dd1ac35f8ed4fa28f0bd35997789ee34d16543457089f88',
+  bytes: 1730660,
+} as const
+
+const chrombpnetTensorflowLinuxWheel = {
+  revision: 'b3c3b32d1f3d78ea64e375cf9cd344119e5a4120',
+  filename: 'tensorflow_cpu-2.22.0-cp313-cp313-manylinux_2_27_x86_64.whl',
+  url: 'https://files.pythonhosted.org/packages/b7/f6/c0571a1fb010b0d1503c2c3e104880eaec1abbf9746498ad37c37e52535e/tensorflow_cpu-2.22.0-cp313-cp313-manylinux_2_27_x86_64.whl',
+  integrity: 'sha256:654dc27809ec0c2e40c3e932919b273ca81e4f764e298e75ccdf7d391df2b67b',
+  bytes: 294040774,
+  downloadTimeoutMs: 1_500_000,
+  downloadParts: 12,
+} as const
+
+const chrombpnetTensorflowWindowsWheel = {
+  revision: 'b3c3b32d1f3d78ea64e375cf9cd344119e5a4120',
+  filename: 'tensorflow_cpu-2.22.0-cp313-cp313-win_amd64.whl',
+  url: 'https://files.pythonhosted.org/packages/2a/bb/dd3611a025898f8e2ca391d562320d0de8846718360986c890093b8b44f6/tensorflow_cpu-2.22.0-cp313-cp313-win_amd64.whl',
+  integrity: 'sha256:80b00e70a05bb9f587fbaa7d874686e139f30f02373ed49e9de603e5c9ea894b',
+  bytes: 375147895,
+  downloadTimeoutMs: 1_500_000,
+  downloadParts: 12,
+} as const
+
+export const toolUniverseChrombpnetWheels = [chrombpnetTensorflowLinuxWheel, chrombpnetKerasWheel] as const
+
+export function toolUniverseChrombpnetWheelsFor(platform: string) {
+  if (platform === 'win32-x64') return [chrombpnetTensorflowWindowsWheel, chrombpnetKerasWheel] as const
+  return toolUniverseChrombpnetWheels
+}
 
 export function validToolUniverseChrombpnetModelPath(value: string | undefined): boolean {
   const path = value?.trim() ?? ''
@@ -81,6 +97,8 @@ if metadata.version("tensorflow-cpu") != "2.22.0" or metadata.version("keras") !
 
 os.environ["KERAS_BACKEND"] = "tensorflow"
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 with contextlib.redirect_stdout(sys.stderr):
     import tensorflow as tf
     if tf.__version__ != "2.22.0" or tf.test.is_built_with_cuda():

@@ -24,12 +24,13 @@ const validSetting = (plan, name, value) => configuredValue(value)
   && (name !== deepResearchEndpointEnv || !isDeepResearchLoopbackPlan(plan) || deepResearchLoopbackUrl(value)!==undefined)
   && (name !== healthClawBackendUrl || !isReviewedHealthClawBackendPlan(plan) || validHealthClawBackendUrl(value))
   && (name !== togoKeggOptIn || !isReviewedTogoKeggPlan(plan) || validTogoKeggOptIn(value))
+  && (name !== 'NODE_ENV' || /^(?:development|production|test)$/.test(value.trim()))
   && (name !== pancrePalModeEnv || !isReviewedPancrePalFulltextDefault(plan) || validPancrePalMode(value))
 // Only declared service variables. Never turn the form into a process launcher.
 export function configurationFields(plan) {
   const names = [...new Set(plan.details?.envRefs ?? [])]
   assert(names.length <= 20 && names.every(n => typeof n === 'string' && /^[A-Z][A-Z0-9_]{1,79}$/.test(n)
-    && !/^(?:PATH$|HOME$|USERPROFILE$|APPDATA$|LOCALAPPDATA$|TEMP$|TMP$|COMSPEC$|SYSTEMROOT$|SYSTEMDRIVE$|PATHEXT$|HOMEDRIVE$|HOMEPATH$|PROGRAMDATA$|PSMODULEPATH$|ENV$|SHELLOPTS$|VIRTUAL_ENV|CONDA_|NODE|PYTHON|PIP|UV_|NPM_CONFIG_|LD_|DYLD_|DSH_|ELECTRON_|GIT_|BASH_|SSL_CERT_|REQUESTS_CA_BUNDLE$|CURL_CA_BUNDLE$)/i.test(n)), 'Unsupported service environment references')
+    && (n === 'NODE_ENV' || !/^(?:PATH$|HOME$|USERPROFILE$|APPDATA$|LOCALAPPDATA$|TEMP$|TMP$|COMSPEC$|SYSTEMROOT$|SYSTEMDRIVE$|PATHEXT$|HOMEDRIVE$|HOMEPATH$|PROGRAMDATA$|PSMODULEPATH$|ENV$|SHELLOPTS$|VIRTUAL_ENV|CONDA_|NODE|PYTHON|PIP|UV_|NPM_CONFIG_|LD_|DYLD_|DSH_|ELECTRON_|GIT_|BASH_|SSL_CERT_|REQUESTS_CA_BUNDLE$|CURL_CA_BUNDLE$)/i.test(n))), 'Unsupported service environment references')
   const required = plan.details?.requiredEnvRefs ?? []
   assert(Array.isArray(required) && required.every(n => names.includes(n)), 'Required configuration is outside the declared environment')
   return names.map(name => ({name, required: required.includes(name)}))
@@ -105,6 +106,10 @@ export function createComponentConfiguration({root, provider}) {
     if(isReviewedTogoKeggPlan(plan) && values[togoKeggOptIn]?.trim()) {
       assert(validTogoKeggOptIn(values[togoKeggOptIn]),
         'Set TOGOMCP_ENABLE_KEGG to 1 if your use meets the KEGG academic-use terms')
+    }
+    if(values.NODE_ENV?.trim()) {
+      assert(/^(?:development|production|test)$/.test(values.NODE_ENV.trim()),
+        'Set NODE_ENV to development, production, or test')
     }
     assert(clear===true || clear===false,'Invalid clear decision')
     try {

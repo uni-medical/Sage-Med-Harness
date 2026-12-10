@@ -289,26 +289,37 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
             if(p==='/market/preflight'){
               taskParams(q,['id'],['id'])
               const view=await market(), id=validateTaskId(q.get('id')), row=view.detail(id)
-              const entry=row&&(catalog.row(row.nativeEntryId??id)??(row.catalogOnly === true && row.nativeEntryId === id ? row : null))
-              if(!entry||row.native||row.sourceOnly)return errJson(res,'Component has no local catalog entry',404)
+              const baseEntry=row&&(catalog.row(row.nativeEntryId??id)??(row.catalogOnly === true && row.nativeEntryId === id ? row : null))
+              if(!baseEntry||row.native||row.sourceOnly)return errJson(res,'Component has no local catalog entry',404)
+              const entry=row.install?.catalogSpecifier
+                ? {...baseEntry, revision: baseEntry.revision ?? row.revision, install: {...baseEntry.install, specifier: row.install.catalogSpecifier}}
+                : baseEntry
               const ecosystem=creator?.ecosystem
               if(!ecosystem?.executeCli)return errJson(res,'Current component check unavailable',503)
+              const platformRe=/requires (?:glibc .+, )?Linux x86-64|requires Linux x86-64|native-windows-missing-dependency-artifact|no binary for this host platform/i
               try {
                 const result=await ecosystem.executeCli({args:['metaharness','install',entry.id,'--dry-run','--json']}, {signal:AbortSignal.timeout(30_000)})
-                const plan=result.data?.plan, adapter=result.adapter
-                if(result.status!=='completed'||result.data?.status!=='planned'||plan?.type!==row.type||!adapter)return errJson(res,'Current component check unavailable',503)
-                if(!matchesMarketPlan(result.data,entry))return errJson(res,'Current component plan does not match the selected entry',503)
+                const plan=result.data?.plan, adapter=result.adapter, userInstallOverride=result.data?.userInstallOverride??null
+                if(result.status!=='completed'){
+                  if(platformRe.test(String(result.data?.error?.message??result.diagnostic??''))) return sendJson(res,{status:'platform-unsupported',...(userInstallOverride?{userInstallOverride}:{})})
+                  return errJson(res,'Current component check unavailable',503)
+                }
+                if(result.data?.status!=='planned'||plan?.type!==row.type||!adapter)return errJson(res,'Current component check unavailable',503)
+                if(!matchesMarketPlan(result.data,entry)&&!(entry!==baseEntry&&matchesMarketPlan(result.data,baseEntry)))return errJson(res,'Current component plan does not match the selected entry',503)
                 if(adapter.status==='select-mcp-tool') return sendJson(res,{status:adapter.status,
-                  tools:adapter.mcpEntryAlternatives.map(id=>({id,listed:view.detail(id)?.type==='mcp'}))})
+                  tools:adapter.mcpEntryAlternatives.map(id=>({id,listed:view.detail(id)?.type==='mcp'})),...(userInstallOverride?{userInstallOverride}:{})})
                 if(adapter.status==='requires-profile') return sendJson(res,{status:adapter.status,command:adapter.command,
-                  ...(adapter.activation===undefined?{}:{activation:adapter.activation})})
+                  ...(adapter.activation===undefined?{}:{activation:adapter.activation}),...(userInstallOverride?{userInstallOverride}:{})})
+                if((plan.installability==='unsupported'||adapter.status==='unsupported')&&platformRe.test(String(plan.details?.unsupportedReason??adapter.reason??''))){
+                  return sendJson(res,{status:'platform-unsupported',...(userInstallOverride?{userInstallOverride}:{})})
+                }
                 const status=adapter.status==='requires-configuration'&&adapter.configurable?'check-configuration'
                   :adapter.status==='requires-configuration'||plan.installability==='configure'?'requires-configuration'
                   :plan.installability==='unsupported'||adapter.status==='requires-native-adapter'?'requires-native-adapter'
                   :plan.requiresAllowUnreviewed?'requires-configuration'
                   :adapter.supported===true?'planned':null
                 if(!status)return errJson(res,'Current component check unavailable',503)
-                return sendJson(res,{status})
+                return sendJson(res,{status,...(userInstallOverride?{userInstallOverride}:{})})
               }catch{return errJson(res,'Current component check unavailable',503)}
             }
             return errJson(res,'no such route',404)

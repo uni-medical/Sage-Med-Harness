@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { assertIntakePath, readIntakeFile, withIntakeFileLock } from './entry-intake-state.js'
 import { defaultUserInventoryRoot } from '../inventory/user-inventory.js'
 import { entryQaIdentity, type EntryQaPolicy, type EntryQaRecord } from './entry-qa-policy.js'
@@ -358,6 +359,19 @@ export async function loadUserInstallOverrides(path = defaultUserInstallOverride
   return parseUserInstallOverrides(JSON.parse(bytes.toString('utf8')))
 }
 
+async function renameWithRetry(source: string, target: string): Promise<void> {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      await rename(source, target)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (process.platform !== 'win32' || (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES') || attempt === 7) throw error
+      await delay(50 * (attempt + 1))
+    }
+  }
+}
+
 /** Atomically mutate the user's install-overrides.json under an exclusive file lock. */
 export async function updateUserInstallOverrides<T>(
   mutator: (policy: UserInstallOverridesPolicy) => { next: UserInstallOverridesPolicy; result: T },
@@ -376,7 +390,7 @@ export async function updateUserInstallOverrides<T>(
     try {
       await writeFile(temporary, content, { flag: 'wx' })
       assert(JSON.stringify(await loadUserInstallOverrides(target)) === JSON.stringify(current), 'user install overrides changed concurrently; retry')
-      await rename(temporary, target)
+      await renameWithRetry(temporary, target)
     } finally {
       await unlink(temporary).catch(error => {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
