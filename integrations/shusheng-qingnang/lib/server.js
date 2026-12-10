@@ -169,7 +169,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
         // host's own static assets; every data and mutation route requires a session.
         if (!TASK_ASSETS.has(p)) rejected(req)
         if (p === '/creator' || p.startsWith('/creator/')) {
-          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/conversations/manage', '/creator/workspace', '/creator/workspace/reveal', '/creator/components', '/creator/component-configuration', '/creator/authorization', '/creator/agent/rename', '/creator/agent/remove', '/creator/draft/hide'].includes(p)) {
+          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/conversations/manage', '/creator/workspace', '/creator/workspace/reveal', '/creator/optimization-preferences', '/creator/components', '/creator/component-configuration', '/creator/authorization', '/creator/agent/rename', '/creator/agent/remove', '/creator/draft/hide'].includes(p)) {
             requireCreatorOrigin(req, creatorCsrfToken)
             taskParams(q, [], [])
             if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
@@ -225,6 +225,10 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
             if (p === '/creator/workspace') {
               if (Object.keys(body).some(key => key !== 'path') || (body.path !== null && body.path !== undefined && (typeof body.path !== 'string' || body.path.length > 2048))) throw taskError(400, 'Expected workspace path or null')
               return sendJson(res, creator.setWorkspace({ path: body.path ?? null }))
+            }
+            if (p === '/creator/optimization-preferences') {
+              if (Object.keys(body).some(key => !['sessionId', 'preferences'].includes(key)) || typeof body.sessionId !== 'string' || !body.sessionId || body.sessionId.length > 160) throw taskError(400, 'Expected sessionId and optimization preferences or null')
+              return sendJson(res, creator.setOptimizationPreferences({ sessionId: body.sessionId, preferences: body.preferences ?? null }))
             }
             if (p === '/creator/workspace/reveal') {
               if (Object.keys(body).some(key => key !== 'path') || (body.path !== undefined && (typeof body.path !== 'string' || body.path.length > 2048))) throw taskError(400, 'Expected optional workspace path')

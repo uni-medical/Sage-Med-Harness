@@ -114,3 +114,101 @@ test('server.js /creator/workspace/reveal enforces directory existence and allow
   const dictEndPos = localeSrc.indexOf("'所选路径不是文件夹'")
   assert.ok(dictEndPos > 0 && patternPos > dictEndPos, 'ui-locale pattern must compile after all dictionary entries are assigned')
 })
+
+test('CreatorService session optimizationPreferences persist, validate strictly, clear cleanly, and UI avoids composer JSON dump with full EN i18n', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sagemed-opt-prefs-'))
+  try {
+    const svc = new CreatorService({}, {root, runtime: {capabilities: () => ({missing: {}})}})
+    assert.deepEqual(svc.summary().optimizationPreferences, {})
+
+    const saved = svc.setOptimizationPreferences({
+      sessionId: 'sess-opt-1',
+      preferences: {
+        maxRounds: 4,
+        patience: 2,
+        timeoutMs: 300000,
+        repetitions: 3,
+        qualityFloor: 0.8,
+        minGain: 0.02,
+        acceptancePolicy: 'quality-first',
+        allowedChanges: ['prompts', 'domain-resources'],
+        focus: '优先复用绿灯生态组件，缩短无效重试',
+      },
+    })
+    assert.equal(saved.ok, true)
+    assert.equal(saved.preferences.maxRounds, 4)
+    assert.equal(saved.preferences.patience, 2)
+    assert.equal(saved.preferences.timeoutMs, 300000)
+    assert.equal(saved.preferences.repetitions, 3)
+    assert.equal(saved.preferences.qualityFloor, 0.8)
+    assert.equal(saved.preferences.minGain, 0.02)
+    assert.deepEqual(saved.preferences.allowedChanges, ['prompts', 'domain-resources'])
+    assert.equal(saved.preferences.focus, '优先复用绿灯生态组件，缩短无效重试')
+    assert.ok(typeof saved.preferences.updatedAt === 'string')
+
+    // Persists across service reload
+    const reloaded = new CreatorService({}, {root, runtime: {capabilities: () => ({missing: {}})}})
+    assert.equal(reloaded.summary().optimizationPreferences['sess-opt-1'].maxRounds, 4)
+    assert.equal(reloaded.summary().optimizationPreferences['sess-opt-1'].timeoutMs, 300000)
+
+    // Strict 400 validation for invalid fields/bounds
+    assert.throws(() => reloaded.setOptimizationPreferences({sessionId: '', preferences: {maxRounds: 2}}), err => err.status === 400)
+    assert.throws(() => reloaded.setOptimizationPreferences({sessionId: 'sess-opt-1', preferences: {maxRounds: 99}}), err => err.status === 400)
+    assert.throws(() => reloaded.setOptimizationPreferences({sessionId: 'sess-opt-1', preferences: {repetitions: 1}}), err => err.status === 400)
+    assert.throws(() => reloaded.setOptimizationPreferences({sessionId: 'sess-opt-1', preferences: {timeoutMs: 5000}}), err => err.status === 400)
+    assert.throws(() => reloaded.setOptimizationPreferences({sessionId: 'sess-opt-1', preferences: {unknownField: 1}}), err => err.status === 400)
+    assert.throws(() => reloaded.setOptimizationPreferences({sessionId: 'sess-opt-1', preferences: {allowedChanges: []}}), err => err.status === 400)
+
+    // Unlimited rounds + unlimited time are accepted cleanly
+    const unlimited = reloaded.setOptimizationPreferences({
+      sessionId: 'sess-opt-1',
+      preferences: {maxRounds: null, patience: 1, timeoutMs: null, repetitions: 2, qualityFloor: null, minGain: 0.01, acceptancePolicy: 'quality-first'},
+    })
+    assert.equal(unlimited.preferences.maxRounds, null)
+    assert.equal(unlimited.preferences.timeoutMs, null)
+
+    // Clearing removes session preference
+    const cleared = reloaded.setOptimizationPreferences({sessionId: 'sess-opt-1', preferences: null})
+    assert.equal(cleared.preferences, null)
+    assert.deepEqual(reloaded.summary().optimizationPreferences, {})
+
+    // Verify server route, UI clean pill (no composer JSON dump), and 100% EN coverage
+    const dir = fileURLToPath(new URL('../integrations/shusheng-qingnang', import.meta.url))
+    const serverSrc = await fs.readFile(path.join(dir, 'lib', 'server.js'), 'utf8')
+    const clientSrc = await fs.readFile(path.join(dir, 'client.js'), 'utf8')
+    const localeSrc = await fs.readFile(path.join(dir, 'ui-locale.js'), 'utf8')
+    assert.match(serverSrc, /\/creator\/optimization-preferences/)
+    assert.match(serverSrc, /creator\.setOptimizationPreferences/)
+    assert.match(clientSrc, /\/creator\/optimization-preferences/)
+    assert.match(clientSrc, /qnc-opt-pill/)
+    assert.match(clientSrc, /qnc-ws-hero/)
+    assert.doesNotMatch(clientSrc, /appendNativeInput\([^)]*优化偏好/)
+    assert.doesNotMatch(clientSrc, /加入草稿/)
+
+    // Execute ui-locale.js in a lightweight sandbox and confirm every newly added UI copy translates to EN
+    const vm = await import('node:vm')
+    const sandbox = {
+      window: {
+        localStorage: {getItem: () => 'en', setItem: () => {}},
+        document: {readyState: 'complete', querySelectorAll: () => [], body: null},
+        location: {origin: 'http://localhost'},
+        addEventListener: () => {},
+      },
+    }
+    sandbox.window.parent = sandbox.window
+    vm.runInNewContext(localeSrc, sandbox)
+    const tr = sandbox.window.QingnangLocale.text
+    for (const zh of [
+      '工作区', '打开', '恢复默认', '自定义', '默认', '当前对话仍在旧目录', '新建任务',
+      '应用', '清除优化偏好', '已生效 · 无需写入输入框', '{n} 分钟', '不限时',
+      '重复 {n} 次', '已设重点', '已限范围', '应用后自动在后台生效，不会写入输入框。',
+      '单任务时限（分钟）', '每例重复',
+    ]) {
+      const en = tr(zh)
+      assert.notEqual(en, zh, `Missing EN translation in ui-locale.js for: ${zh}`)
+      assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Partial/untranslated CJK left in EN translation for ${zh}: ${en}`)
+    }
+  } finally {
+    await fs.rm(root, {recursive: true, force: true})
+  }
+})

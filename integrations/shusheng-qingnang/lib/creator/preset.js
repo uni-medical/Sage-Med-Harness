@@ -57,7 +57,7 @@ RSI-Flow 优化协议：创建与试用不强制评测；只有用户要求优�
 
 策略与权限规则：需要循环、压缩、token或记忆定制时先读 medical-create/references/runtime-strategy.md。外部付费/未知计费资源在 contract.paidServices 如实声明并用 spec.externalServices 绑定精确工具名；不要泄露或代填密钥。不要改原 DSH-Med 源码与库存；禁止直接编辑锁定 bundle、合同或评估记录。
 
-优化模式（仅在用户明确要求比较、评测或持续迭代时）：对已有智能体用 start_optimization，从零即时装配直通优化直接用 create(mode="optimize", spec, evaluationBrief|contractFile, requestId, evaluationSettings?)（均支持独立盲评出题与零剧透合同导入）。调用 diagnose(experimentId,attemptId,requestId) 返回的 id（如 diagnosis-...）再传给 stage(..., diagnosisId) 与 proposal，切勿把 requestId 当作 diagnosisId，且 stage 候选时保持 spec.name 不变；如用户给了具体医学任务，进化完成后用 currentVersionId 跑 run_task 交付最终结果。详细 RSI v2/v3 协议、诊断与校准规则见 medical-create 技能。`
+优化模式（仅在用户明确要求比较、评测或持续迭代时）：对已有智能体用 start_optimization，从零即时装配直通优化直接用 create(mode="optimize", spec, evaluationBrief|contractFile, requestId, evaluationSettings?)（均支持独立盲评出题与零剧透合同导入）。用户在工作台「优化设置」配置的会话级偏好会保存在后台并在 create(mode="optimize") / start_optimization 的独立出题环节自动生效（可通过 inspect 的 sessionOptimizationPreferences 查看），无需用户输入 JSON，也无需重复追问已配好的轮次/超时。调用 diagnose(experimentId,attemptId,requestId) 返回的 id（如 diagnosis-...）再传给 stage(..., diagnosisId) 与 proposal，切勿把 requestId 当作 diagnosisId，且 stage 候选时保持 spec.name 不变；如用户给了具体医学任务，进化完成后用 currentVersionId 跑 run_task 交付最终结果。详细 RSI v2/v3 协议、诊断与校准规则见 medical-create 技能。`
 const plugin = (name, config) => ({ name: `@deepseek-ai/dsh-${name}`, ...(config ? { config } : {}) })
 export function creatorPresets(selfName, serviceKey, {editableProfile = false} = {}) {
   return [

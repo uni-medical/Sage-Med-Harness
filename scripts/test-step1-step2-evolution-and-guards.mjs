@@ -1556,3 +1556,122 @@ test('Dual-mode JIT-to-RSI: create(mode="optimize") supports evaluationBrief and
     fs.rmSync(tmp, {recursive: true, force: true})
   }
 })
+
+test('Session optimizationPreferences deterministically enforce Evaluator settings & focus without prompt JSON', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sagemed-opt-enforce-'))
+  try {
+    let lastDesignPrompt = ''
+    const {ctx, runtime, exec} = createMockHarness(tmp, async (opts, snap) => {
+      if (opts.presetId === REVIEWER_ID) {
+        lastDesignPrompt = opts.prompt
+        return {
+          childId: 'child-opt-design',
+          status: 'completed',
+          output: [{
+            type: 'text',
+            text: JSON.stringify({
+              name: 'designed-blind-eval',
+              tasks: [{
+                id: 't1',
+                input: 'Return {"verdict":"<val>"} to result.json.',
+                outputFile: 'result.json',
+                checks: [{type: 'json-field-equals', path: '/verdict', value: 'OK', role: 'quality'}],
+                calibration: [
+                  {output: '{"verdict":"OK"}', valid: true, quality: 1},
+                  {output: '{"verdict":"NO"}', valid: true, quality: 0},
+                ],
+              }],
+              evaluation: {protocol: 'rsi-v3', mode: 'checks', repetitions: 2, acceptancePolicy: 'quality-first'},
+            }),
+          }],
+          modelFingerprint: snap.fingerprint,
+          requestFingerprint: snap.fingerprint,
+          toolCalls: [],
+          elapsedMs: 10,
+          usage: {complete: true, totalTokens: 50},
+          evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+        }
+      }
+      throw new Error('Unexpected target call')
+    })
+    const service = new CreatorService(ctx, {root: tmp, runtime, schemaValidators: SCHEMA_VALIDATORS})
+    const execOwner = {...exec, agent: {...exec.agent, session: {id: 'sess-owner'}}}
+    const execOther = {...exec, agent: {...exec.agent, session: {id: 'sess-other'}}}
+
+    service.setOptimizationPreferences({
+      sessionId: 'sess-owner',
+      preferences: {
+        maxRounds: 5,
+        patience: 2,
+        timeoutMs: 300000,
+        repetitions: 3,
+        qualityFloor: 0.85,
+        minGain: 0.05,
+        acceptancePolicy: 'pareto',
+        allowedChanges: ['prompts'],
+        focus: '优先精简工具链路并缩短推理步数',
+      },
+    })
+
+    // inspect exposes sessionOptimizationPreferences ONLY to the owning session
+    const navOwner = await service.execute({action: 'inspect'}, execOwner)
+    const navOther = await service.execute({action: 'inspect'}, execOther)
+    assert.equal(navOwner.sessionOptimizationPreferences.maxRounds, 5)
+    assert.equal(navOther.sessionOptimizationPreferences, null)
+
+    // UI session preferences deterministically override model-guessed evaluationSettings and inject focus
+    const created = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: {name: '偏好生效测试智能体', instructions: '遵循标准流程输出 JSON。', tools: []},
+      evaluationBrief: 'Public brief for blind evaluation.',
+      evaluationSettings: {maxRounds: 1, patience: 1, repetitions: 2, timeoutMs: 60000, acceptancePolicy: 'quality-first'},
+      requestId: 'opt-enforce-1',
+    }, execOwner)
+    const stored = service.store.get(created.experimentId)
+    assert.equal(stored.contract.maxRounds, 5)
+    assert.equal(stored.contract.patience, 2)
+    assert.equal(stored.contract.timeoutMs, 300000)
+    assert.equal(stored.contract.evaluation.repetitions, 3)
+    assert.equal(stored.contract.evaluation.qualityFloor, 0.85)
+    assert.equal(stored.contract.evaluation.minGain, 0.05)
+    assert.equal(stored.contract.evaluation.acceptancePolicy, 'pareto')
+    assert.deepEqual(stored.contract.allowedChanges, ['prompts'])
+    assert.match(lastDesignPrompt, /优先精简工具链路并缩短推理步数/)
+
+    // When UI leaves allowedChanges auto (omitted), model-supplied allowedChanges is preserved
+    service.setOptimizationPreferences({
+      sessionId: 'sess-owner',
+      preferences: {maxRounds: 4, patience: 1, timeoutMs: null, repetitions: 2, qualityFloor: null, minGain: 0.01, acceptancePolicy: 'quality-first'},
+    })
+    const createdAuto = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: {name: '自动范围保留测试', instructions: '遵循标准流程输出 JSON。', tools: []},
+      evaluationBrief: 'Public brief for auto scope test.',
+      evaluationSettings: {allowedChanges: ['domain-resources']},
+      requestId: 'opt-enforce-2',
+    }, execOwner)
+    const storedAuto = service.store.get(createdAuto.experimentId)
+    assert.equal(storedAuto.contract.maxRounds, 4)
+    assert.equal(storedAuto.contract.timeoutMs, null)
+    assert.deepEqual(storedAuto.contract.allowedChanges, ['domain-resources'])
+
+    // Clearing preferences restores args.evaluationSettings control
+    service.setOptimizationPreferences({sessionId: 'sess-owner', preferences: null})
+    const createdCleared = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: {name: '清除后默认测试', instructions: '遵循标准流程输出 JSON。', tools: []},
+      evaluationBrief: 'Public brief after clearing.',
+      evaluationSettings: {maxRounds: 2, patience: 1, repetitions: 2, timeoutMs: 120000},
+      requestId: 'opt-enforce-3',
+    }, execOwner)
+    const storedCleared = service.store.get(createdCleared.experimentId)
+    assert.equal(storedCleared.contract.maxRounds, 2)
+    assert.equal(storedCleared.contract.timeoutMs, 120000)
+    assert.equal(storedCleared.contract.allowedChanges, undefined)
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true})
+  }
+})

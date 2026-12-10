@@ -352,26 +352,47 @@ button.qnc-creator-record { cursor:pointer; }
 @container(max-width:660px){.qnc-current-agent{margin:8px 14px 0;gap:8px;flex-wrap:wrap}.qnc-current-agent-copy{min-width:180px}.qnc-current-agent-actions{margin-left:auto}.qnc-studio-save-list{padding:8px 14px 0}.qnc-studio-save{gap:9px;flex-wrap:wrap;padding:11px}.qnc-studio-save-copy{min-width:160px}.qnc-studio-save-copy>div{flex-wrap:wrap;gap:3px 8px}.qnc-studio-save-copy>div>span{flex-basis:100%;max-width:100%}.qnc-studio-save-actions{margin-left:auto}.qnc-studio-side-panel{width:min(360px,calc(100% - 12px))}}
 .qnc-studio-session-tools>div{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}.qnc-studio-session-tools>.qnc-session-left{margin-left:0;align-items:center;gap:8px;min-width:0}.qnc-studio-session-tools button{font-size:12px;padding:5px 8px}
 .qnc-workspace-ctrl{position:relative;display:inline-flex;align-items:center;min-width:0}
-.qnc-studio .qnc-workspace-pill{border:1px solid var(--qnc-studio-line);background:var(--qnc-studio-paper);color:var(--qnc-studio-ink);border-radius:999px;padding:4px 10px;font-size:12px;max-width:250px;gap:6px}
-.qnc-studio .qnc-workspace-pill:hover{border-color:var(--qnc-studio-pine)}
-.qnc-studio .qnc-workspace-pill[data-custom="1"]{border-color:color-mix(in srgb,var(--qnc-studio-pine) 45%,var(--qnc-studio-line));background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
-.qnc-workspace-pill-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:175px;font-weight:500}
-.qnc-workspace-pop{position:absolute;left:0;top:calc(100% + 8px);width:min(380px,calc(100vw - 40px));z-index:32;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:13px;padding:14px;box-shadow:0 14px 36px #142e211c;display:flex;flex-direction:column;gap:10px;color:var(--qnc-studio-ink);font-size:12px}
-.qnc-workspace-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.qnc-workspace-pop-head strong{font-size:13px;font-weight:600}
-.qnc-workspace-pop-head-actions{display:flex;align-items:center;gap:4px}
-.qnc-workspace-current{background:var(--qnc-studio-soft);border:1px solid var(--qnc-studio-line);border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:5px}
-.qnc-workspace-current-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.qnc-workspace-current code{font:11px/1.5 Consolas,monospace;color:var(--qnc-studio-ink);overflow-wrap:anywhere}
-.qnc-workspace-manual{display:flex;gap:6px;align-items:center}
-.qnc-workspace-manual input{flex:1;min-width:0;border:1px solid var(--qnc-studio-line);border-radius:7px;padding:6px 9px;background:var(--qnc-studio-bg);color:inherit;font:inherit;font-size:12px}
-.qnc-workspace-list{display:flex;flex-direction:column;gap:3px;max-height:176px;overflow:auto}
-.qnc-workspace-group-label{font-size:11px;color:var(--qnc-studio-muted);margin-top:2px}
-.qnc-studio .qnc-workspace-option{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;width:100%;padding:7px 9px;border-radius:8px;gap:2px}
-.qnc-studio .qnc-workspace-option[data-active="1"]{background:var(--qnc-studio-soft);border-color:var(--qnc-studio-line)}
-.qnc-workspace-option strong{font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px;width:100%;justify-content:space-between}
-.qnc-workspace-option small{font-size:11px;color:var(--qnc-studio-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.qnc-workspace-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--qnc-studio-line)}
+.qnc-studio .qnc-workspace-pill{height:30px;border:1px solid var(--qnc-studio-line);background:var(--qnc-studio-paper);color:var(--qnc-studio-ink);border-radius:999px;padding:0 10px 0 9px;font-size:12px;max-width:250px;gap:6px;transition:border-color .15s,background .15s,box-shadow .15s}
+.qnc-studio .qnc-workspace-pill:hover{border-color:color-mix(in srgb,var(--qnc-studio-pine) 48%,var(--qnc-studio-line));box-shadow:0 1px 3px #142e2110}
+.qnc-studio .qnc-workspace-pill[data-custom="1"]{border-color:color-mix(in srgb,var(--qnc-studio-pine) 36%,var(--qnc-studio-line));background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-workspace-dot{width:6px;height:6px;border-radius:999px;background:var(--qnc-studio-pine);flex-shrink:0}
+.qnc-workspace-pill-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;font-weight:500}
+.qnc-workspace-pop{position:absolute;left:0;top:calc(100% + 8px);width:min(404px,calc(100vw - 32px));z-index:32;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:14px;box-shadow:0 18px 42px #142e211a,0 2px 6px #142e210a;display:flex;flex-direction:column;overflow:hidden;color:var(--qnc-studio-ink);font-size:12px}
+.qnc-ws-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--qnc-studio-line)}
+.qnc-ws-head strong{font-size:13px;font-weight:600;letter-spacing:-0.01em}
+.qnc-ws-head-actions{display:flex;align-items:center;gap:2px}
+.qnc-studio .qnc-ws-head-actions button{padding:4px 7px!important;font-size:11px!important;color:var(--qnc-studio-muted);border-radius:6px!important;gap:4px!important}
+.qnc-studio .qnc-ws-head-actions button:hover{color:var(--qnc-studio-ink);background:var(--qnc-studio-soft)}
+.qnc-ws-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:11px}
+.qnc-ws-hero{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border-radius:10px;background:var(--qnc-studio-soft);border:1px solid color-mix(in srgb,var(--qnc-studio-pine) 14%,var(--qnc-studio-line))}
+.qnc-ws-hero-icon{width:34px;height:34px;border-radius:9px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-pine);display:grid;place-items:center;flex-shrink:0}
+.qnc-ws-hero-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.qnc-ws-hero-title{display:flex;align-items:center;gap:6px;min-width:0}
+.qnc-ws-hero-title b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnc-ws-badge{font-size:10px;font-weight:500;padding:1px 6px;border-radius:999px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-muted);flex-shrink:0}
+.qnc-ws-badge[data-custom="1"]{color:var(--qnc-studio-pine);border-color:color-mix(in srgb,var(--qnc-studio-pine) 30%,var(--qnc-studio-line))}
+.qnc-ws-hero-path{font:11px/1.45 Consolas,ui-monospace,monospace;color:var(--qnc-studio-muted);overflow-wrap:anywhere}
+.qnc-ws-diff-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,var(--qnc-studio-pine) 7%,var(--qnc-studio-paper));border:1px dashed color-mix(in srgb,var(--qnc-studio-pine) 35%,var(--qnc-studio-line));font-size:11px;color:var(--qnc-studio-ink)}
+.qnc-studio .qnc-ws-diff-bar .qnc-studio-primary{padding:4px 10px!important;font-size:11px!important;border-radius:7px!important}
+.qnc-ws-actions{display:flex;flex-direction:column;gap:8px}
+.qnc-studio .qnc-ws-pick-btn{width:100%;justify-content:center;padding:8px 12px;border-radius:9px;background:var(--qnc-studio-soft);border:1px solid color-mix(in srgb,var(--qnc-studio-pine) 28%,var(--qnc-studio-line));color:var(--qnc-studio-pine);font-size:12px;font-weight:500;transition:background .15s,border-color .15s}
+.qnc-studio .qnc-ws-pick-btn:hover{background:color-mix(in srgb,var(--qnc-studio-pine) 11%,var(--qnc-studio-paper));border-color:var(--qnc-studio-pine)}
+.qnc-ws-manual{display:flex;align-items:center;gap:4px;padding:3px 3px 3px 10px;border:1px solid var(--qnc-studio-line);border-radius:9px;background:var(--qnc-studio-bg);transition:border-color .15s,box-shadow .15s}
+.qnc-ws-manual:focus-within{border-color:var(--qnc-studio-pine);box-shadow:0 0 0 2px color-mix(in srgb,var(--qnc-studio-pine) 16%,transparent)}
+.qnc-ws-manual input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px;padding:4px 0}
+.qnc-studio .qnc-ws-manual button{padding:4px 10px!important;border-radius:6px!important;font-size:11px!important;font-weight:500;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-ink)}
+.qnc-studio .qnc-ws-manual button:not(:disabled):hover{border-color:var(--qnc-studio-pine);color:var(--qnc-studio-pine);background:var(--qnc-studio-soft)}
+.qnc-ws-section{display:flex;flex-direction:column;gap:5px;padding-top:9px;border-top:1px solid var(--qnc-studio-line)}
+.qnc-workspace-group-label{font-size:11px;font-weight:500;color:var(--qnc-studio-muted);padding:0 2px}
+.qnc-workspace-list{display:flex;flex-direction:column;gap:2px;max-height:170px;overflow:auto}
+.qnc-studio .qnc-workspace-option{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;padding:6px 8px;border-radius:8px;gap:9px;transition:background .12s,border-color .12s}
+.qnc-studio .qnc-workspace-option[data-active="1"]{background:var(--qnc-studio-soft);border-color:color-mix(in srgb,var(--qnc-studio-pine) 24%,var(--qnc-studio-line))}
+.qnc-ws-opt-icon{width:26px;height:26px;border-radius:7px;background:var(--qnc-studio-bg);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-muted);display:grid;place-items:center;flex-shrink:0}
+.qnc-workspace-option[data-active="1"] .qnc-ws-opt-icon{background:var(--qnc-studio-paper);color:var(--qnc-studio-pine);border-color:color-mix(in srgb,var(--qnc-studio-pine) 28%,var(--qnc-studio-line))}
+.qnc-ws-opt-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.qnc-ws-opt-copy strong{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--qnc-studio-ink)}
+.qnc-ws-opt-copy small{font:10.5px/1.35 Consolas,ui-monospace,monospace;color:var(--qnc-studio-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnc-ws-opt-check{color:var(--qnc-studio-pine);flex-shrink:0;display:inline-flex}
 .qnc-studio-contract{color:var(--qnc-studio-pine)!important}
 .qnc-studio-conversation{flex:1;width:100%;max-width:100%;min-height:0;min-width:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .qnc-studio-live{display:flex;flex-direction:column;flex:1;width:100%;max-width:100%;min-height:0;min-width:0;isolation:isolate;overflow:hidden}
@@ -384,16 +405,30 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-studio-composer{min-width:0;position:relative;width:100%;isolation:isolate}
 .qnc-studio-under{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:16px}
 .qnc-studio-starters{display:flex;gap:3px;flex-wrap:wrap}.qnc-studio-starters button{font-size:12px;color:var(--qnc-studio-muted);padding:5px 8px}
-.qnc-studio-rounds{padding:20px;border:1px solid var(--qnc-studio-line);border-radius:14px;background:var(--qnc-studio-paper);display:flex;flex-direction:column;gap:14px;position:absolute;right:16px;top:42px;width:min(390px,calc(100% - 32px));box-sizing:border-box;max-height:calc(100% - 58px);overflow:auto;z-index:5;box-shadow:0 12px 32px #183e3020}
-.qnc-studio-live-tools{display:flex;justify-content:flex-end;flex-shrink:0;padding:2px 16px 4px}
+.qnc-opt-trigger{display:inline-flex;align-items:center;max-width:100%}
+.qnc-opt-pill{display:inline-flex;align-items:center;border:1px solid color-mix(in srgb,var(--qnc-studio-pine) 34%,var(--qnc-studio-line));background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border-radius:999px;overflow:hidden;max-width:100%;transition:border-color .15s,box-shadow .15s}
+.qnc-opt-pill:hover{border-color:var(--qnc-studio-pine);box-shadow:0 1px 3px #142e2112}
+.qnc-studio .qnc-opt-pill-main{padding:4px 8px 4px 10px;border:0;border-radius:0;font-size:12px;font-weight:500;color:var(--qnc-studio-pine);gap:5px;min-width:0}
+.qnc-studio .qnc-opt-pill-main span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:270px}
+.qnc-studio .qnc-opt-pill-clear{padding:4px 8px 4px 5px;border:0;border-left:1px solid color-mix(in srgb,var(--qnc-studio-pine) 20%,transparent);border-radius:0;color:var(--qnc-studio-pine);opacity:.72}
+.qnc-studio .qnc-opt-pill-clear:hover{opacity:1;background:color-mix(in srgb,var(--qnc-studio-pine) 12%,transparent)}
+.qnc-studio-rounds{padding:16px 18px;border:1px solid var(--qnc-studio-line);border-radius:14px;background:var(--qnc-studio-paper);display:flex;flex-direction:column;gap:12px;position:absolute;right:16px;top:42px;width:min(404px,calc(100% - 32px));box-sizing:border-box;max-height:calc(100% - 58px);overflow:auto;z-index:20;box-shadow:0 18px 42px #142e211a,0 2px 6px #142e210a}
+.qnc-studio-live-tools{display:flex;justify-content:flex-end;flex-shrink:0;padding:4px 16px 4px}
 .qnc-studio-optimization-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.qnc-studio-rounds>details{border-top:1px solid var(--qnc-studio-line);padding-top:12px}.qnc-studio-rounds>details summary{cursor:pointer;font-size:12px;color:var(--qnc-studio-muted)}.qnc-studio-rounds>details[open]{display:flex;flex-direction:column;gap:14px}.qnc-studio-rounds>details[open] summary{margin-bottom:14px}
-.qnc-studio-rounds label{justify-content:space-between}.qnc-studio-rounds label.qnc-studio-check{justify-content:flex-start}.qnc-studio-rounds label.qnc-studio-focus{align-items:stretch;flex-direction:column}
-.qnc-studio-rounds select,.qnc-studio-rounds textarea{font:inherit;font-size:12px;color:inherit;border:1px solid var(--qnc-studio-line);border-radius:7px;padding:8px;background:var(--qnc-studio-bg)}.qnc-studio-rounds select{max-width:58%}.qnc-studio-rounds textarea{resize:vertical;min-height:56px;width:100%;box-sizing:border-box}.qnc-studio-rounds small{line-height:1.6}
+.qnc-studio-optimization-head strong{font-size:13px;font-weight:600}
+.qnc-opt-hint{font-size:11px;color:var(--qnc-studio-muted);line-height:1.45;margin-top:-6px}
+.qnc-opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qnc-opt-field{display:flex;flex-direction:column;gap:5px;align-items:stretch!important;justify-content:flex-start!important}
+.qnc-opt-field input[type=number]{width:100%!important;box-sizing:border-box;padding:6px 9px}
+.qnc-opt-toggles{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:1px 0}
+.qnc-studio-rounds>details{border-top:1px solid var(--qnc-studio-line);padding-top:11px}.qnc-studio-rounds>details summary{cursor:pointer;font-size:12px;color:var(--qnc-studio-muted);font-weight:500}.qnc-studio-rounds>details[open]{display:flex;flex-direction:column;gap:11px}.qnc-studio-rounds>details[open] summary{margin-bottom:4px}
+.qnc-studio-rounds label{justify-content:space-between}.qnc-studio-rounds label.qnc-studio-check{justify-content:flex-start}.qnc-studio-rounds label.qnc-studio-focus{align-items:stretch;flex-direction:column;gap:5px}
+.qnc-studio-rounds select,.qnc-studio-rounds textarea{font:inherit;font-size:12px;color:inherit;border:1px solid var(--qnc-studio-line);border-radius:8px;padding:7px 9px;background:var(--qnc-studio-bg)}.qnc-studio-rounds select{max-width:58%}.qnc-studio-rounds textarea{resize:vertical;min-height:52px;width:100%;box-sizing:border-box}.qnc-studio-rounds small{line-height:1.5}
 .qnc-studio-round-presets{display:flex;gap:7px}.qnc-studio-round-presets button{border-color:var(--qnc-studio-line);min-width:64px}.qnc-studio-round-presets button[aria-pressed=true]{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border-color:var(--qnc-studio-pine)}
-.qnc-studio-rounds label{display:flex;gap:10px;align-items:center;font-size:12px}.qnc-studio-rounds input[type=number]{width:90px;padding:7px 9px;border:1px solid var(--qnc-studio-line);border-radius:7px;color:inherit;background:var(--qnc-studio-bg)}
-.qnc-studio-rounds input[type=checkbox]{accent-color:var(--qnc-studio-pine)}
-.qnc-studio-rounds fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}.qnc-studio-rounds legend{font-size:12px;margin-bottom:10px}
+.qnc-studio-rounds label{display:flex;gap:8px;align-items:center;font-size:12px}.qnc-studio-rounds input[type=number]{width:90px;padding:6px 9px;border:1px solid var(--qnc-studio-line);border-radius:8px;color:inherit;background:var(--qnc-studio-bg)}
+.qnc-studio-rounds input[type=checkbox],.qnc-studio-rounds input[type=radio]{accent-color:var(--qnc-studio-pine)}
+.qnc-studio-rounds fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}.qnc-studio-rounds legend{font-size:12px;font-weight:500;margin-bottom:6px}
+.qnc-opt-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--qnc-studio-line)}
 .qnc-studio-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .qnc-studio-recent{margin-top:39px}.qnc-studio-recent h3{margin-bottom:12px}
 .qnc-studio-recent-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.qnc-studio-recent-head h3{margin-bottom:0}
@@ -453,8 +488,8 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-studio-detail-rename{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}.qnc-studio-detail-rename input{width:100%;box-sizing:border-box;border:1px solid var(--qnc-studio-line);border-radius:8px;padding:8px 10px;background:transparent;color:inherit;font:inherit}.qnc-studio-detail-confirm{border:1px solid var(--qnc-studio-line);border-radius:10px;padding:12px;margin-bottom:16px}.qnc-studio-detail-confirm p{margin:0 0 10px;font-size:12px}
 .qnc-studio>.qnc-creator-side{position:absolute;right:0;top:0;bottom:0;z-index:26;width:min(380px,100%);box-shadow:-9px 0 30px #00000010}
 .qnc-root-studio .qnc-creator-alert{background:light-dark(#f8f0e8,#352b23);color:light-dark(#855532,#e5bf9c);border-color:light-dark(#e8d6c3,#6a503b);margin:10px 20px;padding:10px 13px;font-size:12px}
-@container(max-width:660px){.qnc-root-studio .qnc-header{padding:12px 18px 0;gap:8px}.qnc-root-studio .qnc-tabs{width:100%;justify-content:space-between;gap:8px}.qnc-root-studio .qnc-tab{font-size:12px;min-height:43px}.qnc-studio-welcome{padding:25px 20px 28px}.qnc-studio-welcome>h1{font-size:28px;letter-spacing:0}.qnc-studio-library{padding:27px 20px}.qnc-studio-agent-grid{grid-template-columns:1fr}.qnc-studio-page-head h1{font-size:25px}.qnc-studio-page-head .qnc-studio-primary{font-size:12px;padding:8px 10px}.qnc-studio-library-tools input{min-width:0;flex-basis:100%;max-width:none}.qnc-studio-filters{order:2}.qnc-studio-session-tools{padding:9px 14px 0}.qnc-studio-starters button{padding:5px;font-size:12px;gap:5px}.qnc-studio-under>.qnc-studio-link{margin-left:auto}}
-@container(max-width:380px){.qnc-studio-welcome>h1{font-size:25px}.qnc-studio-starters{width:100%;justify-content:space-between;gap:0}.qnc-studio-starters button{padding:4px 2px;font-size:11px}.qnc-studio-page-head{gap:10px}.qnc-studio-page-head h1{font-size:23px}.qnc-studio-agent-card{padding:18px}}
+@container(max-width:660px){.qnc-root-studio .qnc-header{padding:12px 18px 0;gap:8px}.qnc-root-studio .qnc-tabs{width:100%;justify-content:space-between;gap:8px}.qnc-root-studio .qnc-tab{font-size:12px;min-height:43px}.qnc-studio-welcome{padding:25px 20px 28px}.qnc-studio-welcome>h1{font-size:28px;letter-spacing:0}.qnc-studio-library{padding:27px 20px}.qnc-studio-agent-grid{grid-template-columns:1fr}.qnc-studio-page-head h1{font-size:25px}.qnc-studio-page-head .qnc-studio-primary{font-size:12px;padding:8px 10px}.qnc-studio-library-tools input{min-width:0;flex-basis:100%;max-width:none}.qnc-studio-filters{order:2}.qnc-studio-session-tools{padding:9px 14px 0}.qnc-studio-starters button{padding:5px;font-size:12px;gap:5px}.qnc-studio-under>.qnc-studio-link,.qnc-studio-under>.qnc-opt-trigger{margin-left:auto}}
+@container(max-width:380px){.qnc-studio-welcome>h1{font-size:25px}.qnc-studio-starters{width:100%;justify-content:space-between;gap:0}.qnc-studio-starters button{padding:4px 2px;font-size:11px}.qnc-studio-page-head{gap:10px}.qnc-studio-page-head h1{font-size:23px}.qnc-studio-agent-card{padding:18px}.qnc-opt-grid{grid-template-columns:1fr}}
 
 `
 
@@ -1917,6 +1952,22 @@ button.qnc-creator-record { cursor:pointer; }
       const recentList = (recentWorkspaces || []).filter(p => p && !sameFolder(p, defaultRoot) && !hostList.some(w => sameFolder(w.path, p)))
       const label = isCustom && activeRoot ? folderLabel(activeRoot) : uiText('默认工作区')
       const sessionDiffers = Boolean(sessionNonBlank && sessionCwd && activeRoot && !sameFolder(sessionCwd, activeRoot))
+      const renderOption = (key, title, fullPath) => {
+        const isActive = sameFolder(fullPath, activeRoot)
+        return h('button', {
+          key,
+          type: 'button',
+          className: 'qnc-workspace-option',
+          'data-active': isActive ? '1' : undefined,
+          disabled: busy,
+          onClick: async () => { const ok = await onSelectWorkspace?.(fullPath); if (ok) setOpen(false) },
+        },
+          h('span', { className: 'qnc-ws-opt-icon', 'aria-hidden': true }, h(CreatorIcon, { name: 'folder', size: 13 })),
+          h('span', { className: 'qnc-ws-opt-copy' },
+            h('strong', null, title),
+            h('small', { title: fullPath }, fullPath)),
+          isActive ? h('span', { className: 'qnc-ws-opt-check', 'aria-hidden': true }, h(CreatorIcon, { name: 'check', size: 14 })) : null)
+      }
       return h('div', { ref: rootRef, className: 'qnc-workspace-ctrl' },
         h('button', {
           type: 'button',
@@ -1927,6 +1978,7 @@ button.qnc-creator-record { cursor:pointer; }
           title: activeRoot ? `${uiText('工作区目录')}：${activeRoot}` : uiText('工作区目录'),
           onClick: () => { setOpen(v => !v); onClearError?.() },
         },
+          isCustom ? h('span', { className: 'qnc-workspace-dot', 'aria-hidden': true }) : null,
           h(CreatorIcon, { name: 'folder', size: 14 }),
           h('span', { className: 'qnc-workspace-pill-label' }, label),
           h(CreatorIcon, { name: 'chevron', size: 12 })),
@@ -1936,85 +1988,66 @@ button.qnc-creator-record { cursor:pointer; }
           'aria-label': uiText('工作区目录'),
           onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false) } },
         },
-          h('div', { className: 'qnc-workspace-pop-head' },
-            h('strong', null, uiText('工作区目录')),
-            h('div', { className: 'qnc-workspace-pop-head-actions' },
-              h('button', { type: 'button', disabled: !activeRoot || busy, onClick: () => onRevealWorkspace?.(activeRoot) }, h(CreatorIcon, { name: 'external', size: 13 }), uiText('打开文件夹')),
+          h('div', { className: 'qnc-ws-head' },
+            h('strong', null, uiText('工作区')),
+            h('div', { className: 'qnc-ws-head-actions' },
+              h('button', { type: 'button', disabled: !activeRoot || busy, title: uiText('打开文件夹'), onClick: () => onRevealWorkspace?.(activeRoot) }, h(CreatorIcon, { name: 'external', size: 13 }), uiText('打开')),
+              isCustom ? h('button', { type: 'button', disabled: busy, title: uiText('恢复默认工作区'), onClick: async () => { const ok = await onSelectWorkspace?.(null); if (ok) setOpen(false) } }, uiText('恢复默认')) : null,
               h('button', { type: 'button', 'aria-label': uiText('关闭'), onClick: () => setOpen(false) }, h(CreatorIcon, { name: 'close', size: 14 })))),
-          h('div', { className: 'qnc-workspace-current' },
-            h('div', { className: 'qnc-workspace-current-top' },
-              h('small', null, isCustom ? uiText('当前工作目录') : uiText('默认沙箱目录'))),
-            h('code', null, activeRoot || '—'),
-            h('small', null, uiText('新任务、@ 文件引用与工作区读写将使用此目录；智能体与对话记录跨目录保留。')),
-            sessionDiffers ? h('button', {
-              type: 'button',
-              className: 'qnc-studio-primary',
-              style: { alignSelf: 'flex-start', padding: '5px 10px', fontSize: 12, marginTop: 4 },
-              disabled: busy,
-              onClick: () => { setOpen(false); onNewTaskInWorkspace?.(activeRoot) },
-            }, uiText('在此目录新建任务')) : null),
-          error ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0, padding: '8px 10px' } }, error) : null,
-          canPickDirectory ? h('button', {
-            type: 'button',
-            className: 'qnc-studio-primary',
-            disabled: busy,
-            onClick: async () => {
-              const picked = await onPickDirectory?.()
-              if (picked) {
-                const ok = await onSelectWorkspace?.(picked)
-                if (ok) setOpen(false)
-              }
-            },
-          }, h(CreatorIcon, { name: 'folder', size: 14 }), busy ? uiText('正在切换…') : uiText('选择本地文件夹…')) : null,
-          h('form', {
-            className: 'qnc-workspace-manual',
-            onSubmit: async event => {
-              event.preventDefault()
-              if (!manualPath.trim() || busy) return
-              const ok = await onSelectWorkspace?.(manualPath.trim())
-              if (ok) { setManualPath(''); setOpen(false) }
-            },
-          },
-            h('input', {
-              type: 'text',
-              value: manualPath,
-              disabled: busy,
-              placeholder: uiText('输入或粘贴文件夹路径…'),
-              'aria-label': uiText('输入文件夹路径'),
-              onChange: event => { setManualPath(event.target.value); if (error) onClearError?.() },
-            }),
-            h('button', { type: 'submit', disabled: busy || !manualPath.trim() }, uiText('切换'))),
-          hostList.length ? h(React.Fragment, null,
-            h('span', { className: 'qnc-workspace-group-label' }, uiText('DSH 工作区')),
-            h('div', { className: 'qnc-workspace-list' }, hostList.map(w => h('button', {
-              key: w.workspaceId || w.path,
-              type: 'button',
-              className: 'qnc-workspace-option',
-              'data-active': sameFolder(w.path, activeRoot) ? '1' : undefined,
-              disabled: busy,
-              onClick: async () => { const ok = await onSelectWorkspace?.(w.path); if (ok) setOpen(false) },
-            },
-              h('strong', null, h('span', null, w.title || folderLabel(w.path)), sameFolder(w.path, activeRoot) ? h(CreatorIcon, { name: 'check', size: 13 }) : null),
-              h('small', { title: w.path }, w.path))))) : null,
-          recentList.length ? h(React.Fragment, null,
-            h('span', { className: 'qnc-workspace-group-label' }, uiText('最近使用')),
-            h('div', { className: 'qnc-workspace-list' }, recentList.map(p => h('button', {
-              key: p,
-              type: 'button',
-              className: 'qnc-workspace-option',
-              'data-active': sameFolder(p, activeRoot) ? '1' : undefined,
-              disabled: busy,
-              onClick: async () => { const ok = await onSelectWorkspace?.(p); if (ok) setOpen(false) },
-            },
-              h('strong', null, h('span', null, folderLabel(p)), sameFolder(p, activeRoot) ? h(CreatorIcon, { name: 'check', size: 13 }) : null),
-              h('small', { title: p }, p))))) : null,
-          isCustom ? h('div', { className: 'qnc-workspace-pop-foot' },
-            h('button', {
-              type: 'button',
-              className: 'qnc-studio-link',
-              disabled: busy,
-              onClick: async () => { const ok = await onSelectWorkspace?.(null); if (ok) setOpen(false) },
-            }, uiText('恢复默认工作区'))) : null) : null)
+          h('div', { className: 'qnc-ws-body' },
+            h('div', { className: 'qnc-ws-hero' },
+              h('span', { className: 'qnc-ws-hero-icon', 'aria-hidden': true }, h(CreatorIcon, { name: 'folder', size: 16 })),
+              h('div', { className: 'qnc-ws-hero-meta' },
+                h('div', { className: 'qnc-ws-hero-title' },
+                  h('b', { title: label }, label),
+                  h('span', { className: 'qnc-ws-badge', 'data-custom': isCustom ? '1' : undefined }, isCustom ? uiText('自定义') : uiText('默认'))),
+                h('code', { className: 'qnc-ws-hero-path', title: activeRoot || '' }, activeRoot || '—'))),
+            sessionDiffers ? h('div', { className: 'qnc-ws-diff-bar' },
+              h('span', null, uiText('当前对话仍在旧目录')),
+              h('button', {
+                type: 'button',
+                className: 'qnc-studio-primary',
+                disabled: busy,
+                onClick: () => { setOpen(false); onNewTaskInWorkspace?.(activeRoot) },
+              }, uiText('新建任务'))) : null,
+            error ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0, padding: '8px 10px' } }, error) : null,
+            h('div', { className: 'qnc-ws-actions' },
+              canPickDirectory ? h('button', {
+                type: 'button',
+                className: 'qnc-ws-pick-btn',
+                disabled: busy,
+                onClick: async () => {
+                  const picked = await onPickDirectory?.()
+                  if (picked) {
+                    const ok = await onSelectWorkspace?.(picked)
+                    if (ok) setOpen(false)
+                  }
+                },
+              }, h(CreatorIcon, { name: 'folder', size: 14 }), busy ? uiText('正在切换…') : uiText('选择本地文件夹…')) : null,
+              h('form', {
+                className: 'qnc-ws-manual',
+                onSubmit: async event => {
+                  event.preventDefault()
+                  if (!manualPath.trim() || busy) return
+                  const ok = await onSelectWorkspace?.(manualPath.trim())
+                  if (ok) { setManualPath(''); setOpen(false) }
+                },
+              },
+                h('input', {
+                  type: 'text',
+                  value: manualPath,
+                  disabled: busy,
+                  placeholder: uiText('输入或粘贴文件夹路径…'),
+                  'aria-label': uiText('输入文件夹路径'),
+                  onChange: event => { setManualPath(event.target.value); if (error) onClearError?.() },
+                }),
+                h('button', { type: 'submit', disabled: busy || !manualPath.trim() }, uiText('切换')))),
+            hostList.length ? h('div', { className: 'qnc-ws-section' },
+              h('span', { className: 'qnc-workspace-group-label' }, uiText('DSH 工作区')),
+              h('div', { className: 'qnc-workspace-list' }, hostList.map(w => renderOption(w.workspaceId || w.path, w.title || folderLabel(w.path), w.path)))) : null,
+            recentList.length ? h('div', { className: 'qnc-ws-section' },
+              h('span', { className: 'qnc-workspace-group-label' }, uiText('最近使用')),
+              h('div', { className: 'qnc-workspace-list' }, recentList.map(p => renderOption(p, folderLabel(p), p)))) : null)) : null)
     }
     function StudioRecent({ recent, onResume, onManage, busyId, onOpenHistory, defaultWorkspace }) {
       const [editingId, setEditingId] = useState(null)
@@ -2218,34 +2251,79 @@ button.qnc-creator-record { cursor:pointer; }
       const summaryBlank = props.useSessions(state => state.byId[props.sessionId]?.blank)
       const [message, setMessage] = useState(null)
       const [settings, setSettings] = useState(false)
+      const [savingOpt, setSavingOpt] = useState(false)
+      const activeOpt = props.sessionOptimizationPreferences || null
       const [optimizationDefaults] = useState(() => {
         const base = { limit: '3', unlimitedRounds: false, earlyStop: true, patience: '1', qualityFloor: '', minGain: '1', changeMode: 'auto', allowedChanges: [], timeout: '3', unlimitedTime: false, repetitions:'2', focus: '' }
         try {
           const value = JSON.parse(localStorage.getItem('qingnang.creator.optimization.v1') || '{}')
           if (!value || typeof value !== 'object') return base
           const bounded = (key, min, max, integer = false) => Number.isFinite(value[key]) && value[key] >= min && value[key] <= max && (!integer || Number.isInteger(value[key])) ? String(value[key]) : base[key]
-          // Only legacy round/time choices are reusable. Old scope and score
-          // defaults are not task-specific authorization or acceptance criteria.
           return { ...base, limit: bounded('limit', 1, 20, true), unlimitedRounds: value.unlimitedRounds === true, timeout: bounded('timeout', 1, 60, true), unlimitedTime: value.unlimitedTime === true }
         } catch { return base }
       })
-      const [limit, setLimit] = useState(optimizationDefaults.limit)
-      const [unlimitedRounds, setUnlimitedRounds] = useState(optimizationDefaults.unlimitedRounds)
-      const [earlyStop, setEarlyStop] = useState(optimizationDefaults.earlyStop)
-      const [patience, setPatience] = useState(optimizationDefaults.patience)
-      const [qualityFloor, setQualityFloor] = useState(optimizationDefaults.qualityFloor)
-      const [minGain, setMinGain] = useState(optimizationDefaults.minGain)
-      const [changeMode, setChangeMode] = useState(optimizationDefaults.changeMode)
-      const [allowedChanges, setAllowedChanges] = useState(optimizationDefaults.allowedChanges)
-      const [timeout, setTimeoutMinutes] = useState(optimizationDefaults.timeout)
-      const [unlimitedTime, setUnlimitedTime] = useState(optimizationDefaults.unlimitedTime)
-      const [repetitions,setRepetitions]=useState(optimizationDefaults.repetitions)
-      const [focus, setFocus] = useState('')
+      const prefsToForm = prefs => {
+        if (!prefs || typeof prefs !== 'object') return { ...optimizationDefaults, allowedChanges: [...optimizationDefaults.allowedChanges] }
+        const unlimitedR = prefs.maxRounds === null
+        const lim = unlimitedR ? optimizationDefaults.limit : String(prefs.maxRounds ?? 3)
+        const pat = String(prefs.patience ?? 1)
+        const early = unlimitedR || Number(pat) < Number(lim)
+        const unlimitedT = prefs.timeoutMs === null
+        const mins = unlimitedT ? optimizationDefaults.timeout : String(Math.max(1, Math.min(60, Math.round((prefs.timeoutMs ?? 180000) / 60000))))
+        const scoped = Array.isArray(prefs.allowedChanges) && prefs.allowedChanges.length > 0
+        return {
+          limit: lim,
+          unlimitedRounds: unlimitedR,
+          earlyStop: early,
+          patience: pat,
+          qualityFloor: prefs.qualityFloor == null ? '' : String(Math.round(prefs.qualityFloor * 1000) / 10),
+          minGain: String(Math.round((prefs.minGain ?? 0.01) * 1000) / 10),
+          changeMode: scoped ? 'specific' : 'auto',
+          allowedChanges: scoped ? [...prefs.allowedChanges] : [],
+          timeout: mins,
+          unlimitedTime: unlimitedT,
+          repetitions: String(Math.max(2, Math.min(5, Number(prefs.repetitions ?? 2)))),
+          focus: typeof prefs.focus === 'string' ? prefs.focus : '',
+        }
+      }
+      const initialOpt = prefsToForm(activeOpt)
+      const [limit, setLimit] = useState(initialOpt.limit)
+      const [unlimitedRounds, setUnlimitedRounds] = useState(initialOpt.unlimitedRounds)
+      const [earlyStop, setEarlyStop] = useState(initialOpt.earlyStop)
+      const [patience, setPatience] = useState(initialOpt.patience)
+      const [qualityFloor, setQualityFloor] = useState(initialOpt.qualityFloor)
+      const [minGain, setMinGain] = useState(initialOpt.minGain)
+      const [changeMode, setChangeMode] = useState(initialOpt.changeMode)
+      const [allowedChanges, setAllowedChanges] = useState(initialOpt.allowedChanges)
+      const [timeout, setTimeoutMinutes] = useState(initialOpt.timeout)
+      const [unlimitedTime, setUnlimitedTime] = useState(initialOpt.unlimitedTime)
+      const [repetitions,setRepetitions]=useState(initialOpt.repetitions)
+      const [focus, setFocus] = useState(initialOpt.focus)
       const changeOptions = [['prompts', '提示词'], ['domain-resources', '领域资源'], ['runtime-controls', '运行控制']]
-      const committedOptimization = useRef(optimizationDefaults)
+      const committedOptimization = useRef(initialOpt)
       const optimizationButton = useRef(null)
+      const optWrapRef = useRef(null)
+      const optPanelRef = useRef(null)
       const appliedSeed = useRef(null)
       const lastStarterRef = useRef(null)
+      const syncForm = value => {
+        setLimit(String(value.limit)); setUnlimitedRounds(value.unlimitedRounds === true); setEarlyStop(value.earlyStop); setPatience(String(value.patience)); setQualityFloor(value.qualityFloor == null ? '' : String(value.qualityFloor)); setMinGain(String(value.minGain)); setChangeMode(value.changeMode); setAllowedChanges([...value.allowedChanges]); setTimeoutMinutes(String(value.timeout)); setUnlimitedTime(value.unlimitedTime === true); setRepetitions(String(Math.max(2, Number(value.repetitions ?? 2)))); setFocus(value.focus || '')
+      }
+      useEffect(() => {
+        const nextForm = prefsToForm(activeOpt)
+        committedOptimization.current = nextForm
+        if (!settings) syncForm(nextForm)
+      }, [props.sessionId, activeOpt?.updatedAt])
+      useEffect(() => {
+        if (!settings) return
+        const onDown = event => {
+          if (optPanelRef.current?.contains(event.target) || optWrapRef.current?.contains(event.target)) return
+          syncForm(committedOptimization.current)
+          setSettings(false); setMessage(null)
+        }
+        document.addEventListener('mousedown', onDown)
+        return () => document.removeEventListener('mousedown', onDown)
+      }, [settings])
       const active = conversation.activeTargets.size > 0 || (!session.blank && !session.awaitingFirstTurn) || session.running
       const locked = props.switching || input.phase !== 'plain'
       const creator = false
@@ -2280,11 +2358,11 @@ button.qnc-creator-record { cursor:pointer; }
         } catch (error) { setMessage(errorText(error)) }
       }
       const closeSettings = () => {
-        const value = committedOptimization.current
-        setLimit(String(value.limit)); setUnlimitedRounds(value.unlimitedRounds === true); setEarlyStop(value.earlyStop); setPatience(String(value.patience)); setQualityFloor(value.qualityFloor == null ? '' : String(value.qualityFloor)); setMinGain(String(value.minGain)); setChangeMode(value.changeMode); setAllowedChanges([...value.allowedChanges]); setTimeoutMinutes(String(value.timeout)); setUnlimitedTime(value.unlimitedTime === true); setRepetitions(String(Math.max(2,Number(value.repetitions??2)))); setFocus(value.focus || '')
+        syncForm(committedOptimization.current)
         setSettings(false); setMessage(null); optimizationButton.current?.focus?.()
       }
-      const applyOptimization = () => {
+      const applyOptimization = async () => {
+        if (savingOpt) return
         const n = Number(limit), floor = String(qualityFloor).trim() ? Number(qualityFloor) : null, gain = Number(minGain), minutes = Number(timeout), stopAfter = Number(patience)
         const validRounds = !!String(limit).trim() && Number.isInteger(n) && n >= 1 && n <= 20
         const validTime = !!String(timeout).trim() && Number.isInteger(minutes) && minutes >= 1 && minutes <= 60
@@ -2296,40 +2374,115 @@ button.qnc-creator-record { cursor:pointer; }
         if(!String(repetitions).trim()||!Number.isInteger(Number(repetitions))||Number(repetitions)<2||Number(repetitions)>5){setMessage(uiMessage('每例重复须为 2–5 次。'));return}
         const selectedChanges = changeOptions.filter(([value]) => allowedChanges.includes(value))
         if (changeMode === 'specific' && !selectedChanges.length) { setMessage(uiMessage('请至少选择一项允许修改的内容。')); return }
-        const contract = { maxRounds: unlimitedRounds ? null : n, patience: unlimitedRounds || earlyStop ? stopAfter : n, timeoutMs: unlimitedTime ? null : minutes * 60000, evaluation: { protocol:'rsi-v3',repetitions:Number(repetitions),qualityFloor: floor === null ? null : floor / 100, minGain: gain / 100, acceptancePolicy:'quality-first' }, ...(changeMode === 'specific' ? { allowedChanges: selectedChanges.map(([value]) => value) } : {}) }
-        const preferences = { contract, ...(focus.trim() ? { focus: focus.trim().slice(0,800) } : {}) }
-        const summary = [unlimitedRounds ? uiText('不限轮次') : uiText('最多 {n} 轮').replace('{n}', n), unlimitedRounds || earlyStop ? uiText('连续 {n} 轮无提升时停止').replace('{n}', stopAfter) : uiText('按轮次上限停止'), unlimitedTime ? uiText('单任务不限时') : uiText('单任务 {n} 分钟').replace('{n}', minutes), changeMode === 'auto' ? uiText('允许修改：自动') : uiText('允许修改：{changes}').replace('{changes}', selectedChanges.map(([,label]) => uiText(label)).join(' / ')), ...(focus.trim() ? [uiText('重点：{focus}').replace('{focus}', focus.trim().slice(0,800).replace(/\s+/g, ' '))] : [])].join(uiText('；'))
+        const payload = {
+          maxRounds: unlimitedRounds ? null : n,
+          patience: unlimitedRounds || earlyStop ? stopAfter : n,
+          timeoutMs: unlimitedTime ? null : minutes * 60000,
+          repetitions: Number(repetitions),
+          qualityFloor: floor === null ? null : floor / 100,
+          minGain: gain / 100,
+          acceptancePolicy: 'quality-first',
+          ...(changeMode === 'specific' ? { allowedChanges: selectedChanges.map(([value]) => value) } : {}),
+          ...(focus.trim() ? { focus: focus.trim().slice(0, 800) } : {}),
+        }
+        setSavingOpt(true)
         try {
-          appendNativeInput(input, props.inputActions, uiText('优化偏好：') + summary + '\n' + JSON.stringify(preferences))
-          const saved = { limit: validRounds ? n : Number(committedOptimization.current.limit), unlimitedRounds, earlyStop, patience: validPatience ? stopAfter : Number(committedOptimization.current.patience), qualityFloor: floor, minGain: gain, changeMode, allowedChanges: [...allowedChanges], timeout: validTime ? minutes : Number(committedOptimization.current.timeout), unlimitedTime, repetitions:Number(repetitions) }
-          // These are preferences for this conversation, not implicit defaults.
-          committedOptimization.current = { ...saved, focus }
+          if (typeof props.onSaveOptimizationPreferences !== 'function') throw new Error(uiText('会话尚未就绪，请重新连接'))
+          await props.onSaveOptimizationPreferences(props.sessionId, payload)
+          committedOptimization.current = prefsToForm(payload)
           setMessage(null); setSettings(false); optimizationButton.current?.focus?.()
         } catch (error) { setMessage(errorText(error)) }
+        finally { setSavingOpt(false) }
       }
-      const settingsButton = creator || workspace ? h('button', { ref: optimizationButton, className: 'qnc-studio-link', disabled: locked, onClick: () => settings ? closeSettings() : setSettings(true), 'aria-expanded': settings }, h(CreatorIcon, { name: creator ? 'settings' : 'improve', size: 14 }), uiText('优化设置'), h(CreatorIcon, { name: 'chevron', size: 12 })) : null
-      const settingsPanel = settings ? h('section', { className: 'qnc-studio-rounds', role: 'dialog', 'aria-label': uiText('优化设置'), onKeyDown: event => { if(event.key === 'Escape') { event.stopPropagation(); closeSettings() } } },
-        h('div', { className: 'qnc-studio-optimization-head' }, h('strong', null, uiText('优化设置')), h('button', { 'aria-label': uiText('关闭优化设置'), onClick: closeSettings }, h(CreatorIcon, { name: 'close', size: 16 }))),
+      const clearOptimization = async () => {
+        if (savingOpt || typeof props.onSaveOptimizationPreferences !== 'function') return
+        setSavingOpt(true)
+        try {
+          await props.onSaveOptimizationPreferences(props.sessionId, null)
+          const reset = prefsToForm(null)
+          committedOptimization.current = reset
+          syncForm(reset)
+          setMessage(null); setSettings(false); optimizationButton.current?.focus?.()
+        } catch (error) { setMessage(errorText(error)) }
+        finally { setSavingOpt(false) }
+      }
+      const activeOptParts = activeOpt ? [
+        activeOpt.maxRounds === null ? uiText('不限轮次') : uiText('最多 {n} 轮').replace('{n}', activeOpt.maxRounds),
+        activeOpt.timeoutMs === null ? uiText('不限时') : uiText('{n} 分钟').replace('{n}', Math.max(1, Math.round(activeOpt.timeoutMs / 60000))),
+        uiText('重复 {n} 次').replace('{n}', activeOpt.repetitions ?? 2),
+        ...(Array.isArray(activeOpt.allowedChanges) && activeOpt.allowedChanges.length ? [uiText('已限范围')] : []),
+        ...(activeOpt.focus ? [uiText('已设重点')] : []),
+      ] : []
+      const activeOptTooltip = activeOpt ? [
+        uiText('已生效 · 无需写入输入框'),
+        activeOpt.maxRounds === null ? uiText('不限轮次') : uiText('最多 {n} 轮').replace('{n}', activeOpt.maxRounds),
+        uiText('连续 {n} 轮无提升时停止').replace('{n}', activeOpt.patience ?? 1),
+        activeOpt.timeoutMs === null ? uiText('单任务不限时') : uiText('单任务 {n} 分钟').replace('{n}', Math.max(1, Math.round(activeOpt.timeoutMs / 60000))),
+        uiText('重复 {n} 次').replace('{n}', activeOpt.repetitions ?? 2),
+        ...(Array.isArray(activeOpt.allowedChanges) && activeOpt.allowedChanges.length
+          ? [uiText('允许修改：{changes}').replace('{changes}', changeOptions.filter(([v]) => activeOpt.allowedChanges.includes(v)).map(([, lbl]) => uiText(lbl)).join(' / '))]
+          : []),
+        ...(activeOpt.focus ? [uiText('重点：{focus}').replace('{focus}', activeOpt.focus)] : []),
+      ].join('\n') : uiText('优化设置')
+      const settingsButton = creator || workspace ? h('div', { ref: optWrapRef, className: 'qnc-opt-trigger' },
+        activeOpt ? h('div', { className: 'qnc-opt-pill' },
+          h('button', {
+            ref: optimizationButton,
+            type: 'button',
+            className: 'qnc-opt-pill-main',
+            disabled: locked || savingOpt,
+            title: activeOptTooltip,
+            'aria-expanded': settings,
+            onClick: () => settings ? closeSettings() : setSettings(true),
+          },
+            h(CreatorIcon, { name: 'improve', size: 13 }),
+            h('span', null, activeOptParts.join(' · '))),
+          h('button', {
+            type: 'button',
+            className: 'qnc-opt-pill-clear',
+            disabled: locked || savingOpt,
+            title: uiText('清除优化偏好'),
+            'aria-label': uiText('清除优化偏好'),
+            onClick: clearOptimization,
+          }, h(CreatorIcon, { name: 'close', size: 12 }))) :
+          h('button', {
+            ref: optimizationButton,
+            type: 'button',
+            className: 'qnc-studio-link',
+            disabled: locked || savingOpt,
+            onClick: () => settings ? closeSettings() : setSettings(true),
+            'aria-expanded': settings,
+          }, h(CreatorIcon, { name: creator ? 'settings' : 'improve', size: 14 }), uiText('优化设置'), h(CreatorIcon, { name: 'chevron', size: 12 }))) : null
+      const settingsPanel = settings ? h('section', { ref: optPanelRef, className: 'qnc-studio-rounds', role: 'dialog', 'aria-label': uiText('优化设置'), onKeyDown: event => { if(event.key === 'Escape') { event.stopPropagation(); closeSettings() } } },
+        h('div', { className: 'qnc-studio-optimization-head' }, h('strong', null, uiText('优化设置')), h('button', { type: 'button', 'aria-label': uiText('关闭优化设置'), onClick: closeSettings }, h(CreatorIcon, { name: 'close', size: 15 }))),
+        h('small', { className: 'qnc-opt-hint' }, uiText('应用后自动在后台生效，不会写入输入框。')),
         h('label', { className: 'qnc-studio-focus' }, uiText('优化重点（可选）'), h('textarea', { value: focus, maxLength: 800, rows: 2, autoFocus: true, placeholder: uiText('例如：减少无效检索，保留证据完整性'), 'aria-label': uiText('优化重点'), onChange: event => setFocus(event.target.value.slice(0,800)) })),
-        h('label', null, uiText('最多尝试轮数'), h('input', { type: 'number', min: 1, max: 20, step: 1, value: limit, disabled: unlimitedRounds, onChange: event => setLimit(event.target.value), 'aria-label': uiText('自定义轮次') })),
-        h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedRounds, onChange: event => setUnlimitedRounds(event.target.checked) }), uiText('不限轮次')),
-        h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedRounds || earlyStop, disabled: unlimitedRounds, onChange: event => { if (!unlimitedRounds) setEarlyStop(event.target.checked) } }), uiText('提前停止')),
-        h('label', null, uiText('连续无提升轮数'), h('input', { type: 'number', min: 1, max: 20, step: 1, value: patience, disabled: !unlimitedRounds && !earlyStop, onChange: event => setPatience(event.target.value), 'aria-label': uiText('连续无提升轮数') })),
-        h('label', null, uiText('单个任务执行时限（分钟）'), h('input', { type: 'number', min: 1, max: 60, step: 1, value: timeout, disabled: unlimitedTime, onChange: event => setTimeoutMinutes(event.target.value), 'aria-label': uiText('单任务超时') })),
-        h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedTime, onChange: event => setUnlimitedTime(event.target.checked) }), uiText('不设时限')),
+        h('div', { className: 'qnc-opt-grid' },
+          h('label', { className: 'qnc-opt-field' }, uiText('最多尝试轮数'), h('input', { type: 'number', min: 1, max: 20, step: 1, value: limit, disabled: unlimitedRounds, onChange: event => setLimit(event.target.value), 'aria-label': uiText('自定义轮次') })),
+          h('label', { className: 'qnc-opt-field' }, uiText('连续无提升轮数'), h('input', { type: 'number', min: 1, max: 20, step: 1, value: patience, disabled: !unlimitedRounds && !earlyStop, onChange: event => setPatience(event.target.value), 'aria-label': uiText('连续无提升轮数') }))),
+        h('div', { className: 'qnc-opt-toggles' },
+          h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedRounds, onChange: event => setUnlimitedRounds(event.target.checked) }), uiText('不限轮次')),
+          h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedRounds || earlyStop, disabled: unlimitedRounds, onChange: event => { if (!unlimitedRounds) setEarlyStop(event.target.checked) } }), uiText('提前停止'))),
+        h('div', { className: 'qnc-opt-grid' },
+          h('label', { className: 'qnc-opt-field' }, uiText('单任务时限（分钟）'), h('input', { type: 'number', min: 1, max: 60, step: 1, value: timeout, disabled: unlimitedTime, onChange: event => setTimeoutMinutes(event.target.value), 'aria-label': uiText('单任务超时') })),
+          h('label', { className: 'qnc-opt-field' }, uiText('每例重复'), h('input', { type: 'number', min: 2, max: 5, step: 1, value: repetitions, onChange: event => setRepetitions(event.target.value), 'aria-label': uiText('每例重复次数') }))),
+        h('div', { className: 'qnc-opt-toggles' },
+          h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedTime, onChange: event => setUnlimitedTime(event.target.checked) }), uiText('不设时限'))),
         h('details', { className: 'qnc-studio-optimization-advanced' }, h('summary', null, uiText('详细设置')),
           h('fieldset', null, h('legend', null, uiText('允许修改')),
-            h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${props.sessionId}`, value: 'auto', checked: changeMode === 'auto', onChange: () => setChangeMode('auto') }), uiText('自动')),
-            h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${props.sessionId}`, value: 'specific', checked: changeMode === 'specific', onChange: () => setChangeMode('specific') }), uiText('指定')),
-            changeMode === 'specific' ? changeOptions.map(([value,label]) => h('label', { key:value, className:'qnc-studio-check' }, h('input', { type:'checkbox', checked:allowedChanges.includes(value), onChange:event => setAllowedChanges(current => event.target.checked ? [...new Set([...current,value])] : current.filter(item => item !== value)) }), uiText(label))) : null)),
-        h('details', { className: 'qnc-studio-evaluation-settings' }, h('summary', null, uiText('评测方案')),
-          h('small', null, uiText('任务验收标准在创建评测方案时确定。')),
-          h('label',null,uiText('每例重复次数'),h('input',{type:'number',min:2,max:5,step:1,value:repetitions,onChange:event=>setRepetitions(event.target.value),'aria-label':uiText('每例重复次数')})),
-          h('label', null, uiText('最低验收分（可选，%）'), h('input', { type: 'number', min: 0, max: 100, step: 1, value: qualityFloor, placeholder: uiText('不设'), onChange: event => setQualityFloor(event.target.value), 'aria-label': uiText('最低验收分') })),
-          h('label', null, uiText('质量提升判定（百分点）'), h('input', { type: 'number', min: 0, max: 100, step: 0.5, value: minGain, onChange: event => setMinGain(event.target.value), 'aria-label': uiText('最低提升幅度') })),
-        ),
-        message ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(message)) : null,
-        h('div', { className: 'qnc-studio-actions' }, h('button', { onClick: closeSettings }, uiText('取消')), h('button', { className: 'qnc-studio-primary', disabled: locked, onClick: applyOptimization }, uiText('加入草稿')))) : null
+            h('div', { className: 'qnc-opt-toggles' },
+              h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${props.sessionId}`, value: 'auto', checked: changeMode === 'auto', onChange: () => setChangeMode('auto') }), uiText('自动')),
+              h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${props.sessionId}`, value: 'specific', checked: changeMode === 'specific', onChange: () => setChangeMode('specific') }), uiText('指定'))),
+            changeMode === 'specific' ? h('div', { className: 'qnc-opt-toggles' }, changeOptions.map(([value,label]) => h('label', { key:value, className:'qnc-studio-check' }, h('input', { type:'checkbox', checked:allowedChanges.includes(value), onChange:event => setAllowedChanges(current => event.target.checked ? [...new Set([...current,value])] : current.filter(item => item !== value)) }), uiText(label)))) : null),
+          h('div', { className: 'qnc-opt-grid' },
+            h('label', { className: 'qnc-opt-field' }, uiText('最低验收分（可选，%）'), h('input', { type: 'number', min: 0, max: 100, step: 1, value: qualityFloor, placeholder: uiText('不设'), onChange: event => setQualityFloor(event.target.value), 'aria-label': uiText('最低验收分') })),
+            h('label', { className: 'qnc-opt-field' }, uiText('质量提升判定（百分点）'), h('input', { type: 'number', min: 0, max: 100, step: 0.5, value: minGain, onChange: event => setMinGain(event.target.value), 'aria-label': uiText('最低提升幅度') })))),
+        message ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0, padding: '8px 10px' } }, messageText(message)) : null,
+        h('div', { className: 'qnc-opt-foot' },
+          activeOpt ? h('button', { type: 'button', className: 'qnc-studio-link', disabled: locked || savingOpt, onClick: clearOptimization }, uiText('恢复默认')) : h('span'),
+          h('div', { className: 'qnc-studio-actions' },
+            h('button', { type: 'button', disabled: savingOpt, onClick: closeSettings }, uiText('取消')),
+            h('button', { type: 'button', className: 'qnc-studio-primary', disabled: locked || savingOpt, onClick: applyOptimization }, savingOpt ? uiText('正在保存…') : uiText('应用'))))) : null
       if (active) return h(React.Fragment, null,
         settingsButton ? h('div', { className: 'qnc-studio-live-tools' }, settingsButton) : null,
         settingsPanel,
@@ -2967,6 +3120,14 @@ button.qnc-creator-record { cursor:pointer; }
         }
         await open({ fresh: true, cwdOverride: nextCwd })
       }
+      const saveOptimizationPreferences = async (sessionId, preferences) => {
+        if (!data || !sessionId) throw new Error(uiText('会话尚未就绪，请重新连接'))
+        const res = await post('/creator/optimization-preferences', { sessionId, preferences: preferences ?? null }, undefined, data.csrfToken)
+        if (!alive.current || !res?.ok) return false
+        summaryRequest.current++
+        setData(current => current ? { ...current, optimizationPreferences: res.optimizationPreferences || current.optimizationPreferences || {} } : current)
+        return true
+      }
       const selectWorkspace = async nextPath => {
         if (workspaceBusy || !data) return false
         setWorkspaceBusy(true); setWorkspaceError(null)
@@ -2986,8 +3147,22 @@ button.qnc-creator-record { cursor:pointer; }
           const st = activeSessionId ? sessionStatesRef.current[activeSessionId] : null
           const snap = activeConn?.reference?.binding?.session?.getSnapshot?.()
           const isBlankIdle = Boolean(activeConn && (st ? (st.blank && !st.running && !st.hasDraft) : (snap?.blank === true && !snap?.running && !snap?.promptAttempted)))
+          const carryPrefs = isBlankIdle && activeSessionId ? data.optimizationPreferences?.[activeSessionId] : null
           if (isBlankIdle && !busy && !library && !legacy) {
             await open({ key: sessionKey, next: target, fresh: true, cwdOverride: res.activeWorkspaceRoot })
+            if (carryPrefs && alive.current) {
+              const nextSessionId = connectedRef.current?.reference?.sessionId
+              if (nextSessionId && nextSessionId !== activeSessionId) {
+                const { updatedAt, ...cleanPrefs } = carryPrefs
+                try {
+                  const optRes = await post('/creator/optimization-preferences', { sessionId: nextSessionId, preferences: cleanPrefs }, undefined, data.csrfToken)
+                  if (alive.current && optRes?.ok) {
+                    summaryRequest.current++
+                    setData(current => current ? { ...current, optimizationPreferences: optRes.optimizationPreferences || current.optimizationPreferences || {} } : current)
+                  }
+                } catch {}
+              }
+            }
           }
           return true
         } catch (failure) {
@@ -3115,6 +3290,8 @@ button.qnc-creator-record { cursor:pointer; }
                 h(SessionProvider, { session: connected.reference }, renderSlot(target.kind === 'creator' ? CREATOR_SLOT : AGENT_SLOT, {
                   expectedPresetId: target.presetId, targetName: target.name, landing: route.view, agents, recent,
                   defaultWorkspace, activeWorkspace, isCustomWorkspace,
+                  sessionOptimizationPreferences: currentSessionId ? (data?.optimizationPreferences?.[currentSessionId] ?? null) : null,
+                  onSaveOptimizationPreferences: saveOptimizationPreferences,
                   onManageConversation: manageConversation, convBusy,
                   onOpenHistory: () => { setComponentsOpen(false); setAgentInspectorOpen(false); setRecords(false); setConversationsOpen(true) },
                   seed: seed?.key === sessionKey ? seed : null, onSeedConsumed: consumeSeed, onSessionState, onCreate: showCreator, onSelectAgent: startAgent, onResume: resume, switching: busy,

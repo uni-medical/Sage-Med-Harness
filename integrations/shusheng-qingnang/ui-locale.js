@@ -195,7 +195,24 @@
   '所选文件夹不存在或无法访问':'The selected folder does not exist or cannot be accessed',
   '所选路径不是文件夹':'The selected path is not a folder',
   '候选未通过预审拦截，已保留当前版本。':'Candidate blocked by pre-evaluation review; current accepted version retained.',
-  '基线待改进，可提交修复候选继续优化。':'Baseline needs improvement; stage a bounded repair candidate to continue.'
+  '基线待改进，可提交修复候选继续优化。':'Baseline needs improvement; stage a bounded repair candidate to continue.',
+  '工作区':'Workspace',
+  '打开':'Open',
+  '恢复默认':'Reset',
+  '默认':'Default',
+  '当前对话仍在旧目录':'Current chat uses a previous folder',
+  '新建任务':'New task',
+  '应用':'Apply',
+  '清除优化偏好':'Clear optimization preferences',
+  '已生效 · 无需写入输入框':'Active for this chat · not added to prompt',
+  '{n} 分钟':'{n} min',
+  '不限时':'No time limit',
+  '重复 {n} 次':'{n}× repeat',
+  '已设重点':'Focus set',
+  '已限范围':'Scoped',
+  '应用后自动在后台生效，不会写入输入框。':'Applies automatically in the background without adding text to your prompt.',
+  '单任务时限（分钟）':'Task timeout (min)',
+  '每例重复':'Repetitions'
  });
  const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);
  const pattern=new RegExp(keys.map(value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');

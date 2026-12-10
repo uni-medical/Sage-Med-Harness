@@ -254,6 +254,7 @@ export class CreatorService {
       hiddenSessionIds: Object.keys(this.store.state.hiddenConversations ?? {}),
       pinnedSessionIds: Object.keys(this.store.state.pinnedConversations ?? {}),
       conversationTitles: { ...(this.store.state.conversationTitles ?? {}) },
+      optimizationPreferences: clone(this.store.state.optimizationPreferences ?? {}),
       pendingSaves: Object.values(this.store.state.experiments).map(e => e.pendingSave).filter(r => r?.status === 'pending'),
       ...this.authorizationSummary(),
       pendingConfigurations:Object.values(this.store.state.componentConfigurationRequests??{}).filter(row=>row.status==='requires-configuration'),
@@ -418,6 +419,73 @@ export class CreatorService {
       recentWorkspaces: this.recentWorkspaces(),
     }
   }
+  setOptimizationPreferences({ sessionId, preferences } = {}) {
+    const bad = msg => Object.assign(new Error(msg), { status: 400 })
+    if (typeof sessionId !== 'string' || !/^[a-zA-Z0-9_-]{1,160}$/.test(sessionId)) throw bad('Invalid session id')
+    const next = clone(this.store.state)
+    next.optimizationPreferences ??= {}
+    if (preferences === null || preferences === undefined) {
+      delete next.optimizationPreferences[sessionId]
+      this.store.save(next)
+      return { ok: true, sessionId, preferences: null, optimizationPreferences: clone(next.optimizationPreferences) }
+    }
+    if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) throw bad('Expected optimization preferences object or null')
+    const allowedKeys = ['maxRounds', 'patience', 'timeoutMs', 'repetitions', 'qualityFloor', 'minGain', 'acceptancePolicy', 'allowedChanges', 'focus']
+    if (Object.keys(preferences).some(key => !allowedKeys.includes(key))) throw bad('Unexpected optimization preference fields')
+    const normalized = {}
+    if (preferences.maxRounds !== undefined) {
+      if (preferences.maxRounds !== null && (!Number.isSafeInteger(preferences.maxRounds) || preferences.maxRounds < 1 || preferences.maxRounds > 20)) throw bad('maxRounds must be null or an integer between 1 and 20')
+      normalized.maxRounds = preferences.maxRounds
+    }
+    if (preferences.patience !== undefined) {
+      if (!Number.isSafeInteger(preferences.patience) || preferences.patience < 1 || preferences.patience > 20) throw bad('patience must be an integer between 1 and 20')
+      normalized.patience = preferences.patience
+    }
+    if (preferences.timeoutMs !== undefined) {
+      if (preferences.timeoutMs !== null && (!Number.isSafeInteger(preferences.timeoutMs) || preferences.timeoutMs < 60000 || preferences.timeoutMs > 3600000)) throw bad('timeoutMs must be null or between 1 and 60 minutes')
+      normalized.timeoutMs = preferences.timeoutMs
+    }
+    if (preferences.repetitions !== undefined) {
+      if (!Number.isSafeInteger(preferences.repetitions) || preferences.repetitions < 2 || preferences.repetitions > 5) throw bad('repetitions must be an integer between 2 and 5')
+      normalized.repetitions = preferences.repetitions
+    }
+    if (preferences.qualityFloor !== undefined) {
+      if (preferences.qualityFloor !== null && (typeof preferences.qualityFloor !== 'number' || !Number.isFinite(preferences.qualityFloor) || preferences.qualityFloor < 0 || preferences.qualityFloor > 1)) throw bad('qualityFloor must be null or between 0 and 1')
+      normalized.qualityFloor = preferences.qualityFloor
+    }
+    if (preferences.minGain !== undefined) {
+      if (typeof preferences.minGain !== 'number' || !Number.isFinite(preferences.minGain) || preferences.minGain < 0 || preferences.minGain > 1) throw bad('minGain must be between 0 and 1')
+      normalized.minGain = preferences.minGain
+    }
+    if (preferences.acceptancePolicy !== undefined) {
+      if (!['quality-first', 'pareto'].includes(preferences.acceptancePolicy)) throw bad('acceptancePolicy must be quality-first or pareto')
+      normalized.acceptancePolicy = preferences.acceptancePolicy
+    }
+    if (preferences.allowedChanges !== undefined) {
+      try { normalized.allowedChanges = validateContract({ name: 'scope check', tasks: [{ id: 'a', input: 'x', checks: [{ type: 'equals', value: 'ok' }] }], evaluation: { mode: 'checks' }, allowedChanges: preferences.allowedChanges }).allowedChanges }
+      catch (err) { throw bad(err.message) }
+    }
+    if (preferences.focus !== undefined) {
+      if (typeof preferences.focus !== 'string') throw bad('focus must be a string')
+      const trimmed = preferences.focus.trim()
+      if (trimmed.length > 800) throw bad('focus must be at most 800 characters')
+      if (trimmed) normalized.focus = trimmed
+    }
+    try {
+      validateContract({
+        name: 'preferences check',
+        tasks: [{ id: 'a', input: 'settings', checks: [{ type: 'equals', value: 'ok' }] }],
+        evaluation: { mode: 'checks', ...Object.fromEntries(Object.entries(normalized).filter(([key]) => ['repetitions', 'qualityFloor', 'minGain', 'acceptancePolicy'].includes(key))) },
+        ...Object.fromEntries(Object.entries(normalized).filter(([key]) => ['maxRounds', 'patience', 'timeoutMs', 'allowedChanges'].includes(key))),
+      })
+    } catch (err) {
+      throw bad(err.message)
+    }
+    normalized.updatedAt = stamp()
+    next.optimizationPreferences[sessionId] = normalized
+    this.store.save(next)
+    return { ok: true, sessionId, preferences: clone(normalized), optimizationPreferences: clone(next.optimizationPreferences) }
+  }
   conversations() {
     const hidden = this.store.state.hiddenConversations ?? {}
     const pinned = this.store.state.pinnedConversations ?? {}
@@ -500,6 +568,7 @@ export class CreatorService {
       hiddenSessionIds: Object.keys(this.store.state.hiddenConversations ?? {}),
       pinnedSessionIds: Object.keys(this.store.state.pinnedConversations ?? {}),
       conversationTitles: { ...(this.store.state.conversationTitles ?? {}) },
+      optimizationPreferences: clone(this.store.state.optimizationPreferences ?? {}),
     }
   }
   taskRecord(runId, exec) {
@@ -797,7 +866,7 @@ export class CreatorService {
         const native=this.runtime.capabilities(),missing=[...new Set(Object.values(native.missing??{}).flat())]
         if(typeof get(this.ctx,'agentPresets')?.readDocument!=='function')missing.push('agentPresets.readDocument')
         return {...modelNavigation(this.store.state,{ownerSessionId:owner(exec),workspaceRoot:this.store.root,page:args.page,
-          capabilities:{available:missing.length===0,missing,native},authorization:this.authorizationSummary(),componentStatus}),busy:this.busyState()}
+          capabilities:{available:missing.length===0,missing,native},authorization:this.authorizationSummary(),componentStatus}),sessionOptimizationPreferences:clone(this.store.state.optimizationPreferences?.[owner(exec)]??null),busy:this.busyState()}
       }
       ensure(Object.hasOwn(this.store.state.experiments,args.experimentId),'Unknown experiment')
       const source=this.store.state.experiments[args.experimentId]
@@ -1027,10 +1096,14 @@ export class CreatorService {
   async designEvaluation(version,args,exec) {
     ensure(typeof args.evaluationBrief==='string'&&args.evaluationBrief.trim()&&args.evaluationBrief.length<=20000,'Provide a bounded public evaluation brief')
     ensure(typeof args.requestId==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(args.requestId),'Independent evaluation design requires a stable requestId')
-    const settings=clone(args.evaluationSettings??{})
+    const sessionPrefs=this.store.state.optimizationPreferences?.[owner(exec)]??null
+    const uiSettings=sessionPrefs?Object.fromEntries(Object.entries(sessionPrefs).filter(([k,v])=>['maxRounds','patience','timeoutMs','repetitions','qualityFloor','minGain','acceptancePolicy','allowedChanges'].includes(k)&&v!==undefined)):{}
+    const settings={...clone(args.evaluationSettings??{}),...clone(uiSettings)}
     ensure(settings&&typeof settings==='object'&&!Array.isArray(settings)&&Object.keys(settings).every(k=>['maxRounds','patience','timeoutMs','repetitions','qualityFloor','minGain','acceptancePolicy','allowedChanges'].includes(k)),'Invalid evaluation settings')
     validateContract({name:'settings check',tasks:[{id:'a',input:'settings',checks:[{type:'equals',value:'ok'}]}],evaluation:{mode:'checks',...Object.fromEntries(Object.entries(settings).filter(([key])=>['repetitions','qualityFloor','minGain','acceptancePolicy'].includes(key)))},...Object.fromEntries(Object.entries(settings).filter(([key])=>['maxRounds','patience','timeoutMs','allowedChanges'].includes(key)))})
-    const designId='design-'+digest([owner(exec),args.requestId]).slice(0,24),requestDigest=digest({brief:args.evaluationBrief,settings,source:version.bundle.digest})
+    const uiFocus=typeof sessionPrefs?.focus==='string'&&sessionPrefs.focus.trim()?sessionPrefs.focus.trim():null
+    const effectiveBrief=uiFocus?`${args.evaluationBrief.trim()}\n\nUser optimization focus: ${uiFocus}`:args.evaluationBrief
+    const designId='design-'+digest([owner(exec),args.requestId]).slice(0,24),requestDigest=digest({brief:effectiveBrief,settings,source:version.bundle.digest})
     const prior=this.store.state.evaluationDesigns?.[designId]
     if(prior){
       ensure(prior.requestDigest===requestDigest,'Design requestId belongs to a different request')
@@ -1045,8 +1118,8 @@ export class CreatorService {
     this.saveDesign(design)
     const cwd=path.join(this.store.root,'evaluation-designs',designId);ensureDirectory(cwd,this.store.root)
     try {
-      const baseDesignPrompt = designPrompt(args.evaluationBrief,settings)
-      const designSnapshot = await this.examinerSnapshot(modelSnapshot, 'design', Math.ceil(args.evaluationBrief.length / 2000))
+      const baseDesignPrompt = designPrompt(effectiveBrief,settings)
+      const designSnapshot = await this.examinerSnapshot(modelSnapshot, 'design', Math.ceil(effectiveBrief.length / 2000))
       const {run, parsed: raw, retryRuns} = await runIndependentReviewer(
         exec,
         () => this.runtime.run({parentAgent:exec.agent,presetId:REVIEWER_ID,readOnlyReview:true,runtime:EXAMINER_BUDGET,prompt:baseDesignPrompt,cwd,signal:exec.signal,timeoutMs:null,modelSnapshot:designSnapshot,label:'Independent evaluation design'}),
