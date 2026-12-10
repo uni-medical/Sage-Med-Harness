@@ -36,6 +36,8 @@ export interface InstallOptions {
   mcpValidationProfile?: string
   dryRun?: boolean
   allowUnreviewed?: boolean
+  /** Allow explicit user/repair overrides (--bin/--server-name/--skill/--entrypoint/etc.) over a reviewed catalog recipe. */
+  allowCatalogOverride?: boolean
   /** Harness assembly may reuse an owned Skill only after comparing it with the pinned source. */
   reuseExistingSkill?: boolean
   /** Internal Entry-first trust state; prevents a stale Entry from inheriting Formal target trust. */

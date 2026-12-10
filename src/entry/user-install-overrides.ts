@@ -16,7 +16,7 @@ const TRUST_VALUES = new Set<EntryTrust>(['formal', 'candidate'])
 const QA_STATUS_VALUES = new Set(['installed', 'configure', 'failed'] as const)
 const VERIFICATION_MODES = new Set(['installation', 'startup'] as const)
 const RECEIPT_LAYERS = new Set(['system', 'user'] as const)
-const STAGE_VALUES = new Set(['passed', 'failed', 'timeout', 'configure', 'unverified', 'skipped', 'not-applicable', 'not-run'] as const)
+const STAGE_VALUES = new Set(['passed', 'failed', 'timeout', 'configure', 'requires-credentials', 'unverified', 'skipped', 'not-applicable', 'not-run'] as const)
 const HISTORY_ACTIONS = new Set([
   'demote',
   'promote',
@@ -27,7 +27,7 @@ const HISTORY_ACTIONS = new Set([
 ] as const)
 
 export type UserInstallQaStatus = 'installed' | 'configure' | 'failed'
-export type UserInstallStageStatus = 'passed' | 'failed' | 'timeout' | 'configure' | 'unverified' | 'skipped' | 'not-applicable' | 'not-run'
+export type UserInstallStageStatus = 'passed' | 'failed' | 'timeout' | 'configure' | 'requires-credentials' | 'unverified' | 'skipped' | 'not-applicable' | 'not-run'
 export type InstallReceiptLayer = 'system' | 'user'
 export type UserInstallOverrideAction =
   | 'demote'
@@ -80,6 +80,8 @@ export interface UserInstallOverrideRow {
   componentId: string
   officialTrust: EntryTrust
   trust: EntryTrust
+  /** True when demoted automatically by an install failure rather than an explicit manual `repair demote`. */
+  autoDemoted?: boolean
   install?: UserInstallOverrideSpec
   qa?: UserInstallQaObservation
   reason: string
@@ -112,6 +114,7 @@ export interface SystemLayerInstallRecord {
   officialTrust: EntryTrust
   entryIndexPresent: boolean
   pluginSpecId: string | null
+  pluginSpecSpecifier: string | null
   pluginSpecPresent: boolean
   qaPolicyIdentity: string
   qaPolicyRecord: EntryQaRecord | null
@@ -255,11 +258,12 @@ export function parseUserInstallQaObservation(raw: unknown): UserInstallQaObserv
   return qa
 }
 
-/** True only when a local QA observation proves installation succeeded and startup passed or is not applicable. */
+/** True only when a local QA observation proves installation succeeded and startup passed, is not applicable, or is gated strictly on user credentials. */
 export function isPassingUserInstallQa(qa: UserInstallQaObservation | undefined): boolean {
   if (!qa) return false
   if (qa.status !== 'installed') return false
   if (!['passed', 'not-applicable'].includes(qa.installation)) return false
+  if (qa.startup === 'requires-credentials') return qa.installation === 'passed'
   if (qa.verificationMode === 'startup') {
     return ['passed', 'not-applicable'].includes(qa.startup)
   }
@@ -301,6 +305,7 @@ export function parseUserInstallOverrides(raw: unknown): UserInstallOverridesPol
 
     const install = row.install === undefined ? undefined : parseUserInstallOverrideSpec(row.install)
     const qa = row.qa === undefined ? undefined : parseUserInstallQaObservation(row.qa)
+    if (row.autoDemoted !== undefined) assert(typeof row.autoDemoted === 'boolean', 'invalid row.autoDemoted')
     if (row.officialTrust === 'candidate' && row.trust === 'formal') {
       assert(isPassingUserInstallQa(qa), `cannot mark candidate entry ${id} as formal without passing local QA evidence`)
     }
@@ -310,6 +315,7 @@ export function parseUserInstallOverrides(raw: unknown): UserInstallOverridesPol
       componentId,
       officialTrust: row.officialTrust as EntryTrust,
       trust: row.trust as EntryTrust,
+      ...(row.autoDemoted === true ? { autoDemoted: true } : {}),
       ...(install === undefined ? {} : { install }),
       ...(qa === undefined ? {} : { qa }),
       reason,
@@ -420,6 +426,7 @@ export function resolveSystemInstallRecord(
     officialTrust: entry.trust,
     entryIndexPresent: true,
     pluginSpecId: pluginSpec?.id ?? null,
+    pluginSpecSpecifier: pluginSpec?.install.specifier ?? null,
     pluginSpecPresent,
     qaPolicyIdentity,
     qaPolicyRecord,
@@ -530,6 +537,7 @@ export async function recordUserInstallDemotion(options: {
   qa?: UserInstallQaObservation
   install?: UserInstallOverrideSpec
   incrementAttempt?: boolean
+  autoDemoted?: boolean
   action?: 'demote' | 'repair-failed'
   overridesPath?: string
 }): Promise<{ row: UserInstallOverrideRow; path: string }> {
@@ -547,6 +555,7 @@ export async function recordUserInstallDemotion(options: {
       componentId: options.entry.componentId,
       officialTrust: options.officialTrust,
       trust: 'candidate',
+      ...(options.autoDemoted === true ? { autoDemoted: true } : {}),
       ...(mergedInstall === undefined ? {} : { install: mergedInstall }),
       ...(options.qa !== undefined ? { qa: options.qa } : existing?.qa !== undefined ? { qa: existing.qa } : {}),
       reason: options.reason,

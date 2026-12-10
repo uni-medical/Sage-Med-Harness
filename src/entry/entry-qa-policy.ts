@@ -41,8 +41,17 @@ export function parseEntryQaPolicy(raw: unknown): EntryQaPolicy {
       if (typeof row[key] !== 'string' || /[\0\r\n]/.test(row[key])) throw new Error('Entry QA record contains an invalid field')
     }
     if (!row.stableId.startsWith('entry:') || !/^[a-f0-9]{64}$/.test(row.evidenceSha256) || !Number.isFinite(Date.parse(row.observedAt))) throw new Error('Entry QA evidence is invalid')
-    if (typeof row.eligible !== 'boolean' || row.eligible && (row.status !== 'installed' || row.verificationMode !== 'startup'
-      || !['passed', 'not-applicable'].includes(row.installation) || !['passed', 'not-applicable'].includes(row.startup))) throw new Error('Entry QA policy cannot authorize unverified installation or startup')
+    const fullStartupVerified = row.status === 'installed'
+      && row.verificationMode === 'startup'
+      && ['passed', 'not-applicable'].includes(row.installation)
+      && ['passed', 'not-applicable'].includes(row.startup)
+    const credentialGatedInstallVerified = row.status === 'installed'
+      && ['installation', 'startup'].includes(row.verificationMode)
+      && row.installation === 'passed'
+      && row.startup === 'requires-credentials'
+    if (typeof row.eligible !== 'boolean' || (row.eligible && !fullStartupVerified && !credentialGatedInstallVerified)) {
+      throw new Error('Entry QA policy cannot authorize unverified installation or startup')
+    }
     records[identity] = { ...row }
   }
   return { schemaVersion: 1, records }

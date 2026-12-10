@@ -1,6 +1,6 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { rename, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -23,9 +23,15 @@ import {
   resolveSystemInstallRecord,
   type UserInstallOverrideSpec,
   type UserInstallQaObservation,
-  type UserInstallStageStatus,
 } from '../entry/user-install-overrides.js'
-import { installComponent, type RemoteMcpHeaderBinding } from '../install/index.js'
+import {
+  buildInstallQaObservation,
+  findMissingRequiredEnvRefs,
+  parseRemoteHeaderBindings,
+  shouldDeferCredentialGatedStartup,
+  withInstallSandbox,
+} from './install-execution.js'
+import { installComponent } from '../install/index.js'
 import type { ComponentType } from '../catalog/marketplace-types.js'
 import { isOmicverseRegistryEntry } from '../runtime/omicverse-mcp-source.js'
 import { isFhirDslEntry } from '../adapters/fhir-dsl-runtime.js'
@@ -51,15 +57,15 @@ export const repairHelp = `sagemed-cli repair（别名 receipt）：系统层与
   sagemed-cli repair demote ENTRY_ID --reason TEXT [--json]
       在用户层将 Formal 降级为 Candidate 并写入回执（不改动系统层官方文件），供 AI/用户本地修复。
 
-  sagemed-cli repair run ENTRY_ID [安装参数] [--env-ref ENV] [--plan-file FILE] [--max-rounds N] [--reason TEXT] [--json]
+  sagemed-cli repair run ENTRY_ID [安装参数] [--env-ref ENV] [--plan-file FILE] [--sandbox DIR] [--max-rounds N] [--reason TEXT] [--json]
       执行本地修复循环（用户或 AI 填入本地可用参数并实测）：
         - 失败或需要配置时写入失败回执并保持 candidate（退出码 2），便于 AI 下一轮调整参数；
-        - 实测安装与启动校验通过后自动保存可用参数与回执至用户层，并恢复/晋升为 formal（退出码 0）。
+        - 实测安装与启动校验通过（或本地缺 Key 安装激活通过）后自动保存可用参数与回执至用户层，并恢复/晋升为 formal（退出码 0）。
       支持的本地覆写参数：
         --source LOCATOR --type TYPE --profile NAME --skill NAME --bin NAME
         --asset ID --entrypoint PATH --version VERSION --sha256 SHA --strip-components N
         --server-name NAME --header-env Header=ENV --header-prefix Header=PREFIX
-        --env-ref ENV_NAME（可重复，只存变量名不存密钥值） --install-only --no-user-path
+        --env-ref ENV_NAME（可重复，只存变量名不存密钥值） --sandbox DIR --install-only --no-user-path
 
   sagemed-cli repair promote ENTRY_ID --reason TEXT [--json]
       在已有用户层通过实测的安装/启动回执时，将 Candidate 晋升/恢复为 Formal。
@@ -72,49 +78,12 @@ export const repairHelp = `sagemed-cli repair（别名 receipt）：系统层与
       （默认只预览；加 --apply 才真正写入，写入后请运行 catalog validate）。
 `
 
-function parseHeaderBindings(headerEnvs: string[], headerPrefixes: string[]): RemoteMcpHeaderBinding[] | undefined {
-  if (headerEnvs.length === 0 && headerPrefixes.length === 0) return undefined
-  const prefixes = new Map<string, string>()
-  for (const item of headerPrefixes) {
-    const separator = item.indexOf('=')
-    if (separator <= 0) throw new Error('--header-prefix must use Header=Prefix')
-    const header = item.slice(0, separator).trim()
-    const key = header.toLowerCase()
-    if (!header || prefixes.has(key)) throw new Error('--header-prefix has an empty or duplicate header name')
-    prefixes.set(key, item.slice(separator + 1))
-  }
-  const seen = new Set<string>()
-  const bindings: RemoteMcpHeaderBinding[] = []
-  for (const item of headerEnvs) {
-    const separator = item.indexOf('=')
-    if (separator <= 0 || separator === item.length - 1) throw new Error('--header-env must use Header=ENV_VAR')
-    const header = item.slice(0, separator).trim()
-    const env = item.slice(separator + 1).trim()
-    const key = header.toLowerCase()
-    if (!header || !env || seen.has(key)) throw new Error('--header-env has an empty or duplicate header name')
-    seen.add(key)
-    const prefix = prefixes.get(key)
-    bindings.push(prefix === undefined ? { name: header, valueFromEnv: env } : { name: header, valueFromEnv: env, prefix })
-  }
-  for (const key of prefixes.keys()) {
-    if (!seen.has(key)) throw new Error('--header-prefix requires a matching --header-env header')
-  }
-  return bindings
-}
-
 async function resolveOfficialEntry(entryId: string): Promise<CatalogUnitEntry> {
   assert(isEntryId(entryId), `invalid Entry ID: ${entryId}`)
   const officialIndex = await loadOfficialCliEntryIndex()
   const entry = findEntry(officialIndex, entryId)
   assert(entry, `unknown Entry ID: ${entryId}`)
   return entry
-}
-
-function toStageStatus(value: string | undefined, fallback: UserInstallStageStatus): UserInstallStageStatus {
-  const allowed: readonly UserInstallStageStatus[] = [
-    'passed', 'failed', 'timeout', 'configure', 'unverified', 'skipped', 'not-applicable', 'not-run',
-  ]
-  return value && allowed.includes(value as UserInstallStageStatus) ? (value as UserInstallStageStatus) : fallback
 }
 
 function missingEnvNames(refs: readonly string[]): string[] {
@@ -321,6 +290,7 @@ interface RepairRunOptions {
   entryId: string
   spec: UserInstallOverrideSpec
   planFile?: string
+  sandbox?: string
   maxRounds: number
   reason?: string
   noUserPath: boolean
@@ -330,6 +300,7 @@ interface RepairRunOptions {
 function parseRepairRunArgs(args: string[]): RepairRunOptions {
   let entryId: string | undefined
   let planFile: string | undefined
+  let sandbox: string | undefined
   let maxRounds = 5
   let reason: string | undefined
   let noUserPath = false
@@ -374,6 +345,7 @@ function parseRepairRunArgs(args: string[]): RepairRunOptions {
     else if (token === '--env-ref') { requiredEnvRefs.push(takeValue(i, token)); i += 1 }
     else if (token === '--notes') { spec.notes = takeValue(i, token); i += 1 }
     else if (token === '--plan-file') { planFile = takeValue(i, token); i += 1 }
+    else if (token === '--sandbox') { sandbox = takeValue(i, token); i += 1 }
     else if (token === '--max-rounds') {
       const raw = takeValue(i, token)
       if (!/^[1-9]\d?$/.test(raw) || Number(raw) > 20) throw new Error('--max-rounds must be an integer between 1 and 20')
@@ -393,6 +365,7 @@ function parseRepairRunArgs(args: string[]): RepairRunOptions {
     entryId,
     spec: validatedSpec,
     ...(planFile === undefined ? {} : { planFile }),
+    ...(sandbox === undefined ? {} : { sandbox }),
     maxRounds,
     ...(reason === undefined ? {} : { reason }),
     noUserPath,
@@ -432,7 +405,12 @@ async function loadRepairPlanAttempts(planFile: string): Promise<RepairAttemptPl
 
 async function runSubcommand(args: string[]): Promise<void> {
   const options = parseRepairRunArgs(args)
-  const officialEntry = await resolveOfficialEntry(options.entryId)
+  const [officialEntry, catalog, qaPolicy] = await Promise.all([
+    resolveOfficialEntry(options.entryId),
+    loadCatalog(),
+    loadEntryQaPolicy(PACKAGE_ROOT).catch(() => undefined),
+  ])
+  const systemLayer = resolveSystemInstallRecord(officialEntry, catalog, qaPolicy)
   const overridesPath = defaultUserInstallOverridesPath()
   const initialOverrides = await loadUserInstallOverrides(overridesPath)
   const existingOverride = matchingUserInstallOverride(initialOverrides, officialEntry)
@@ -454,6 +432,7 @@ async function runSubcommand(args: string[]): Promise<void> {
     spec: UserInstallOverrideSpec
     qa: UserInstallQaObservation
     promoted: boolean
+    sandboxCleaned?: boolean
   }> = []
 
   let baseSavedSpec: UserInstallOverrideSpec = { ...(existingOverride?.install ?? {}) }
@@ -467,67 +446,69 @@ async function runSubcommand(args: string[]): Promise<void> {
     })
     const targetSource = mergedSpec.source ?? officialRequest?.source
     assert(targetSource, `Entry ${officialEntry.id} has no saved install source; supply --source LOCATOR`)
-    const headerBindings = parseHeaderBindings(mergedSpec.headerEnvs ?? [], mergedSpec.headerPrefixes ?? [])
-    const verificationMode: 'installation' | 'startup' = mergedSpec.installOnly ? 'installation' : 'startup'
+    const headerBindings = parseRemoteHeaderBindings(mergedSpec.headerEnvs ?? [], mergedSpec.headerPrefixes ?? [])
+    const effectiveEnvRefs = [...new Set([...(officialEntry.install?.requiredEnvRefs ?? []), ...(mergedSpec.requiredEnvRefs ?? [])])]
+    const missingEnvRefs = findMissingRequiredEnvRefs({
+      ...officialEntry,
+      ...(officialEntry.install ? { install: { ...officialEntry.install, requiredEnvRefs: effectiveEnvRefs } } : {}),
+    })
+    const deferCredentialGatedStartup = shouldDeferCredentialGatedStartup({
+      dryRun: false,
+      installOnly: mergedSpec.installOnly === true,
+      entry: officialEntry,
+      pluginSpecSpecifier: mergedSpec.source ? undefined : (systemLayer.pluginSpecSpecifier ?? undefined),
+      resolvedSource: targetSource,
+      missingEnvRefs,
+    })
+    const verificationMode: 'installation' | 'startup' = (mergedSpec.installOnly || deferCredentialGatedStartup) ? 'installation' : 'startup'
     const serverName = mergedSpec.serverName ?? officialRequest?.serverName
     const profile = mergedSpec.profile ?? officialRequest?.profile
     const targetType = mergedSpec.type ?? officialRequest?.type ?? officialEntry.type
 
     let qa: UserInstallQaObservation
     let status: 'installed' | 'configure' | 'failed' = 'failed'
-    let tools: string[] | undefined
+    let sandboxCleaned = false
 
     try {
-      const outcome = await installComponent(targetSource, {
-        type: targetType,
-        ...(profile === undefined ? {} : { profile }),
-        ...(mergedSpec.skill === undefined ? {} : { skill: mergedSpec.skill }),
-        ...(mergedSpec.bin === undefined ? {} : { bin: mergedSpec.bin }),
-        ...(mergedSpec.asset === undefined ? {} : { asset: mergedSpec.asset }),
-        ...(mergedSpec.entrypoint === undefined ? {} : { entrypoint: mergedSpec.entrypoint }),
-        ...(mergedSpec.version === undefined ? {} : { version: mergedSpec.version }),
-        ...(mergedSpec.sha256 === undefined ? {} : { sha256: mergedSpec.sha256 }),
-        ...(mergedSpec.stripComponents === undefined ? {} : { stripComponents: mergedSpec.stripComponents }),
-        ...(serverName === undefined ? {} : { serverName }),
-        ...(officialRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: officialRequest.mcpToolSelection }),
-        ...(officialRequest?.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: officialRequest.mcpExpectedTool }),
-        ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
-        ...(headerBindings === undefined ? {} : { headerBindings }),
-        dryRun: false,
-        ...(process.env.SAGEMED_INSTALL_BUDGET_MS === undefined ? {} : { budgetMs: Number(process.env.SAGEMED_INSTALL_BUDGET_MS) }),
-        verificationMode,
-        allowUnreviewed: true,
-        entryTrust: existingOverride?.trust ?? officialEntry.trust,
-        configureUserPath: !options.noUserPath,
-        ...(options.noUserPath ? { dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh')) } : {}),
-      })
+      const roundSandbox = options.sandbox === undefined ? undefined : join(resolve(options.sandbox), `round-${idx + 1}`)
+      const sandboxed = await withInstallSandbox(roundSandbox, false, async sandboxDshHome =>
+        installComponent(targetSource, {
+          type: targetType,
+          ...(profile === undefined ? {} : { profile }),
+          ...(mergedSpec.skill === undefined ? {} : { skill: mergedSpec.skill }),
+          ...(mergedSpec.bin === undefined ? {} : { bin: mergedSpec.bin }),
+          ...(mergedSpec.asset === undefined ? {} : { asset: mergedSpec.asset }),
+          ...(mergedSpec.entrypoint === undefined ? {} : { entrypoint: mergedSpec.entrypoint }),
+          ...(mergedSpec.version === undefined ? {} : { version: mergedSpec.version }),
+          ...(mergedSpec.sha256 === undefined ? {} : { sha256: mergedSpec.sha256 }),
+          ...(mergedSpec.stripComponents === undefined ? {} : { stripComponents: mergedSpec.stripComponents }),
+          ...(serverName === undefined ? {} : { serverName }),
+          ...(officialRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: officialRequest.mcpToolSelection }),
+          ...(officialRequest?.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: officialRequest.mcpExpectedTool }),
+          ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
+          ...(headerBindings === undefined ? {} : { headerBindings }),
+          dryRun: false,
+          ...(process.env.SAGEMED_INSTALL_BUDGET_MS === undefined ? {} : { budgetMs: Number(process.env.SAGEMED_INSTALL_BUDGET_MS) }),
+          verificationMode,
+          allowUnreviewed: true,
+          allowCatalogOverride: true,
+          entryTrust: existingOverride?.trust ?? officialEntry.trust,
+          configureUserPath: !options.noUserPath && sandboxDshHome === undefined,
+          ...(sandboxDshHome !== undefined ? { dshHome: sandboxDshHome } : options.noUserPath ? { dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh')) } : {}),
+        }),
+      )
+      sandboxCleaned = sandboxed.sandboxCleaned
+      const outcome = sandboxed.value
       status = outcome.status === 'installed' ? 'installed' : outcome.status === 'configure' ? 'configure' : 'failed'
-      tools = outcome.tools
-      const receiptDigest = createHash('sha256').update(JSON.stringify({
+      qa = buildInstallQaObservation({
         entryId: officialEntry.id,
+        outcome,
         layer: 'user',
-        round: idx + 1,
-        targetSource,
-        status: outcome.status,
-        installationId: outcome.installationId ?? null,
-        resolvedSource: outcome.plan.resolvedSource,
-        stages: outcome.stages ?? null,
-        tools: outcome.tools ?? null,
-      })).digest('hex')
-      qa = {
-        layer: 'user',
-        status,
-        observedAt: new Date().toISOString(),
         verificationMode,
-        installation: toStageStatus(outcome.stages?.installation.status, status === 'installed' ? 'passed' : 'failed'),
-        activation: toStageStatus(outcome.stages?.activation.status, status === 'installed' ? 'passed' : 'unverified'),
-        startup: toStageStatus(outcome.stages?.startup.status, status === 'installed' ? 'passed' : 'failed'),
-        ...(outcome.installationId ? { installationId: outcome.installationId } : {}),
-        ...(outcome.installedPath ? { installedPath: outcome.installedPath } : {}),
-        receiptSha256: receiptDigest,
-        ...(tools?.length ? { tools } : {}),
-        ...(outcome.error ? { error: outcome.error.slice(0, 4000) } : {}),
-      }
+        credentialGatedStartupDeferred: deferCredentialGatedStartup,
+        missingEnvRefs,
+        round: idx + 1,
+      })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       qa = {
@@ -548,7 +529,14 @@ async function runSubcommand(args: string[]): Promise<void> {
       source: targetSource,
       type: targetType,
     })
-    roundResults.push({ round: idx + 1, source: targetSource, spec: persistedSpec, qa, promoted: passed })
+    roundResults.push({
+      round: idx + 1,
+      source: targetSource,
+      spec: persistedSpec,
+      qa,
+      promoted: passed,
+      ...(sandboxCleaned ? { sandboxCleaned: true } : {}),
+    })
 
     if (passed) {
       const successReason = attempt.reason ?? options.reason ?? `verified in local repair round ${idx + 1} (${verificationMode})`
@@ -645,13 +633,18 @@ async function syncOfficialSubcommand(args: string[]): Promise<void> {
   const overrides = await loadUserInstallOverrides(overridesPath)
   const row = matchingUserInstallOverride(overrides, officialEntry)
   assert(row && row.trust === 'formal' && row.qa, `no verified formal user override found for ${entryId}`)
+  const fullStartupOk = row.qa.status === 'installed'
+    && row.qa.verificationMode === 'startup'
+    && ['passed', 'not-applicable'].includes(row.qa.installation)
+    && ['passed', 'not-applicable'].includes(row.qa.startup)
+  const credentialGatedOk = row.qa.status === 'installed'
+    && ['installation', 'startup'].includes(row.qa.verificationMode)
+    && row.qa.installation === 'passed'
+    && row.qa.startup === 'requires-credentials'
+    && (officialEntry.install?.requiredEnvRefs?.length ?? 0) > 0
   assert(
-    row.qa.status === 'installed' &&
-    row.qa.verificationMode === 'startup' &&
-    ['passed', 'not-applicable'].includes(row.qa.installation) &&
-    ['passed', 'not-applicable'].includes(row.qa.startup) &&
-    row.qa.receiptSha256 !== undefined,
-    'sync-official requires passing startup verification with a real receiptSha256 (run repair run without --install-only)',
+    (fullStartupOk || credentialGatedOk) && row.qa.receiptSha256 !== undefined,
+    'sync-official requires passing startup verification (or verified installation with requires-credentials and required_env_refs) plus a real receiptSha256',
   )
 
   const identity = entryQaIdentity(officialEntry)

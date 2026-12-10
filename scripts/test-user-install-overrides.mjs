@@ -19,13 +19,17 @@ import {
 } from '../dist/entry/user-install-overrides.js'
 import { findEntry, loadEntryIndex } from '../dist/entry/entry-index.js'
 import { loadCatalog } from '../dist/catalog/catalog.js'
-import { loadEntryQaPolicy } from '../dist/entry/entry-qa-policy.js'
+import { loadEntryQaPolicy, parseEntryQaPolicy } from '../dist/entry/entry-qa-policy.js'
+import { isTransientInstallFailure, shouldDeferCredentialGatedStartup } from '../dist/cli/install-execution.js'
+import { lookupUnavailableUpstream } from '../dist/install/upstream-availability.js'
+import { existsSync } from 'node:fs'
 
 const execFileAsync = promisify(execFile)
 const ROOT = process.cwd()
 const CLI_BIN = resolve(ROOT, 'dist/dsh-med.js')
 const FORMAL_SKILL_ID = 'skill:rrmaram2000/matlab-toolbox-skills/matlab-medical-imaging-toolbox-v2-d34fe022'
 const FORMAL_CLI_WITH_ENV_ID = 'cli:arcinstitute/sragent/sragent-3af3a53a'
+const FORMAL_REMOTE_CONFIGURE_ID = 'mcp:u14app/deep-research/deep-research'
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
@@ -97,13 +101,14 @@ test('system layer checks all 3 official files, user layer manages formal<->cand
     assert.equal(drySysJson.systemLayer.systemReady, true)
     assert.equal(drySysJson.repairGuidance, undefined)
 
-    // 3b. Missing API key (status=configure) must NOT auto-demote a healthy Formal entry to candidate
-    const envNoLlmKeys = { ...env, OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', GOOGLE_API_KEY: '' }
-    const cfgRun = await runCli(['install', FORMAL_CLI_WITH_ENV_ID, '--no-user-path', '--json'], envNoLlmKeys)
+    // 3b. Remote-endpoint missing configuration (status=configure) must NOT auto-demote a healthy Formal entry to candidate
+    const envNoRemoteUrl = { ...env, DEEP_RESEARCH_MCP_URL: '' }
+    const cfgRun = await runCli(['install', FORMAL_REMOTE_CONFIGURE_ID, '--no-user-path', '--json'], envNoRemoteUrl)
     assert.equal(cfgRun.exitCode, 0, cfgRun.stderr || cfgRun.stdout)
     const cfgJson = JSON.parse(cfgRun.stdout)
     assert.equal(cfgJson.status, 'configure')
     assert.equal(cfgJson.autoDemotedToCandidate, undefined)
+    assert.equal(cfgJson.credentialGatedStartupDeferred, undefined)
     assert.equal(cfgJson.entry.effectiveTrust, 'formal')
     assert.equal(cfgJson.repairGuidance, undefined)
 
@@ -284,5 +289,186 @@ test('user install overrides enforce parser boundaries, symlink rejection, env r
     assert.deepEqual(promoted.row.install?.requiredEnvRefs, ['EXAMPLE_API_KEY'])
   } finally {
     await rm(work, { recursive: true, force: true })
+  }
+})
+
+test('entry QA policy and system layer decouple verified installability from runtime user credentials', async () => {
+  const identity = 'a'.repeat(64)
+  const evidence = 'b'.repeat(64)
+  const accepted = parseEntryQaPolicy({
+    schemaVersion: 1,
+    records: {
+      [identity]: {
+        stableId: 'entry:example/repo:mcp:pypi:pkg:tool',
+        status: 'installed',
+        observedAt: '2026-12-10T09:50:56.000Z',
+        verificationMode: 'installation',
+        installation: 'passed',
+        startup: 'requires-credentials',
+        evidenceSha256: evidence,
+        eligible: true,
+      },
+    },
+  })
+  assert.equal(accepted.records[identity]?.eligible, true)
+  assert.equal(accepted.records[identity]?.startup, 'requires-credentials')
+
+  // Unverified or failed startup must still be rejected for eligible:true
+  for (const badStartup of ['unverified', 'failed', 'timeout']) {
+    assert.throws(() => parseEntryQaPolicy({
+      schemaVersion: 1,
+      records: {
+        [identity]: {
+          stableId: 'entry:example/repo:mcp:pypi:pkg:tool',
+          status: 'installed',
+          observedAt: '2026-12-10T09:50:56.000Z',
+          verificationMode: 'installation',
+          installation: 'passed',
+          startup: badStartup,
+          evidenceSha256: evidence,
+          eligible: true,
+        },
+      },
+    }), /cannot authorize unverified/)
+  }
+
+  // Promoted Formal · Configure entries are systemReady and installable without --allow-unreviewed
+  const [entryIndex, catalog, qaPolicy] = await Promise.all([
+    loadEntryIndex(),
+    loadCatalog(),
+    loadEntryQaPolicy(ROOT),
+  ])
+  for (const entryId of [
+    'mcp:awslabs/mcp/create_fhir_resource',
+    'mcp:mims-harvard/tooluniverse/addgene_get_plasmid',
+    'mcp:shashankswe2020-ux/whoop-mcp/get_recovery_collection',
+    'cli:jimmc414/kosmos/scientific-writer-d131c6f5',
+  ]) {
+    const entry = findEntry(entryIndex, entryId)
+    assert.ok(entry, `missing promoted entry ${entryId}`)
+    assert.equal(entry.trust, 'formal', `${entryId} should be formal`)
+    assert.equal(entry.install?.installability, 'configure', `${entryId} should be configure`)
+    assert.equal(entry.install?.requiresAllowUnreviewed, false, `${entryId} should not require --allow-unreviewed`)
+    assert.ok((entry.install?.requiredEnvRefs?.length ?? 0) > 0, `${entryId} should declare requiredEnvRefs`)
+    const sys = resolveSystemInstallRecord(entry, catalog, qaPolicy)
+    assert.equal(sys.systemReady, true, `${entryId} should be systemReady`)
+    assert.equal(sys.pluginSpecPresent, true, `${entryId} should match a plugin YAML`)
+    assert.equal(sys.qaPolicyRecord?.startup, 'requires-credentials', `${entryId} QA startup should be requires-credentials`)
+  }
+
+  // Dry-run works without --allow-unreviewed
+  const dryRun = await runCli(['install', 'mcp:awslabs/mcp/create_fhir_resource', '--dry-run', '--json'], {})
+  assert.equal(dryRun.exitCode, 0, dryRun.stderr)
+  const parsed = JSON.parse(dryRun.stdout)
+  assert.equal(parsed.entry.officialTrust, 'formal')
+  assert.equal(parsed.plan.requiresAllowUnreviewed, false)
+  assert.ok(parsed.entry.requiredEnvRefs.length > 0)
+})
+
+test('install rules avoid transient lockouts, honor explicit catalog overrides, support repair --sandbox, and rebind all 7 digest files', async () => {
+  // 1. Transient vs deterministic error classification
+  assert.equal(isTransientInstallFailure('fetch failed: ECONNRESET'), true)
+  assert.equal(isTransientInstallFailure('HTTP 503 Service Unavailable'), true)
+  assert.equal(isTransientInstallFailure('installation budget timed out'), true)
+  assert.equal(isTransientInstallFailure('upstream-repository-unavailable: HTTP 404'), false)
+  assert.equal(isTransientInstallFailure('platform-unsupported: Linux only'), false)
+  assert.equal(isTransientInstallFailure('npm integrity mismatch'), false)
+
+  // 2. Unified missing-key deferral for all local-installable Formal MCP/CLI (not remote URLs or dry-runs)
+  const [entryIndex, catalog, qaPolicy] = await Promise.all([
+    loadEntryIndex(),
+    loadCatalog(),
+    loadEntryQaPolicy(ROOT),
+  ])
+  const sragent = findEntry(entryIndex, FORMAL_CLI_WITH_ENV_ID)
+  assert.ok(sragent)
+  const srSys = resolveSystemInstallRecord(sragent, catalog, qaPolicy)
+  assert.equal(shouldDeferCredentialGatedStartup({
+    dryRun: false,
+    installOnly: false,
+    entry: sragent,
+    pluginSpecSpecifier: srSys.pluginSpecSpecifier ?? undefined,
+    resolvedSource: sragent.install?.source,
+    missingEnvRefs: ['OPENAI_API_KEY'],
+  }), true)
+  assert.equal(shouldDeferCredentialGatedStartup({
+    dryRun: true,
+    installOnly: false,
+    entry: sragent,
+    pluginSpecSpecifier: srSys.pluginSpecSpecifier ?? undefined,
+    resolvedSource: sragent.install?.source,
+    missingEnvRefs: ['OPENAI_API_KEY'],
+  }), false)
+  assert.equal(shouldDeferCredentialGatedStartup({
+    dryRun: false,
+    installOnly: false,
+    entry: sragent,
+    pluginSpecSpecifier: 'mcp+https://example.com/mcp',
+    resolvedSource: 'mcp+https://example.com/mcp',
+    missingEnvRefs: ['OPENAI_API_KEY'],
+  }), false)
+
+  // 3. Explicit user catalog override (--server-name on local npm MCP) is honored instead of rejected
+  const overrideDry = await runCli([
+    'install', 'mcp:shashankswe2020-ux/whoop-mcp/get_recovery_collection',
+    '--server-name', 'custom-whoop-local', '--dry-run', '--json',
+  ], {})
+  assert.equal(overrideDry.exitCode, 0, overrideDry.stderr || overrideDry.stdout)
+  const overrideJson = JSON.parse(overrideDry.stdout)
+  assert.equal(overrideJson.installLayer, 'user-explicit')
+  assert.equal(overrideJson.plan.details.serverName, 'custom-whoop-local')
+  assert.equal(overrideJson.plan.verification, 'automatic-inspection')
+
+  // 4. Auto-demoted official Formal allows direct retry without --allow-unreviewed and auto-restores formal;
+  //    repair run --sandbox isolates and cleans up cleanly.
+  const work = await mkdtemp(join(tmpdir(), 'sage-rules-flexible-'))
+  try {
+    const overridesPath = join(work, 'install-overrides.json')
+    const dshHome = join(work, 'dsh-home')
+    const userInv = join(work, 'user-inventory')
+    const env = {
+      DSH_HOME: dshHome,
+      DSH_MED_USER_INVENTORY: userInv,
+      DSH_MED_USER_INSTALL_OVERRIDES: overridesPath,
+    }
+    const formalSkill = findEntry(entryIndex, FORMAL_SKILL_ID)
+    assert.ok(formalSkill)
+    await recordUserInstallDemotion({
+      entry: formalSkill,
+      officialTrust: 'formal',
+      reason: 'previous deterministic failure',
+      autoDemoted: true,
+      overridesPath,
+    })
+    const retryRun = await runCli(['install', FORMAL_SKILL_ID, '--no-user-path', '--json'], env)
+    assert.equal(retryRun.exitCode, 0, retryRun.stderr || retryRun.stdout)
+    const retryJson = JSON.parse(retryRun.stdout)
+    assert.equal(retryJson.status, 'installed')
+    assert.equal(retryJson.autoPromotedToFormal, true)
+    assert.equal(retryJson.entry.effectiveTrust, 'formal')
+
+    const sandboxDir = join(work, 'repair-sandbox')
+    const repairSandbox = await runCli(['repair', 'run', FORMAL_SKILL_ID, '--sandbox', sandboxDir, '--json'], env)
+    assert.equal(repairSandbox.exitCode, 0, repairSandbox.stderr || repairSandbox.stdout)
+    const repairSbJson = JSON.parse(repairSandbox.stdout)
+    assert.equal(repairSbJson.status, 'repaired')
+    assert.equal(repairSbJson.roundResults[0].sandboxCleaned, true)
+    assert.equal(existsSync(join(sandboxDir, 'round-1')), false)
+  } finally {
+    await rm(work, { recursive: true, force: true })
+  }
+
+  // 5. Data-driven unavailable upstream lookup & 7-file catalog rebind preview
+  const unavailable = lookupUnavailableUpstream('jaechang-hits', 'SciAgent-Skills', 'fe505cae14d20b6c33be2e49666425be98f005bb')
+  assert.ok(unavailable)
+  assert.match(unavailable.reason, /upstream-repository-unavailable/)
+
+  const rebindPreview = await runCli(['catalog', 'rebind', '--json'], {})
+  assert.equal(rebindPreview.exitCode, 0, rebindPreview.stderr || rebindPreview.stdout)
+  const rebindJson = JSON.parse(rebindPreview.stdout)
+  assert.equal(rebindJson.status, 'preview')
+  assert.equal(rebindJson.files.length, 7)
+  for (const row of rebindJson.files) {
+    assert.equal(row.beforeSha256, row.afterSha256, `digest drift on ${row.path}`)
   }
 })

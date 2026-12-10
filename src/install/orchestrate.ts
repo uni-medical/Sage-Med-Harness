@@ -31,6 +31,7 @@ import { searchBoostSource } from '../catalog/dsh-plugin-search-boost.js'
 import { inspectRemoteMcpAccess, probeRemoteMcpTools } from '../runtime/mcp.js'
 import { readIntakeFile } from '../entry/entry-intake-state.js'
 import { ConfigureRequiredError, configureEnvNames, githubIdentity, isConfigureFailure, isRegistryMiss, isSkillSizeLimitError, missingRequiredArgs } from './source-fallback.js'
+import { lookupUnavailableUpstream } from './upstream-availability.js'
 import { dshArgv, npmArgv, remainingProcessTimeout, run, withProcessDeadline, withProcessRecovery } from '../shared/process.js'
 import { SKILL_IGNORED_DIRECTORIES, SKILL_TREE_MAX_RESPONSE_BYTES } from './skill-limits.js'
 import { isPlaceholderVersion, isUsableEnvName, isLocalMcpEnvReference } from '../ecosystem/pipeline-fields.js'
@@ -497,13 +498,14 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
     if (locator === undefined) throw new Error('Skill installation requires a GitHub repository or tree URL')
     const github = inferred.github ?? await resolveGithub(locator, fetcher)
     const catalogSkill = locator.skill ?? (locator.subpath === undefined ? undefined : locator.subpath === '.' ? github.repo : basename(locator.subpath))
-    if (inferred.catalog !== undefined && options.skill !== undefined && options.skill !== catalogSkill) throw new Error('--skill cannot override the reviewed catalog selection')
+    const skillOverridden = inferred.catalog !== undefined && options.skill !== undefined && options.skill !== catalogSkill
+    if (skillOverridden && !options.allowCatalogOverride) throw new Error('--skill cannot override the reviewed catalog selection')
     const selected = options.skill ?? github.skill ?? (github.subpath === undefined ? undefined : github.subpath === '.' ? github.repo : basename(github.subpath))
     const name = skillDirectoryName(selected ?? github.repo)
     const destination = join(home, 'skills', name)
-    const archive = reviewedSkillArchive(github.repositoryUrl, github.revision, github.subpath)
-    const deadUpstream = archive === undefined && github.owner.toLowerCase() === 'jaechang-hits'
-      && github.repo.toLowerCase() === 'sciagent-skills' && github.revision === 'fe505cae14d20b6c33be2e49666425be98f005bb'
+    const archive = skillOverridden ? undefined : reviewedSkillArchive(github.repositoryUrl, github.revision, github.subpath)
+    const unavailableUpstream = archive === undefined ? lookupUnavailableUpstream(github.owner, github.repo, github.revision) : undefined
+    const deadUpstream = unavailableUpstream !== undefined
     return {
       type,
       requestedSource,
@@ -511,14 +513,21 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
       revision: github.revision,
       destination,
       ...(deadUpstream ? { installability: 'unsupported' as const } : {}),
-      verification: inferred.catalog === undefined ? 'automatic-inspection' : 'catalog-reviewed',
+      verification: inferred.catalog === undefined || skillOverridden ? 'automatic-inspection' : 'catalog-reviewed',
       requiresAllowUnreviewed: inferred.catalog === undefined,
       actions: deadUpstream ? [] : [archive === undefined ? `fetch exact Git commit ${github.revision}` : `verify and read the packaged Skill archive ${archive.file}`, `audit and copy one Skill into ${destination}`],
-      warnings: deadUpstream ? ['Upstream GitHub repository jaechang-hits/SciAgent-Skills (commit fe505cae) returns HTTP 404 and has no offline archive.'] : inferred.catalog === undefined ? ['Skill files are copied but never executed during installation; their instructions and scripts remain unreviewed.'] : ['Catalog review does not establish medical or clinical validity.'],
+      warnings: deadUpstream
+        ? [unavailableUpstream.reason]
+        : inferred.catalog === undefined
+          ? ['Skill files are copied but never executed during installation; their instructions and scripts remain unreviewed.']
+          : [
+              ...(skillOverridden ? ['Using user-supplied --skill override over the reviewed catalog selection.'] : []),
+              'Catalog review does not establish medical or clinical validity.',
+            ],
       details: {
         repository: github.repositoryUrl,
         revision: github.revision,
-        ...(deadUpstream ? { unsupportedReason: 'upstream-repository-unavailable: GitHub repository jaechang-hits/SciAgent-Skills (commit fe505cae) returns HTTP 404 and has no offline archive.' } : {}),
+        ...(deadUpstream ? { unsupportedReason: unavailableUpstream.reason } : {}),
         ...(archive === undefined ? {} : { skillSourceArchive: archive.file, sourceIntegrity: `sha256:${archive.sha256}` }),
         ...(github.subpath === undefined ? {} : { subpath: github.subpath }),
         ...(selected === undefined ? {} : { skill: selected }),
@@ -535,43 +544,74 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
     const effectiveSource = inferred.catalog?.install.specifier ?? requestedSource
     const destination = join(home, 'cordis.patch.yml')
     const reviewedGithub = inferred.catalog === undefined ? undefined : parseGithubLocator(effectiveSource)
+    const applyUserServerName = (fallback: string): { serverName: string; overridden: boolean } => {
+      if (options.serverName === undefined || options.serverName === fallback) return { serverName: fallback, overridden: false }
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(options.serverName)) throw new Error('--server-name contains unsupported characters')
+      return { serverName: options.serverName, overridden: true }
+    }
     if (taiwanHealthMcp) {
-      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (!options.allowCatalogOverride && (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined)) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (options.headerBindings !== undefined) throw new Error('--header-env and --header-prefix are only valid for remote MCP installs')
       const pin = TAIWAN_HEALTH_MCP
-      return githubSourcePackagePlan(type, requestedSource, { repository: pin.repository, revision: pin.revision,
-        packageName: pin.packageName, version: pin.version, directory: pin.directory, bin: pin.bin,
+      const plan = githubSourcePackagePlan(type, requestedSource, { repository: pin.repository, revision: pin.revision,
+        packageName: pin.packageName, version: pin.version, directory: pin.directory, bin: options.bin ?? pin.bin,
         sourceManifest: pin.manifest, sourceEvidence: { ...pin.sourceEvidence } }, 'npm', home, catalog)
+      const sn = applyUserServerName(plan.details.serverName ?? pin.bin)
+      if (sn.overridden || (options.bin !== undefined && options.bin !== pin.bin)) {
+        return { ...plan, verification: 'automatic-inspection', warnings: [...plan.warnings, 'Using user-supplied install override over the reviewed catalog defaults.'], details: { ...plan.details, serverName: sn.serverName } }
+      }
+      return plan
     }
     if (catalog !== undefined && isAppleHealthClickHouseDistribution(catalog)) {
-      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
-      return githubSourcePackagePlan(type, requestedSource, {
+      if (!options.allowCatalogOverride && (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined)) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (options.headerBindings !== undefined) throw new Error('--header-env and --header-prefix are only valid for remote MCP installs')
+      const plan = githubSourcePackagePlan(type, requestedSource, {
         repository: catalog.source.repository, revision: APPLE_HEALTH_CLICKHOUSE.revision,
         packageName: APPLE_HEALTH_MCP_SOURCE.packageName, version: APPLE_HEALTH_MCP_SOURCE.version,
-        bin: 'start', pythonRequirements: ['fastmcp>=2.10'], sourceManifest: 'pyproject.toml',
+        bin: options.bin ?? 'start', pythonRequirements: ['fastmcp>=2.10'], sourceManifest: 'pyproject.toml',
         sourceEvidence: { 'pyproject.toml': APPLE_HEALTH_CLICKHOUSE.manifestSha256 },
       }, 'python', home, catalog)
+      const sn = applyUserServerName(plan.details.serverName ?? 'apple-health')
+      if (sn.overridden || (options.bin !== undefined && options.bin !== 'start')) {
+        return { ...plan, verification: 'automatic-inspection', warnings: [...plan.warnings, 'Using user-supplied install override over the reviewed catalog defaults.'], details: { ...plan.details, serverName: sn.serverName } }
+      }
+      return plan
     }
     if (catalog !== undefined && isOpenMedMcpDistribution(catalog)) {
-      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (!options.allowCatalogOverride && (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined)) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (options.headerBindings !== undefined) throw new Error('--header-env and --header-prefix are only valid for remote MCP installs')
       const pin = OPENMED_MCP
-      return githubSourcePackagePlan(type, requestedSource, {
+      const plan = githubSourcePackagePlan(type, requestedSource, {
         repository: pin.repository, revision: pin.revision, packageName: pin.packageName, version: pin.version,
-        bin: pin.entrypoint, pythonRequirements: [...pin.requirements], sourceManifest: 'pyproject.toml', sourceEvidence: { ...pin.files },
+        bin: options.bin ?? pin.entrypoint, pythonRequirements: [...pin.requirements], sourceManifest: 'pyproject.toml', sourceEvidence: { ...pin.files },
       }, 'python', home, catalog)
+      const sn = applyUserServerName(plan.details.serverName ?? pin.entrypoint)
+      if (sn.overridden || (options.bin !== undefined && options.bin !== pin.entrypoint)) {
+        return { ...plan, verification: 'automatic-inspection', warnings: [...plan.warnings, 'Using user-supplied install override over the reviewed catalog defaults.'], details: { ...plan.details, serverName: sn.serverName } }
+      }
+      return plan
     }
     if (catalog !== undefined && everyCureMcp) {
-      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (!options.allowCatalogOverride && (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined)) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (options.headerBindings !== undefined) throw new Error('--header-env and --header-prefix are only valid for remote MCP installs')
       const pin = MEDICAL_MCPS_NATIVE_SOURCE
-      return githubSourcePackagePlan(type, requestedSource, {
+      const plan = githubSourcePackagePlan(type, requestedSource, {
         repository: pin.repository, revision: pin.revision, packageName: pin.packageName, version: pin.version,
-        bin: EVERYCURE_MCP.entrypoint, pythonRequirements: ['neo4j==6.0.3', 'bmt==1.4.6'], sourceManifest: 'pyproject.toml',
+        bin: options.bin ?? EVERYCURE_MCP.entrypoint, pythonRequirements: ['neo4j==6.0.3', 'bmt==1.4.6'], sourceManifest: 'pyproject.toml',
         sourceEvidence: { 'pyproject.toml': pin.manifestSha256, ...EVERYCURE_MCP.originalFiles },
       }, 'python', home, catalog)
+      const sn = applyUserServerName(plan.details.serverName ?? EVERYCURE_MCP.entrypoint)
+      if (sn.overridden || (options.bin !== undefined && options.bin !== EVERYCURE_MCP.entrypoint)) {
+        return { ...plan, verification: 'automatic-inspection', warnings: [...plan.warnings, 'Using user-supplied install override over the reviewed catalog defaults.'], details: { ...plan.details, serverName: sn.serverName } }
+      }
+      return plan
     }
     if (reviewedGithub !== undefined && inferred.catalog?.install.sourcePaths !== undefined) {
-      if (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (!options.allowCatalogOverride && (options.bin !== undefined || options.serverName !== undefined || options.headerBindings !== undefined)) throw new Error('reviewed GitHub MCP install options cannot override the catalog plan')
+      if (options.headerBindings !== undefined) throw new Error('--header-env and --header-prefix are only valid for remote MCP installs')
       if (reviewedGithub.ref !== inferred.catalog.source.revision) throw new Error('catalog GitHub MCP source no longer matches its reviewed revision')
-      const serverName = inferred.catalog.install.serverName!
+      const sn = applyUserServerName(inferred.catalog.install.serverName!)
+      const serverName = sn.serverName
       const overlay = isPdbMcpDistribution(inferred.catalog)
         ? { integrity: PDB_MCP.installedSourceIntegrity, action: 'apply the reviewed Protein Data Bank stdio and RCSB readers' }
         : isAppleHealthDuckDbDistribution(inferred.catalog)
@@ -589,12 +629,15 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
         resolvedSource: effectiveSource,
         revision: inferred.catalog.source.revision,
         destination,
-        verification: 'catalog-reviewed',
+        verification: sn.overridden ? 'automatic-inspection' : 'catalog-reviewed',
         requiresAllowUnreviewed: false,
         actions: [`fetch exact Git commit ${inferred.catalog.source.revision} with only the reviewed source paths`,
           ...(overlay === undefined ? [] : [overlay.action]),
           'install exact Python requirements into an isolated provider', 'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
-        warnings: ['The selected source and direct Python requirements are fixed; dependency wheels are resolved and recorded during isolated installation. MCP verification does not establish medical or clinical validity.'],
+        warnings: [
+          ...(sn.overridden ? ['Using user-supplied --server-name override over the reviewed catalog defaults.'] : []),
+          'The selected source and direct Python requirements are fixed; dependency wheels are resolved and recorded during isolated installation. MCP verification does not establish medical or clinical validity.',
+        ],
         details: {
           transport: 'stdio', providerKind: 'github-python', providerPath,
           repository: inferred.catalog.source.repository, sourcePaths: inferred.catalog.install.sourcePaths,
@@ -607,10 +650,11 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
       }
     }
     const catalogNpm = inferred.catalog === undefined ? undefined : parseNpmLocator(inferred.catalog.install.specifier)
-    if (inferred.catalog !== undefined && options.bin !== undefined && options.bin !== catalogNpm?.bin) throw new Error('--bin cannot override the reviewed catalog selection')
+    const npmBinOverridden = inferred.catalog !== undefined && options.bin !== undefined && options.bin !== catalogNpm?.bin
+    if (npmBinOverridden && !options.allowCatalogOverride) throw new Error('--bin cannot override the reviewed catalog selection')
     const npmLocator = parseNpmLocator(effectiveSource, options.bin)
     if (npmLocator !== undefined) {
-      if (options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('--server-name, --header-env and --header-prefix are only valid for remote MCP installs')
+      if (options.headerBindings !== undefined || (!options.allowCatalogOverride && options.serverName !== undefined)) throw new Error('--server-name, --header-env and --header-prefix are only valid for remote MCP installs')
       let npm: NpmResolution
       try {
         npm = await resolveNpm(effectiveSource, options.bin, cwd, options.run ?? run)
@@ -644,8 +688,11 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
       const reviewedLockSha256 = lock?.lockSha256
       const oathCompact = isReviewedOathCompactTool(catalog?.source.repository, catalog?.source.revision, (options.mcpExpectedTool ?? options.catalogMcpTool))
         && args.length === 0 && isReviewedOathArtifact(npm, reviewedLockSha256)
-      const serverName = sqliteLock !== undefined ? BIOMCP_SQLITE.serverName : oathCompact ? OATH_MCP.compactServerName
+      const defaultNpmServerName = sqliteLock !== undefined ? BIOMCP_SQLITE.serverName : oathCompact ? OATH_MCP.compactServerName
         : analysisMode?.serverName ?? catalogInstall?.serverName ?? npmLocator.serverName ?? slug(npm.bin).slice(0, 32)
+      const npmSn = applyUserServerName(defaultNpmServerName)
+      const serverName = npmSn.serverName
+      const npmUserOverridden = npmBinOverridden || npmSn.overridden
       const envRefs = sqliteLock !== undefined ? [BIOMCP_SQLITE.pathEnv]
         : oathCompact ? catalogInstall?.envRefs?.filter(name => name !== OATH_MCP.modeEnv) : analysisMode?.envRefs ?? catalogInstall?.envRefs
       const requiredEnvRefs = sqliteLock !== undefined ? [BIOMCP_SQLITE.pathEnv]
@@ -673,12 +720,15 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
         resolvedSource: `npm:${npm.packageName}@${npm.version}?bin=${encodeURIComponent(npm.bin)}`,
         ...(fhirDsl ? { revision: FHIR_DSL.revision } : {}),
         destination,
-        verification: inferred.catalog === undefined ? 'provider-metadata' : 'catalog-reviewed',
+        verification: inferred.catalog === undefined ? 'provider-metadata' : (npmUserOverridden ? 'automatic-inspection' : 'catalog-reviewed'),
         requiresAllowUnreviewed: inferred.catalog === undefined,
         actions: [`install ${npm.packageName}@${npm.version} into an isolated provider`,
           ...(managedR ? ['fetch and verify the pinned WebR package mirror'] : []),
           'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
-        warnings: ['MCP protocol verification does not establish medical or clinical validity.'],
+        warnings: [
+          ...(npmUserOverridden ? ['Using user-supplied install override over the reviewed catalog defaults.'] : []),
+          'MCP protocol verification does not establish medical or clinical validity.',
+        ],
         details: { transport: 'stdio', providerKind: 'npm', providerPath, packageName: npm.packageName, version: npm.version, bin: npm.bin, binEntrypoint: npm.binEntrypoint, integrity: npm.integrity, ...(lock?.lockIntegrity === undefined || reviewedLockFile === undefined ? {} : { lockIntegrity: lock.lockIntegrity }), ...(reviewedLockFile === undefined ? {} : { lockFilePath: catalogLockPath(reviewedLockFile, options.catalogDirectory), lockFileSha256: reviewedLockSha256! }), serverName, args,
           ...(envRefs === undefined && configurationRefs.length === 0 && analysisRefs.length === 0 ? {} : { envRefs: [...new Set([...(envRefs ?? []), ...configurationRefs, ...analysisRefs])] }),
           ...(npmRuntimeRequirements.length === 0 ? {} : { npmRuntimeRequirements }),
@@ -696,7 +746,7 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
     if (inspectedGithubMcp !== undefined) return inspectedGithubMcp
     const pypiLocator = parsePypiLocator(effectiveSource)
     if (pypiLocator !== undefined) {
-      if (options.serverName !== undefined || options.headerBindings !== undefined) throw new Error('--server-name, --header-env and --header-prefix are only valid for remote MCP installs')
+      if (options.headerBindings !== undefined || (!options.allowCatalogOverride && options.serverName !== undefined)) throw new Error('--server-name, --header-env and --header-prefix are only valid for remote MCP installs')
       let python: PypiResolution
       try {
         python = await resolvePypi(effectiveSource, fetcher, inferred.catalog, options)
@@ -720,8 +770,10 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
         && inferred.catalog.source.repository.toLowerCase() === TOOLUNIVERSE_OXO.repository
         && reviewedToolUniverseOxoTool({ ...python, revision: inferred.catalog.source.revision }, options.mcpToolSelection?.name)
       // 数据：原共享Provider与Census依赖闭包；算法：为Census选择独立服务名/选择文件，允许它和原工具同时挂载。
-      const serverName = oxo ? TOOLUNIVERSE_OXO.serverName
+      const defaultPypiServerName = oxo ? TOOLUNIVERSE_OXO.serverName
         : censusRequirements.length === 0 ? python.serverName : `${python.serverName}-cellxgene`
+      const pypiSn = applyUserServerName(defaultPypiServerName)
+      const serverName = pypiSn.serverName
       const toolSelection = toolUniverseSelectionPlan(options.mcpToolSelection, inferred.catalog, home, serverName)
       if (oxo && toolSelection !== undefined) toolSelection.args.push(...toolUniverseOxoArgs(toolSelection.runtimeDirectory))
       const pin = sourceFallbackPin(options, inferred.catalog)
@@ -747,14 +799,19 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
         resolvedSource: `pypi:${python.packageName}@${python.version}?entrypoint=${encodeURIComponent(python.entrypoint)}`,
         ...(retainRevision ? { revision: inferred.catalog!.source.revision } : {}),
         destination,
-        verification: inferred.catalog === undefined ? 'provider-metadata' : 'catalog-reviewed',
+        verification: inferred.catalog === undefined ? 'provider-metadata' : (pypiSn.overridden ? 'automatic-inspection' : 'catalog-reviewed'),
         requiresAllowUnreviewed: inferred.catalog === undefined,
         actions: [`download and verify ${python.wheelFilename}`, `install ${python.packageName}==${python.version} into an isolated venv`, ...(inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? ['apply the reviewed ToolUniverse dependency compatibility policy'] : []), ...(toolSelection === undefined ? [] : [`enable ToolUniverse Tool '${toolSelection.selectedTool}' in the shared Provider`]), 'require MCP initialize and tools/list over stdio', `add local MCP '${serverName}' to the global DSH patch`],
-        warnings: [...(inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? ['ToolUniverse 1.4.1 declares markitdown[all] unconditionally; optional document-conversion extras are not installed by this compatibility policy.'] : []), 'MCP protocol verification does not establish medical or clinical validity.'],
+        warnings: [
+          ...(pypiSn.overridden ? ['Using user-supplied --server-name override over the reviewed catalog defaults.'] : []),
+          ...(inferred.catalog?.install.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1' ? ['ToolUniverse 1.4.1 declares markitdown[all] unconditionally; optional document-conversion extras are not installed by this compatibility policy.'] : []),
+          'MCP protocol verification does not establish medical or clinical validity.',
+        ],
         details: { transport: 'stdio', providerKind: 'pypi', providerPath, packageName: python.packageName, version: python.version, entrypoint: python.entrypoint, wheelUrl: python.wheelUrl, wheelFilename: python.wheelFilename, integrity: python.integrity, serverName, args: [...new Set([...(toolSelection?.args ?? python.args), ...(pin?.requiredArgs ?? [])])], ...(toolSelection === undefined ? {} : toolSelection), ...(inferred.catalog?.install.envRefs === undefined ? {} : { envRefs: inferred.catalog.install.envRefs }), ...(inferred.catalog?.install.requiredEnvRefs === undefined ? {} : { requiredEnvRefs: inferred.catalog.install.requiredEnvRefs }), ...(pythonRequirements === undefined ? {} : { pythonRequirements }), ...(inferred.catalog?.install.pythonDependencyPolicy === undefined ? {} : { pythonDependencyPolicy: inferred.catalog.install.pythonDependencyPolicy }) },
       }
     }
-    if (inferred.catalog !== undefined && options.serverName !== undefined && options.serverName !== inferred.catalog.install.serverName) throw new Error('--server-name cannot override the reviewed catalog selection')
+    const remoteServerOverridden = inferred.catalog !== undefined && options.serverName !== undefined && options.serverName !== inferred.catalog.install.serverName
+    if (remoteServerOverridden && !options.allowCatalogOverride) throw new Error('--server-name cannot override the reviewed catalog selection')
     const remoteOptions = inferred.catalog?.install.serverName === undefined || options.serverName !== undefined
       ? options
       : { ...options, serverName: inferred.catalog.install.serverName }
@@ -816,7 +873,7 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
       details: {
         transport: 'streamable-http',
         providerKind: 'remote',
-        serverName: inferred.catalog?.install.serverName ?? mcp.serverName,
+        serverName: options.serverName ?? inferred.catalog?.install.serverName ?? mcp.serverName,
         url: mcp.url,
         ...(mcp.headerBindings.length === 0 ? {} : { headerBindings: mcp.headerBindings }),
         ...(missingHeaders.length === 0 ? {} : { requiredHeaders: missingHeaders }),
@@ -830,11 +887,12 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
   const fixedUrl = resolveFixedUrlCli(effectiveCliSource, options)
   const pypiCli = parsePypiLocator(effectiveCliSource)
   if (githubRelease !== undefined || fixedUrl !== undefined) {
-    if (inferred.catalog !== undefined && (options.asset !== undefined || options.entrypoint !== undefined || options.version !== undefined || options.sha256 !== undefined || options.stripComponents !== undefined)) throw new Error('CLI source options cannot override the reviewed catalog artifact')
+    const cliArtifactOverridden = inferred.catalog !== undefined && (options.asset !== undefined || options.entrypoint !== undefined || options.version !== undefined || options.sha256 !== undefined || options.stripComponents !== undefined)
+    if (cliArtifactOverridden && !options.allowCatalogOverride) throw new Error('CLI source options cannot override the reviewed catalog artifact')
     if (githubRelease !== undefined) {
       if (options.bin !== undefined || options.version !== undefined || options.sha256 !== undefined) throw new Error('GitHub Release CLI accepts --asset, --entrypoint and --strip-components, not --bin, --version or --sha256')
-      if (githubRelease.asset !== undefined && options.asset !== undefined && githubRelease.asset !== options.asset) throw new Error('--asset conflicts with the GitHub Release locator')
-      if (githubRelease.entrypoint !== undefined && options.entrypoint !== undefined && githubRelease.entrypoint !== options.entrypoint) throw new Error('--entrypoint conflicts with the GitHub Release locator')
+      if (!options.allowCatalogOverride && githubRelease.asset !== undefined && options.asset !== undefined && githubRelease.asset !== options.asset) throw new Error('--asset conflicts with the GitHub Release locator')
+      if (!options.allowCatalogOverride && githubRelease.entrypoint !== undefined && options.entrypoint !== undefined && githubRelease.entrypoint !== options.entrypoint) throw new Error('--entrypoint conflicts with the GitHub Release locator')
     } else {
       if (options.asset !== undefined || options.bin !== undefined) throw new Error('fixed URL CLI does not accept --asset or --bin')
       if (fixedUrl!.artifactKind === 'binary' && options.stripComponents !== undefined) throw new Error('--strip-components is only valid for an archive CLI')
@@ -887,7 +945,7 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
   }
   if (pypiCli?.kind === 'cli') {
     if (options.bin !== undefined || options.asset !== undefined || options.version !== undefined || options.sha256 !== undefined || options.stripComponents !== undefined) throw new Error('PyPI CLI accepts --entrypoint only; version belongs in the locator')
-    if (options.entrypoint !== undefined && pypiCli.entrypoint !== undefined && options.entrypoint !== pypiCli.entrypoint) throw new Error('--entrypoint conflicts with the PyPI source locator')
+    if (!options.allowCatalogOverride && options.entrypoint !== undefined && pypiCli.entrypoint !== undefined && options.entrypoint !== pypiCli.entrypoint) throw new Error('--entrypoint conflicts with the PyPI source locator')
     const source = options.entrypoint === undefined ? effectiveCliSource : `${effectiveCliSource.split('?')[0]}?kind=cli&entrypoint=${encodeURIComponent(options.entrypoint)}`
     let python: PypiResolution
     try {
@@ -953,7 +1011,8 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
     throw error
   }
   const catalogBin = inferred.catalog === undefined ? undefined : parseNpmLocator(inferred.catalog.install.specifier)?.bin
-  if (inferred.catalog !== undefined && options.bin !== undefined && options.bin !== catalogBin) throw new Error('--bin cannot override the reviewed catalog selection')
+  const npmCliBinOverridden = inferred.catalog !== undefined && options.bin !== undefined && options.bin !== catalogBin
+  if (npmCliBinOverridden && !options.allowCatalogOverride) throw new Error('--bin cannot override the reviewed catalog selection')
   if (inferred.catalog?.install.integrity !== undefined && inferred.catalog.install.integrity !== npm.integrity) throw new Error('npm CLI integrity no longer matches the reviewed catalog entry')
   const providerId = npmCliProviderId(npm, medplumInitializerRecipe(npm))
   const destination = join(home, 'dsh-med', 'providers', 'cli', `npm-${providerId}-${npm.version}`)
@@ -962,10 +1021,13 @@ async function resolveInstallPlan(requestedSource: string, options: InstallOptio
     requestedSource,
     resolvedSource: `npm:${npm.packageName}@${npm.version}?bin=${encodeURIComponent(npm.bin)}`,
     destination,
-    verification: inferred.catalog === undefined ? 'provider-metadata' : 'catalog-reviewed',
+    verification: inferred.catalog === undefined ? 'provider-metadata' : (npmCliBinOverridden ? 'automatic-inspection' : 'catalog-reviewed'),
     requiresAllowUnreviewed: inferred.catalog === undefined,
     actions: [`install ${npm.packageName}@${npm.version} into an isolated npm directory with lifecycle scripts disabled`, 'verify the selected CLI entrypoint', 'activate one managed command for DSH and the terminal'],
-    warnings: [inferred.catalog?.verification.status === 'runtime-tested' ? 'The exact npm package was installed and its selected command was runtime-tested; transitive dependencies remain isolated.' : 'The npm package and transitive dependencies are isolated, but upstream CLI behavior and medical validity are not catalog-reviewed.'],
+    warnings: [
+      ...(npmCliBinOverridden ? ['Using user-supplied --bin override over the reviewed catalog selection.'] : []),
+      inferred.catalog?.verification.status === 'runtime-tested' ? 'The exact npm package was installed and its selected command was runtime-tested; transitive dependencies remain isolated.' : 'The npm package and transitive dependencies are isolated, but upstream CLI behavior and medical validity are not catalog-reviewed.',
+    ],
     details: { providerKind: 'npm', providerPath: destination, packageName: npm.packageName, version: npm.version, bin: npm.bin, binEntrypoint: npm.binEntrypoint, integrity: npm.integrity, providerId },
   }
 }

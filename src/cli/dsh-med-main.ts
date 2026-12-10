@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // LOCKED: false
-import { createHash, randomUUID } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { chmod, mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, parse as parsePath, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadCatalog } from '../catalog/catalog.js'
 import { loadCandidateIndex } from '../catalog/candidate-index.js'
@@ -23,11 +23,16 @@ import {
   type SystemLayerInstallRecord,
   type UserInstallOverrideRow,
   type UserInstallOverrideSpec,
-  type UserInstallQaObservation,
-  type UserInstallStageStatus,
 } from '../entry/user-install-overrides.js'
+import {
+  buildInstallQaObservation,
+  findMissingRequiredEnvRefs,
+  isTransientInstallFailure,
+  parseRemoteHeaderBindings,
+  shouldDeferCredentialGatedStartup,
+  withInstallSandbox,
+} from './install-execution.js'
 import { installComponent, listInstalledComponents, uninstallComponent } from '../install/index.js'
-import type { RemoteMcpHeaderBinding } from '../install/index.js'
 import type { ComponentType } from '../catalog/marketplace-types.js'
 import { assertRevisionReviewMatchesDecisions, assertRevisionReviewMatchesEntryIndex, loadRevisionReview, loadRevisionReviewDecisions } from '../catalog/revision-review.js'
 import { loadEntrySupport, excludedRepositoryReason } from '../entry/entry-support.js'
@@ -184,35 +189,6 @@ function parseOptions(args: string[]): ParsedOptions {
   return options
 }
 
-function assignment(value: string, option: string): [string, string] {
-  const equals = value.indexOf('=')
-  if (equals <= 0) throw new Error(`${option} requires Header=value`)
-  return [value.slice(0, equals), value.slice(equals + 1)]
-}
-
-function remoteHeaderBindings(options: ParsedOptions): RemoteMcpHeaderBinding[] | undefined {
-  if (options.headerEnvs.length === 0 && options.headerPrefixes.length === 0) return undefined
-  const prefixes = new Map<string, string>()
-  for (const value of options.headerPrefixes) {
-    const [name, prefix] = assignment(value, '--header-prefix')
-    const key = name.toLowerCase()
-    if (prefixes.has(key)) throw new Error(`duplicate --header-prefix for ${name}`)
-    prefixes.set(key, prefix)
-  }
-  const seen = new Set<string>()
-  const bindings = options.headerEnvs.map(value => {
-    const [name, valueFromEnv] = assignment(value, '--header-env')
-    const key = name.toLowerCase()
-    if (seen.has(key)) throw new Error(`duplicate --header-env for ${name}`)
-    seen.add(key)
-    const prefix = prefixes.get(key)
-    prefixes.delete(key)
-    return { name, valueFromEnv, ...(prefix === undefined ? {} : { prefix }) }
-  })
-  if (prefixes.size > 0) throw new Error(`--header-prefix has no matching --header-env: ${[...prefixes.keys()].join(', ')}`)
-  return bindings
-}
-
 async function install(source: string, args: string[]): Promise<void> {
   const options = parseOptions(args)
   if (options.types.length > 1) throw new Error('install accepts at most one --type')
@@ -291,7 +267,10 @@ async function install(source: string, args: string[]): Promise<void> {
       entryRequest = entryInstallRequest(officialEntry.install !== undefined ? officialEntry : entry)
       resolvedSource = entryRequest.source
     }
-    if (entry.trust === 'candidate' && !options.allowUnreviewed && !options.dryRun) {
+    const isAutoDemotedOfficialFormal = officialEntry.trust === 'formal'
+      && userOverride?.trust === 'candidate'
+      && userOverride?.autoDemoted === true
+    if (entry.trust === 'candidate' && !isAutoDemotedOfficialFormal && !options.allowUnreviewed && !options.dryRun) {
       throw new Error(`this component is currently candidate (official=${officialEntry.trust}, user=${userOverride?.trust ?? 'none'}); inspect with 'sagemed-cli repair status ${entry.id}', repair locally with 'sagemed-cli repair run ${entry.id}', or repeat with --allow-unreviewed`)
     }
   }
@@ -303,37 +282,20 @@ async function install(source: string, args: string[]): Promise<void> {
   const catalogMcpTool = entry?.type === 'mcp' && entry.sourceName !== undefined
     && (/^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) || isOmicverseRegistryEntry(entry) || isFhirDslEntry(entry)) ? entry.sourceName : undefined
 
-  let sandboxRoot: string | undefined
-  let sandboxDshHome: string | undefined
-  const savedEnv = new Map<string, string | undefined>()
-  if (options.sandbox !== undefined && !options.dryRun) {
-    sandboxRoot = resolve(options.sandbox)
-    if (parsePath(sandboxRoot).root === sandboxRoot || sandboxRoot === resolve(process.cwd())) {
-      throw new Error('--sandbox must point to a dedicated directory, not a filesystem root or current checkout')
-    }
-    sandboxDshHome = join(sandboxRoot, 'dsh-home')
-    const sandboxTmp = join(sandboxRoot, 'tmp')
-    const sandboxCache = join(sandboxRoot, 'cache')
-    await rm(sandboxRoot, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 })
-    await mkdir(sandboxDshHome, { recursive: true })
-    await mkdir(sandboxTmp, { recursive: true })
-    await mkdir(sandboxCache, { recursive: true })
-    const overrides: Record<string, string> = {
-      TMP: sandboxTmp, TEMP: sandboxTmp,
-      PIP_CACHE_DIR: join(sandboxCache, 'pip'),
-      UV_CACHE_DIR: join(sandboxCache, 'uv'),
-      npm_config_cache: join(sandboxCache, 'npm'),
-    }
-    for (const [k, v] of Object.entries(overrides)) {
-      savedEnv.set(k, process.env[k])
-      process.env[k] = v
-    }
-  }
+  const missingRequiredEnvRefs = findMissingRequiredEnvRefs(entry)
+  const deferCredentialGatedStartup = shouldDeferCredentialGatedStartup({
+    dryRun: options.dryRun,
+    installOnly: options.installOnly,
+    entry,
+    pluginSpecSpecifier: systemLayerRecord?.pluginSpecSpecifier ?? undefined,
+    resolvedSource,
+    missingEnvRefs: missingRequiredEnvRefs,
+  })
 
-  const buildInstallCall = (layer: 'system' | 'user', savedSpec?: UserInstallOverrideSpec) => {
+  const buildInstallCall = (layer: 'system' | 'user', sandboxDshHome: string | undefined, savedSpec?: UserInstallOverrideSpec) => {
     const mergedHeaderEnvs = options.headerEnvs.length > 0 ? options.headerEnvs : (layer === 'user' ? (savedSpec?.headerEnvs ?? []) : [])
     const mergedHeaderPrefixes = options.headerPrefixes.length > 0 ? options.headerPrefixes : (layer === 'user' ? (savedSpec?.headerPrefixes ?? []) : [])
-    const headerBindings = remoteHeaderBindings({ ...options, headerEnvs: mergedHeaderEnvs, headerPrefixes: mergedHeaderPrefixes })
+    const headerBindings = parseRemoteHeaderBindings(mergedHeaderEnvs, mergedHeaderPrefixes)
     const targetSource = layer === 'user' && savedSpec?.source !== undefined ? savedSpec.source : resolvedSource
     const targetType = options.types[0] ?? (layer === 'user' ? savedSpec?.type : undefined) ?? entryRequest?.type
     const targetProfile = options.profile ?? (layer === 'user' ? savedSpec?.profile : undefined) ?? entryRequest?.profile
@@ -345,7 +307,7 @@ async function install(source: string, args: string[]): Promise<void> {
     const targetSha256 = options.sha256 ?? (layer === 'user' ? savedSpec?.sha256 : undefined)
     const targetStrip = options.stripComponents ?? (layer === 'user' ? savedSpec?.stripComponents : undefined)
     const targetServerName = options.serverName ?? (layer === 'user' ? savedSpec?.serverName : undefined) ?? entryRequest?.serverName
-    const targetInstallOnly = options.installOnly || (layer === 'user' && savedSpec?.installOnly === true)
+    const targetInstallOnly = options.installOnly || deferCredentialGatedStartup || (layer === 'user' && savedSpec?.installOnly === true)
     const targetEntryTrust = layer === 'system' ? officialEntry?.trust : entry?.trust
     return {
       targetSource,
@@ -372,8 +334,9 @@ async function install(source: string, args: string[]): Promise<void> {
         }),
         verificationMode: (targetInstallOnly ? 'installation' : 'startup') as 'installation' | 'startup',
         allowUnreviewed: options.allowUnreviewed || (generatedEntry && entry?.trust === 'formal') || (layer === 'user' && userOverride?.trust === 'formal'),
+        ...(layer !== 'system' || hasExplicitCliOverrides ? { allowCatalogOverride: true } : {}),
         ...(targetEntryTrust === undefined ? {} : { entryTrust: targetEntryTrust }),
-        configureUserPath: !options.noUserPath && sandboxRoot === undefined,
+        configureUserPath: !options.noUserPath && sandboxDshHome === undefined,
         ...(sandboxDshHome !== undefined ? { dshHome: sandboxDshHome } : options.noUserPath ? {dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh'))} : {}),
       },
       savedSpecUsed: layer === 'user' ? savedSpec : undefined,
@@ -406,46 +369,18 @@ async function install(source: string, args: string[]): Promise<void> {
 
   let installLayer: 'system' | 'user-fallback' | 'user-explicit' = hasExplicitCliOverrides ? 'user-explicit' : (trySystemFirst ? 'system' : 'user-fallback')
   let systemLayerFailure: string | undefined
-  let outcome: Awaited<ReturnType<typeof installComponent>>
-  let activeVerificationMode: 'installation' | 'startup' = options.installOnly ? 'installation' : 'startup'
+  let outcome!: Awaited<ReturnType<typeof installComponent>>
+  let activeVerificationMode: 'installation' | 'startup' = (options.installOnly || deferCredentialGatedStartup) ? 'installation' : 'startup'
 
-  const toStage = (value: string | undefined, fallback: UserInstallStageStatus): UserInstallStageStatus =>
-    (['passed', 'failed', 'timeout', 'configure', 'unverified', 'skipped', 'not-applicable', 'not-run'] as const).includes(value as UserInstallStageStatus)
-      ? (value as UserInstallStageStatus)
-      : fallback
-
-  const outcomeToQa = (result: Awaited<ReturnType<typeof installComponent>>, layer: InstallReceiptLayer, verificationMode: 'installation' | 'startup'): UserInstallQaObservation => ({
-    layer,
-    status: result.status === 'installed' ? 'installed' : result.status === 'configure' ? 'configure' : 'failed',
-    observedAt: new Date().toISOString(),
-    verificationMode,
-    installation: toStage(result.stages?.installation.status, result.status === 'installed' ? 'passed' : 'failed'),
-    activation: toStage(result.stages?.activation.status, result.status === 'installed' ? 'passed' : 'unverified'),
-    startup: toStage(result.stages?.startup.status, result.status === 'installed' ? 'passed' : 'failed'),
-    ...(result.installationId ? { installationId: result.installationId } : {}),
-    ...(result.installedPath ? { installedPath: result.installedPath } : {}),
-    receiptSha256: createHash('sha256').update(JSON.stringify({
-      entryId: entry?.id ?? source,
-      layer,
-      status: result.status,
-      installationId: result.installationId ?? null,
-      resolvedSource: result.plan.resolvedSource,
-      stages: result.stages ?? null,
-      tools: result.tools ?? null,
-    })).digest('hex'),
-    ...(result.tools?.length ? { tools: result.tools } : {}),
-    ...(result.error ? { error: result.error.slice(0, 4000) } : {}),
-  })
-
-  try {
+  const sandboxRun = await withInstallSandbox(options.sandbox, options.dryRun, async sandboxDshHome => {
     if (trySystemFirst) {
-      const sysCall = buildInstallCall('system')
+      const sysCall = buildInstallCall('system', sandboxDshHome)
       activeVerificationMode = sysCall.verificationMode
       try {
         outcome = await installComponent(sysCall.targetSource, sysCall.installOptions)
         if (!options.dryRun && !generatedEntry && officialEntry && outcome.status !== 'installed' && outcome.status !== 'configure' && hasUsableUserFallback) {
           systemLayerFailure = outcome.error ?? `system-layer install returned ${outcome.status}`
-          const userCall = buildInstallCall('user', savedUserSpec)
+          const userCall = buildInstallCall('user', sandboxDshHome, savedUserSpec)
           activeVerificationMode = userCall.verificationMode
           installLayer = 'user-fallback'
           outcome = await installComponent(userCall.targetSource, userCall.installOptions)
@@ -454,14 +389,14 @@ async function install(source: string, args: string[]): Promise<void> {
         const message = error instanceof Error ? error.message : String(error)
         if (!options.dryRun && !generatedEntry && officialEntry && hasUsableUserFallback) {
           systemLayerFailure = message
-          const userCall = buildInstallCall('user', savedUserSpec)
+          const userCall = buildInstallCall('user', sandboxDshHome, savedUserSpec)
           activeVerificationMode = userCall.verificationMode
           installLayer = 'user-fallback'
           try {
             outcome = await installComponent(userCall.targetSource, userCall.installOptions)
           } catch (fallbackError) {
             const fallbackMsg = fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
-            if (entry && entry.trust === 'formal') {
+            if (officialEntry.trust === 'formal' && !isTransientInstallFailure(fallbackMsg)) {
               await recordUserInstallDemotion({
                 entry: officialEntry,
                 officialTrust: officialEntry.trust,
@@ -478,18 +413,55 @@ async function install(source: string, args: string[]): Promise<void> {
                 },
                 install: savedUserSpec,
                 incrementAttempt: true,
+                autoDemoted: true,
               }).catch(() => undefined)
             }
             throw fallbackError
           }
         } else {
-          if (!options.dryRun && !generatedEntry && officialEntry && entry && entry.trust === 'formal') {
+          if (!options.dryRun && !generatedEntry && officialEntry && officialEntry.trust === 'formal') {
+            if (isTransientInstallFailure(message)) {
+              process.stderr.write(`warning: transient network/timeout failure for ${officialEntry.id}; official formal status preserved — retry directly\n`)
+            } else {
+              await recordUserInstallDemotion({
+                entry: officialEntry,
+                officialTrust: officialEntry.trust,
+                reason: `system-layer install failed: ${message.slice(0, 400)}`,
+                qa: {
+                  layer: 'system',
+                  status: 'failed',
+                  observedAt: new Date().toISOString(),
+                  verificationMode: activeVerificationMode,
+                  installation: 'failed',
+                  activation: 'not-run',
+                  startup: 'not-run',
+                  error: message.slice(0, 4000),
+                },
+                incrementAttempt: true,
+                autoDemoted: true,
+              }).catch(() => undefined)
+            }
+          }
+          throw error
+        }
+      }
+    } else {
+      const userCall = buildInstallCall('user', sandboxDshHome, savedUserSpec)
+      activeVerificationMode = userCall.verificationMode
+      try {
+        outcome = await installComponent(userCall.targetSource, userCall.installOptions)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        if (!options.dryRun && !generatedEntry && officialEntry && officialEntry.trust === 'formal') {
+          if (isTransientInstallFailure(message)) {
+            process.stderr.write(`warning: transient network/timeout failure for ${officialEntry.id}; official formal status preserved — retry directly\n`)
+          } else {
             await recordUserInstallDemotion({
               entry: officialEntry,
               officialTrust: officialEntry.trust,
-              reason: `system-layer install failed: ${message.slice(0, 400)}`,
+              reason: `user-layer install failed: ${message.slice(0, 400)}`,
               qa: {
-                layer: 'system',
+                layer: 'user',
                 status: 'failed',
                 observedAt: new Date().toISOString(),
                 verificationMode: activeVerificationMode,
@@ -498,59 +470,37 @@ async function install(source: string, args: string[]): Promise<void> {
                 startup: 'not-run',
                 error: message.slice(0, 4000),
               },
+              ...(explicitOverrideSpec === undefined ? {} : { install: explicitOverrideSpec }),
               incrementAttempt: true,
+              autoDemoted: true,
             }).catch(() => undefined)
           }
-          throw error
-        }
-      }
-    } else {
-      const userCall = buildInstallCall('user', savedUserSpec)
-      activeVerificationMode = userCall.verificationMode
-      try {
-        outcome = await installComponent(userCall.targetSource, userCall.installOptions)
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        if (!options.dryRun && !generatedEntry && officialEntry && entry && entry.trust === 'formal') {
-          await recordUserInstallDemotion({
-            entry: officialEntry,
-            officialTrust: officialEntry.trust,
-            reason: `user-layer install failed: ${message.slice(0, 400)}`,
-            qa: {
-              layer: 'user',
-              status: 'failed',
-              observedAt: new Date().toISOString(),
-              verificationMode: activeVerificationMode,
-              installation: 'failed',
-              activation: 'not-run',
-              startup: 'not-run',
-              error: message.slice(0, 4000),
-            },
-            ...(explicitOverrideSpec === undefined ? {} : { install: explicitOverrideSpec }),
-            incrementAttempt: true,
-          }).catch(() => undefined)
         }
         throw error
       }
     }
-  } finally {
-    for (const [k, v] of savedEnv) {
-      if (v === undefined) delete process.env[k]
-      else process.env[k] = v
-    }
-    if (sandboxRoot !== undefined) {
-      await rm(sandboxRoot, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 }).catch(() => undefined)
-    }
-  }
+    return outcome
+  })
+  outcome = sandboxRun.value
 
   let autoDemoted = false
   let autoPromoted = false
+  let transientFailure = false
   let updatedUserOverride: UserInstallOverrideRow | undefined = userOverride
   if (!options.dryRun && !generatedEntry && officialEntry && entry) {
     const receiptLayer: InstallReceiptLayer = installLayer === 'system' ? 'system' : 'user'
-    const qa = outcomeToQa(outcome, receiptLayer, activeVerificationMode)
+    const qa = buildInstallQaObservation({
+      entryId: entry.id,
+      outcome,
+      layer: receiptLayer,
+      verificationMode: activeVerificationMode,
+      credentialGatedStartupDeferred: deferCredentialGatedStartup,
+      missingEnvRefs: missingRequiredEnvRefs,
+    })
     if (outcome.status !== 'installed' && outcome.status !== 'configure') {
-      if (entry.trust === 'formal') {
+      if (isTransientInstallFailure(outcome.error)) {
+        transientFailure = true
+      } else if (officialEntry.trust === 'formal') {
         const reason = systemLayerFailure
           ? `system install failed (${systemLayerFailure.slice(0, 250)}); user fallback returned ${outcome.status}: ${(outcome.error ?? '').slice(0, 250)}`
           : `install returned ${outcome.status}: ${(outcome.error ?? 'verification did not pass').slice(0, 400)}`
@@ -561,6 +511,7 @@ async function install(source: string, args: string[]): Promise<void> {
           qa,
           ...(explicitOverrideSpec === undefined ? {} : { install: explicitOverrideSpec }),
           incrementAttempt: true,
+          autoDemoted: true,
         })
         updatedUserOverride = demoted.row
         autoDemoted = true
@@ -582,7 +533,7 @@ async function install(source: string, args: string[]): Promise<void> {
   }
   const effectiveTrust = updatedUserOverride?.trust ?? entry?.trust
   const support = entry === undefined ? undefined : loadEntrySupport(entry)
-  const repairGuidance = !options.dryRun && entry !== undefined && (autoDemoted || (outcome.status !== 'installed' && outcome.status !== 'configure'))
+  const repairGuidance = !options.dryRun && entry !== undefined && (autoDemoted || (outcome.status !== 'installed' && outcome.status !== 'configure' && !transientFailure))
     ? {
         inspectCommand: `sagemed-cli repair status ${entry.id} --json`,
         demoteCommand: `sagemed-cli repair demote ${entry.id} --reason "<failure reason>"`,
@@ -592,7 +543,9 @@ async function install(source: string, args: string[]): Promise<void> {
     : undefined
   if (options.json) process.stdout.write(`${JSON.stringify(entry === undefined ? outcome : { ...outcome,
     installLayer,
-    ...(sandboxRoot === undefined ? {} : { sandboxCleaned: true }),
+    ...(sandboxRun.sandboxCleaned ? { sandboxCleaned: true } : {}),
+    ...(deferCredentialGatedStartup && outcome.status === 'installed' ? { credentialGatedStartupDeferred: true, missingRequiredEnvRefs } : {}),
+    ...(transientFailure ? { transientFailure: true } : {}),
     ...(systemLayerFailure === undefined ? {} : { systemLayerFailure }),
     ...(systemLayerRecord === undefined ? {} : { systemLayer: systemLayerRecord }),
     ...(updatedUserOverride === undefined ? {} : { userInstallOverride: updatedUserOverride }),
@@ -611,6 +564,9 @@ async function install(source: string, args: string[]): Promise<void> {
     if (entry !== undefined) process.stdout.write(`entry: ${entry.id}\nprovider: ${entry.provider}\nlayer: ${installLayer} (official=${officialEntry?.trust}, effective=${effectiveTrust})\n`)
     if (systemLayerFailure !== undefined) process.stdout.write(`system-fallback-reason: ${systemLayerFailure}\n`)
     if (entry?.install?.requiredEnvRefs?.length) process.stdout.write(`required-api-env: ${entry.install.requiredEnvRefs.join(', ')}\n`)
+    if (deferCredentialGatedStartup && outcome.status === 'installed') {
+      process.stdout.write(`startup: requires-credentials (missing: ${missingRequiredEnvRefs.join(', ')}) — installed and activated locally; configure these env vars before invoking at runtime\n`)
+    }
     process.stdout.write(`${outcome.status}: ${outcome.plan.type} ${outcome.plan.resolvedSource}\n`)
     if (outcome.plan.profile !== undefined) process.stdout.write(`profile: ${outcome.plan.profile}\n`)
     if (outcome.installedPath !== undefined) process.stdout.write(`installed: ${outcome.installedPath}\n`)
@@ -922,17 +878,24 @@ export async function legacyCli(argv: string[]): Promise<void> {
     assertRevisionReviewMatchesEntryIndex(revisionReview, entryIndex)
     assertRevisionReviewMatchesDecisions(revisionReview, revisionReviewDecisions)
     let qaVerifiedFormal = 0
+    let qaCredentialGatedFormal = 0
     for (const formalEntry of entryIndex.entries) {
       if (formalEntry.trust !== 'formal') continue
       const qaRecord = qaPolicy.records[entryQaIdentity(formalEntry)]
       if (!qaRecord || !qaRecord.eligible) throw new Error(`Formal Entry ${formalEntry.id} is missing an eligible QA record in data/entry-qa-policy.json`)
+      if (qaRecord.startup === 'requires-credentials') {
+        if (!formalEntry.install?.requiredEnvRefs?.length || formalEntry.install.installability !== 'configure') {
+          throw new Error(`Formal Entry ${formalEntry.id} uses requires-credentials QA without required_env_refs and configure installability`)
+        }
+        qaCredentialGatedFormal += 1
+      }
       qaVerifiedFormal += 1
     }
     const candidates = { counts: candidateIndex.counts, provenance: candidateIndex.provenance, trustBoundary: candidateIndex.trustBoundary }
     const contract = { countingUnit: entryIndex.countingUnit, mcpUnit: entryIndex.mcpUnit, providerIsEntry: entryIndex.providerIsEntry, installTargetIsEntry: entryIndex.installTargetIsEntry }
     const warnings = entryIndex.revisionMismatches.length === 0 ? [] : [`${entryIndex.revisionMismatches.length} component/catalog revision mismatches were isolated from Formal trust; ${revisionReview.counts.byStatus.pending} await review`]
-    if (options.json) process.stdout.write(`${JSON.stringify({ valid: true, contract, counts: entryIndex.counts, qaVerifiedFormal, provenance: entryIndex.provenance, specializedMcpInventories: entryIndex.specializedMcpInventories, revisionMismatches: entryIndex.revisionMismatches, revisionReview: { counts: revisionReview.counts, items: revisionReview.items, inactiveDecisions: revisionReview.inactiveDecisions }, warnings, candidates }, null, 2)}\n`)
-    else process.stdout.write(`catalog valid: ${entryIndex.counts.entries.toLocaleString('en-US')} Entries (${entryIndex.counts.formalEntries.toLocaleString('en-US')} formal / ${entryIndex.counts.candidateEntries.toLocaleString('en-US')} candidate); ${entryIndex.counts.installTargets.toLocaleString('en-US')} install targets; MCP ${entryIndex.counts.mcp.toolEntries.toLocaleString('en-US')} Tool Entries across ${entryIndex.counts.mcp.providers.toLocaleString('en-US')} Providers; ${entryIndex.counts.mcp.specializedProviders.toLocaleString('en-US')} specialized Providers; ${entryIndex.revisionMismatches.length.toLocaleString('en-US')} revision mismatches isolated (${revisionReview.counts.byStatus.pending.toLocaleString('en-US')} pending review); QA policy verified ${qaVerifiedFormal.toLocaleString('en-US')} formal entries\n`)
+    if (options.json) process.stdout.write(`${JSON.stringify({ valid: true, contract, counts: entryIndex.counts, qaVerifiedFormal, qaCredentialGatedFormal, provenance: entryIndex.provenance, specializedMcpInventories: entryIndex.specializedMcpInventories, revisionMismatches: entryIndex.revisionMismatches, revisionReview: { counts: revisionReview.counts, items: revisionReview.items, inactiveDecisions: revisionReview.inactiveDecisions }, warnings, candidates }, null, 2)}\n`)
+    else process.stdout.write(`catalog valid: ${entryIndex.counts.entries.toLocaleString('en-US')} Entries (${entryIndex.counts.formalEntries.toLocaleString('en-US')} formal / ${entryIndex.counts.candidateEntries.toLocaleString('en-US')} candidate); ${entryIndex.counts.installTargets.toLocaleString('en-US')} install targets; MCP ${entryIndex.counts.mcp.toolEntries.toLocaleString('en-US')} Tool Entries across ${entryIndex.counts.mcp.providers.toLocaleString('en-US')} Providers; ${entryIndex.counts.mcp.specializedProviders.toLocaleString('en-US')} specialized Providers; ${entryIndex.revisionMismatches.length.toLocaleString('en-US')} revision mismatches isolated (${revisionReview.counts.byStatus.pending.toLocaleString('en-US')} pending review); QA policy verified ${qaVerifiedFormal.toLocaleString('en-US')} formal entries (${qaCredentialGatedFormal.toLocaleString('en-US')} credential-gated)\n`)
     return
   }
   throw new Error(usage())

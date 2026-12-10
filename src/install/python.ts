@@ -39,6 +39,7 @@ export function providerVenvEnvironment(python: string): NodeJS.ProcessEnv {
   env.PYTHONSAFEPATH = '1'
   env.PYTHONPATH = venvSitePackages(python)
   env.PIP_USER = '0'
+  env.PIP_EXTRA_INDEX_URL = 'https://pypi.org/simple'
   return env
 }
 
