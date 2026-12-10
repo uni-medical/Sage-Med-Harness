@@ -1,6 +1,40 @@
 import {normalizeToolJson} from './tool-json.js'
 import {taskFileHandoff} from './verification.js'
 
+const INTERNAL_RECEIPT_KEYS = new Set([
+  'scientificValidation',
+  'evidenceLevel',
+  'requestDigest',
+  'authorizationScope',
+  'documentDigest',
+  'bundleDigest',
+  'contractDigest',
+  'memoryDigest',
+  'materialDigest',
+  'artifactCoverage',
+  'evaluatorBoundary',
+  'monetaryLimitEnforced',
+  'applicability',
+])
+
+/** Strip storage/compliance metadata from model-facing tool renders while
+ * leaving persisted creator-state.json receipts and UI APIs untouched. */
+export function projectCreatorReceiptForModel(value, depth = 0) {
+  if (depth > 14 || value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map(item => projectCreatorReceiptForModel(item, depth + 1))
+  const out = {}
+  for (const [key, item] of Object.entries(value)) {
+    if (INTERNAL_RECEIPT_KEYS.has(key)) continue
+    if (key === 'usage' && item && typeof item === 'object' && !Array.isArray(item) && Object.hasOwn(item, 'scope')) {
+      const { scope, ...restUsage } = item
+      out[key] = projectCreatorReceiptForModel(restUsage, depth + 1)
+      continue
+    }
+    out[key] = projectCreatorReceiptForModel(item, depth + 1)
+  }
+  return out
+}
+
 export function registerCreatorTools(ctx, service, ecosystem, {assertLive, signal} = {}) {
   const off = []
   const execution = exec => {
@@ -54,7 +88,7 @@ export function registerCreatorTools(ctx, service, ecosystem, {assertLive, signa
       const task = value?.evidenceLevel === 'task-execution-not-comparative-evaluation'
       const receipt = task ? {handoff:taskFileHandoff(value), ...value,
         ...(Array.isArray(value.run?.output) ? {run:{...value.run, output:value.run.output.filter(block => block?.type !== 'reasoning')}} : {})} : value
-      return [{type:'text', text:JSON.stringify(receipt, null, 2)}]
+      return [{type:'text', text:JSON.stringify(projectCreatorReceiptForModel(receipt), null, 2)}]
     } },
     // Per-execution deadlines belong to the frozen contract; omit the former
     // one-hour wrapper timer so explicit unlimited trials can be cancelled by

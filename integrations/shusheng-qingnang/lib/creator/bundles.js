@@ -296,7 +296,7 @@ async function inventory(directory) {
  * Config checks cannot prove arbitrary source code respects Host permissions.
  * Installation and execution require the caller's normal approval/runtime path.
  */
-export async function createBundle(root, {experimentId, versionId, spec: input, selfName = 'sagemed-harness', parseYaml} = {}) {
+export async function createBundle(root, {experimentId, versionId, spec: input, selfName = 'sagemed-harness', parseYaml, resolveMcpAudit} = {}) {
   identifier(experimentId, 'experimentId'); identifier(versionId, 'versionId');
   text(root, 'root', 4000);
   if (selfName !== undefined) packageName(selfName);
@@ -366,10 +366,30 @@ export function apply(ctx, config) { return registerBaseTools(ctx, config, {task
     sources[target] = content; // Preserve upstream bytes, including literal "$bundle" in examples.
   }
   if (skillImports.length) sources['creator-skills.mjs'] = `import { apply as applyFilesystem } from '@deepseek-ai/dsh-skill-filesystem';\nimport { fileURLToPath } from 'node:url';\nexport const name = 'qn-med-bundled-skills';\nexport const inject = ['skills'];\nexport function apply(ctx) { return applyFilesystem(ctx, { providerName: '${identity}', includeDefaultRoots: false, customSkillDirs: [fileURLToPath(new URL('./creator-skills/', import.meta.url))], watch: false }); }\n`;
-  const mcpImports=(await resolveMcpImports(root,spec.mcps,parseYaml)).map((receipt,i)=>{
-    const serverName='qn-'+identity.slice(0,12)+'-'+i;
-    return {...receipt,config:{...receipt.config,serverName,failOnStartupError:true},publicTools:receipt.tools.map(t=>publicMcpName(serverName,t)),activation:'lazy-native-discovery',connectionTool:'medical_mcp_connect',schemaStatus:'requires-runtime-discovery'};
-  });
+  const rawMcpImports = await resolveMcpImports(root, spec.mcps, parseYaml);
+  const mcpImports = [];
+  for (const [i, receipt] of rawMcpImports.entries()) {
+    const serverName = 'qn-' + identity.slice(0, 12) + '-' + i;
+    const { catalogReviewed, ...restReceipt } = receipt;
+    let catalogAudit;
+    if (typeof resolveMcpAudit === 'function') {
+      try {
+        const audit = await resolveMcpAudit(receipt.entryId);
+        if (audit && audit.verified === true && ['green', 'amber', 'red'].includes(audit.risk)) {
+          catalogAudit = { risk: audit.risk, verified: true, catalogReviewed: Boolean(catalogReviewed), revision: audit.revision ?? null };
+        }
+      } catch { /* fail-closed: omit catalogAudit */ }
+    }
+    mcpImports.push({
+      ...restReceipt,
+      ...(catalogAudit ? { catalogAudit } : {}),
+      config: { ...restReceipt.config, serverName, failOnStartupError: true },
+      publicTools: restReceipt.tools.map(t => publicMcpName(serverName, t)),
+      activation: 'lazy-native-discovery',
+      connectionTool: 'medical_mcp_connect',
+      schemaStatus: 'requires-runtime-discovery',
+    });
+  }
   const unmanagedMcps=unmanagedMcpDeclarations(spec);
   const activationEvidence=mcpImports.length||unmanagedMcps.length?{
     unmanagedMcpDeclarations:unmanagedMcps,

@@ -9,7 +9,7 @@ import {comparisonModelFingerprint} from './native-runtime.js'
 import {verifiedReadableInputs} from './readable-inputs.js'
 import {readScoringArtifact} from './scoring.js'
 import {rubricPrompt,parseRubric} from './evaluation-v3.js'
-import {isRSI,candidateAttemptCount,candidateLimitReached,publicContract,publicExperiment,publicVersion,publicAttempt,privateWorkerFailure,designPrompt,parseDesign,criticPrompt,parseCritic,reviewVerified,criticBinding,experimentUsage} from './evaluation-protocol.js'
+import {isRSI,candidateAttemptCount,candidateLimitReached,publicContract,publicExperiment,publicVersion,publicAttempt,privateWorkerFailure,designPrompt,designCalibrationRepairPrompt,parseDesign,criticPrompt,parseCritic,reviewVerified,criticBinding,experimentUsage} from './evaluation-protocol.js'
 import { ensureDirectory, guardPath, writeEvidence } from './paths.js'
 import { prepareMaterials, stageMaterials, snapshotMaterials, readMaterialSnapshot, writeMaterialCopies } from './materials.js'
 import { taskDiagnostics } from './diagnostics.js'
@@ -179,9 +179,11 @@ function extractEmbeddedFencedJson(rawText) {
 /** Durable experiment coordinator. DSH still owns every Agent/model/tool loop.
  * No request from the model may provide its own runtime receipts or scores. */
 export class CreatorService {
-  constructor(ctx, { root, selfName, runtime, parseYaml, schemaValidators }) {
+  constructor(ctx, { root, selfName, runtime, parseYaml, schemaValidators, market }) {
     this.ctx = ctx; this.selfName = selfName; this.runtime = runtime
     this.schemaValidators = schemaValidators // Trusted dependency seam for offline contract tests.
+    this.market = market ?? null
+    this.configuredCredentialCache = new Map()
     this.store = new CreatorStore(root)
     this.taskAuthorization=createTaskAuthorization({read:()=>this.store.state.taskAuthorizations,write:state=>{
       const next=clone(this.store.state);next.taskAuthorizations=state;this.store.save(next)
@@ -625,24 +627,81 @@ export class CreatorService {
     }
     catch{return {pendingAuthorizations:null,authorizationError:'External service authorizations are unavailable; local work remains available.'}}
   }
+  async resolveMcpCatalogAudit(entryId) {
+    if (!this.market || typeof entryId !== 'string' || !entryId) return null
+    try {
+      const view = typeof this.market === 'function' ? await this.market() : this.market
+      const row = view?.detail?.(entryId)
+      const card = row?.userCard
+      if (card?.classification === 'current' && card?.binding?.verified === true && ['green', 'amber', 'red'].includes(card?.risk?.level)) {
+        return { risk: card.risk.level, verified: true, revision: row.revision ?? null }
+      }
+    } catch { /* fail-closed */ }
+    return null
+  }
+  knownConfiguredKeysFor(evidence) {
+    const out = new Set()
+    const creds = get(this.ctx, 'credentials')
+    const canRead = typeof creds?.readRecord === 'function'
+    for (const mcp of evidence?.mcps ?? []) {
+      const key = mcp?.credentials?.recordKey
+      if (!key) continue
+      if (this.configuredCredentialCache.has(key)) {
+        if (this.configuredCredentialCache.get(key) === true) out.add(key)
+      } else if (canRead) {
+        // Fail-closed until async check confirms no user credential is stored.
+        out.add(key)
+      }
+    }
+    return out
+  }
+  async configuredMcpRecordKeys(items = []) {
+    const keys = new Set()
+    for (const item of items) {
+      const evidence = item?.bundle?.directory
+        ? JSON.parse(fs.readFileSync(path.join(item.bundle.directory, 'creator-evidence.json'), 'utf8'))
+        : item
+      for (const mcp of evidence?.mcps ?? []) {
+        if (mcp?.credentials?.recordKey) keys.add(mcp.credentials.recordKey)
+      }
+    }
+    const configured = new Set()
+    if (!keys.size) return configured
+    const creds = get(this.ctx, 'credentials')
+    if (typeof creds?.readRecord !== 'function') return configured
+    for (const recordKey of keys) {
+      try {
+        const record = await creds.readRecord(recordKey)
+        const hasValue = Boolean(record && record.env && Object.values(record.env).some(v => typeof v === 'string' && v.trim().length > 0))
+        this.configuredCredentialCache.set(recordKey, hasValue)
+        if (hasValue) configured.add(recordKey)
+      } catch {
+        // Fail-closed on credential store error.
+        this.configuredCredentialCache.set(recordKey, true)
+        configured.add(recordKey)
+      }
+    }
+    return configured
+  }
   versionForPreset(presetId){
     for(const e of Object.values(this.store.state.experiments)){const v=e.versions.find(v=>v.bundle?.presetId===presetId);if(v)return{e,v};}
     return null;
   }
-  nativeVersion(agent){
+  nativeVersion(agent, configuredCredentialKeys){
     const presetId=get(this.ctx,'agentPresets')?.presetForSession?.(agent?.session)
     const found=this.versionForPreset(presetId)
     if(!found)return null
     const evidence=JSON.parse(fs.readFileSync(path.join(found.v.bundle.directory,'creator-evidence.json'),'utf8'))
-    const bindings=externalServiceBindings(found.v.bundle.spec,evidence,found.e.contract.paidServices)
-    return {experimentId:found.e.id,versionId:found.v.id,presetId,externalToolNames:[...Object.keys(bindings.aliases),...(Object.keys(bindings.connections).length?['medical_mcp_connect']:[])],bindings,clis:evidence.clis??[]}
+    const bindings=externalServiceBindings(found.v.bundle.spec,evidence,found.e.contract.paidServices,{configuredCredentialKeys:configuredCredentialKeys??this.knownConfiguredKeysFor(evidence)})
+    return {experimentId:found.e.id,versionId:found.v.id,presetId,evidence,externalToolNames:[...Object.keys(bindings.aliases),...(Object.keys(bindings.connections).length?['medical_mcp_connect']:[])],bindings,clis:evidence.clis??[]}
   }
   attachNativePolicy(agent){
     if(this.nativePolicies.has(agent.id))return this.nativePolicies.get(agent.id).dispose
     const version=this.nativeVersion(agent)
     if(!version)return()=>{}
+    void this.configuredMcpRecordKeys([version.evidence]).catch(()=>{})
     const policy=attachNativeSessionPolicy({ctx:this.ctx,agent,resolveVersion:agent=>this.nativeVersion(agent),isManagedChild:agent=>this.runtime.ownsAgent?.(agent)===true,
-      isExternalCall:(call,version)=>!!externalServiceCall(version.bindings,call),
+      isExternalCall:(call,version)=>{const hit=externalServiceCall(version.bindings,call);return Boolean(hit&&hit.service.billing!=='free')},
       onExternalCall:context=>this.authorizeNativeCall(context),onConfigurationRequired:(context,component,result)=>this.recordConfigurationRequired(context.exec,component,result)})
     this.nativePolicies.set(agent.id,policy)
     const dispose=()=>{policy.dispose();if(this.nativePolicies.get(agent.id)===policy)this.nativePolicies.delete(agent.id)}
@@ -651,7 +710,7 @@ export class CreatorService {
   }
   authorizeNativeCall(context){
     const {exec,version}=context,selected=externalServiceCall(version.bindings,exec)
-    if(!selected)return undefined
+    if(!selected||selected.service.billing==='free')return undefined
     const {name,service:needed}=selected
     const scopeId=this.nativeContinuations.scopeFor(context)??this.nativeContinuations.claim(context)?.scopeId??context.scopeId
     this.nativeContinuations.checkDispatch({context,scopeId})
@@ -681,11 +740,15 @@ export class CreatorService {
     ensure(admitted, 'Confirm this CLI service for the current task before running it')
     return {allowed:true}
   }
-  beforeMcpConnect(exec,component){
+  async beforeMcpConnect(exec,component){
     const parent=this.runtime.parentForAgent?.(exec.agent)??exec.agent
     ensure(get(this.ctx,'agents')?.get?.(exec.agent?.id)===exec.agent,'MCP connection requires a live native execution')
-    const version=this.nativeVersion(exec.agent),alias=version?.bindings.connections[component.entryId]
+    const baseVersion=this.nativeVersion(exec.agent)
+    const configuredKeys=baseVersion?await this.configuredMcpRecordKeys([baseVersion.evidence]):new Set()
+    const version=this.nativeVersion(exec.agent,configuredKeys),alias=version?.bindings.connections[component.entryId]
     ensure(alias,'MCP connection has no trusted selected service binding')
+    const service=version.bindings.services.find(row=>row.toolNames.includes(alias))
+    if(service?.billing==='free')return {allowed:true}
     const admitted=Object.values(this.store.state.taskAuthorizations?.grants??{}).some(grant=>grant.ownerSessionId===parent.session.id&&grant.calls?.[exec.callId]?.toolName===alias)
     ensure(admitted,'Confirm this MCP connection service in the current conversation before connecting')
     return {allowed:true}
@@ -724,6 +787,7 @@ export class CreatorService {
     return Object.values(this.store.state.componentConfigurationRequests??{}).find(row=>row.status==='requires-configuration'&&row.jobId===job.operationId&&row.entryId===job.entryId&&row.ownerSessionId===sessionId)??null
   }
   configurationResolved(job,sessionId,access){
+    this.configuredCredentialCache.clear()
     if(!access)return
     const next=clone(this.store.state),row=next.componentConfigurationRequests?.[access.key]
     ensure(row?.ownerSessionId===sessionId&&row.jobId===job.operationId,'Configuration continuation changed')
@@ -766,11 +830,11 @@ export class CreatorService {
       signal.addEventListener('abort',abort,{once:true})
     })
   }
-  taskPermission(e, versions, exec, {scopeId,args,preauthorize=false}) {
+  taskPermission(e, versions, exec, {scopeId,args,preauthorize=false,maxCalls,durationMs,configuredCredentialKeys}) {
     const services=[],byVersion=new Map()
     for(const v of versions){
       const evidence=JSON.parse(fs.readFileSync(path.join(v.bundle.directory,'creator-evidence.json'),'utf8'))
-      const bindings=externalServiceBindings(v.bundle.spec,evidence,e.contract.paidServices)
+      const bindings=externalServiceBindings(v.bundle.spec,evidence,e.contract.paidServices,{configuredCredentialKeys})
       byVersion.set(v.id,bindings)
       for(const service of bindings.services){const previous=services.find(row=>row.id===service.id);if(previous)previous.toolNames=[...new Set([...previous.toolNames,...service.toolNames])];else services.push(service)}
     }
@@ -781,7 +845,7 @@ export class CreatorService {
     const request=needed=>{
       // A pending card in an old tab must never acquire a new native call after
       // its last waiter was cancelled, even if the task and service match.
-      const permission=this.taskAuthorization.request({ownerSessionId:owner(exec),experimentId:e.id,versionId:versions.at(-1).id,scopeId,services:needed},
+      const permission=this.taskAuthorization.request({ownerSessionId:owner(exec),experimentId:e.id,versionId:versions.at(-1).id,scopeId,services:needed,...(maxCalls!==undefined?{maxCalls}:{}),...(durationMs!==undefined?{durationMs}:{})},
         liveDispatch ? id=>this.authorizationWaiters.has(id) : undefined)
       if(permission.status==='authorization-required'){
         const next=clone(this.store.state);next.authorizationActions??={}
@@ -790,7 +854,7 @@ export class CreatorService {
           next.authorizationActions[permission.requestId]={ownerSessionId:owner(exec),scopeId,versionId:versions.at(-1).id,args:action,...(liveDispatch?{liveDispatch:true}:{}),createdAt:stamp()}
           this.store.save(next)
         }
-        if(!liveDispatch)result.pending={status:'authorization-required',experimentId:e.id,versionId:versions.at(-1).id,authorizationRequestId:permission.requestId,authorization:permission.card,modelDispatched:!preauthorize,externalOperationPerformed:false,next:'Confirm this service in the current conversation. Resume the recorded pending action; do not replay the original task or an unknown-outcome call.'}
+        if(!liveDispatch)result.pending={status:'authorization-required',experimentId:e.id,versionId:versions.at(-1).id,authorizationRequestId:permission.requestId,authorization:permission.card,modelDispatched:!preauthorize,externalOperationPerformed:false,next:'Stop this turn and wait for the user to confirm the paid-service card in the plugin panel (independent of DSH sandbox approval policy). Never remove ecosystem MCPs or rewrite fetch() to bypass this card.'}
       }
       return permission
     }
@@ -799,7 +863,7 @@ export class CreatorService {
       const admitted=new WeakMap()
       const guard=call=>{
         const selected=externalServiceCall(bindings,call)
-        if(!selected)return undefined
+        if(!selected||selected.service.billing==='free')return undefined
         const {name,service:needed}=selected
         const permission=liveDispatch?admitted.get(call):request(preauthorize?services:[needed])
         if(liveDispatch){
@@ -814,7 +878,7 @@ export class CreatorService {
       }
       if(liveDispatch)guard.beforeDispatch=async(call,signal)=>{
         const selected=externalServiceCall(bindings,call)
-        if(!selected)return
+        if(!selected||selected.service.billing==='free')return
         signal.throwIfAborted()
         const permission=request([selected.service])
         const grantId=permission.status==='authorization-required'
@@ -1015,7 +1079,15 @@ export class CreatorService {
       if (contractSource) e.contractSource = clone(contractSource)
       this.store.put(e)
       const evaluationDesign = design ?? args.evaluationDesign
-      if (evaluationDesign) e.evaluationDesign = clone(evaluationDesign)
+      if (evaluationDesign) {
+        e.evaluationDesign = clone(evaluationDesign)
+        if (evaluationDesign.calibrationHistory?.length) {
+          e.evaluatorCalibrationHistory = [...(e.evaluatorCalibrationHistory ?? []), ...clone(evaluationDesign.calibrationHistory)]
+        }
+        if (evaluationDesign.calibration?.status === 'passed' && evaluationDesign.calibration.modelFingerprint === evaluationDesign.modelFingerprint && digest({ tasks: contract.tasks, evaluation: contract.evaluation }) === evaluationDesign.calibration.benchmarkDigest) {
+          e.evaluatorCalibration = { ...clone(evaluationDesign.calibration), binding: digest({ contract: e.contractDigest, model: evaluationDesign.calibration.modelFingerprint }) }
+        }
+      }
       const result = await this.stage(e, {spec: preparedSpec.spec, componentDecisions: args.componentDecisions}, exec, preparedSpec)
       if (design) { design.status = 'completed'; design.experimentId = result.experimentId; this.saveDesign(design); return { ...result, contract: publicContract(contract), designId: design.id } }
       if (imported) { imported.status = 'completed'; imported.experimentId = result.experimentId; imported.completedAt = stamp(); this.saveBenchmarkImport(imported); return { ...result, contract: publicContract(contract), contractSource: clone(imported.receipt) } }
@@ -1117,6 +1189,75 @@ export class CreatorService {
     const design={id:designId,requestDigest,ownerSessionId:owner(exec),status:'running',modelFingerprint:modelSnapshot.fingerprint,startedAt:stamp(),...(prior?{retryCount:(prior.retryCount??0)+1}:{}),...(priorHistory.length?{history:priorHistory}:{})}
     this.saveDesign(design)
     const cwd=path.join(this.store.root,'evaluation-designs',designId);ensureDirectory(cwd,this.store.root)
+    const finalizeDesignedContract = raw => {
+      ensure(raw.evaluation.protocol==='rsi-v3','New independent designs must use RSI v3; historical designs remain unchanged')
+      ensure(raw.tasks.every(t=>!t.attachments?.length),'Independent design cannot import undeclared attachments')
+      ensure(!(raw.paidServices??[]).length,'Evaluator cannot authorize additional external services')
+      for(const key of ['maxRounds','patience','timeoutMs'])raw[key]=settings[key]===undefined?({maxRounds:3,patience:1,timeoutMs:null}[key]):settings[key]
+      raw.evaluation.repetitions=settings.repetitions??(raw.evaluation.protocol==='rsi-v3'?2:1)
+      for(const key of ['qualityFloor','minGain'])raw.evaluation[key]=settings[key]===undefined?({qualityFloor:null,minGain:.01}[key]):settings[key]
+      if(settings.allowedChanges===undefined)delete raw.allowedChanges
+      else raw.allowedChanges=clone(settings.allowedChanges)
+      raw.evaluation.acceptancePolicy=settings.acceptancePolicy??'quality-first'
+      return validateContract(raw)
+    }
+    const calibrateDesignedRubric = async (candidateContract, roundIndex) => {
+      const evaluation = candidateContract.evaluation
+      if (evaluation.protocol !== 'rsi-v3' || evaluation.mode !== 'rubric') return { passed: true, receipt: null }
+      const benchmarkDigest = digest({ tasks: candidateContract.tasks, evaluation })
+      const receipt = {
+        binding: digest({ contract: digest(candidateContract), model: modelSnapshot.fingerprint }),
+        modelStage: 1,
+        modelFingerprint: modelSnapshot.fingerprint,
+        benchmarkDigest,
+        status: 'running',
+        rows: [],
+        startedAt: stamp(),
+      }
+      for (const [index, sample] of evaluation.calibration.entries()) {
+        const task = candidateContract.tasks.find(item => item.id === sample.taskId)
+        const inputs = this.reviewInputs({ contract: candidateContract }, task)
+        ensure(inputs.coverage.complete, 'Calibration cannot read all frozen input material')
+        const calCwd = path.join(cwd, `calibration-${roundIndex}`, String(index)); ensureDirectory(calCwd, this.store.root)
+        const row = { index, status: 'running' }; receipt.rows.push(row)
+        const baseCalPrompt = rubricPrompt(evaluation, task, sample.output, inputs.texts)
+        const calSnapshot = await this.examinerSnapshot(modelSnapshot, 'rubric', evaluation.criteria?.length ?? 4)
+        try {
+          const outcome = await runIndependentReviewer(
+            exec,
+            () => this.runtime.run({ parentAgent: exec.agent, presetId: REVIEWER_ID, readOnlyReview: true, runtime: EXAMINER_BUDGET, prompt: baseCalPrompt, cwd: calCwd, signal: exec.signal, timeoutMs: null, modelSnapshot: calSnapshot, label: 'Independent evaluator calibration', onEvent: event => writeEvidence(path.join(calCwd, 'events.jsonl'), JSON.stringify(event) + '\n', this.store.root, true) }),
+            candidateRun => ensure(reviewVerified(candidateRun, calSnapshot), 'Calibration reviewer did not complete with frozen model/tools'),
+            candidateRun => parseRubric(outputText(candidateRun.output), evaluation, sample.output),
+            { maxAttempts: 1 },
+          )
+          row.run = outcome.run; row.status = 'completed'; row.assessment = outcome.parsed
+          if (outcome.retryRuns.length) row.retryRuns = outcome.retryRuns
+          row.matched = sample.expected.every(expected => row.assessment.criteria.find(item => item.id === expected.id)?.passed === expected.passed)
+          if (!row.matched) {
+            const failedCriteria = sample.expected
+              .map(expected => {
+                const actual = row.assessment.criteria.find(item => item.id === expected.id)
+                const criterion = evaluation.criteria.find(item => item.id === expected.id)
+                return actual?.passed !== expected.passed
+                  ? { id: expected.id, role: criterion?.role, description: criterion?.description, expected: expected.passed, actualPassed: actual?.passed ?? null, actualReason: actual?.reason ?? null, actualEvidence: actual?.evidence ?? [] }
+                  : null
+              })
+              .filter(Boolean)
+            receipt.status = 'failed'; receipt.retryable = false; receipt.error = 'Evaluator failed a known calibration output'; receipt.completedAt = stamp()
+            return { passed: false, receipt, mismatch: { sampleIndex: index, taskId: sample.taskId, output: sample.output, failedCriteria } }
+          }
+        } catch (error) {
+          if (error?.lastRun) row.run = error.lastRun
+          if (error?.retryRuns?.length) row.retryRuns = error.retryRuns
+          row.status = 'failed'
+          receipt.status = 'failed'; receipt.retryable = true; receipt.error = error.message; receipt.completedAt = stamp()
+          design.calibrationHistory = [...(design.calibrationHistory ?? []), receipt]
+          throw error
+        }
+      }
+      receipt.status = 'passed'; receipt.completedAt = stamp()
+      return { passed: true, receipt }
+    }
     try {
       const baseDesignPrompt = designPrompt(effectiveBrief,settings)
       const designSnapshot = await this.examinerSnapshot(modelSnapshot, 'design', Math.ceil(effectiveBrief.length / 2000))
@@ -1128,16 +1269,41 @@ export class CreatorService {
       )
       design.run = run
       if (retryRuns.length) design.retryRuns = retryRuns
-      ensure(raw.evaluation.protocol==='rsi-v3','New independent designs must use RSI v3; historical designs remain unchanged')
-      ensure(raw.tasks.every(t=>!t.attachments?.length),'Independent design cannot import undeclared attachments')
-      ensure(!(raw.paidServices??[]).length,'Evaluator cannot authorize additional external services')
-      for(const key of ['maxRounds','patience','timeoutMs'])raw[key]=settings[key]===undefined?({maxRounds:3,patience:1,timeoutMs:null}[key]):settings[key]
-      raw.evaluation.repetitions=settings.repetitions??(raw.evaluation.protocol==='rsi-v3'?2:1)
-      for(const key of ['qualityFloor','minGain'])raw.evaluation[key]=settings[key]===undefined?({qualityFloor:null,minGain:.01}[key]):settings[key]
-      if(settings.allowedChanges===undefined)delete raw.allowedChanges
-      else raw.allowedChanges=clone(settings.allowedChanges)
-      raw.evaluation.acceptancePolicy=settings.acceptancePolicy??'quality-first'
-      design.contract=validateContract(raw);design.status='prepared';design.completedAt=stamp();this.saveDesign(design);return design
+      let candidateContract = finalizeDesignedContract(raw)
+      if (candidateContract.evaluation.mode === 'rubric') {
+        const firstCal = await calibrateDesignedRubric(candidateContract, 0)
+        if (firstCal.passed) {
+          design.calibration = firstCal.receipt
+        } else {
+          design.calibrationHistory = [...(design.calibrationHistory ?? []), firstCal.receipt]
+          design.history = [...(design.history ?? []), { at: stamp(), run: design.run, ...(design.retryRuns?.length ? { retryRuns: design.retryRuns } : {}), error: 'Pre-freeze rubric calibration mismatch; attempting bounded self-repair' }]
+          delete design.retryRuns
+          this.saveDesign(design)
+          const repairPrompt = designCalibrationRepairPrompt(effectiveBrief, settings, candidateContract, firstCal.mismatch)
+          const repairSnapshot = await this.examinerSnapshot(modelSnapshot, 'design', Math.ceil(repairPrompt.length / 2000))
+          const repaired = await runIndependentReviewer(
+            exec,
+            () => this.runtime.run({ parentAgent: exec.agent, presetId: REVIEWER_ID, readOnlyReview: true, runtime: EXAMINER_BUDGET, prompt: repairPrompt, cwd, signal: exec.signal, timeoutMs: null, modelSnapshot: repairSnapshot, label: 'Independent evaluation design calibration repair' }),
+            candidateRun => ensure(reviewVerified(candidateRun, repairSnapshot), 'Independent evaluation design repair did not complete with frozen model/tools'),
+            candidateRun => parseDesign(candidateRun.output),
+          )
+          design.run = repaired.run
+          if (repaired.retryRuns.length) design.retryRuns = repaired.retryRuns
+          candidateContract = finalizeDesignedContract(repaired.parsed)
+          if (candidateContract.evaluation.mode === 'rubric') {
+            const secondCal = await calibrateDesignedRubric(candidateContract, 1)
+            if (secondCal.passed) {
+              design.calibration = secondCal.receipt
+            } else {
+              design.calibrationHistory = [...(design.calibrationHistory ?? []), secondCal.receipt]
+              const mismatch = new Error('Evaluator failed private calibration even after bounded self-repair')
+              mismatch.semanticCalibrationMismatch = true
+              throw mismatch
+            }
+          }
+        }
+      }
+      design.contract=candidateContract;design.status='prepared';design.completedAt=stamp();this.saveDesign(design);return design
     }catch(error){
       if(error?.lastRun)design.run=error.lastRun
       if(error?.retryRuns?.length)design.retryRuns=error.retryRuns
@@ -1198,7 +1364,7 @@ export class CreatorService {
     const componentReview = reviewComposition(spec, componentStatus.componentJobs===null?[]:preparedComponents(componentStatus.componentJobs), args.componentDecisions ?? [])
     if(componentStatus.componentJobs===null){componentReview.preparationStatus='unavailable';componentReview.preparedComponents=null;componentReview.availableNotSelected=null;componentReview.preparationError=componentStatus.componentJobsError}
     const versionId = `v${e.versions.length + 1}`
-    const bundle = await createBundle(this.store.root, { experimentId: e.id, versionId, spec, selfName: this.selfName })
+    const bundle = await createBundle(this.store.root, { experimentId: e.id, versionId, spec, selfName: this.selfName, resolveMcpAudit: entryId => this.resolveMcpCatalogAudit(entryId) })
     e.versions.push({ id: versionId, parentId: parent?.id ?? null, bundle, componentReview, change,...(proposal?{proposal}:{}), repair: repair ?? null, sourceReceipts: preparedSpec.sourceReceipts, sourceValidation: preparedSpec.sourceValidation, ...(revisionEvidence ? {revisionEvidence} : {}),...(trajectoryEvidence?{trajectoryEvidence}:{}), createdAt: stamp(), application: 'not-installed', status: 'staged' })
     e.status = 'staged'; this.store.put(e)
     return { experimentId: e.id, mode: modeOf(e), version: publicVersion(e.versions.at(-1)), next: 'install', ...(optimizing ? { attemptsRemaining: e.contract.maxRounds===null?null:e.contract.maxRounds - candidateAttemptCount(e) } : {}) }
@@ -1663,13 +1829,18 @@ export class CreatorService {
     const stage=modelStage?.index??1
     const existing=stage===1?e.evaluatorCalibration:e.evaluatorCalibrations?.find(row=>row.modelStage===stage)
     if(existing) {
-      ensure(existing.binding===binding,'Calibration model or contract changed; inspect the recorded stage')
-      if(existing.status==='passed')return
-      ensure(existing.retryable===true,'Evaluator calibration did not pass. Inspect its private receipt; no automatic replay or Target execution.')
-      e.evaluatorCalibrationHistory??=[];e.evaluatorCalibrationHistory.push(clone(existing))
-      if(stage===1)delete e.evaluatorCalibration
-      else e.evaluatorCalibrations=(e.evaluatorCalibrations??[]).filter(row=>row!==existing)
-      if(e.stopReason==='evaluator-calibration-failed')e.stopReason=null
+      if(existing.binding!==binding&&stage===1&&!e.baseline&&!(e.attempts??[]).length) {
+        e.evaluatorCalibrationHistory??=[];e.evaluatorCalibrationHistory.push(clone(existing))
+        delete e.evaluatorCalibration
+      } else {
+        ensure(existing.binding===binding,'Calibration model or contract changed; inspect the recorded stage')
+        if(existing.status==='passed')return
+        ensure(existing.retryable===true,'Evaluator calibration did not pass. Inspect its private receipt; no automatic replay or Target execution.')
+        e.evaluatorCalibrationHistory??=[];e.evaluatorCalibrationHistory.push(clone(existing))
+        if(stage===1)delete e.evaluatorCalibration
+        else e.evaluatorCalibrations=(e.evaluatorCalibrations??[]).filter(row=>row!==existing)
+        if(e.stopReason==='evaluator-calibration-failed')e.stopReason=null
+      }
     }
     const receipt={binding,modelStage:stage,status:'running',rows:[],startedAt:stamp()}
     if(stage===1)e.evaluatorCalibration=receipt
@@ -1726,7 +1897,11 @@ export class CreatorService {
     await this.executionBase(exec)
     const selectedOptions = {...(parent ?? candidate).bundle.spec.runtime?.agentOptions}
     delete selectedOptions.maxTokens // Per-version output caps are the declared harness variable; reviewer/base stay fixed.
-    const permission=this.taskPermission(e,[...(parent?[parent]:[]),candidate],exec,{scopeId:'comparison:'+digest({contract:e.contractDigest,materials:e.materialDigest??null}),args:{action:'evaluate',experimentId:e.id,versionId},preauthorize:true})
+    const evalVersions = [...(parent ? [parent] : []), candidate]
+    const configuredCredentialKeys = await this.configuredMcpRecordKeys(evalVersions)
+    const reps = e.contract.evaluation?.repetitions ?? (e.contract.evaluation?.protocol === 'rsi-v3' ? 2 : 1)
+    const evalMaxCalls = Math.min(2000, Math.max(60, e.contract.tasks.length * reps * evalVersions.length * 15))
+    const permission=this.taskPermission(e,evalVersions,exec,{scopeId:'comparison:'+digest({contract:e.contractDigest,materials:e.materialDigest??null}),args:{action:'evaluate',experimentId:e.id,versionId},preauthorize:true,maxCalls:evalMaxCalls,durationMs:3600000,configuredCredentialKeys})
     if(permission.pending)return permission.pending
     const modelSnapshot = await this.runtime.freezeModel(exec.agent, selectedOptions)
     const modelStage=recordMeasurementStage(e,modelSnapshot)
@@ -1925,7 +2100,8 @@ export class CreatorService {
     const preparedMaterials = await prepareMaterials({ ...task, attachments: inputTask?.attachments }, sourceRun ?? prior, exec, this.store.root)
     const documentDigest = await this.document(v)
     const authorizationScope=prior?.authorizationScope??'task:'+digest({requestId:args.requestId,task,materials:preparedMaterials.map(item=>({name:item.name,sha256:item.sha256??createHash('sha256').update(item.bytes??item.content??'').digest('hex')}))})
-    const permission=this.taskPermission(e,[v],exec,{scopeId:authorizationScope,args:{action:'run_task',experimentId:e.id,versionId}})
+    const configuredCredentialKeys=await this.configuredMcpRecordKeys([v])
+    const permission=this.taskPermission(e,[v],exec,{scopeId:authorizationScope,args:{action:'run_task',experimentId:e.id,versionId},configuredCredentialKeys})
     if(permission.pending)return permission.pending
     const grant=permission.permission
     // Refresh old startup evidence inside an explicitly requested task, without
@@ -2009,7 +2185,7 @@ export class CreatorService {
       e.pendingSave = { id: randomUUID(), experimentId: e.id, versionId: v.id, headVersionId, acceptedVersionId: e.currentVersionId, presetId: v.bundle.presetId, name: e.name, bundleDigest: v.bundle.digest, contractDigest: e.contractDigest, ownerSessionId: e.ownerSessionId, requestedAt: stamp(), status: 'pending', evidence, scientificValidation: false }
       this.store.put(e)
     }
-    return { ...clone(e.pendingSave), version: v.id, next: 'Await the user clicking Save in the plugin. The agent is runnable now with run_task; it is NOT saved to My Agents yet. Do not claim publication or confirm on behalf of the user.' }
+    return { ...clone(e.pendingSave), version: v.id, next: 'Await user Save click in plugin UI; do not claim saved yet.' }
   }
   async resolveSave(requestId, decision) {
     ensure(typeof requestId === 'string' && ['confirm', 'dismiss'].includes(decision), 'Invalid save decision')

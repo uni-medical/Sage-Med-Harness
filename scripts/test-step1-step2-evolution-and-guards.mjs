@@ -15,6 +15,9 @@ import {REVIEWER_ID} from '../integrations/shusheng-qingnang/lib/creator/contrac
 import {comparisonModelFingerprint, createNativeRuntime} from '../integrations/shusheng-qingnang/lib/creator/native-runtime.js'
 import {experimentUsage, publicExperiment} from '../integrations/shusheng-qingnang/lib/creator/evaluation-protocol.js'
 import {parseRubric} from '../integrations/shusheng-qingnang/lib/creator/evaluation-v3.js'
+import {assertSourceContract} from '../integrations/shusheng-qingnang/lib/creator/source-contract.js'
+import {TOOL_GUARD_MODULE} from '../integrations/shusheng-qingnang/lib/creator/tool-guard-template.js'
+import {projectCreatorReceiptForModel} from '../integrations/shusheng-qingnang/lib/creator/tools.js'
 
 const SCHEMA_VALIDATORS = {
   assertObjectJsonSchema: () => {},
@@ -1674,4 +1677,331 @@ test('Session optimizationPreferences deterministically enforce Evaluator settin
   } finally {
     fs.rmSync(tmp, {recursive: true, force: true})
   }
+})
+
+test('Pre-freeze Rubric calibration runs 1 bounded self-repair before freezing contract, preserves organizer settings, prevents double calibration, and never alters contractFile', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sagemed-prefreeze-cal-'))
+  try {
+    const labels = []
+    let repairCalls = 0
+    let calibrationCalls = 0
+    const draftRubricContract = {
+      name: 'initial-rubric-draft',
+      tasks: [{id: 't1', input: 'Write result.json', outputFile: 'result.json', files: {'pack.json': '{"gene":"SYNG1"}'}}],
+      evaluation: {
+        protocol: 'rsi-v3',
+        mode: 'rubric',
+        rubric: 'Verify gene and canonical status.',
+        criteria: [
+          {id: 'gene_ok', role: 'quality', description: 'Output reports SYNG1.'},
+          {id: 'numbering', role: 'quality', description: 'Output explicitly states canonical status for every candidate.'},
+        ],
+        calibration: [
+          {taskId: 't1', output: '{"gene":"SYNG1","note":"partial"}', expected: [{id: 'gene_ok', passed: true}, {id: 'numbering', passed: true}]},
+          {taskId: 't1', output: '{"gene":"WRONG","note":"missing"}', expected: [{id: 'gene_ok', passed: false}, {id: 'numbering', passed: false}]},
+        ],
+        repetitions: 2,
+      },
+    }
+    const repairedRubricContract = {
+      name: 'repaired-rubric-contract',
+      maxRounds: 1, // Deliberately tries to weaken organizer settings; backend MUST overwrite!
+      paidServices: ['unauthorized-service'], // Must be rejected if present — keep empty here and test settings override
+      tasks: [{id: 't1', input: 'Write result.json', outputFile: 'result.json', files: {'pack.json': '{"gene":"SYNG1"}'}}],
+      evaluation: {
+        protocol: 'rsi-v3',
+        mode: 'rubric',
+        rubric: 'Verify gene and canonical status concisely.',
+        criteria: [
+          {id: 'gene_ok', role: 'quality', description: 'Output reports SYNG1.'},
+          {id: 'numbering', role: 'quality', description: 'Output explicitly notes canonical status.'},
+        ],
+        calibration: [
+          {taskId: 't1', output: '{"gene":"SYNG1","note":"canonical confirmed"}', expected: [{id: 'gene_ok', passed: true}, {id: 'numbering', passed: true}]},
+          {taskId: 't1', output: '{"gene":"WRONG","note":"missing"}', expected: [{id: 'gene_ok', passed: false}, {id: 'numbering', passed: false}]},
+        ],
+        repetitions: 5, // Must be overwritten back to organizer setting (2)!
+      },
+    }
+    delete repairedRubricContract.paidServices
+
+    const {ctx, runtime, exec} = createMockHarness(tmp, async (opts, snap) => {
+      labels.push(opts.label)
+      if (opts.label === 'Independent evaluation design') {
+        return {
+          childId: 'c-design-1', status: 'completed',
+          output: [{type: 'text', text: JSON.stringify(draftRubricContract)}],
+          modelFingerprint: snap.fingerprint, requestFingerprint: snap.fingerprint,
+          toolCalls: [], elapsedMs: 10, usage: {complete: true, totalTokens: 100},
+          evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+        }
+      }
+      if (opts.label === 'Independent evaluation design calibration repair') {
+        repairCalls++
+        assert.match(opts.prompt, /numbering/, 'Repair prompt must cite the mismatched criterion')
+        return {
+          childId: 'c-repair-1', status: 'completed',
+          output: [{type: 'text', text: JSON.stringify(repairedRubricContract)}],
+          modelFingerprint: snap.fingerprint, requestFingerprint: snap.fingerprint,
+          toolCalls: [], elapsedMs: 10, usage: {complete: true, totalTokens: 120},
+          evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+        }
+      }
+      if (opts.label === 'Independent evaluator calibration') {
+        calibrationCalls++
+        const isPartial = opts.prompt.includes('partial')
+        const isConfirmed = opts.prompt.includes('canonical confirmed')
+        const criteria = isPartial
+          ? [
+              {id: 'gene_ok', passed: true, reason: 'SYNG1 present', evidence: ['SYNG1']},
+              {id: 'numbering', passed: false, reason: 'Missing canonical status', evidence: ['partial']},
+            ]
+          : isConfirmed
+            ? [
+                {id: 'gene_ok', passed: true, reason: 'SYNG1 present', evidence: ['SYNG1']},
+                {id: 'numbering', passed: true, reason: 'Canonical confirmed', evidence: ['canonical confirmed']},
+              ]
+            : [
+                {id: 'gene_ok', passed: false, reason: 'WRONG gene', evidence: ['WRONG']},
+                {id: 'numbering', passed: false, reason: 'Missing status', evidence: ['missing']},
+              ]
+        return {
+          childId: `c-cal-${calibrationCalls}`, status: 'completed',
+          output: [{type: 'text', text: JSON.stringify({criteria})}],
+          modelFingerprint: snap.fingerprint, requestFingerprint: snap.fingerprint,
+          toolCalls: [], elapsedMs: 10, usage: {complete: true, totalTokens: 50},
+          evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+        }
+      }
+      if (opts.label === 'Independent rubric review') {
+        return {
+          childId: 'c-rubric-eval', status: 'completed',
+          output: [{type: 'text', text: JSON.stringify({criteria: [
+            {id: 'gene_ok', passed: true, reason: 'SYNG1 present', evidence: ['SYNG1']},
+            {id: 'numbering', passed: true, reason: 'Canonical confirmed', evidence: ['canonical confirmed']},
+          ]})}],
+          modelFingerprint: snap.fingerprint, requestFingerprint: snap.fingerprint,
+          toolCalls: [], elapsedMs: 10, usage: {complete: true, totalTokens: 40},
+          evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+        }
+      }
+      // Target baseline run writes result.json
+      fs.writeFileSync(path.join(opts.cwd, 'result.json'), '{"gene":"SYNG1","note":"canonical confirmed"}', 'utf8')
+      return {
+        childId: 'c-target', status: 'completed',
+        output: [{type: 'text', text: 'Done'}],
+        modelFingerprint: snap.fingerprint, requestFingerprint: snap.fingerprint,
+        toolCalls: [], elapsedMs: 10, usage: {complete: true, totalTokens: 30},
+        evidence: {modelVerified: true, toolSetFrozen: true},
+      }
+    })
+    const service = new CreatorService(ctx, {root: tmp, runtime, schemaValidators: SCHEMA_VALIDATORS})
+    const created = await service.execute({
+      action: 'create',
+      mode: 'optimize',
+      spec: {name: '预冻结校准自修智能体', instructions: '写出 result.json。', tools: []},
+      evaluationBrief: 'Evaluate gene and canonical isoform reporting.',
+      evaluationSettings: {maxRounds: 4, patience: 2, repetitions: 2, timeoutMs: 180000, acceptancePolicy: 'quality-first'},
+      requestId: 'prefreeze-repair-01',
+    }, exec)
+
+    assert.equal(repairCalls, 1, 'Must run exactly 1 bounded calibration self-repair before creating experiment')
+    assert.equal(calibrationCalls, 3, '1 failed sample + 2 repaired samples calibrated before experiment freeze')
+    const exp = service.store.get(created.experimentId)
+    // Organizer settings MUST override any value returned by repair call
+    assert.equal(exp.contract.maxRounds, 4)
+    assert.equal(exp.contract.patience, 2)
+    assert.equal(exp.contract.evaluation.repetitions, 2)
+    assert.equal(exp.evaluatorCalibration?.status, 'passed')
+    assert.equal(exp.evaluatorCalibrationHistory?.length, 1)
+
+    // Privacy check: publicExperiment strips calibration history & private sample outputs
+    const pub = publicExperiment(exp)
+    assert.equal(pub.evaluatorCalibrationHistory, undefined)
+    assert.equal(JSON.stringify(pub).includes('canonical confirmed'), false)
+    assert.equal(JSON.stringify(pub).includes('partial'), false)
+
+    // Usage check before evaluate: 100 (design1) + 50 (failed cal) + 120 (repair) + 50 + 50 (passed cal) = 370 (zero double-counting!)
+    const usagePre = experimentUsage(exp)
+    assert.equal(usagePre.complete, true)
+    assert.equal(usagePre.totalTokens, 370)
+
+    // Installing & running evaluate MUST reuse passed pre-freeze calibration with 0 extra calibration calls!
+    await service.execute({action: 'install', experimentId: created.experimentId, versionId: 'v1'}, exec)
+    const calCountBeforeEval = calibrationCalls
+    const baseEval = await service.execute({action: 'evaluate', experimentId: created.experimentId, versionId: 'v1'}, exec)
+    assert.equal(calibrationCalls, calCountBeforeEval, 'evaluate() must reuse pre-freeze passed calibration without re-running')
+    assert.equal(baseEval.attempt.candidateSummary.quality, 1)
+
+    // 2. If BOTH initial calibration AND self-repair fail, NO experiment is created!
+    const failCountBefore = Object.keys(service.store.state.experiments).length
+    const {ctx: ctxFail, runtime: rtFail, exec: execFail} = createMockHarness(tmp, async (opts, snap) => {
+      if (opts.label === 'Independent evaluation design' || opts.label === 'Independent evaluation design calibration repair') {
+        return {
+          childId: 'c-bad-design', status: 'completed',
+          output: [{type: 'text', text: JSON.stringify(draftRubricContract)}],
+          modelFingerprint: snap.fingerprint, requestFingerprint: snap.fingerprint,
+          toolCalls: [], elapsedMs: 10, usage: {complete: true, totalTokens: 80},
+          evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+        }
+      }
+      return {
+        childId: 'c-bad-cal', status: 'completed',
+        output: [{type: 'text', text: JSON.stringify({criteria: [
+          {id: 'gene_ok', passed: true, reason: 'ok', evidence: ['SYNG1']},
+          {id: 'numbering', passed: false, reason: 'mismatch', evidence: ['partial']},
+        ]})}],
+        modelFingerprint: snap.fingerprint, requestFingerprint: snap.fingerprint,
+        toolCalls: [], elapsedMs: 10, usage: {complete: true, totalTokens: 40},
+        evidence: {modelVerified: true, toolSetFrozen: true, readOnlyReview: true, toolSet: []},
+      }
+    })
+    const svcFail = new CreatorService(ctxFail, {root: fs.mkdtempSync(path.join(tmp, 'fail-')), runtime: rtFail, schemaValidators: SCHEMA_VALIDATORS})
+    await assert.rejects(
+      () => svcFail.execute({
+        action: 'create', mode: 'optimize',
+        spec: {name: '双次失败不建实验', instructions: 'ok', tools: []},
+        evaluationBrief: 'Always failing rubric.', requestId: 'fail-both-01',
+      }, execFail),
+      /Evaluator did not complete/,
+    )
+    assert.equal(Object.keys(svcFail.store.state.experiments).length, 0, 'Failed pre-freeze calibration must not allocate an experiment')
+    assert.ok(failCountBefore >= 1)
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true})
+  }
+})
+
+test('Dual-layer DSH Schema defense: lossless type-array/nullable/anyOf downgrade passes real DSH validator, while source-contract rejects un-downgradable errors', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sagemed-schema-guard-'))
+  try {
+    const modFile = path.join(tmp, 'guard.mjs')
+    fs.writeFileSync(modFile, TOOL_GUARD_MODULE, 'utf8')
+    const {wrapToolsService} = await import(pathToFileURL(modFile).href)
+
+    // Load real installed @deepseek-ai/dsh-tools validator when available on host; fall back to strict subset verifier
+    let assertSupportedJsonSchema, assertObjectJsonSchema
+    const hostSchemaPath = path.join(os.homedir(), '.dsh', 'profiles', 'node_modules', '@deepseek-ai', 'dsh-tools', 'lib', 'types', 'json-schema.js')
+    if (fs.existsSync(hostSchemaPath)) {
+      const dshSchema = await import(pathToFileURL(hostSchemaPath).href)
+      assertSupportedJsonSchema = dshSchema.assertSupportedJsonSchema
+      assertObjectJsonSchema = dshSchema.assertObjectJsonSchema
+    } else {
+      assertSupportedJsonSchema = s => {
+        const walk = n => {
+          if (!n || typeof n !== 'object') return
+          if (Array.isArray(n.type)) throw new Error('type array unsupported')
+          if (Object.hasOwn(n, 'nullable') || Object.hasOwn(n, 'anyOf')) throw new Error('nullable/anyOf unsupported')
+          if (n.properties) Object.values(n.properties).forEach(walk)
+          if (n.items) walk(n.items)
+          if (n.oneOf) n.oneOf.forEach(walk)
+        }
+        walk(s)
+      }
+      assertObjectJsonSchema = assertSupportedJsonSchema
+    }
+
+    let registered = null
+    const wrappedTools = wrapToolsService({register: def => { registered = def; return () => {} }})
+    wrappedTools.register({
+      name: 'protein_lookup',
+      description: 'Test nullable/type-array/anyOf normalization',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['query'],
+        properties: {
+          query: {type: 'string', minLength: 1},
+          upi: {type: ['string', 'null'], description: 'Optional UniParc ID'},
+          limit: {type: ['integer', 'number', 'null'], minimum: 1},
+          status: {type: 'string', nullable: true, enum: ['active', 'obsolete']},
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['upi', 'firstDiff', 'verdict', 'meta'],
+          properties: {
+            upi: {type: ['string', 'null'], description: 'UniParc accession or null'},
+            firstDiff: {type: ['integer', 'null']},
+            verdict: {type: ['string', 'null'], enum: ['benign', 'pathogenic', null]},
+            meta: {anyOf: [{type: 'object', properties: {id: {type: 'string'}}, additionalProperties: false}, {type: 'null'}]},
+          },
+        },
+        render: (_args, val) => JSON.stringify(val),
+      },
+      async execute(args) { return {upi: args.upi ?? null, firstDiff: null, verdict: null, meta: null} },
+    })
+
+    // Output schema MUST pass REAL DSH assertSupportedJsonSchema & assertObjectJsonSchema with ZERO errors!
+    assert.doesNotThrow(() => assertSupportedJsonSchema(registered.output.schema))
+    assert.doesNotThrow(() => assertObjectJsonSchema(registered.output.schema))
+    assert.deepEqual(registered.output.schema.properties.upi.oneOf, [{type: 'string'}, {type: 'null'}])
+    assert.deepEqual(registered.output.schema.properties.verdict.oneOf, [{type: 'string', enum: ['benign', 'pathogenic']}, {type: 'null'}])
+    // Parameters keep minimum/minLength while downgrading type arrays to oneOf
+    assert.equal(registered.parameters.properties.query.minLength, 1)
+    assert.equal(registered.parameters.properties.limit.oneOf.find(b => b.type === 'number').minimum, 1)
+    assert.deepEqual(registered.parameters.properties.status.oneOf, [{type: 'string', enum: ['active', 'obsolete']}, {type: 'null'}])
+
+    // Static source-contract.js: allows downgradable type:['string','null'], rejects truly un-downgradable errors!
+    assert.doesNotThrow(() => assertSourceContract({
+      customPlugins: [{name: '$bundle', phase: 'agent'}],
+      files: {
+        'index.js': `export const inject = ['tools']; export function apply(ctx) { ctx.tools.register({ name: 'ok_tool', parameters: { type: 'object', properties: { x: { type: ['string', 'null'] } }, required: ['x'] }, output: { schema: { type: 'object', properties: { upi: { type: ['string', 'null'] } }, required: ['upi'], additionalProperties: false }, render: (_a, r) => [{ type: 'text', text: JSON.stringify(r) }] }, async execute() { return { upi: null } } }) }`,
+      },
+    }))
+    assert.throws(() => assertSourceContract({
+      customPlugins: [{name: '$bundle', phase: 'agent'}],
+      files: {
+        'index.js': `export const inject = ['tools']; export function apply(ctx) { ctx.tools.register({ name: 'bad_req', parameters: { type: 'object', properties: { x: { type: 'string' } }, required: ['missing_key'] }, output: { schema: { type: 'object', properties: { a: { type: 'string', pattern: '^[a-z]+$' } }, additionalProperties: { type: 'string' } }, render: (_a, r) => [] }, async execute() { return {} } }) }`,
+      },
+    }), /INVALID_TOOL_SCHEMA/)
+    assert.throws(() => assertSourceContract({
+      customPlugins: [{name: '$bundle', phase: 'agent'}],
+      files: {
+        'index.js': `export const inject = ['tools']; export function apply(ctx) { ctx.tools.register({ name: 'no_exec', output: { schema: { type: 'object' } } }) }`,
+      },
+    }), /INVALID_TOOL_DEFINITION/)
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true})
+  }
+})
+
+test('Slim CREATOR_PROMPT and model-facing receipt projection strip internal compliance noise while keeping operational fields', () => {
+  assert.ok(Buffer.byteLength(CREATOR_PROMPT, 'utf8') < 10000, `CREATOR_PROMPT should stay slim (<10KB), got ${Buffer.byteLength(CREATOR_PROMPT, 'utf8')} bytes`)
+  assert.match(CREATOR_PROMPT, /面向用户的回复风格/)
+
+  const raw = {
+    experimentId: 'exp-123',
+    versionId: 'v1',
+    status: 'pending',
+    scientificValidation: false,
+    evidenceLevel: 'task-execution-not-comparative-evaluation',
+    requestDigest: 'abc123',
+    authorizationScope: 'scope-xyz',
+    documentDigest: 'doc-1',
+    bundleDigest: 'bun-1',
+    contractDigest: 'con-1',
+    evaluatorBoundary: 'long text',
+    monetaryLimitEnforced: false,
+    usage: {runs: 2, totalTokens: 500, complete: true, scope: 'long disclaimer text'},
+    nested: {evidenceLevel: 'task-specific-receipt', ok: true},
+    next: 'Await user Save click in plugin UI.',
+  }
+  const projected = projectCreatorReceiptForModel(raw)
+  assert.equal(projected.experimentId, 'exp-123')
+  assert.equal(projected.versionId, 'v1')
+  assert.equal(projected.status, 'pending')
+  assert.equal(projected.next, 'Await user Save click in plugin UI.')
+  assert.equal(projected.usage.totalTokens, 500)
+  assert.equal(projected.usage.scope, undefined)
+  assert.equal(projected.nested.ok, true)
+  assert.equal(projected.nested.evidenceLevel, undefined)
+  for (const noisy of ['scientificValidation', 'evidenceLevel', 'requestDigest', 'authorizationScope', 'documentDigest', 'bundleDigest', 'contractDigest', 'evaluatorBoundary', 'monetaryLimitEnforced']) {
+    assert.equal(Object.hasOwn(projected, noisy), false, `Model projection must omit ${noisy}`)
+  }
+  // Original stored receipt MUST remain untouched!
+  assert.equal(raw.scientificValidation, false)
+  assert.equal(raw.contractDigest, 'con-1')
 })

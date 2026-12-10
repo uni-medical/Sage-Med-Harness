@@ -92,7 +92,7 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot, {market} =
   // Other installed plugins may still contribute legacy directory tools.
   // Hide those only in this Creator's sessions; never change their Host state.
   try {
-    service=new CreatorService(ctx,{root:ownedRoot,selfName,runtime:createNativeRuntime(ctx)})
+    service=new CreatorService(ctx,{root:ownedRoot,selfName,runtime:createNativeRuntime(ctx),market})
     service.store.recoverInterrupted()
     ecosystem=createEcosystem(cfg,{root:service.store.root,signal:lifecycle.signal,market,credentials:()=>ctx.get('credentials'),approve:(exec,reason)=>service.approval(exec,reason),configurationAccess:(job,sessionId)=>service.configurationAccess(job,sessionId),configurationResolved:(job,sessionId,access)=>service.configurationResolved(job,sessionId,access)})
     service.ecosystem=ecosystem

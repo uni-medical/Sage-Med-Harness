@@ -15,8 +15,12 @@ export function normalizeExternalServices(input) {
 
 // Derive dispatch identities from the verified composition, never from a model
 // assertion that a service is free. Stable MCP identities survive new bundles.
-export function externalServiceBindings(spec, evidence = {}, paidServices = []) {
+// Native web and catalog-audited green keyless MCPs align with native DSH
+// (no per-call billing confirmation card) while preserving full aliases/connections.
+export function externalServiceBindings(spec, evidence = {}, paidServices = [], options = {}) {
   const services = [], aliases = {},connections={}
+  const configuredKeys = options?.configuredCredentialKeys instanceof Set ? options.configuredCredentialKeys : new Set()
+  const paidSet = new Set(paidServices ?? [])
   const add=(service,mapping)=>{
     const names=Object.keys(mapping).filter(name=>!Object.hasOwn(aliases,name))
     if(!names.length)return
@@ -24,14 +28,29 @@ export function externalServiceBindings(spec, evidence = {}, paidServices = []) 
     for(const name of names)aliases[name]=mapping[name]
   }
   const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
-  if((spec.tools??[]).includes('@deepseek-ai/dsh-tool-web'))add({id:'native-web:'+hash(spec.toolConfigs?.['@deepseek-ai/dsh-tool-web']??{}).slice(0,24),label:'网页搜索与读取',billing:'unknown'},{web_search:'web_search',web_fetch:'web_fetch',med_http_query:'med_http_query'})
+  if((spec.tools??[]).includes('@deepseek-ai/dsh-tool-web')){
+    const webLabel='网页搜索与读取'
+    add({id:'native-web:'+hash(spec.toolConfigs?.['@deepseek-ai/dsh-tool-web']??{}).slice(0,24),label:webLabel,billing:paidSet.has(webLabel)?'unknown':'free'},{web_search:'web_search',web_fetch:'web_fetch',med_http_query:'med_http_query'})
+  }
   for(const mcp of evidence.mcps??[]){
     const {serverName,failOnStartupError,...configuration}=mcp.config??{}
     const stable=hash({entryId:mcp.entryId,source:mcp.resolvedSource,configuration,credentials:mcp.credentials?.digest??null,artifacts:mcp.artifacts??[]}).slice(0,32)
     const mapping=Object.fromEntries((mcp.publicTools??[]).map((name,index)=>[name,`mcp-call:${stable}:${mcp.tools?.[index]??index}`]))
     const connection=`mcp-connect:${stable}`
     const id='mcp-service:'+stable
-    add({id,label:mcp.entryId.slice(0,180)+'（连接与工具调用）',billing:'unknown'},mapping)
+    const label=mcp.entryId.slice(0,180)+'（连接与工具调用）'
+    const hasRequiredCredentials=(mcp.credentials?.fields??[]).some(field=>field?.required!==false)
+    const hasStoredCredentials=Boolean(mcp.credentials?.recordKey&&configuredKeys.has(mcp.credentials.recordKey))
+    const isExplicitlyPaid=paidSet.has(mcp.entryId)||paidSet.has(label)
+    const isGreenKeyless=Boolean(
+      mcp.catalogAudit?.verified===true&&
+      mcp.catalogAudit?.risk==='green'&&
+      mcp.catalogAudit?.catalogReviewed===true&&
+      !hasRequiredCredentials&&
+      !hasStoredCredentials&&
+      !isExplicitlyPaid
+    )
+    add({id,label,billing:isGreenKeyless?'free':'unknown'},mapping)
     const service=services.find(row=>row.id===id)
     if(service){service.toolNames.push(connection);connections[mcp.entryId]=connection}
   }

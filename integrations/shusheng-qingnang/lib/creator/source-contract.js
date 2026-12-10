@@ -254,7 +254,7 @@ export function inspectSourceContract(spec = {}) {
         if(definition?.type==='ObjectExpression'){
           if(definition.properties.some(p=>p.type==='SpreadElement'||p.computed))unchecked.add('Dynamic tool definition fields: '+m.file+':'+call.loc.start.line)
           else {
-            for(const key of ['name','output'])if(!plainProperty(definition,key))add('INVALID_TOOL_DEFINITION',m.file,call,'Tool registration is missing the required '+key+' field.')
+            for(const key of ['name','execute','output'])if(!plainProperty(definition,key))add('INVALID_TOOL_DEFINITION',m.file,call,'Tool registration is missing the required '+key+' field.')
             const nameProp=plainProperty(definition,'name')
             const nameVal=nameProp?resolveValue(m,nameProp):undefined
             const registeredName=nameVal?.type==='Literal'&&typeof nameVal.value==='string'?nameVal.value:null
@@ -264,6 +264,83 @@ export function inspectSourceContract(spec = {}) {
             if((registeredName==='med_calc'&&hasCalc)||(registeredName==='med_http_query'&&hasHttp)){
               add('RESERVED_BASE_TOOL_NAME',m.file,call,`Tool name "${registeredName}" is already provided by the built-in base tools plugin; choose a distinct custom tool name or use the built-in tool directly.`)
             }
+            const DSH_TYPES=new Set(['object','array','string','number','integer','boolean','null'])
+            const OUTPUT_FORBIDDEN=new Set(['minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf','minLength','maxLength','pattern','format','minItems','maxItems','uniqueItems','prefixItems','$ref','allOf','not','if','then','else','dependentRequired','patternProperties'])
+            const checkSchema=(node,schemaPath,mode,depth=0)=>{
+              if(!node||depth>16)return
+              const resolved=resolveValue(m,node)
+              if(resolved?.type!=='ObjectExpression')return
+              if(resolved.properties.some(p=>p.type==='SpreadElement'||p.computed))return
+              const propMap=new Map()
+              for(const p of resolved.properties){
+                const k=p.key?.type==='Identifier'?p.key.name:p.key?.type==='Literal'&&typeof p.key.value==='string'?p.key.value:null
+                if(k)propMap.set(k,p.value)
+              }
+              if(mode==='output'){
+                for(const k of propMap.keys())if(OUTPUT_FORBIDDEN.has(k)){
+                  add('INVALID_TOOL_SCHEMA',m.file,propMap.get(k),`${schemaPath}.${k} is not supported in DSH output.schema (supported subset: type/oneOf/properties/required/additionalProperties/items/enum/const + description/title/default/examples).`)
+                }
+              }
+              const typeVal=propMap.has('type')?resolveValue(m,propMap.get('type')):undefined
+              const oneOfVal=propMap.has('oneOf')?resolveValue(m,propMap.get('oneOf')):undefined
+              if(propMap.has('type')&&propMap.has('oneOf')){
+                add('INVALID_TOOL_SCHEMA',m.file,resolved,`${schemaPath} cannot declare both type and oneOf.`)
+              }
+              if(typeVal?.type==='Literal'){
+                if(typeof typeVal.value!=='string'||!DSH_TYPES.has(typeVal.value)){
+                  add('INVALID_TOOL_SCHEMA',m.file,typeVal,`${schemaPath}.type must be one of object/array/string/number/integer/boolean/null.`)
+                }
+              }else if(typeVal?.type==='ArrayExpression'){
+                if(typeVal.elements.length===0){
+                  add('INVALID_TOOL_SCHEMA',m.file,typeVal,`${schemaPath}.type array cannot be empty.`)
+                }
+                for(const el of typeVal.elements){
+                  const ev=el?resolveValue(m,el):undefined
+                  if(ev?.type==='Literal'&&(typeof ev.value!=='string'||!DSH_TYPES.has(ev.value))){
+                    add('INVALID_TOOL_SCHEMA',m.file,ev,`${schemaPath}.type contains invalid JSON Schema type "${String(ev.value)}".`)
+                  }
+                }
+              }
+              if(propMap.has('additionalProperties')){
+                const ap=resolveValue(m,propMap.get('additionalProperties'))
+                if(ap&&(ap.type==='ObjectExpression'||(ap.type==='Literal'&&typeof ap.value!=='boolean'))){
+                  add('INVALID_TOOL_SCHEMA',m.file,ap,`${schemaPath}.additionalProperties must be a boolean in DSH tool schemas.`)
+                }
+              }
+              const propsObj=propMap.has('properties')?resolveValue(m,propMap.get('properties')):undefined
+              if(propMap.has('required')&&propsObj?.type==='ObjectExpression'&&!propsObj.properties.some(p=>p.type==='SpreadElement'||p.computed)){
+                const reqArr=resolveValue(m,propMap.get('required'))
+                if(reqArr?.type==='ArrayExpression'){
+                  const declared=new Set(propsObj.properties.map(p=>p.key?.type==='Identifier'?p.key.name:p.key?.type==='Literal'&&typeof p.key.value==='string'?p.key.value:null).filter(Boolean))
+                  for(const el of reqArr.elements){
+                    const ev=el?resolveValue(m,el):undefined
+                    if(ev?.type==='Literal'&&typeof ev.value==='string'&&!declared.has(ev.value)){
+                      add('INVALID_TOOL_SCHEMA',m.file,ev,`${schemaPath}.required names "${ev.value}" which is not declared in properties.`)
+                    }
+                  }
+                }
+              }
+              if(propsObj?.type==='ObjectExpression'){
+                for(const p of propsObj.properties){
+                  if(p.type==='SpreadElement'||p.computed)continue
+                  const k=p.key?.type==='Identifier'?p.key.name:p.key?.type==='Literal'&&typeof p.key.value==='string'?p.key.value:null
+                  if(k)checkSchema(p.value,`${schemaPath}.properties.${k}`,mode,depth+1)
+                }
+              }
+              if(propMap.has('items'))checkSchema(propMap.get('items'),`${schemaPath}.items`,mode,depth+1)
+              if(oneOfVal?.type==='ArrayExpression')oneOfVal.elements.forEach((el,idx)=>checkSchema(el,`${schemaPath}.oneOf[${idx}]`,mode,depth+1))
+              const anyOfVal=propMap.has('anyOf')?resolveValue(m,propMap.get('anyOf')):undefined
+              if(anyOfVal?.type==='ArrayExpression')anyOfVal.elements.forEach((el,idx)=>checkSchema(el,`${schemaPath}.anyOf[${idx}]`,mode,depth+1))
+            }
+            const outProp=plainProperty(definition,'output')
+            const outObj=outProp?resolveValue(m,outProp):undefined
+            if(outObj?.type==='ObjectExpression'&&!outObj.properties.some(p=>p.type==='SpreadElement'||p.computed)){
+              for(const ok of ['schema','render'])if(!plainProperty(outObj,ok))add('INVALID_TOOL_DEFINITION',m.file,outObj,'Tool output is missing the required '+ok+' field.')
+              const outSchema=plainProperty(outObj,'schema')
+              if(outSchema)checkSchema(outSchema,'output.schema','output')
+            }
+            const paramsProp=plainProperty(definition,'parameters')
+            if(paramsProp)checkSchema(paramsProp,'parameters','parameters')
           }
         }else if(definition?.type==='Literal'||definition?.type==='ArrayExpression')add('UNSUPPORTED_TOOL_REGISTER',m.file,call,'Tool registration requires one definition object.')
         else unchecked.add('Dynamic tool definition: '+m.file+':'+call.loc.start.line)

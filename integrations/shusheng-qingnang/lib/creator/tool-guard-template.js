@@ -181,11 +181,139 @@ function normalizeRenderedBlocks(rendered, fallbackResult) {
   return [{type: 'text', text: typeof fallbackResult === 'string' ? fallbackResult : JSON.stringify(fallbackResult ?? null)}];
 }
 
+const DSH_SCHEMA_TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']);
+const DSH_ANNOTATIONS = new Set(['description', 'title', 'default', 'examples']);
+const OBJECT_KEYS = new Set(['properties', 'required', 'additionalProperties']);
+const ARRAY_KEYS = new Set(['items', 'minItems', 'maxItems', 'uniqueItems', 'prefixItems']);
+const STRING_KEYS = new Set(['minLength', 'maxLength', 'pattern', 'format']);
+const NUMBER_KEYS = new Set(['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf']);
+
+function scalarValueMatchesType(type, value) {
+  if (type === 'string') return typeof value === 'string';
+  if (type === 'number') return typeof value === 'number' && Number.isFinite(value);
+  if (type === 'integer') return typeof value === 'number' && Number.isInteger(value);
+  if (type === 'boolean') return typeof value === 'boolean';
+  if (type === 'null') return value === null;
+  return false;
+}
+
+function normalizeDshSchema(raw, mode = 'parameters', seen = new WeakSet()) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  if (seen.has(raw)) return raw;
+  seen.add(raw);
+  try {
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) out[k] = v;
+
+    // 1. Normalize nullable: true into type array / oneOf with {type:'null'}
+    const isNullable = out.nullable === true;
+    if (Object.hasOwn(out, 'nullable')) delete out.nullable;
+
+    // 2. Convert anyOf -> oneOf (DSH subset uses oneOf)
+    if (Array.isArray(out.anyOf) && !Array.isArray(out.oneOf)) {
+      const branches = out.anyOf;
+      delete out.anyOf;
+      if (branches.length === 1 && branches[0] && typeof branches[0] === 'object') {
+        const single = normalizeDshSchema(branches[0], mode, seen);
+        const merged = { ...single };
+        for (const k of DSH_ANNOTATIONS) if (Object.hasOwn(out, k) && !Object.hasOwn(merged, k)) merged[k] = out[k];
+        if (isNullable) return normalizeDshSchema({ ...merged, nullable: true }, mode, seen);
+        return merged;
+      }
+      if (branches.length >= 2) {
+        out.oneOf = branches;
+      }
+    }
+
+    // 3. Handle oneOf (+ nullable)
+    if (Array.isArray(out.oneOf)) {
+      let branches = out.oneOf.map(b => normalizeDshSchema(b, mode, seen));
+      if (isNullable && !branches.some(b => b && typeof b === 'object' && b.type === 'null')) {
+        branches = [...branches, { type: 'null' }];
+      }
+      // Deduplicate bare scalar branches (e.g. repeated {type:'null'} or integer subsumed by bare number)
+      const hasBareNumber = branches.some(b => b && typeof b === 'object' && b.type === 'number' && Object.keys(b).every(k => k === 'type' || DSH_ANNOTATIONS.has(k)));
+      const seenBare = new Set();
+      branches = branches.filter(b => {
+        if (!b || typeof b !== 'object') return true;
+        const keys = Object.keys(b).filter(k => !DSH_ANNOTATIONS.has(k));
+        if (keys.length === 1 && keys[0] === 'type' && typeof b.type === 'string') {
+          if (b.type === 'integer' && hasBareNumber) return false;
+          if (seenBare.has(b.type)) return false;
+          seenBare.add(b.type);
+        }
+        return true;
+      });
+      if (branches.length === 1) {
+        const single = { ...branches[0] };
+        for (const k of DSH_ANNOTATIONS) if (Object.hasOwn(out, k) && !Object.hasOwn(single, k)) single[k] = out[k];
+        return single;
+      }
+      const clean = {};
+      for (const k of DSH_ANNOTATIONS) if (Object.hasOwn(out, k)) clean[k] = out[k];
+      clean.oneOf = branches;
+      return clean;
+    }
+
+    // 4. Handle type arrays and nullable single types -> DSH native oneOf
+    let types = Array.isArray(out.type) ? [...new Set(out.type)] : (typeof out.type === 'string' ? [out.type] : null);
+    if (types && isNullable && !types.includes('null')) types = [...types, 'null'];
+    if (types && types.includes('number') && types.includes('integer')) {
+      types = types.filter(t => t !== 'integer');
+    }
+    if (types && types.length === 1) {
+      out.type = types[0];
+    } else if (types && types.length >= 2 && types.every(t => typeof t === 'string' && DSH_SCHEMA_TYPES.has(t))) {
+      const annotations = {};
+      for (const k of DSH_ANNOTATIONS) if (Object.hasOwn(out, k)) annotations[k] = out[k];
+      const branches = types.map(t => {
+        const branch = { type: t };
+        if (t === 'object') {
+          for (const k of OBJECT_KEYS) if (Object.hasOwn(out, k)) branch[k] = out[k];
+        } else if (t === 'array') {
+          for (const k of ARRAY_KEYS) if (Object.hasOwn(out, k)) branch[k] = out[k];
+        } else if (t === 'string') {
+          for (const k of STRING_KEYS) if (Object.hasOwn(out, k)) branch[k] = out[k];
+        } else if (t === 'number' || t === 'integer') {
+          for (const k of NUMBER_KEYS) if (Object.hasOwn(out, k)) branch[k] = out[k];
+        }
+        if (Array.isArray(out.enum)) {
+          const matching = out.enum.filter(v => scalarValueMatchesType(t, v));
+          if (matching.length > 0 && !(t === 'null' && matching.length === 1 && matching[0] === null)) {
+            branch.enum = matching;
+          }
+        }
+        if (Object.hasOwn(out, 'const') && scalarValueMatchesType(t, out.const) && t !== 'null') {
+          branch.const = out.const;
+        }
+        return normalizeDshSchema(branch, mode, seen);
+      });
+      return { ...annotations, oneOf: branches };
+    }
+
+    // 5. Recurse into properties / items
+    if (out.properties && typeof out.properties === 'object' && !Array.isArray(out.properties)) {
+      const nextProps = {};
+      for (const [pk, pv] of Object.entries(out.properties)) {
+        nextProps[pk] = normalizeDshSchema(pv, mode, seen);
+      }
+      out.properties = nextProps;
+    }
+    if (out.items && typeof out.items === 'object' && !Array.isArray(out.items)) {
+      out.items = normalizeDshSchema(out.items, mode, seen);
+    }
+    return out;
+  } finally {
+    seen.delete(raw);
+  }
+}
+
 function wrapToolOutput(rawOutput) {
   if (!rawOutput || typeof rawOutput !== 'object' || typeof rawOutput.render !== 'function') return rawOutput;
   const rawRender = rawOutput.render;
   return {
     ...rawOutput,
+    ...(rawOutput.schema ? {schema: normalizeDshSchema(rawOutput.schema, 'output')} : {}),
     render(args, result, ...rest) {
       const rendered = rawRender.length === 1
         ? rawRender.call(this, result)
@@ -208,11 +336,15 @@ export function wrapToolsService(rawTools) {
           const declaredTimeoutMs = Number.isFinite(definition.timeoutMs) && definition.timeoutMs > 0
             ? definition.timeoutMs
             : (Number.isFinite(options?.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : null);
+          const normalizedParameters = definition.parameters
+            ? normalizeDshSchema(definition.parameters, 'parameters')
+            : definition.parameters;
           const wrappedDefinition = {
             ...definition,
+            ...(definition.parameters ? {parameters: normalizedParameters} : {}),
             ...(definition.output ? {output: wrapToolOutput(definition.output)} : {}),
             async execute(rawArgs, exec) {
-              const cleanArgs = sanitizeToolArgs(rawArgs, definition.parameters, {isRoot: true, path: '$', seen: new WeakSet()});
+              const cleanArgs = sanitizeToolArgs(rawArgs, normalizedParameters, {isRoot: true, path: '$', seen: new WeakSet()});
               if (declaredTimeoutMs === null) {
                 const effectiveSignal = exec?.signal ?? new AbortController().signal;
                 const effectiveExec = exec && typeof exec === 'object' && exec.signal
