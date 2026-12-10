@@ -1455,6 +1455,7 @@ test('Dual-mode JIT-to-RSI: create(mode="optimize") supports evaluationBrief and
     assert.equal(created.mode, 'optimize')
     assert.ok(created.experimentId)
     assert.ok(created.designId)
+    assert.equal(service.store.get(created.experimentId).name, baseSpec.name, 'Optimize experiment must preserve the agent name instead of overwriting with Evaluator contract slug')
     assert.equal(JSON.stringify(created).includes(SECRET_GOLD_DESIGN), false, 'Private gold must not leak from create(mode="optimize", evaluationBrief)')
     assert.equal(evaluatorCalls, 1)
 

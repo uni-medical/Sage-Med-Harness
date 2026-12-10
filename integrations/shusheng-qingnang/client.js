@@ -1439,6 +1439,8 @@ button.qnc-creator-record { cursor:pointer; }
       ? uiText('模型额度不足，比较已暂停；已完成结果和当前版本已保留。')
       : reason === 'model-rate-limited' ? uiText('模型服务限流，比较已暂停；已完成结果和当前版本已保留。')
       : reason === 'insufficient-evidence' ? uiText('提升证据不足，保留当前版本。')
+      : reason === 'candidate-review-blocked' ? uiText('候选未通过预审拦截，已保留当前版本。')
+      : reason === 'baseline-needs-improvement' ? uiText('基线待改进，可提交修复候选继续优化。')
       : reason === 'evaluator-calibration-failed' ? uiText('评分器校准未通过，任务尚未开始。') : null
     const creatorEvidence = value => ({
       'installed-unassessed': uiText('已安装 · 未评测'),
@@ -1778,20 +1780,23 @@ button.qnc-creator-record { cursor:pointer; }
         h('div', { className: 'qnc-creator-side-head' }, h('span', null, uiText('版本记录')),
           h('button', { className: 'qnc-creator-icon-button', 'aria-label': uiText('收起版本记录'), onClick: onClose }, h(CreatorIcon, { name: 'close' }))),
         h('section', null, h('h4', null, uiText('创造与改进记录')),
-          experiments.length ? experiments.map(experiment => h('button', {
-            key: experiment.id, className: 'qnc-creator-record', 'data-active': selectedId === experiment.id ? '1' : '0',
-            onClick: () => onSelect(experiment.id),
-          },
-          h('span', { className: 'qnc-creator-record-title' }, experiment.name || experiment.id,
-            h('span', { className: 'qnc-creator-tag' }, creatorStatus(experiment.status))),
-          experiment.mode === 'build' ? h('div', { className: 'qnc-muted' }, uiText('创建')) : h('div', { className: 'qnc-muted' }, (uiText("优化尝试 ") + (Array.isArray(experiment.attempts) ? experiment.attempts.length : (experiment.attempts ?? 0)) + " / " + (experiment.maxRounds === null ? uiText('不限') : experiment.maxRounds ?? 3) + uiText(" 轮"))),
-          h('div', { className: 'qnc-muted' }, `${activeVersionId ? uiText('本会话使用版本') : experiment.mode === 'build' ? uiText('当前版本') : uiText('当前接受版本')}${uiText('：')}${activeVersionId || (experiment.mode === 'build' ? experiment.latestVersionId : experiment.currentVersionId) || uiText('尚无')}`),
-          h('div', { className: 'qnc-muted' }, fmtWhen(experiment.updatedAt))))
+          experiments.length ? experiments.map(experiment => {
+            const recordVersion = activeVersionId || (experiment.mode === 'build' ? experiment.latestVersionId : experiment.currentVersionId)
+            return h('button', {
+              key: experiment.id, className: 'qnc-creator-record', 'data-active': selectedId === experiment.id ? '1' : '0',
+              onClick: () => onSelect(experiment.id),
+            },
+            h('span', { className: 'qnc-creator-record-title' }, `${experiment.name || experiment.id}${recordVersion ? ` · ${recordVersion}` : ''}`,
+              h('span', { className: 'qnc-creator-tag' }, creatorStatus(experiment.status))),
+            experiment.mode === 'build' ? h('div', { className: 'qnc-muted' }, uiText('创建')) : h('div', { className: 'qnc-muted' }, (uiText("优化尝试 ") + (Array.isArray(experiment.attempts) ? experiment.attempts.length : (experiment.attempts ?? 0)) + " / " + (experiment.maxRounds === null ? uiText('不限') : experiment.maxRounds ?? 3) + uiText(" 轮"))),
+            h('div', { className: 'qnc-muted' }, `${activeVersionId ? uiText('本会话使用版本') : experiment.mode === 'build' ? uiText('当前版本') : uiText('当前接受版本')}${uiText('：')}${recordVersion || uiText('尚无')}`),
+            h('div', { className: 'qnc-muted' }, fmtWhen(experiment.updatedAt)))
+          })
             : h('div', { className: 'qnc-muted' }, uiText('在对话中描述任务，调度者建立实验后会显示在这里。')),
           detailError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, detailError, onRetryDetail ? h('button',{onClick:onRetryDetail},uiText('重试')) : null) : null,
           selectedId && !detail && !detailError ? h('p', { className: 'qnc-muted' }, uiText('读取版本与尝试历史…')) : null,
           detail ? h('div', { className: 'qnc-creator-record' },
-            h('b', null, detail.name || detail.id || selectedId),
+            h('b', null, `${detail.name || detail.id || selectedId}${(activeVersionId || (detail.mode === 'build' ? versions[versions.length - 1]?.id : detail.currentVersionId)) ? ` · ${activeVersionId || (detail.mode === 'build' ? versions[versions.length - 1]?.id : detail.currentVersionId)}` : ''}`),
             onResumeOwner ? h('button', { className:'qnc-btn', disabled:libraryActionBusy || !canResumeOwner || !detail.ownerSessionId, onClick:onResumeOwner }, uiText('继续对话')) : null,
             onRefreshVersions ? h('button', { className:'qnc-btn', disabled:libraryActionBusy, onClick:onRefreshVersions }, uiText('刷新可用性')) : null,
             versionSaveNotice ? h('p', { role:versionSaveNotice.error?'alert':'status' }, messageText(versionSaveNotice.message), versionSaveNotice.refresh ? h('button', { onClick:onRefreshVersions }, uiText('刷新列表')) : null) : null,

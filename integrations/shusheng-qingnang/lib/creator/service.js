@@ -939,7 +939,8 @@ export class CreatorService {
         return { taskId: contract.tasks[index].id, snapshotId, materials: snapshotMaterials(items, snapshotId, this.store.root) }
       }) : undefined
       const memory = clone(ownedMemory(this.store.state,this.store.state.memory,owner(exec)).slice(-20))
-      const e = { id: experimentId, name: contract.name, mode, ownerSessionId: owner(exec), contract, contractDigest: digest(contract), memory, memoryDigest: digest(memory), createdAt: stamp(), status: 'draft', versions: [], attempts: [], currentVersionId: null, noImprovement: 0, ...(args.source ? { source: args.source } : {}) }
+      const experimentName = (typeof args.displayName === 'string' && args.displayName.trim()) || (typeof preparedSpec.spec?.name === 'string' && preparedSpec.spec.name.trim()) || contract.name
+      const e = { id: experimentId, name: experimentName, mode, ownerSessionId: owner(exec), contract, contractDigest: digest(contract), memory, memoryDigest: digest(memory), createdAt: stamp(), status: 'draft', versions: [], attempts: [], currentVersionId: null, noImprovement: 0, ...(args.source ? { source: args.source } : {}) }
       if (materialSnapshots) { e.materialSnapshots = materialSnapshots; e.materialDigest = digest(materialSnapshots) }
       const contractSource = imported?.receipt ?? args.contractSource
       if (contractSource) e.contractSource = clone(contractSource)
@@ -988,7 +989,7 @@ export class CreatorService {
     if(design){design.status='creating';this.saveDesign(design)}
     if(imported){imported.status='creating';this.saveBenchmarkImport(imported)}
     try {
-      const result=await this.create({ mode: 'optimize', contract, spec: clone(v.bundle.spec), ...(design?{evaluationDesign:design}:{}),...(imported?{contractSource:imported.receipt}:{}),source: { experimentId: source.id, versionId: v.id, presetId: v.bundle.presetId, bundleDigest: v.bundle.digest } }, exec)
+      const result=await this.create({ mode: 'optimize', contract, displayName: saved?.name || source.name || v.bundle.spec?.name, spec: clone(v.bundle.spec), ...(design?{evaluationDesign:design}:{}),...(imported?{contractSource:imported.receipt}:{}),source: { experimentId: source.id, versionId: v.id, presetId: v.bundle.presetId, bundleDigest: v.bundle.digest } }, exec)
       if(design){design.status='completed';design.experimentId=result.experimentId;this.saveDesign(design);return {...result,contract:publicContract(contract),designId:design.id}}
       if(imported){imported.status='completed';imported.experimentId=result.experimentId;imported.completedAt=stamp();this.saveBenchmarkImport(imported);return {...result,contract:publicContract(contract),contractSource:clone(imported.receipt)}}
       return result
