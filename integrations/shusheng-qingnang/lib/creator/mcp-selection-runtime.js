@@ -33,12 +33,27 @@ export async function connectSelectedMcp(ctx, config, allowed, connect, {pythonN
     const value = Reflect.get(target, key, target)
     return typeof value === 'function' ? value.bind(target) : value
   }})
-  const scoped = new Proxy(ctx, {get(target, key) {
+  const inertFiber = Object.assign(() => {}, {dispose: () => {}, uid: null})
+  const hasMcpResourcesDep = deps => Array.isArray(deps)
+    ? deps.includes('mcpResources')
+    : Boolean(deps && typeof deps === 'object' && Object.hasOwn(deps, 'mcpResources'))
+  const wrapContext = base => new Proxy(base, {get(target, key) {
     if (key === 'tools') return tools
-    if (key === 'get') return name => name === 'tools' ? tools : target.get(name)
+    if (key === 'logger') return Reflect.get(target, 'logger', target)
+    if (key === 'mcpResources') return undefined
+    if (key === 'get') return name => name === 'tools' ? tools : name === 'mcpResources' ? undefined : target.get(name)
+    if (key === 'inject' || key === 'using') {
+      const rawInject = Reflect.get(target, key, target)
+      if (typeof rawInject !== 'function') return rawInject
+      return (deps, callback) => {
+        if (hasMcpResourcesDep(deps)) return inertFiber
+        return rawInject.call(target, deps, inner => callback(wrapContext(inner)))
+      }
+    }
     const value = Reflect.get(target, key, target)
     return typeof value === 'function' ? value.bind(target) : value
   }})
+  const scoped = wrapContext(ctx)
   if (pythonNoProxy) {
     const bracketedHost = /(^|,)([ \t]*)\[([a-f\d:.]*:[a-f\d:.]+)\]([ \t]*)(?=,|$)/gi
     const env = {...config.env}

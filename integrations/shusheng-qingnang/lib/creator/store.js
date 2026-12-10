@@ -5,11 +5,13 @@ import {guardPath,ensureDirectory} from './paths.js'
 import {createLegacyAtomicState} from '../atomic-legacy-state.js'
 
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
-const initial=()=>({schemaVersion:1,experiments:{},agents:{},memory:[],taskRuns:{},conversations:{}})
+const initial=()=>({schemaVersion:1,experiments:{},agents:{},memory:[],taskRuns:{},conversations:{},hiddenConversations:{},pinnedConversations:{},conversationTitles:{},selectedWorkspace:null,recentWorkspaces:[]})
 function valid(state){
  if(!object(state)||state.schemaVersion!==1||!object(state.experiments)||!object(state.agents)||!Array.isArray(state.memory))return false
- state.taskRuns??={};state.conversations??={}
- return object(state.taskRuns)&&object(state.conversations)&&Object.values(state.experiments).every(object)&&Object.values(state.taskRuns).every(object)
+ state.taskRuns??={};state.conversations??={};state.hiddenConversations??={};state.pinnedConversations??={};state.conversationTitles??={}
+ if(state.selectedWorkspace===undefined)state.selectedWorkspace=null
+ state.recentWorkspaces??=[]
+ return object(state.taskRuns)&&object(state.conversations)&&object(state.hiddenConversations)&&object(state.pinnedConversations)&&object(state.conversationTitles)&&(state.selectedWorkspace===null||typeof state.selectedWorkspace==='string')&&Array.isArray(state.recentWorkspaces)&&Object.values(state.experiments).every(object)&&Object.values(state.taskRuns).every(object)
 }
 const failure=(code,message,status=503)=>Object.assign(new Error(message),{code,status,storePersistenceFailure:true,reloadRequired:true})
 function storageError(source){

@@ -24,7 +24,7 @@ export function externalServiceBindings(spec, evidence = {}, paidServices = []) 
     for(const name of names)aliases[name]=mapping[name]
   }
   const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
-  if((spec.tools??[]).includes('@deepseek-ai/dsh-tool-web'))add({id:'native-web:'+hash(spec.toolConfigs?.['@deepseek-ai/dsh-tool-web']??{}).slice(0,24),label:'网页搜索与读取',billing:'unknown'},{web_search:'web_search',web_fetch:'web_fetch'})
+  if((spec.tools??[]).includes('@deepseek-ai/dsh-tool-web'))add({id:'native-web:'+hash(spec.toolConfigs?.['@deepseek-ai/dsh-tool-web']??{}).slice(0,24),label:'网页搜索与读取',billing:'unknown'},{web_search:'web_search',web_fetch:'web_fetch',med_http_query:'med_http_query'})
   for(const mcp of evidence.mcps??[]){
     const {serverName,failOnStartupError,...configuration}=mcp.config??{}
     const stable=hash({entryId:mcp.entryId,source:mcp.resolvedSource,configuration,credentials:mcp.credentials?.digest??null,artifacts:mcp.artifacts??[]}).slice(0,32)

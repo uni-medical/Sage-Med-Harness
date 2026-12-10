@@ -11,6 +11,7 @@ import {deepResearchLoopbackUrl} from './deep-research-mcp.js';
 import {connectSelectedMcp} from './mcp-selection-runtime.js';
 import {createLazyMcpRuntime} from './mcp-lazy-runtime.js';
 import { CONTEXT_MODULE } from './context-template.js';
+import { TOOL_GUARD_MODULE } from './tool-guard-template.js';
 import {normalizeComposition, normalizeRuntime, mapRows, flattenRows, createUsageBoundary} from './strategy.js';
 import {applyRuntimePolicy} from './strategy-plugin.js';
 import {normalizeExternalServices} from './external-services.js';
@@ -22,6 +23,7 @@ const builtinTools = Object.freeze({
   'file-search': '@deepseek-ai/dsh-tool-fs-search',
   shell: process.platform === 'win32' ? '@deepseek-ai/dsh-tool-pwsh' : '@deepseek-ai/dsh-tool-bash',
   todo: '@deepseek-ai/dsh-tool-todo',
+  web: '@deepseek-ai/dsh-tool-web',
 });
 export const DEFAULT_BUILD_TOOLS = Object.freeze([builtinTools.files, builtinTools['file-search']]);
 export const ALLOWED_NATIVE_PLUGINS = Object.freeze([
@@ -34,7 +36,7 @@ export const ALLOWED_NATIVE_PLUGINS = Object.freeze([
 ]);
 const extensions = new Set(['.js', '.mjs', '.json', '.md', '.yml', '.yaml', '.css', '.svg', '.html', '.txt', '.py', '.sh', '.toml', '.csv', '.ts']);
 const skillAssetPath = /^creator-skills\/skill-[a-f0-9]{24}\//;
-const reservedFiles = new Set(['package.json', 'cordis.patch.yml', 'creator-evidence.json', 'creator-runtime.mjs', 'creator-skills.mjs', 'creator-mcps.mjs', 'creator-mcp-credentials.mjs', 'creator-mcp-selection.mjs', 'creator-mcp-lazy.mjs', 'creator-context.mjs', 'creator-clis.mjs', 'creator-cli-runtime.mjs']);
+const reservedFiles = new Set(['package.json', 'cordis.patch.yml', 'creator-evidence.json', 'creator-runtime.mjs', 'creator-skills.mjs', 'creator-mcps.mjs', 'creator-mcp-credentials.mjs', 'creator-mcp-selection.mjs', 'creator-mcp-lazy.mjs', 'creator-context.mjs', 'creator-tool-guard.mjs', 'creator-agent-entry.mjs', 'creator-clis.mjs', 'creator-cli-runtime.mjs', 'creator-base-tools.mjs', 'creator-base-tools-runtime.mjs']);
 const forbiddenKeys = new Set(['__proto__', 'prototype', 'constructor']);
 const MAX_BYTES = 16 * 1024 * 1024;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -172,7 +174,8 @@ export function normalizeSpec(input, selfName = 'sagemed-harness') {
   for (const [path, content] of Object.entries(files)) {
     filePath(path);
     const canonical = path.toLowerCase();
-    assert(!reservedFiles.has(canonical), 'source cannot override generated bundle files');
+    const baseName = canonical.split('/').pop();
+    assert(!reservedFiles.has(canonical) && !canonical.startsWith('creator-') && !baseName.startsWith('creator-'), 'source cannot override generated bundle files');
     assert(!canonical.startsWith('creator-skills/'), 'source cannot override installed Skill bytes');
     assert(!seen.has(canonical), 'duplicate case-insensitive file path'); seen.add(canonical);
     assert(typeof content === 'string' && !content.includes('\0') && Buffer.byteLength(content) <= 2 * 1024 * 1024, 'invalid source contents');
@@ -198,6 +201,12 @@ export function normalizeSpec(input, selfName = 'sagemed-harness') {
   const composition = input.composition === undefined ? undefined : normalizeComposition(input.composition, safeJson, dependencies, files, selfName);
   const runtime = input.runtime === undefined ? undefined : normalizeRuntime(input.runtime);
   const externalServices = input.externalServices === undefined ? undefined : normalizeExternalServices(input.externalServices);
+  if (externalServices && tools.includes('@deepseek-ai/dsh-tool-web')) {
+    const reservedWebTools = new Set(['web_search', 'web_fetch', 'med_http_query']);
+    for (const binding of externalServices) {
+      assert(binding.tools.every(toolName => !reservedWebTools.has(toolName)), 'External service tool conflicts with built-in native-web tools (web_search, web_fetch, med_http_query)');
+    }
+  }
   if (files['client.js'] !== undefined) {
     assert(files['index.js'] !== undefined || files['index.mjs'] !== undefined, 'client.js requires a Host index module');
     assert(plugins.some(p => p.name === '$bundle' && p.phase === 'host') || flattenRows(composition?.host).some(p => p.name === '$bundle'), 'client.js requires an explicit $bundle Host plugin');
@@ -273,7 +282,7 @@ async function inventory(directory) {
       assert(!info.isSymbolicLink(), 'bundle cannot contain symlinks or junctions');
       if (info.isDirectory()) { assert(name.split('/').length <= 12, 'bundle directory nesting exceeds 12'); await visit(path, name + '/'); continue; }
       assert(info.isFile() && info.nlink === 1, 'bundle contains a non-regular or hard-linked file');
-      filePath(name, {skillAssets: true}); assert(files.length < MAX_PORTABLE_FILES + 3 && info.size <= MAX_BYTES, 'bundle contains too many or oversized files');
+      filePath(name, {skillAssets: true}); assert(files.length < MAX_PORTABLE_FILES + 25 && info.size <= MAX_BYTES, 'bundle contains too many or oversized files');
       const data = await readFile(path); bytes += data.length;
       assert(bytes <= MAX_BYTES, 'bundle exceeds 16 MiB');
       files.push({path: name, size: data.length, sha256: sha256(data)});
@@ -297,7 +306,56 @@ export async function createBundle(root, {experimentId, versionId, spec: input, 
   const presetId = `qn-med:${experimentId}:${versionId}`;
   const sources = Object.fromEntries(Object.entries(spec.files).map(([path, content]) => [path,
     ['.js', '.mjs', '.json'].includes(extname(path)) ? content.replace(/(['"])\$bundle\1/g, JSON.stringify(name)) : content]));
-  if(spec.customPlugins.some(p=>p.name==='$bundle'&&p.phase==='agent') || flattenRows(spec.composition?.agent).some(p=>p.name.startsWith('$bundle')))sources['creator-context.mjs']=CONTEXT_MODULE;
+  const hasAgentBundlePlugin = spec.customPlugins.some(p => p.name === '$bundle' && p.phase === 'agent') || flattenRows(spec.composition?.agent).some(p => p.name === '$bundle' || p.name.startsWith('$bundle/'));
+  const enableBaseCalc = spec.tools.length > 0;
+  const enableBaseCalcFiles = spec.tools.includes('@deepseek-ai/dsh-tool-fs');
+  const enableBaseHttp = spec.tools.includes('@deepseek-ai/dsh-tool-web');
+  const hasBaseTools = enableBaseCalc || enableBaseHttp;
+  if (hasAgentBundlePlugin || hasBaseTools) {
+    sources['creator-context.mjs'] = CONTEXT_MODULE;
+  }
+  if (hasAgentBundlePlugin) {
+    sources['creator-tool-guard.mjs'] = TOOL_GUARD_MODULE;
+  }
+  if (hasBaseTools) {
+    sources['creator-base-tools-runtime.mjs'] = await readFile(new URL('./base-tools-runtime.js', import.meta.url), 'utf8');
+    sources['creator-base-tools.mjs'] = `import {taskContext} from './creator-context.mjs';
+import {registerBaseTools} from './creator-base-tools-runtime.mjs';
+export const name = 'qn-med-base-tools';
+export const inject = ['tools', 'fs', 'workingDirectory'];
+export function apply(ctx, config) { return registerBaseTools(ctx, config, {taskContext}); }
+`;
+  }
+  const guardedExports = {};
+  const guardedSubpaths = new Map();
+  const makeAgentGuardWrapper = (targetRelPath, wrapperFile, exportSubpath, label) => {
+    sources[wrapperFile] = `import * as rawModule from '${targetRelPath}';\nimport {createGuardedPlugin} from './creator-tool-guard.mjs';\nconst guarded = createGuardedPlugin(rawModule, ${JSON.stringify(label)});\nexport const name = guarded.name;\nexport const inject = guarded.inject;\nexport const Config = guarded.Config;\nexport const apply = guarded.apply;\nexport default guarded;\n`;
+    guardedExports[exportSubpath] = './' + wrapperFile;
+  };
+  if (spec.customPlugins.some(p => p.name === '$bundle' && p.phase === 'agent') || flattenRows(spec.composition?.agent).some(p => p.name === '$bundle')) {
+    const rootTarget = sources['index.js'] !== undefined ? './index.js' : './index.mjs';
+    makeAgentGuardWrapper(rootTarget, 'creator-agent-entry.mjs', './creator-agent-entry', `${name}:agent-root`);
+  }
+  let guardSubIndex = 0;
+  for (const row of flattenRows(spec.composition?.agent)) {
+    if (!row.name.startsWith('$bundle/')) continue;
+    const subpath = row.name.slice(8);
+    if (guardedSubpaths.has(subpath)) continue;
+    const targetRel = './' + subpath + (sources[subpath + '.mjs'] !== undefined ? '.mjs' : '.js');
+    const wrapperFile = `creator-agent-sub-${++guardSubIndex}.mjs`;
+    const exportSubpath = `./creator-agent-sub-${guardSubIndex}`;
+    makeAgentGuardWrapper(targetRel, wrapperFile, exportSubpath, `${name}:${subpath}`);
+    guardedSubpaths.set(subpath, exportSubpath.slice(1));
+  }
+  const mapAgentCompositionRows = list => (list ?? []).map(row => ({
+    ...row,
+    name: row.name === '$bundle'
+      ? `${name}/creator-agent-entry`
+      : row.name.startsWith('$bundle/')
+        ? name + (guardedSubpaths.get(row.name.slice(8)) ?? '/' + row.name.slice(8))
+        : row.name,
+    ...(row.group === true ? {config: mapAgentCompositionRows(row.config)} : {}),
+  }));
   if (spec.runtime) sources['creator-runtime.mjs'] = `export const name='dsh-med-runtime-policy';\nexport const inject=['agents','agentPresets'];\n${createUsageBoundary.toString()}\nexport const apply=${applyRuntimePolicy.toString()};\n`;
   const skillImports = await resolveSkillImports(root, spec.skills);
   const cliImports = await resolveCliImports(root, spec.clis);
@@ -367,22 +425,41 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
 `;
   }
 
-  assert(Object.keys(sources).length <= MAX_PORTABLE_FILES, 'Combined sources and Skills exceed bundle file limit');
+  assert(Object.keys(sources).length <= MAX_PORTABLE_FILES + 25, 'Combined sources and Skills exceed bundle file limit');
   if (sources['client.js'] !== undefined) {
     const client = sources['client.js'];
     assert(/(?:window\.)?__ModuleLoader__\.load\s*\(/.test(client) && /factory\s*(?:\(|:)/.test(client), 'client.js must use the native lazy ModuleLoader factory contract');
     assert(new RegExp('\\bid\\s*:\\s*[\"\x27]' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\"\x27]').test(client), 'client module id must equal the bundle package name (use "$bundle")');
   }
-  const mcpGuidance=mcpImports.length?'\n\n按需连接的 MCP 组件（加载不会连接或读取 API 配置；准备完成不代表已激活或医学验证）：\n'+mcpImports.map(r=>r.entryId+' → '+r.publicTools.join(', ')).join('\n')+'\n任务确需组件时先调用 medical_mcp_connect({action:"connect",entryId})，ready 后在下一步使用 availableTools 的真实工具；requires-configuration 时提示用户在插件安全表单补齐，不能让用户把密钥粘贴进对话。已连接后修改 API 配置，显式调用 action:"reconnect" 关闭旧连接并重新读取，不能自动重放先前业务调用。组件失败保留原因，其他能力继续可用；不要自行造等价工具冒充已挂载。':'';
-  const cliGuidance = cliImports.length ? '\n\n当前智能体已绑定 CLI。直接调用对应工具，argv 是参数数组，每个参数占一个元素。\n' +
+  const skillNameOf = s => (/^---\r?\n[\s\S]*?^name:\s*['"]?([^\r\n'"]+)['"]?\s*$/m.exec(s.contents?.['SKILL.md'] ?? '')?.[1]?.trim()) || s.entryId;
+  const webFallbackPhrase = enableBaseHttp
+    ? '应立即切换使用内置 med_http_query（支持公开 REST/GraphQL GET/POST）或 web_fetch 查询上游官方公开接口补齐'
+    : '应立即切换使用当前预设已挂载的其他工具，或如实说明缺失字段并停止空转';
+  const ecoExecRule = (skillImports.length || mcpImports.length || cliImports.length)
+    ? `\n\n生态组件优先与透明降级规则：当前智能体已装配 ready 生态组件。执行任务时优先加载下方已打包的领域 Skill 并优先连接/调用已绑定的生态 MCP 与 CLI 工具获取权威数据和规范流程；但若某已绑定 MCP 返回错误、超时，或返回结构缺少题目所需的具体字段（例如仅返回分页子集而缺总数 count），同一缺口最多尝试 1 次，严禁原地反复重试空转，${webFallbackPhrase}，绝不凭记忆猜测。`
+    : '';
+  const baseToolsGuidance = hasBaseTools
+    ? '\n\n内置进程内基础底座（无需 medical_mcp_connect，直接可用）：\n' +
+      (enableBaseCalc ? `- med_calc：进程内隔离 V8 确定性科学计算器（零 Shell 子进程开销）${enableBaseCalcFiles ? '，可通过 files/fileSpecs 预加载工作区 JSON/CSV/TSV/文本文件' : ''}并执行任意数学、统计、荟萃分析、回归、序列解析或矩阵计算；所有需要数值推导、统计检验或序列扫描的步骤直接用 med_calc 计算，不要心算也不要通过外部网页调在线计算器（注意：data、files、rawFiles、stats、console 为预注入参数名，脚本内切勿用 const/let 重复声明同名变量）。\n` : '') +
+      (enableBaseHttp ? '- med_http_query：进程内公开科学 API 只读请求器（支持 GET 与 POST JSON/GraphQL/bodyText），专用于结构化 JSON/GraphQL 或精简 REST 官方接口；当已绑定 MCP 缺字段/失败或需向官方 GraphQL/REST 端点发 POST 查询时直接使用。阅读 PubMed Central (PMC) 或期刊 HTML 全文请优先用 web_fetch（切勿用 med_http_query 拉取几十 KB 以上的原始全文 XML 占满上下文）。\n' : '') +
+      '- 交付与预算纪律：若任务要求写出结构化结果文件（如 result.json），获得核心验证结果后立即 write 落盘，随后仅用 2-4 行简短收尾；同一检索词或同一通道连续 2 次无进展必须立即换路，避免耗尽时间预算。'
+    : '';
+  const skillGuidance = skillImports.length ? '\n\n已打包的生态 Skill（执行相关领域步骤前优先通过 skill 工具按名称加载对应指导）：\n' +
+    skillImports.map(s => `${s.entryId} → skill name: "${skillNameOf(s)}"`).join('\n') : '';
+  const mcpFallbackTarget = enableBaseHttp ? '内置 med_http_query / 其他已挂载工具或原生 web' : '其他已挂载工具';
+  const mcpGuidance=mcpImports.length?'\n\n按需连接的 MCP 组件（加载不会连接或读取 API 配置；准备完成不代表已激活或医学验证）：\n'+mcpImports.map(r=>r.entryId+' → '+r.publicTools.join(', ')).join('\n')+'\n执行相关检索或分析时，优先调用 medical_mcp_connect({action:"connect",entryId})，ready 后在下一步优先使用 availableTools 的真实工具；requires-configuration 时提示用户在插件安全表单补齐，不能让用户把密钥粘贴进对话。已连接后修改 API 配置，显式调用 action:"reconnect" 关闭旧连接并重新读取，不能自动重放先前业务调用。若某 entryId 的 connect 返回 failed（非 requires-configuration），或已连接工具返回缺少所需字段，同一任务内严禁对该失败/缺字段路径反复重试空转耗时，立即切换至'+mcpFallbackTarget+'，并在预算内及时落盘最终交付产物；组件失败保留原因，不要自行造等价工具冒充已挂载。':'';
+  const cliGuidance = cliImports.length ? '\n\n当前智能体已绑定 CLI（相关步骤优先直接调用对应工具，argv 是参数数组，每个参数占一个元素）：\n' +
     cliImports.map(row => row.entryId + ' → ' + row.publicTool).join('\n') : '';
-  const plugins = [{id: 'persona', name: '@deepseek-ai/dsh-persona', config: {prefix: spec.instructions + mcpGuidance + cliGuidance + (spec.entries.length ? '\n\n目录引用仅为来源证据，不代表组件已经安装或工具已可用；请以当前实际工具列表和执行结果为准。' : '')}},
+  const plugins = [{id: 'persona', name: '@deepseek-ai/dsh-persona', config: {prefix: spec.instructions + ecoExecRule + baseToolsGuidance + skillGuidance + mcpGuidance + cliGuidance + (spec.entries.length ? '\n\n目录引用仅为来源证据，不代表组件已经安装或工具已可用；请以当前实际工具列表和执行结果为准。' : '')}},
     ...spec.tools.map((name, index) => {
       const defaults = name === '@deepseek-ai/dsh-tool-fs-search' ? {sampleOverCapGlobResults: false}
         : name === '@deepseek-ai/dsh-tool-todo' ? {allowParallelInProgress: false} : {};
       const config = {...defaults, ...spec.toolConfigs?.[name]};
       return {id: `tool-${index + 1}`, name, ...(Object.keys(config).length ? {config} : {})};
     })];
+  if (hasBaseTools) {
+    plugins.push({id: 'qn-med-base-tools', name: name + '/creator-base-tools', config: {enableCalc: enableBaseCalc, enableCalcFiles: enableBaseCalcFiles, enableHttp: enableBaseHttp}});
+  }
   if (skillImports.length) {
     plugins.push({id: 'qn-med-skill-files', name: name + '/creator-skills'});
     if (!spec.tools.includes('@deepseek-ai/dsh-tool-skill')) plugins.push({id: 'qn-med-skill-tool', name: '@deepseek-ai/dsh-tool-skill'});
@@ -390,18 +467,22 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
   if(mcpImports.length)plugins.push({id:'qn-med-prepared-mcps',name:name+'/creator-mcps'});
   if (cliImports.length) plugins.push({id: 'qn-med-bound-clis', name: name + '/creator-clis'});
   if (spec.runtime) plugins.push({id:'runtime-policy',name:name+'/creator-runtime',config:{presetId,runtime:spec.runtime}});
-  plugins.push(...mapRows(spec.composition?.agent, name));
+  plugins.push(...mapAgentCompositionRows(spec.composition?.agent));
   const host = mapRows(spec.composition?.host, name);
   for (const [index, plugin] of spec.customPlugins.entries()) {
-    const row = {id: `qn-med-${identity.slice(0, 16)}-${plugin.phase}-${index + 1}`, name: plugin.name === '$bundle' ? name : plugin.name,
+    const resolvedPluginName = plugin.name === '$bundle'
+      ? (plugin.phase === 'agent' ? `${name}/creator-agent-entry` : name)
+      : plugin.name;
+    const row = {id: `qn-med-${identity.slice(0, 16)}-${plugin.phase}-${index + 1}`, name: resolvedPluginName,
       ...(plugin.config === undefined ? {} : {config: plugin.config})};
     (plugin.phase === 'host' ? host : plugins).push(row);
   }
   const preset = {id: 'preset-qn-med-' + identity.slice(0, 32), name: '@deepseek-ai/dsh-agent-preset', config: {id: presetId, name: spec.name, plugins}};
   const patch = [{insert: [...host, preset]}];
-  const exports = {};
+  const exports = {...guardedExports};
   if (sources['index.js'] !== undefined || sources['index.mjs'] !== undefined) exports['.'] = sources['index.js'] !== undefined ? './index.js' : './index.mjs';
   if (sources['client.js'] !== undefined) exports['./client'] = './client.js';
+  if (hasBaseTools) exports['./creator-base-tools'] = './creator-base-tools.mjs';
   if (skillImports.length) exports['./creator-skills'] = './creator-skills.mjs';
   if (cliImports.length) exports['./creator-clis']='./creator-clis.mjs';
   if(mcpImports.length)exports['./creator-mcps']='./creator-mcps.mjs';

@@ -118,11 +118,10 @@
  Object.assign(dictionary,{
   '此版本不可安装':'This version cannot be installed',
   '命令已安装':'Command installed',
+  '有组件需要配置':'Some components need configuration',
   '已找到对应版本的正式制品。可用 create install 安装到指定的 Profile。':'The matching Formal artifact is available. Use create install to install it into a named Profile.',
   '导入对应版本的正式制品后，可用 create install 安装到指定的 Profile。':'Import the matching Formal artifact, then use create install to install it into a named Profile.',
  });
- const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);
- const pattern=new RegExp(keys.map(value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
  Object.assign(dictionary,{
   '能力环境':'Capability environment','执行编排':'Orchestration','上下文与记忆':'Context and memory','权限治理':'Permissions and governance','评价反馈':'Evaluation and feedback','覆盖范围':'Harness coverage','机制插件':'Mechanism plugin','DSH 原生机制':'Native DSH mechanism',
   '能力环境提供医学任务所需的工具、数据、知识和技能；运行机制归并为四类，插件由论文生成。':'The capability environment provides tools, data, knowledge and skills. Runtime mechanisms fall into four classes generated from papers.',
@@ -165,8 +164,39 @@
   '发现新版本':'New version:',
   '检查失败':'Check failed',
   '发布页':'Releases',
-  '检索神经肿瘤相关论文，读取摘要并追踪引用':'Search neuro-oncology papers, read abstracts and trace citations'
+  '检索神经肿瘤相关论文，读取摘要并追踪引用':'Search neuro-oncology papers, read abstracts and trace citations',
+  '默认工作区':'Default workspace',
+  '工作区目录':'Workspace folder',
+  '打开文件夹':'Open folder',
+  '当前工作目录':'Active workspace folder',
+  '默认沙箱目录':'Default sandbox folder',
+  '新任务、@ 文件引用与工作区读写将使用此目录；智能体与对话记录跨目录保留。':'New tasks, @ file references, and workspace edits use this folder. Saved agents and chat history stay shared across folders.',
+  '在此目录新建任务':'New task in this folder',
+  '正在切换…':'Switching…',
+  '选择本地文件夹…':'Choose local folder…',
+  '输入或粘贴文件夹路径…':'Enter or paste folder path…',
+  '输入文件夹路径':'Enter folder path',
+  '切换':'Switch',
+  'DSH 工作区':'DSH Workspaces',
+  '最近使用':'Recent folders',
+  '恢复默认工作区':'Reset to default workspace',
+  '管理全部':'Manage all',
+  '对话标题':'Chat title',
+  '置顶':'Pin',
+  '取消置顶':'Unpin',
+  '执行中的任务暂不可移除':'Running tasks cannot be removed yet',
+  '清理未置顶':'Clear unpinned',
+  '移出当前筛选的 {n} 条未置顶记录？':'Remove {n} matching unpinned chats?',
+  '移出全部 {n} 条未置顶记录？':'Remove all {n} unpinned chats?',
+  '仅从青囊列表移出，DSH 底层会话仍保留。':'Removes only from the Sage Med-Harness list. Underlying DSH sessions are kept.',
+  '确认移出':'Confirm removal',
+  '移除':'Remove',
+  '无效的工作区路径':'Invalid workspace path',
+  '所选文件夹不存在或无法访问':'The selected folder does not exist or cannot be accessed',
+  '所选路径不是文件夹':'The selected path is not a folder'
  });
+ const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);
+ const pattern=new RegExp(keys.map(value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
  function text(source){if(locale!=='en'||typeof source!=='string')return source;
   if(Object.hasOwn(dictionary,source))return dictionary[source];
   const trimmed=source.trim();if(Object.hasOwn(dictionary,trimmed))return source.slice(0,source.indexOf(trimmed))+dictionary[trimmed]+source.slice(source.indexOf(trimmed)+trimmed.length);
