@@ -6,10 +6,11 @@
 import { createMarketLoader } from './market.js'
 import { runCli } from './cli.js'
 import { readFile } from 'node:fs/promises'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { spawn } from 'node:child_process'
 import { taskError, validateTaskQuery, validateTaskLimit, validateTaskId } from './task-retrieval.js'
 import { createHostedTaskRetrieval } from './task-query-host.js'
 import { readComponentStatus } from './creator/component-status.js'
@@ -168,7 +169,7 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
         // host's own static assets; every data and mutation route requires a session.
         if (!TASK_ASSETS.has(p)) rejected(req)
         if (p === '/creator' || p.startsWith('/creator/')) {
-          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/components', '/creator/component-configuration', '/creator/authorization', '/creator/agent/rename', '/creator/agent/remove', '/creator/draft/hide'].includes(p)) {
+          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/conversations/manage', '/creator/workspace', '/creator/workspace/reveal', '/creator/components', '/creator/component-configuration', '/creator/authorization', '/creator/agent/rename', '/creator/agent/remove', '/creator/draft/hide'].includes(p)) {
             requireCreatorOrigin(req, creatorCsrfToken)
             taskParams(q, [], [])
             if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
@@ -217,7 +218,30 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
               if (Object.keys(body).some(key => key !== 'experimentId') || typeof body.experimentId !== 'string' || !body.experimentId || body.experimentId.length > 160) throw taskError(400, 'Expected experimentId')
               return sendJson(res, await creator.hideDraft({ experimentId: body.experimentId }))
             }
-            if (Object.keys(body).some(key => !['sessionId', 'presetId', 'name', 'kind', 'key', 'updatedAt'].includes(key)) || typeof body.sessionId !== 'string' || !body.sessionId || typeof body.presetId !== 'string' || !body.presetId) throw taskError(400, 'Expected conversation index metadata')
+            if (p === '/creator/conversations/manage') {
+              if (Object.keys(body).some(key => !['action', 'sessionId', 'sessionIds', 'title'].includes(key))) throw taskError(400, 'Unexpected conversation management fields')
+              return sendJson(res, creator.manageConversations(body))
+            }
+            if (p === '/creator/workspace') {
+              if (Object.keys(body).some(key => key !== 'path') || (body.path !== null && body.path !== undefined && (typeof body.path !== 'string' || body.path.length > 2048))) throw taskError(400, 'Expected workspace path or null')
+              return sendJson(res, creator.setWorkspace({ path: body.path ?? null }))
+            }
+            if (p === '/creator/workspace/reveal') {
+              if (Object.keys(body).some(key => key !== 'path') || (body.path !== undefined && (typeof body.path !== 'string' || body.path.length > 2048))) throw taskError(400, 'Expected optional workspace path')
+              const norm = item => process.platform === 'win32' ? resolve(item).toLowerCase() : resolve(item)
+              const allowed = new Set([creator.store.root, creator.activeWorkspaceRoot(), ...creator.recentWorkspaces()].map(norm))
+              const target = body.path ? resolve(body.path) : creator.activeWorkspaceRoot()
+              if (!allowed.has(norm(target))) throw taskError(403, 'Directory is not an active or recent workspace')
+              let isDir = false
+              try { isDir = statSync(target).isDirectory() } catch {}
+              if (!isDir) throw taskError(400, 'Workspace directory does not exist')
+              const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open'
+              const child = spawn(cmd, [target], { detached: true, stdio: 'ignore', windowsHide: false })
+              child.on('error', () => {})
+              child.unref()
+              return sendJson(res, { ok: true, path: target })
+            }
+            if (Object.keys(body).some(key => !['sessionId', 'presetId', 'name', 'kind', 'key', 'updatedAt', 'cwd', 'title', 'unhide'].includes(key)) || typeof body.sessionId !== 'string' || !body.sessionId || typeof body.presetId !== 'string' || !body.presetId) throw taskError(400, 'Expected conversation index metadata')
             return sendJson(res, await creator.rememberConversation(body))
           }
           if (req.method !== 'GET') return errJson(res, 'Use the native creator conversation for mutations', 405)

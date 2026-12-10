@@ -41,6 +41,9 @@ export function replayTaskObservations(record, checks = []) {
 export function taskVerificationInstructions(spec) {
   const checks = spec.artifactChecks ?? []
   let context = '\nVerification: distinguish original sources, modalities and clinical systems. Loading a Skill establishes method guidance only. '
+  if ((spec.skills?.length ?? 0) > 0 || (spec.mcps?.length ?? 0) > 0 || (spec.clis?.length ?? 0) > 0) {
+    context += 'Ecosystem-first execution: prioritize loading bundled Skills and connecting/calling mounted ecosystem MCP and bound CLI tools for domain data and workflows before falling back to custom scripts. '
+  }
   const tools = spec.tools ?? []
   if (tools.includes('@deepseek-ai/dsh-tool-fs') && tools.some(name=>['@deepseek-ai/dsh-tool-pwsh','@deepseek-ai/dsh-tool-bash'].includes(name))) {
     context += 'For ordinary text or tables, compute with a short inline shell command (or one small script only when multi-step), emit computed values to stdout, and use native write to save the report. Do not write a separate verification script file to disk. Instead, after the final edit, run one short inline read-only shell command that reads the final file bytes, computes its SHA-256, checks every required deliverable item/column/value/disclaimer directly against those bytes, and prints ONLY JSON: {"kind":"task-file-self-check","path":"task-relative file path","artifactSha256":"SHA-256 of the exact bytes checked","ok":true,"checks":[{"id":"expected-values","passed":true}]}. Use concise task-specific check IDs covering each required item and the actual booleans, including failures. Check and hash the same final bytes after edits so the parent can reuse this result. Do not repeat a passing check for unchanged bytes. Use a separate recomputation only when the task calls for it or concrete evidence needs resolving. Keep valid results from a shell write denial and use native write within task permissions. '

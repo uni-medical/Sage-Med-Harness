@@ -33,9 +33,14 @@ export function observeToolCall(name, input, artifactChecks = []) {
   }
   if (['write', 'edit'].includes(name) && typeof args?.file_path === 'string') return {artifactPath: args.file_path}
   if (['read', 'read_image'].includes(name) && typeof args?.file_path === 'string') return {inputPath: args.file_path, access: name === 'read_image' ? 'image-tool' : 'text-tool'}
+  if (name === 'med_calc') {
+    const rawList = [...(Array.isArray(args?.files) ? args.files : []), ...(Array.isArray(args?.fileSpecs) ? args.fileSpecs : [])]
+    const inputPaths = rawList.map(item => typeof item === 'string' ? item : item?.path).filter(p => typeof p === 'string' && p.trim() && p.length <= 4096).slice(0, 16)
+    if (inputPaths.length) return {inputPaths, access: 'calc-preload'}
+  }
   if (name === 'skill' && typeof args?.name === 'string') return {requestedSkill: args.name.slice(0,200)}
   if (name === 'medical_mcp_connect' && typeof args?.entryId === 'string') return {mcpEntryId:args.entryId,connectionAction:args.action}
-  if (name === 'web_fetch' && typeof args?.url === 'string') {
+  if ((name === 'web_fetch' || name === 'med_http_query') && typeof args?.url === 'string') {
     try { const url = new URL(args.url); return {sourceHost: url.hostname} } catch {}
   }
   return undefined
@@ -56,7 +61,7 @@ export function observeToolResult(call, message) {
   }
   // A tool's explicit JSON claim is separate from native completion and from
   // independent task validation. Never copy arbitrary error text into receipts.
-  if(text.length<=262144) {
+  if(text.length<=524288) {
     let claimed;try{claimed=JSON.parse(text)}catch{}
     if (!message?.isError && !base.artifactCheck) {
       const fileSelfCheck = shellFileSelfCheck(call.name, claimed)
@@ -111,7 +116,15 @@ export function observeToolResult(call, message) {
     const resourceBase = text.match(/Base directory for this skill:\s*([^\r\n]+)/)?.[1]?.trim()
     return {...base, ...(loaded ? {loadedSkill: loaded} : {}), ...(resourceBase ? {resourceBase} : {}), loadResult: !message.isError && loaded && resourceBase ? 'content-returned' : 'unverified'}
   }
-  if (call.name === 'web_fetch') {
+  if (call.name === 'web_fetch' || call.name === 'med_http_query') {
+    if (call.name === 'med_http_query' && !message?.isError && text.length <= 524288) {
+      try {
+        const parsed = JSON.parse(text)
+        if (typeof parsed?.finalUrl === 'string') {
+          base.sourceHost = new URL(parsed.finalUrl).hostname
+        }
+      } catch {}
+    }
     const suspected = /checking your browser|recaptcha|haphash|cf-chl-|cloudflare ray id|vérification de la connexion/i.test(text)
     return {...base, contentState: message.isError ? 'tool-error' : suspected ? 'challenge-page-suspected' : 'unassessed', businessVerified: false}
   }

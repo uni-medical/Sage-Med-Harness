@@ -253,7 +253,18 @@ export function inspectSourceContract(spec = {}) {
         const definition=resolveValue(m,call.arguments[0])
         if(definition?.type==='ObjectExpression'){
           if(definition.properties.some(p=>p.type==='SpreadElement'||p.computed))unchecked.add('Dynamic tool definition fields: '+m.file+':'+call.loc.start.line)
-          else for(const key of ['name','output'])if(!plainProperty(definition,key))add('INVALID_TOOL_DEFINITION',m.file,call,'Tool registration is missing the required '+key+' field.')
+          else {
+            for(const key of ['name','output'])if(!plainProperty(definition,key))add('INVALID_TOOL_DEFINITION',m.file,call,'Tool registration is missing the required '+key+' field.')
+            const nameProp=plainProperty(definition,'name')
+            const nameVal=nameProp?resolveValue(m,nameProp):undefined
+            const registeredName=nameVal?.type==='Literal'&&typeof nameVal.value==='string'?nameVal.value:null
+            const toolsList=spec.tools===undefined?['@deepseek-ai/dsh-tool-fs','@deepseek-ai/dsh-tool-fs-search']:(Array.isArray(spec.tools)?spec.tools:[])
+            const hasCalc=toolsList.length>0
+            const hasHttp=toolsList.includes('@deepseek-ai/dsh-tool-web')||toolsList.includes('web')
+            if((registeredName==='med_calc'&&hasCalc)||(registeredName==='med_http_query'&&hasHttp)){
+              add('RESERVED_BASE_TOOL_NAME',m.file,call,`Tool name "${registeredName}" is already provided by the built-in base tools plugin; choose a distinct custom tool name or use the built-in tool directly.`)
+            }
+          }
         }else if(definition?.type==='Literal'||definition?.type==='ArrayExpression')add('UNSUPPORTED_TOOL_REGISTER',m.file,call,'Tool registration requires one definition object.')
         else unchecked.add('Dynamic tool definition: '+m.file+':'+call.loc.start.line)
       }

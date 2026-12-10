@@ -867,9 +867,28 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     if (input.action === 'list') return {jobs: await list()}
     if (input.action !== 'status' && input.action !== 'cancel') assertOpen()
     pathOf(input.id)
-    const record = await status(input.id)
+    let record = await status(input.id)
     assert(!exec.agent || !record.ownerSessionId || record.ownerSessionId === exec.agent.session?.id, 'Resume the owning conversation to control this installation')
-    if (input.action === 'status') return record
+    if (input.action === 'status') {
+      const liveJob = exec.agent && !closing && record.status === 'running' ? active.get(input.id) : null
+      if (liveJob?.promise && !exec.signal?.aborted) {
+        await new Promise(resolve => {
+          const timer = setTimeout(done, 15000)
+          timer.unref?.()
+          function done() {
+            clearTimeout(timer)
+            exec.signal?.removeEventListener?.('abort', done)
+            lifecycle.signal.removeEventListener('abort', done)
+            resolve()
+          }
+          exec.signal?.addEventListener?.('abort', done, {once: true})
+          lifecycle.signal.addEventListener('abort', done, {once: true})
+          liveJob.promise.then(done, done)
+        })
+        if (!closing && !exec.signal?.aborted) record = await status(input.id)
+      }
+      return record
+    }
     assert(!controlling.has(input.id), 'This installation is already being checked or controlled')
     controlling.add(input.id)
     try {

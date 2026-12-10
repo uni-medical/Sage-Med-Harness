@@ -53,6 +53,139 @@ function addUsage(target, usage) {
   }
 }
 
+const DEGENERATE_WINDOW_CHARS = 512;
+const DEGENERATE_4GRAM_THRESHOLD = 0.12;
+const DEGENERATE_REASONING_WINDOWS = 2;
+const DEGENERATE_TEXT_WINDOWS = 4;
+const DEFAULT_MIN_INTER_CHUNK_FLOOR_MS = 45000;
+const DEFAULT_MIN_TTFT_FLOOR_MS = 90000;
+const MAX_TRANSIENT_BOUNCE_ROLLBACKS = 6;
+const RETRYABLE_ZERO_TOKEN_CODES = Object.freeze(['RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'EMPTY_RESPONSE']);
+
+function extractSemanticDelta(chunk) {
+  if (!chunk || typeof chunk !== 'object') return '';
+  if (['usage', 'finish', 'start', 'message-start', 'ping', 'keep-alive'].includes(chunk.type)) return '';
+  if (chunk.type === 'block-start') {
+    const label = chunk.block?.name ?? chunk.name ?? chunk.block?.type ?? 'block';
+    return String(label || 'block');
+  }
+  if (chunk.type === 'tool-call-delta') {
+    if (typeof chunk.argumentsDelta === 'string' && chunk.argumentsDelta.length > 0) return chunk.argumentsDelta;
+    if (typeof chunk.name === 'string' && chunk.name.length > 0) return chunk.name;
+  }
+  if (chunk.type === 'block-end' && chunk.block && typeof chunk.block === 'object') {
+    const b = chunk.block;
+    if (typeof b.text === 'string' && b.text.length > 0) return b.text;
+    if (typeof b.reasoning === 'string' && b.reasoning.length > 0) return b.reasoning;
+    if (b.type === 'tool-call') {
+      if (typeof b.arguments === 'string' && b.arguments.length > 0) return b.arguments;
+      if (b.arguments && typeof b.arguments === 'object') return JSON.stringify(b.arguments);
+      if (typeof b.name === 'string' && b.name.length > 0) return b.name;
+    }
+  }
+  for (const key of ['delta', 'textDelta', 'reasoningDelta', 'argumentsDelta', 'text', 'reasoning', 'thinking']) {
+    if (typeof chunk[key] === 'string' && chunk[key].length > 0) return chunk[key];
+  }
+  if (chunk.toolCall && typeof chunk.toolCall.arguments === 'string' && chunk.toolCall.arguments.length > 0) {
+    return chunk.toolCall.arguments;
+  }
+  if (chunk.delta && typeof chunk.delta === 'object') {
+    for (const key of ['text', 'reasoning', 'partial_json', 'arguments']) {
+      if (typeof chunk.delta[key] === 'string' && chunk.delta[key].length > 0) return chunk.delta[key];
+    }
+  }
+  return '';
+}
+
+function classifyLoopCheckKind(chunk) {
+  if (!chunk || typeof chunk !== 'object') return null;
+  if (chunk.type === 'tool-call-delta' || chunk.type === 'block-start') return null;
+  if (chunk.type === 'block-end') {
+    if (chunk.block?.type === 'reasoning') return 'reasoning';
+    if (chunk.block?.type === 'text') return 'text';
+    return null;
+  }
+  if (
+    typeof chunk.argumentsDelta === 'string' ||
+    chunk.toolCall ||
+    typeof chunk.delta?.partial_json === 'string' ||
+    typeof chunk.delta?.arguments === 'string'
+  ) {
+    return null;
+  }
+  if (
+    chunk.type === 'reasoning-delta' ||
+    typeof chunk.reasoningDelta === 'string' ||
+    typeof chunk.reasoning === 'string' ||
+    typeof chunk.thinking === 'string' ||
+    typeof chunk.delta?.reasoning === 'string'
+  ) {
+    return 'reasoning';
+  }
+  return 'text';
+}
+
+function unique4GramRatio(windowText) {
+  if (windowText.length < 4) return 1;
+  const total = windowText.length - 3;
+  const seen = new Set();
+  for (let i = 0; i < total; i++) seen.add(windowText.slice(i, i + 4));
+  return seen.size / total;
+}
+
+function createWelfordCadence() {
+  let count = 0, mean = 0, m2 = 0, maxGapMs = 0;
+  return {
+    observe(gapMs) {
+      if (!(Number.isFinite(gapMs) && gapMs > 0)) return;
+      if (gapMs > maxGapMs) maxGapMs = gapMs;
+      const x = Math.log(Math.max(1, gapMs));
+      count++;
+      const delta = x - mean;
+      mean += delta / count;
+      m2 += delta * (x - mean);
+    },
+    get count() { return count; },
+    get maxGapMs() { return maxGapMs; },
+    phiSilenceCeilingMs(z = 6.5, maxMultiplier = 16) {
+      if (count === 0) return null;
+      const variance = count > 1 ? m2 / (count - 1) : 0;
+      const std = Math.max(0.35, Math.sqrt(variance));
+      return Math.max(maxMultiplier * maxGapMs, Math.exp(mean + z * std));
+    },
+  };
+}
+
+function nextChunkWithAdaptiveLiveness(iterator, silenceBudgetMs, signal) {
+  if (signal?.aborted) return Promise.reject(signal.reason ?? failure('STREAM_ABORTED', 'Stream aborted.'));
+  const hasSilenceBudget = Number.isFinite(silenceBudgetMs) && silenceBudgetMs > 0;
+  if (!hasSilenceBudget && !signal) return iterator.next();
+  return new Promise((resolve, reject) => {
+    let timer;
+    const cleanup = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      signal?.removeEventListener?.('abort', onAbort);
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(signal.reason ?? failure('STREAM_ABORTED', 'Stream aborted.'));
+    };
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+    if (hasSilenceBudget) {
+      const clampedMs = Math.max(1, Math.min(2147483647, Math.ceil(silenceBudgetMs)));
+      timer = setTimeout(() => {
+        cleanup();
+        reject(failure('STREAM_PROGRESS_STALLED', 'Model stream stopped making semantic token progress.'));
+      }, clampedMs);
+      timer.unref?.();
+    }
+    Promise.resolve(iterator.next()).then(
+      step => { cleanup(); resolve(step); },
+      err => { cleanup(); reject(err); },
+    );
+  });
+}
+
 // Snapshot registry objects without mutating shared Host/preset registrations.
 // Schemas are copied by value; callbacks and definition objects remain identity
 // compared. This is a tool-interface lock, not a lock on a callback's closure,
@@ -89,6 +222,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
   const snapshots = new Set();
   const ownedChildren=new Map();
   const installCompensations=new WeakMap();
+  const ttftHistoryByRoute = new Map();
   if (typeof ctx.on === 'function') {
     ctx.on('llm/adapters-updated', () => { environmentRevision++; });
     ctx.on('llm/models-updated', () => { environmentRevision++; });
@@ -227,8 +361,8 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     const streamUsage = totals();
     const sessionUsage = totals();
     const observedConfigs = [];
-    let requests = 0, reportedRequests = 0, reportedMessages = 0, auxiliaryRequests = 0;
-    let activation, disposal, cleanupError, observerError, runtimeError, drift, providerFailure;
+    let requests = 0, reportedRequests = 0, reportedMessages = 0, auxiliaryRequests = 0, transientBounceRollbacks = 0;
+    let activation, disposal, cleanupError, observerError, runtimeError, drift, providerFailure, streamAnomaly;
     let sessionRetention = {status:'not-created'};
     let toolScope, toolDefinitions, initialToolDefinitions, toolDrift, toolPolicyViolation;
     let toolMonitoring = false;
@@ -237,6 +371,8 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     const nativeToolChanges = [];
     let updatingRestrictions = false;
     const toolDenials = [];
+    const recoverableDeniedCallIds = new Set();
+    const MAX_RECORDED_TOOL_DENIALS = 64;
     let timedOut = false;
     let result;
     let preflightReached = false;
@@ -364,8 +500,27 @@ export function createNativeRuntime(ctx, dependencies = {}) {
           let reason = enforceTools();
           if (!reason && controller.signal.aborted) reason = 'The native trial has been stopped.';
           if (!reason && readOnlyReview) reason = 'Rubric review is output-only; all tool execution is denied.';
+          if (!reason && typeof exec.name !== 'string') reason = 'Tool call name must be a string.';
           if (!reason && (blockedGlobals.has(exec.name) || isLegacyTool(exec.name) || executionMode === 'comparison' && isManagementTool(exec.name))) reason = `Tool ${exec.name} is not permitted in this preset execution.`;
-          if (!reason && exec.name !== 'run_code' && !toolDefinitions.has(exec.name)) reason = `Tool ${exec.name} is outside this preset's selected tool set.`;
+          if (!reason && exec.name !== 'run_code' && !toolDefinitions.has(exec.name)) {
+            const existsInRegistry = tools.get(exec.name) !== undefined || tools.get(exec.name, toolScope) !== undefined || tools.definitions().some(def => def.name === exec.name) || tools.definitions(toolScope).some(def => def.name === exec.name);
+            if (!existsInRegistry && !isManagementTool(exec.name)) {
+              const safeName = exec.name.length > 120 ? exec.name.slice(0, 120) + '…' : exec.name;
+              const available = [...toolDefinitions.keys()].sort().join(', ');
+              const unknownReason = lazy.has(exec.name)
+                ? `Tool "${safeName}" is a lazy MCP tool that is not connected yet. Call medical_mcp_connect first, or use available tools: ${available || '(none)'}.`
+                : `Unknown tool "${safeName}". It is not registered in this preset. Use only available tools: ${available || '(none)'}.`;
+              const compactReason = lazy.has(exec.name)
+                ? `Lazy MCP tool "${safeName}" is not connected yet.`
+                : `Unknown tool "${safeName}" is not registered in this preset.`;
+              recoverableDeniedCallIds.add(exec.callId);
+              if (toolDenials.length < MAX_RECORDED_TOOL_DENIALS) {
+                toolDenials.push({ callId: exec.callId, name: safeName, reason: compactReason, recoverable: true });
+              }
+              return unknownReason;
+            }
+            reason = `Tool ${exec.name} is outside this preset's selected tool set.`;
+          }
           if (reason) {
             toolDenials.push({ callId: exec.callId, name: exec.name, reason });
             toolPolicyViolation ??= reason;
@@ -409,7 +564,15 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       }));
       disposers.push(ctx.on('llm/adapters-updated', changed), ctx.on('llm/models-updated', changed));
       disposers.push(ctx.on('subagent/provider-added', checkSpawnProvider), ctx.on('subagent/provider-removed', checkSpawnProvider));
+      const rateLimitRetryPassthrough = new WeakSet();
+      const abortableBackoff = (ms, sig) => new Promise((resolve, reject) => {
+        if (sig?.aborted) { reject(sig.reason); return; }
+        const onAbort = () => { clearTimeout(timer); reject(sig.reason); };
+        const timer = setTimeout(() => { sig?.removeEventListener('abort', onAbort); resolve(); }, ms);
+        sig?.addEventListener('abort', onAbort, {once: true});
+      });
       disposers.push(ctx.on('llm/stream', async function* (options, next) {
+        if (rateLimitRetryPassthrough.has(options)) { yield* next(); return; }
         if (!owns(options)) { yield* next(); return; }
         if (!checkSpawnProvider()) controller.signal.throwIfAborted();
         const toolFailure = enforceTools();
@@ -436,27 +599,211 @@ export function createNativeRuntime(ctx, dependencies = {}) {
           controller.signal.throwIfAborted();
         }
         requests++;
-        if (conversation) providerFailure = null;
         let usage;
+        let streamErrorCode = null;
+        const streamStartedAt = performance.now();
+        let lastSemanticAt = streamStartedAt;
+        let semanticChunks = 0;
+        const streamCadence = createWelfordCadence();
+        let reasoningBuffer = '', textBuffer = '';
+        let consecutiveReasoningLowWindows = 0, consecutiveTextLowWindows = 0;
+        const livenessConfig = dependencies.streamLiveness ?? {};
+        const zThreshold = Number.isFinite(livenessConfig.phiZ) && livenessConfig.phiZ > 0 ? livenessConfig.phiZ : 6.5;
+        const gapMultiplier = Number.isFinite(livenessConfig.gapMultiplier) && livenessConfig.gapMultiplier > 0 ? livenessConfig.gapMultiplier : 16;
+        const minInterChunkFloorMs = Number.isFinite(livenessConfig.minInterChunkFloorMs) && livenessConfig.minInterChunkFloorMs >= 0
+          ? livenessConfig.minInterChunkFloorMs
+          : DEFAULT_MIN_INTER_CHUNK_FLOOR_MS;
+        const minTtftFloorMs = Number.isFinite(livenessConfig.minTtftFloorMs) && livenessConfig.minTtftFloorMs >= 0
+          ? livenessConfig.minTtftFloorMs
+          : DEFAULT_MIN_TTFT_FLOOR_MS;
+        const maxRateLimitStreamRetries = Number.isInteger(livenessConfig.maxRateLimitStreamRetries) && livenessConfig.maxRateLimitStreamRetries >= 0
+          ? livenessConfig.maxRateLimitStreamRetries
+          : 3;
+        const rateLimitBackoffBaseMs = Number.isFinite(livenessConfig.rateLimitBackoffBaseMs) && livenessConfig.rateLimitBackoffBaseMs >= 0
+          ? livenessConfig.rateLimitBackoffBaseMs
+          : 4000;
+        const llmService = service(ctx, 'llm');
+        const routeKey = configKey(configOf(options));
+        let routeTtft = ttftHistoryByRoute.get(routeKey);
+        if (!routeTtft) {
+          routeTtft = {cadence: createWelfordCadence(), refChars: 1024};
+          ttftHistoryByRoute.set(routeKey, routeTtft);
+        }
+        let estimatedRequestChars = prompt.length;
         try {
-          for await (const chunk of next()) {
-            if (chunk.type === 'usage') usage = chunk.usage;
-            // alpha.2 normalizes adapter errors into terminal finish chunks.
-            // Track only the selected conversation route, never tool output or
-            // error text. A successful Host retry replaces this failure.
-            if (conversation && chunk.type === 'finish') {
-              const code = chunk.reason?.kind === 'error' ? chunk.reason.failure?.code : null;
-              providerFailure = ['QUOTA', 'ACCOUNT_QUOTA', 'RATE_LIMIT'].includes(code)
-                ? {source:'native-llm-stream',code} : null;
+          if (Array.isArray(options?.messages)) estimatedRequestChars = Math.max(estimatedRequestChars, JSON.stringify(options.messages).length);
+        } catch {}
+        const computeSilenceBudgetMs = () => {
+          if (semanticChunks > 0) {
+            const dynamic = streamCadence.phiSilenceCeilingMs(zThreshold, gapMultiplier);
+            return dynamic === null ? null : Math.max(minInterChunkFloorMs, dynamic);
+          }
+          if (Number.isFinite(livenessConfig.coldHandshakeCeilingMs) && livenessConfig.coldHandshakeCeilingMs > 0) {
+            return livenessConfig.coldHandshakeCeilingMs;
+          }
+          const baseTtftCeiling = routeTtft.cadence.phiSilenceCeilingMs(zThreshold, gapMultiplier * 2);
+          if (baseTtftCeiling === null) return null;
+          const lengthScale = Math.max(1, estimatedRequestChars / Math.max(256, routeTtft.refChars));
+          return Math.max(minTtftFloorMs, baseTtftCeiling * lengthScale);
+        };
+        let iterator = null;
+        try {
+          rateLimitLoop: for (let rlAttempt = 0; rlAttempt <= maxRateLimitStreamRetries; rlAttempt++) {
+            const preSemanticChunks = [];
+            let retryRateLimit = false;
+            const streamIterable = rlAttempt === 0
+              ? next()
+              : (() => {
+                  const retryOpts = {...options};
+                  rateLimitRetryPassthrough.add(retryOpts);
+                  return llmService.stream(retryOpts);
+                })();
+            iterator = streamIterable[Symbol.asyncIterator]();
+            try {
+              while (true) {
+                const step = await nextChunkWithAdaptiveLiveness(iterator, computeSilenceBudgetMs(), controller.signal);
+                if (step.done) break;
+                const chunk = step.value;
+                const deltaText = extractSemanticDelta(chunk);
+                if (deltaText.length > 0) {
+                  const now = performance.now();
+                  const gap = Math.max(1, now - lastSemanticAt);
+                  lastSemanticAt = now;
+                  semanticChunks++;
+                  if (conversation) providerFailure = null;
+                  if (semanticChunks === 1) {
+                    streamCadence.observe(gap);
+                    routeTtft.cadence.observe(gap);
+                    routeTtft.refChars = Math.max(routeTtft.refChars, estimatedRequestChars);
+                  } else if (gap >= 1) {
+                    streamCadence.observe(gap);
+                  }
+                  const loopKind = classifyLoopCheckKind(chunk);
+                  if (loopKind === 'reasoning') {
+                    reasoningBuffer += deltaText;
+                    while (reasoningBuffer.length >= DEGENERATE_WINDOW_CHARS) {
+                      const windowSlice = reasoningBuffer.slice(0, DEGENERATE_WINDOW_CHARS);
+                      reasoningBuffer = reasoningBuffer.slice(DEGENERATE_WINDOW_CHARS);
+                      const ratio = unique4GramRatio(windowSlice);
+                      if (ratio < DEGENERATE_4GRAM_THRESHOLD) {
+                        consecutiveReasoningLowWindows++;
+                        if (consecutiveReasoningLowWindows >= DEGENERATE_REASONING_WINDOWS) {
+                          const loopErr = failure('DEGENERATE_GENERATION_LOOP', `Stream aborted due to degenerate repetitive reasoning loop (unique 4-gram ratio ${ratio.toFixed(3)}).`);
+                          streamAnomaly = {code: 'DEGENERATE_GENERATION_LOOP', message: loopErr.message, unique4GramRatio: Number(ratio.toFixed(4))};
+                          runtimeError ??= {code: loopErr.code, message: loopErr.message};
+                          abort(loopErr);
+                          throw loopErr;
+                        }
+                      } else {
+                        consecutiveReasoningLowWindows = 0;
+                      }
+                    }
+                  } else if (loopKind === 'text') {
+                    textBuffer += deltaText;
+                    while (textBuffer.length >= DEGENERATE_WINDOW_CHARS) {
+                      const windowSlice = textBuffer.slice(0, DEGENERATE_WINDOW_CHARS);
+                      textBuffer = textBuffer.slice(DEGENERATE_WINDOW_CHARS);
+                      const ratio = unique4GramRatio(windowSlice);
+                      if (ratio < 0.10) {
+                        consecutiveTextLowWindows++;
+                        if (consecutiveTextLowWindows >= DEGENERATE_TEXT_WINDOWS) {
+                          const loopErr = failure('DEGENERATE_GENERATION_LOOP', `Stream aborted due to degenerate repetitive prose loop (unique 4-gram ratio ${ratio.toFixed(3)}).`);
+                          streamAnomaly = {code: 'DEGENERATE_GENERATION_LOOP', message: loopErr.message, unique4GramRatio: Number(ratio.toFixed(4))};
+                          runtimeError ??= {code: loopErr.code, message: loopErr.message};
+                          abort(loopErr);
+                          throw loopErr;
+                        }
+                      } else {
+                        consecutiveTextLowWindows = 0;
+                      }
+                    }
+                  }
+                }
+                if (chunk.type === 'usage') usage = chunk.usage;
+                if (chunk.type === 'finish') {
+                  const code = chunk.reason?.kind === 'error' ? chunk.reason.failure?.code : null;
+                  if (
+                    semanticChunks === 0 &&
+                    (usage?.outputTokens ?? 0) === 0 &&
+                    code === 'RATE_LIMIT' &&
+                    rlAttempt < maxRateLimitStreamRetries &&
+                    typeof llmService?.stream === 'function' &&
+                    !controller.signal.aborted
+                  ) {
+                    if (conversation) providerFailure = {source: 'native-llm-stream', code};
+                    retryRateLimit = true;
+                    break;
+                  }
+                  streamErrorCode = typeof code === 'string' ? code : null;
+                  if (conversation) {
+                    providerFailure = ['QUOTA', 'ACCOUNT_QUOTA', 'RATE_LIMIT'].includes(code)
+                      ? {source: 'native-llm-stream', code}
+                      : (code ? providerFailure : null);
+                  }
+                }
+                if (semanticChunks === 0 && chunk.type !== 'finish') {
+                  preSemanticChunks.push(chunk);
+                } else {
+                  if (preSemanticChunks.length > 0) {
+                    for (const buffered of preSemanticChunks) yield buffered;
+                    preSemanticChunks.length = 0;
+                  }
+                  yield chunk;
+                }
+              }
+              if (!retryRateLimit && preSemanticChunks.length > 0) {
+                for (const buffered of preSemanticChunks) yield buffered;
+                preSemanticChunks.length = 0;
+              }
+            } catch (innerErr) {
+              if (
+                semanticChunks === 0 &&
+                (usage?.outputTokens ?? 0) === 0 &&
+                innerErr?.code === 'RATE_LIMIT' &&
+                rlAttempt < maxRateLimitStreamRetries &&
+                typeof llmService?.stream === 'function' &&
+                !controller.signal.aborted
+              ) {
+                if (conversation) providerFailure = {source: 'native-llm-stream', code: 'RATE_LIMIT'};
+                retryRateLimit = true;
+              } else {
+                throw innerErr;
+              }
             }
-            yield chunk;
+            if (retryRateLimit) {
+              try { await iterator?.return?.(); } catch {}
+              usage = undefined;
+              streamErrorCode = null;
+              const maxWaitMs = Math.max(12000, rateLimitBackoffBaseMs);
+              const jitterMs = rateLimitBackoffBaseMs > 0 ? Math.floor(Math.random() * Math.min(1000, rateLimitBackoffBaseMs)) : 0;
+              const waitMs = Math.min(maxWaitMs, rateLimitBackoffBaseMs * (rlAttempt + 1)) + jitterMs;
+              await abortableBackoff(waitMs, controller.signal);
+              lastSemanticAt = performance.now();
+              continue rateLimitLoop;
+            }
+            break rateLimitLoop;
           }
         } catch (error) {
-          if (conversation) providerFailure = ['QUOTA', 'ACCOUNT_QUOTA', 'RATE_LIMIT'].includes(error?.code)
-            ? {source:'native-llm-stream',code:error.code} : null;
-          throw error; // The Host retains ownership of its retry policy.
+          if (typeof error?.code === 'string') streamErrorCode = error.code;
+          if (error?.code === 'STREAM_PROGRESS_STALLED') {
+            streamAnomaly = {code: 'STREAM_PROGRESS_STALLED', message: errorText(error)};
+            if (conversation) providerFailure = {source: 'native-llm-stream', code: 'STREAM_STALLED'};
+            runtimeError ??= {code: error.code, message: errorText(error)};
+            abort(error);
+          } else if (conversation && ['QUOTA', 'ACCOUNT_QUOTA', 'RATE_LIMIT'].includes(error?.code)) {
+            providerFailure = {source:'native-llm-stream',code:error.code};
+          }
+          try { await iterator?.return?.(); } catch {}
+          throw error; // The Host retains ownership of its retry policy unless aborted by controller.signal.
         } finally {
-          boundary.after(usage);
+          const isRetryableZeroTokenBounce =
+            semanticChunks === 0 &&
+            (usage?.totalTokens ?? 0) === 0 &&
+            (usage?.outputTokens ?? 0) === 0 &&
+            RETRYABLE_ZERO_TOKEN_CODES.includes(streamErrorCode) &&
+            transientBounceRollbacks < MAX_TRANSIENT_BOUNCE_ROLLBACKS;
+          if (isRetryableZeroTokenBounce) transientBounceRollbacks++;
+          boundary.after(usage, {abortedBeforeGeneration: isRetryableZeroTokenBounce});
           if (usage) { reportedRequests++; addUsage(streamUsage, usage); }
         }
       }));
@@ -476,12 +823,24 @@ export function createNativeRuntime(ctx, dependencies = {}) {
             call.status = event.data.message.isError ? 'failed' : 'completed';
             const code=event.data.error?.code;
             if(typeof code==='string'&&/^[A-Z][A-Z0-9_]{0,99}$/.test(code))call.errorCode=code;
-            call.dispatchDisposition=!event.data.message.isError?'completed':toolDenials.some(row=>row.callId===callId)||code==='TOOL_ABORTED_BEFORE_DISPATCH'?'not-dispatched':code==='TOOL_ABORTED'||controller.signal.aborted?'outcome-unknown':'failed';
+            call.dispatchDisposition=!event.data.message.isError?'completed':toolDenials.some(row=>row.callId===callId)||recoverableDeniedCallIds.has(callId)||code==='TOOL_ABORTED_BEFORE_DISPATCH'?'not-dispatched':code==='TOOL_ABORTED'||controller.signal.aborted?'outcome-unknown':'failed';
             const observation = observeToolResult(call, event.data.message);
             if (observation) call.observation = observation;
           }
         }
-        if (event.type === 'assistant/message' && event.data.usage) { reportedMessages++; addUsage(sessionUsage, event.data.usage); }
+        if (event.type === 'llm/retry') {
+          const code = event.data?.failure?.code;
+          if (['QUOTA', 'ACCOUNT_QUOTA', 'RATE_LIMIT'].includes(code)) {
+            providerFailure = {source: 'native-llm-stream', code};
+          }
+        }
+        if (event.type === 'assistant/message') {
+          if (event.data.usage) { reportedMessages++; addUsage(sessionUsage, event.data.usage); }
+          const stopReason = event.data?.stopReason ?? event.data?.message?.stopReason;
+          if (!event.data?.error && !['error', 'aborted'].includes(stopReason)) {
+            providerFailure = null;
+          }
+        }
         if (onEvent) {
           // Session observers cannot veto committed events; record failed sinks
           // and refuse acceptance instead of silently losing evidence.
@@ -534,21 +893,23 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         } catch (error) { sessionRetention = {status:'archive-deferred',error:errorText(error),transcriptDeleted:false}; }
       }
     }
-    const source = requests > 0 ? 'llm/stream' : reportedMessages > 0 ? 'session/assistant-message' : 'unavailable';
+    const zeroDispatched = requests === 0 && reportedRequests === 0 && reportedMessages === 0 && auxiliaryRequests === 0;
+    const source = requests > 0 ? 'llm/stream' : reportedMessages > 0 ? 'session/assistant-message' : zeroDispatched ? 'zero-dispatch' : 'unavailable';
     const accounting = requests > 0 ? streamUsage : sessionUsage;
     const unobservedModel = result?.stopReason === 'completed' && observedConfigs.length === 0;
     const status = drift || toolDrift || toolPolicyViolation || observerError || cleanupError || unobservedModel ? 'invalid'
       : externalAuthorizationStop ? 'authorization-stopped'
       : configurationStop ? 'configuration-stopped'
       : budgetStop ? 'budget-stopped' : timedOut ? 'timed-out'
+        : streamAnomaly ? 'error'
         : controller.signal.aborted ? 'aborted'
           : runtimeError ? 'error' : result?.stopReason ?? 'error';
     return {
       childId, status: preflight && preflightReached && !toolDrift && !cleanupError && !drift && !observerError && !toolPolicyViolation && calls.size === 0 ? 'preflight-completed' : status, output: result?.output ?? [],
       usage: {
-        ...Object.fromEntries(TOKEN_KEYS.map(key => [key, accounting[key] ?? null])),
+        ...Object.fromEntries(TOKEN_KEYS.map(key => [key, zeroDispatched ? 0 : (accounting[key] ?? null)])),
         requests, reportedRequests, reportedMessages, auxiliaryRequests,
-        complete: requests > 0 && requests === reportedRequests,
+        complete: zeroDispatched ? true : (requests > 0 && requests === reportedRequests),
         cost: null, currency: null, source,
       },
       modelFingerprint: comparisonModelFingerprint(modelSnapshot.config),
@@ -579,8 +940,9 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         toolFreezeScope: 'Visible schema contract checked before dispatch; definition/callback identity also frozen except explicitly selected MCP refreshes in user tasks. No process, closure, module-file, filesystem, or external-service isolation.',
         eventRefs, sessionUsage: reportedMessages > 0 ? sessionUsage : null,
         drift: drift ?? null, observerError: observerError ?? null,
-        cleanupError: cleanupError ?? null, runtimeError: runtimeError ?? null,
-        providerFailure: status === 'error' ? providerFailure ?? null : null,
+        cleanupError: cleanupError ?? null, runtimeError: runtimeError ?? streamAnomaly ?? null,
+        ...(streamAnomaly ? {streamAnomaly} : {}),
+        providerFailure: !['completed', 'preflight-completed'].includes(status) ? providerFailure ?? null : null,
         diagnostic: result?.diagnostic ?? null,
       },
     };
