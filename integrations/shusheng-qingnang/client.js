@@ -1475,6 +1475,7 @@ button.qnc-creator-record { cursor:pointer; }
       : reason === 'model-rate-limited' ? uiText('模型服务限流，比较已暂停；已完成结果和当前版本已保留。')
       : reason === 'insufficient-evidence' ? uiText('提升证据不足，保留当前版本。')
       : reason === 'candidate-review-blocked' ? uiText('候选未通过预审拦截，已保留当前版本。')
+      : reason === 'candidate-review-blocked-limit' ? uiText('连续多次预审未通过，已停止优化并保留当前版本。')
       : reason === 'baseline-needs-improvement' ? uiText('基线待改进，可提交修复候选继续优化。')
       : reason === 'evaluator-calibration-failed' ? uiText('评分器校准未通过，任务尚未开始。') : null
     const creatorEvidence = value => ({

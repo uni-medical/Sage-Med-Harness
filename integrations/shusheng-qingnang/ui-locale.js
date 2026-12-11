@@ -195,6 +195,7 @@
   '所选文件夹不存在或无法访问':'The selected folder does not exist or cannot be accessed',
   '所选路径不是文件夹':'The selected path is not a folder',
   '候选未通过预审拦截，已保留当前版本。':'Candidate blocked by pre-evaluation review; current accepted version retained.',
+  '连续多次预审未通过，已停止优化并保留当前版本。':'Stopped after consecutive pre-evaluation review blocks; current accepted version retained.',
   '基线待改进，可提交修复候选继续优化。':'Baseline needs improvement; stage a bounded repair candidate to continue.',
   '工作区':'Workspace',
   '打开':'Open',

@@ -104,7 +104,7 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot, {market} =
       if(typeof off==='function')disposers.push(off)
     }
     disposers.push(ctx.on('agent/created', event => {restrictCreatorDiscovery(ctx, event, disposers, lifecycle.signal); service.attachNativePolicy(event.agent)}))
-    for (const preset of creatorPresets(selfName, key, {editableProfile:!!ctx.get('profileContext')})) disposers.push(await ctx.agentPresets.register(preset))
+    for (const preset of creatorPresets(selfName, key, {editableProfile:!!ctx.get('profileContext'), hasNativeJobs:typeof ctx.get('jobs')?.start==='function'})) disposers.push(await ctx.agentPresets.register(preset))
   } catch (error) {
     try { await dispose() }
     catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Medical Creator Host registration and cleanup failed') }

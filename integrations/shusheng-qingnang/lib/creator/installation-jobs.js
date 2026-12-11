@@ -592,7 +592,10 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
       record = {...record, status: adapter.status, result: {...record.result, status: adapter.status, adapter, next: adapter.reason}}
     }
     return {...record, elapsedMs: Math.max(0, Date.parse(record.completedAt ?? stamp()) - Date.parse(record.startedAt)),
-      next: record.status === 'running' ? 'Preparation continues in the background. Poll med_cli job status, or cancel it. Continue the conversation while waiting.'
+      next: record.status === 'running'
+        ? (record.nativeJobId
+          ? `Preparation continues in the background (nativeJobId=${record.nativeJobId}). You may start disjoint component installs in parallel or continue independent work; DSH will deliver a completion notice automatically, or call job_output({job_id:"${record.nativeJobId}",wait:true}) when blocked. Do not use Shell sleep.`
+          : 'Preparation continues in the background. You may start disjoint component installs in parallel or poll med_cli job status (with optional waitMs up to 60000). Do not use Shell sleep.')
         : record.status === 'completed' ? record.result?.next ?? 'Use result.skillBinding, result.mcpBinding or result.cliBinding in spec.skills, spec.mcps or spec.clis. Install the bundle, then try it in this conversation.'
           : record.status === 'binding-failed' ? 'The original preparation is not verified. Restore its original files or explicitly prepare a reviewed revision; recovery cannot accept changed source bytes. No automatic retry is allowed.'
           : record.result?.next ?? record.result?.adapter?.reason ?? 'Recover this operation to inspect native receipts/processes before an explicit retry.'}
@@ -698,9 +701,13 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     if (active.has(operationId)) return status(operationId)
     if (retryId) assert(retryId === operationId && previousReceipt?.status === 'retry-approved', 'Retry has no reconciled receipt')
     else if (previousJob || previousReceipt) return status(operationId)
-    assert(active.size === 0, 'Another component is preparing; inspect its status before starting another installation')
+    const MAX_CONCURRENT_INSTALLS = 4
+    const entryId = argv[2]
+    const sameEntry = [...active.values()].find(item => item.record.entryId === entryId)
+    if (sameEntry) return status(sameEntry.record.operationId)
+    assert(active.size < MAX_CONCURRENT_INSTALLS, `Too many component installations running concurrently (max ${MAX_CONCURRENT_INSTALLS}); wait for one to finish before starting another`)
     const job = {controller: new AbortController(), child: null, writes: Promise.resolve(), record: {
-      operationId, ...(revision === undefined ? {} : {preparationRevision: revision}), entryId: argv[2], ownerSessionId: exec.agent?.session?.id ?? previousJob?.ownerSessionId ?? null,
+      operationId, ...(revision === undefined ? {} : {preparationRevision: revision}), entryId, ownerSessionId: exec.agent?.session?.id ?? previousJob?.ownerSessionId ?? null,
       args: {args: argv}, status: 'running', phase: 'queued', startedAt: stamp(), log: '', result: null}}
     let ready
     job.ready = new Promise(resolve => {ready = resolve})
@@ -719,7 +726,6 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     }
     // The acknowledgement ends the caller's tool call. This job has its own
     // cancellation signal and is cancelled explicitly or on Host disposal.
-    const acknowledgement = visible(copy(job.record))
     job.promise = (async () => {
       try {
         assertOpen(); job.controller.signal.throwIfAborted()
@@ -741,6 +747,39 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
         try {await persist(job)} finally {active.delete(operationId)}
       }
     })().catch(error => {job.record.status = 'outcome-unknown'; job.record.phase = 'receipt-write-failed'; job.record.error = safeLog(error.message)})
+    if (typeof exec?.nativeJobs?.start === 'function' && exec.agent) {
+      try {
+        const nativeJobId = exec.nativeJobs.start({
+          kind: 'med-install',
+          label: entryId,
+          owner: exec.agent,
+          run: () => ({
+            done: job.promise.then(() => {
+              const finalRecord = visible(copy(job.record))
+              const terminalStatus = finalRecord.status === 'completed'
+                ? 'completed'
+                : finalRecord.phase?.startsWith('cancelled')
+                  ? 'killed'
+                  : 'failed'
+              return {
+                status: terminalStatus,
+                detail: `${finalRecord.status} (operationId=${operationId})`,
+                output: JSON.stringify(finalRecord, null, 2),
+              }
+            }, error => ({
+              status: 'failed',
+              detail: safeLog(error?.message ?? String(error)),
+              output: JSON.stringify(visible(copy(job.record)), null, 2),
+            })),
+            cancel: () => { void cancel(operationId).catch(() => {}) },
+          }),
+        })
+        if (nativeJobId) job.record.nativeJobId = nativeJobId
+      } catch {
+        // Host may not have @deepseek-ai/dsh-tool-jobs controller attached (e.g. stripped test harnesses).
+      }
+    }
+    const acknowledgement = visible(copy(job.record))
     ready()
     return acknowledgement
   }
@@ -863,17 +902,19 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     return start(args, exec, id, revision)
   }
   async function control(input, exec = {}) {
-    assert(input && Object.keys(input).every(key => ['action','id'].includes(key)), 'Invalid installation job controls')
+    assert(input && Object.keys(input).every(key => ['action','id','waitMs'].includes(key)), 'Invalid installation job controls')
+    if (input.waitMs !== undefined) assert(input.action === 'status' && Number.isSafeInteger(input.waitMs) && input.waitMs >= 0 && input.waitMs <= 60000, 'waitMs must be an integer 0..60000 on status')
     if (input.action === 'list') return {jobs: await list()}
     if (input.action !== 'status' && input.action !== 'cancel') assertOpen()
     pathOf(input.id)
     let record = await status(input.id)
     assert(!exec.agent || !record.ownerSessionId || record.ownerSessionId === exec.agent.session?.id, 'Resume the owning conversation to control this installation')
     if (input.action === 'status') {
+      const waitBudget = input.waitMs ?? 15000
       const liveJob = exec.agent && !closing && record.status === 'running' ? active.get(input.id) : null
-      if (liveJob?.promise && !exec.signal?.aborted) {
+      if (liveJob?.promise && waitBudget > 0 && !exec.signal?.aborted) {
         await new Promise(resolve => {
-          const timer = setTimeout(done, 15000)
+          const timer = setTimeout(done, waitBudget)
           timer.unref?.()
           function done() {
             clearTimeout(timer)

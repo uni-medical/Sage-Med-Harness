@@ -9,7 +9,7 @@ import {comparisonModelFingerprint} from './native-runtime.js'
 import {verifiedReadableInputs} from './readable-inputs.js'
 import {readScoringArtifact} from './scoring.js'
 import {rubricPrompt,parseRubric} from './evaluation-v3.js'
-import {isRSI,candidateAttemptCount,candidateLimitReached,publicContract,publicExperiment,publicVersion,publicAttempt,privateWorkerFailure,designPrompt,designCalibrationRepairPrompt,parseDesign,criticPrompt,parseCritic,reviewVerified,criticBinding,experimentUsage} from './evaluation-protocol.js'
+import {isRSI,candidateAttemptCount,candidateLimitReached,publicContract,publicExperiment,publicVersion,publicAttempt,privateWorkerFailure,designPrompt,designCalibrationRepairPrompt,parseDesign,criticPrompt,parseCritic,sanitizeCriticPublicFeedback,checkCohortDomainToolCoverage,reviewVerified,criticBinding,experimentUsage} from './evaluation-protocol.js'
 import { ensureDirectory, guardPath, writeEvidence } from './paths.js'
 import { prepareMaterials, stageMaterials, snapshotMaterials, readMaterialSnapshot, writeMaterialCopies } from './materials.js'
 import { taskDiagnostics } from './diagnostics.js'
@@ -30,6 +30,7 @@ import {modelNavigation} from './model-navigation.js'
 import {ownedMemory} from './memory-projection.js'
 import {trajectoryInput,trajectoryPrompt,parseTrajectoryReview,publicTrajectoryReview} from './trajectory-review.js'
 import {benchmarkFileRequest,readBenchmarkFile,benchmarkImportFailure} from './benchmark-file.js'
+import {BUILTIN_VALIDATION_POOL_PATH,MAX_VALIDATION_POOL_BYTES,isForbiddenPoolPath,loadValidationPools,summarizeValidationPool,selectValidationPoolContract,groundPublicBenchmarkFromBrief,specHasLiveApiCapabilities} from './validation-pool.js'
 import {recordMeasurementStage} from './model-stage.js'
 
 const get = (ctx, name) => typeof ctx.get === 'function' ? ctx.get(name) : ctx[name]
@@ -179,10 +180,12 @@ function extractEmbeddedFencedJson(rawText) {
 /** Durable experiment coordinator. DSH still owns every Agent/model/tool loop.
  * No request from the model may provide its own runtime receipts or scores. */
 export class CreatorService {
-  constructor(ctx, { root, selfName, runtime, parseYaml, schemaValidators, market }) {
+  constructor(ctx, { root, selfName, runtime, parseYaml, schemaValidators, market, builtinValidationPoolPath = BUILTIN_VALIDATION_POOL_PATH, publicGrounderFetch = globalThis.fetch }) {
     this.ctx = ctx; this.selfName = selfName; this.runtime = runtime
     this.schemaValidators = schemaValidators // Trusted dependency seam for offline contract tests.
     this.market = market ?? null
+    this.builtinValidationPoolPath = builtinValidationPoolPath
+    this.publicGrounderFetch = publicGrounderFetch
     this.configuredCredentialCache = new Map()
     this.store = new CreatorStore(root)
     this.taskAuthorization=createTaskAuthorization({read:()=>this.store.state.taskAuthorizations,write:state=>{
@@ -586,7 +589,7 @@ export class CreatorService {
     // the display status; no migration or reopening of old terminal receipts.
     return modeOf(e)==='optimize' && (
       ['baseline-failed','converged','max-rounds','stopped-no-improvement'].includes(e.status) ||
-      ['baseline-not-valid','patience-exhausted','candidate-round-limit'].includes(e.stopReason) ||
+      ['baseline-not-valid','patience-exhausted','candidate-round-limit','candidate-review-blocked-limit'].includes(e.stopReason) ||
       e.noImprovement >= e.contract.patience)
   }
   comparisonParent(e) {
@@ -900,6 +903,8 @@ export class CreatorService {
     if(args.contractFile!==undefined||args.contractFileSha256!==undefined)ensure(args.action==='start_optimization'||isCreateOptimize,'contractFile is supported only for start_optimization or create(mode="optimize")')
     if(args.contractFileSha256!==undefined)ensure(args.contractFile!==undefined,'contractFileSha256 requires contractFile')
     if(args.evaluationBrief!==undefined||args.evaluationSettings!==undefined)ensure(args.action==='start_optimization'||isCreateOptimize,'evaluationBrief and evaluationSettings are supported only for start_optimization or create(mode="optimize")')
+    if(args.evaluationSource!==undefined)ensure((args.action==='start_optimization'||isCreateOptimize)&&['auto','pool','web-grounded','design'].includes(args.evaluationSource),'evaluationSource must be auto, pool, web-grounded, or design on start_optimization or create(mode="optimize")')
+    if(args.validationPoolPath!==undefined)ensure((args.action==='start_optimization'||isCreateOptimize)&&typeof args.validationPoolPath==='string'&&args.validationPoolPath.trim()&&args.validationPoolPath.length<=4000&&!/[\x00-\x1f]/.test(args.validationPoolPath),'validationPoolPath must be a valid relative/workspace path on start_optimization or create(mode="optimize")')
     if(args.page!==undefined)ensure(args.action==='inspect'&&!args.experimentId&&!args.runId&&Number.isSafeInteger(args.page)&&args.page>=0,'page is only supported for navigation inspect and must be a non-negative safe integer')
     if(args.authorizationRequestId){
       const action=this.store.state.authorizationActions?.[args.authorizationRequestId]
@@ -929,8 +934,9 @@ export class CreatorService {
         const componentStatus=await readComponentStatus(this.ecosystem)
         const native=this.runtime.capabilities(),missing=[...new Set(Object.values(native.missing??{}).flat())]
         if(typeof get(this.ctx,'agentPresets')?.readDocument!=='function')missing.push('agentPresets.readDocument')
+        const validationPool = summarizeValidationPool(loadValidationPools({ storeRoot: this.store.root, workspaceRoot: this.activeWorkspaceRoot(), builtinPath: this.builtinValidationPoolPath }).entries)
         return {...modelNavigation(this.store.state,{ownerSessionId:owner(exec),workspaceRoot:this.store.root,page:args.page,
-          capabilities:{available:missing.length===0,missing,native},authorization:this.authorizationSummary(),componentStatus}),sessionOptimizationPreferences:clone(this.store.state.optimizationPreferences?.[owner(exec)]??null),busy:this.busyState()}
+          capabilities:{available:missing.length===0,missing,native},authorization:this.authorizationSummary(),componentStatus}),sessionOptimizationPreferences:clone(this.store.state.optimizationPreferences?.[owner(exec)]??null),validationPool,busy:this.busyState()}
       }
       ensure(Object.hasOwn(this.store.state.experiments,args.experimentId),'Unknown experiment')
       const source=this.store.state.experiments[args.experimentId]
@@ -1075,7 +1081,7 @@ export class CreatorService {
       const experimentName = (typeof args.displayName === 'string' && args.displayName.trim()) || (typeof preparedSpec.spec?.name === 'string' && preparedSpec.spec.name.trim()) || contract.name
       const e = { id: experimentId, name: experimentName, mode, ownerSessionId: owner(exec), contract, contractDigest: digest(contract), memory, memoryDigest: digest(memory), createdAt: stamp(), status: 'draft', versions: [], attempts: [], currentVersionId: null, noImprovement: 0, ...(args.source ? { source: args.source } : {}) }
       if (materialSnapshots) { e.materialSnapshots = materialSnapshots; e.materialDigest = digest(materialSnapshots) }
-      const contractSource = imported?.receipt ?? args.contractSource
+      const contractSource = imported?.receipt ?? design?.contractSource ?? args.contractSource
       if (contractSource) e.contractSource = clone(contractSource)
       this.store.put(e)
       const evaluationDesign = design ?? args.evaluationDesign
@@ -1089,7 +1095,7 @@ export class CreatorService {
         }
       }
       const result = await this.stage(e, {spec: preparedSpec.spec, componentDecisions: args.componentDecisions}, exec, preparedSpec)
-      if (design) { design.status = 'completed'; design.experimentId = result.experimentId; this.saveDesign(design); return { ...result, contract: publicContract(contract), designId: design.id } }
+      if (design) { design.status = 'completed'; design.experimentId = result.experimentId; this.saveDesign(design); return { ...result, contract: publicContract(contract), designId: design.id, ...(design.contractSource ? { contractSource: clone(design.contractSource) } : {}) } }
       if (imported) { imported.status = 'completed'; imported.experimentId = result.experimentId; imported.completedAt = stamp(); this.saveBenchmarkImport(imported); return { ...result, contract: publicContract(contract), contractSource: clone(imported.receipt) } }
       return result
     } catch (error) {
@@ -1131,7 +1137,7 @@ export class CreatorService {
     if(imported){imported.status='creating';this.saveBenchmarkImport(imported)}
     try {
       const result=await this.create({ mode: 'optimize', contract, displayName: saved?.name || source.name || v.bundle.spec?.name, spec: clone(v.bundle.spec), ...(design?{evaluationDesign:design}:{}),...(imported?{contractSource:imported.receipt}:{}),source: { experimentId: source.id, versionId: v.id, presetId: v.bundle.presetId, bundleDigest: v.bundle.digest } }, exec)
-      if(design){design.status='completed';design.experimentId=result.experimentId;this.saveDesign(design);return {...result,contract:publicContract(contract),designId:design.id}}
+      if(design){design.status='completed';design.experimentId=result.experimentId;this.saveDesign(design);return {...result,contract:publicContract(contract),designId:design.id,...(design.contractSource?{contractSource:clone(design.contractSource)}:{})}}
       if(imported){imported.status='completed';imported.experimentId=result.experimentId;imported.completedAt=stamp();this.saveBenchmarkImport(imported);return {...result,contract:publicContract(contract),contractSource:clone(imported.receipt)}}
       return result
     }catch(error){
@@ -1175,7 +1181,15 @@ export class CreatorService {
     validateContract({name:'settings check',tasks:[{id:'a',input:'settings',checks:[{type:'equals',value:'ok'}]}],evaluation:{mode:'checks',...Object.fromEntries(Object.entries(settings).filter(([key])=>['repetitions','qualityFloor','minGain','acceptancePolicy'].includes(key)))},...Object.fromEntries(Object.entries(settings).filter(([key])=>['maxRounds','patience','timeoutMs','allowedChanges'].includes(key)))})
     const uiFocus=typeof sessionPrefs?.focus==='string'&&sessionPrefs.focus.trim()?sessionPrefs.focus.trim():null
     const effectiveBrief=uiFocus?`${args.evaluationBrief.trim()}\n\nUser optimization focus: ${uiFocus}`:args.evaluationBrief
-    const designId='design-'+digest([owner(exec),args.requestId]).slice(0,24),requestDigest=digest({brief:effectiveBrief,settings,source:version.bundle.digest})
+    const sourceMode=args.evaluationSource??'auto'
+    const validationPoolPath=args.validationPoolPath??null
+    let explicitPoolBytes
+    if(validationPoolPath){
+      ensure(!isForbiddenPoolPath(validationPoolPath),`Validation pool path "${validationPoolPath}" looks like a test/held-out/private dataset and is strictly rejected to prevent benchmark contamination`)
+      ensure(typeof exec?.readMaterial==='function','validationPoolPath requires native Agent filesystem access')
+      explicitPoolBytes=await exec.readMaterial(validationPoolPath,MAX_VALIDATION_POOL_BYTES)
+    }
+    const designId='design-'+digest([owner(exec),args.requestId]).slice(0,24),requestDigest=digest({brief:effectiveBrief,settings,source:version.bundle.digest,sourceMode,validationPoolPath})
     const prior=this.store.state.evaluationDesigns?.[designId]
     if(prior){
       ensure(prior.requestDigest===requestDigest,'Design requestId belongs to a different request')
@@ -1188,6 +1202,51 @@ export class CreatorService {
     const priorHistory=prior?[...(prior.history??[]),...((prior.run||prior.retryRuns?.length)?[{at:prior.completedAt??prior.startedAt??stamp(),run:prior.run??null,...(prior.retryRuns?.length?{retryRuns:prior.retryRuns}:{}),error:prior.error??null}]:[])]:[]
     const design={id:designId,requestDigest,ownerSessionId:owner(exec),status:'running',modelFingerprint:modelSnapshot.fingerprint,startedAt:stamp(),...(prior?{retryCount:(prior.retryCount??0)+1}:{}),...(priorHistory.length?{history:priorHistory}:{})}
     this.saveDesign(design)
+    // Priority 1: Replay matching non-overlapping train/valid validation pool tasks (zero LLM design cost).
+    if(sourceMode==='auto'||sourceMode==='pool'||validationPoolPath){
+      try {
+        const pool=loadValidationPools({storeRoot:this.store.root,workspaceRoot:this.activeWorkspaceRoot(),builtinPath:this.builtinValidationPoolPath,explicitPath:validationPoolPath??undefined,explicitBytes:explicitPoolBytes})
+        const matched=selectValidationPoolContract(pool.entries,effectiveBrief,{settings,spec:version.bundle.spec,excludeTexts:[args.evaluationBrief],maxTasks:2})
+        if(matched){
+          design.contract=matched.contract
+          design.contractSource=matched.receipt
+          design.status='prepared'
+          design.completedAt=stamp()
+          this.saveDesign(design)
+          return design
+        }
+        if(sourceMode==='pool'){
+          throw new Error('No matching non-overlapping train/valid task found in the validation pool for this brief and agent capability set')
+        }
+      } catch(error) {
+        if(sourceMode==='pool'||validationPoolPath){
+          design.status='failed';design.error=error.message;design.completedAt=stamp();this.saveDesign(design)
+          throw error
+        }
+      }
+    }
+    // Priority 2: Controlled public-DB grounding for live-API tasks (allowlisted official APIs only, non-user subject).
+    if(sourceMode==='web-grounded'||(sourceMode==='auto'&&specHasLiveApiCapabilities(version.bundle.spec)&&typeof this.publicGrounderFetch==='function')){
+      try {
+        const grounded=await groundPublicBenchmarkFromBrief(effectiveBrief,{settings,excludeTexts:[args.evaluationBrief],fetchFn:this.publicGrounderFetch,signal:exec.signal})
+        if(grounded){
+          design.contract=grounded.contract
+          design.contractSource=grounded.receipt
+          design.status='prepared'
+          design.completedAt=stamp()
+          this.saveDesign(design)
+          return design
+        }
+        if(sourceMode==='web-grounded'){
+          throw new Error('Controlled public-DB grounding could not find a matching non-overlapping public record for this brief')
+        }
+      } catch(error) {
+        if(sourceMode==='web-grounded'){
+          design.status='failed';design.error=error.message;design.completedAt=stamp();this.saveDesign(design)
+          throw error
+        }
+      }
+    }
     const cwd=path.join(this.store.root,'evaluation-designs',designId);ensureDirectory(cwd,this.store.root)
     const finalizeDesignedContract = raw => {
       ensure(raw.evaluation.protocol==='rsi-v3','New independent designs must use RSI v3; historical designs remain unchanged')
@@ -1314,18 +1373,49 @@ export class CreatorService {
     }
   }
   async stage(e, args, exec, preparedInput) {
-    let {spec, intervention = 'auto', repair, sourceRunId} = args
-    const preparedSpec = preparedInput ?? await prepareSourceSpec(args, exec, this.selfName)
-    spec = preparedSpec.spec
+    let {spec, intervention = 'auto', repair, sourceRunId, instructionsPatch} = args
     const optimizing = modeOf(e) === 'optimize'
     if (optimizing) {
       ensure(!this.comparisonStopped(e), 'This bounded experiment has stopped; create a new experiment to change its contract')
       ensure(!candidateLimitReached(e), 'Maximum candidate attempts reached')
     }
-    spec = normalizeSpec(spec, this.selfName)
-    for (const cli of spec.clis ?? []) await verifyCliProtocol(this.ecosystem, cli)
     const parent = optimizing ? this.comparisonParent(e) : e.versions.at(-1)
     if (optimizing) ensure(parent || e.versions.length === 0 || !e.baseline && e.versions.every(v => v.quarantine), 'Run the single initial baseline before staging another version')
+    let effectiveArgs = args
+    if (!preparedInput && parent) {
+      ensure(spec === undefined || (spec && typeof spec === 'object' && !Array.isArray(spec)), 'spec must be an object')
+      const parentSpec = clone(parent.bundle.spec)
+      const incoming = spec ? clone(spec) : {}
+      const merged = {...parentSpec, ...incoming}
+      if (incoming.files === undefined) {
+        const inheritedFiles = clone(parentSpec.files ?? {})
+        if (args.sourceFiles && typeof args.sourceFiles === 'object' && !Array.isArray(args.sourceFiles)) {
+          for (const key of Object.keys(args.sourceFiles)) delete inheritedFiles[key]
+        }
+        merged.files = inheritedFiles
+      }
+      if (instructionsPatch !== undefined) {
+        ensure(incoming.instructions === undefined, 'Use either spec.instructions or instructionsPatch, not both')
+        const patches = Array.isArray(instructionsPatch) ? instructionsPatch : [instructionsPatch]
+        ensure(patches.length > 0 && patches.length <= 20, 'instructionsPatch requires 1–20 edit items')
+        let patched = String(parentSpec.instructions ?? '')
+        for (const item of patches) {
+          ensure(item && typeof item === 'object' && !Array.isArray(item) && Object.keys(item).every(k => ['oldString', 'newString'].includes(k)), 'Each instructionsPatch item requires only oldString and newString')
+          ensure(typeof item.oldString === 'string' && item.oldString.length > 0 && typeof item.newString === 'string', 'instructionsPatch oldString must be a non-empty string and newString a string')
+          const first = patched.indexOf(item.oldString)
+          ensure(first >= 0, 'instructionsPatch oldString was not found in parent instructions')
+          ensure(patched.indexOf(item.oldString, first + 1) < 0, 'instructionsPatch oldString matched multiple places in parent instructions; provide more surrounding context')
+          patched = patched.slice(0, first) + item.newString + patched.slice(first + item.oldString.length)
+        }
+        merged.instructions = patched
+      }
+      effectiveArgs = {...args, spec: merged}
+    } else if (instructionsPatch !== undefined) {
+      ensure(false, 'instructionsPatch requires an existing parent version')
+    }
+    const preparedSpec = preparedInput ?? await prepareSourceSpec(effectiveArgs, exec, this.selfName)
+    spec = normalizeSpec(preparedSpec.spec, this.selfName)
+    for (const cli of spec.clis ?? []) await verifyCliProtocol(this.ecosystem, cli)
     let change = { kind: 'initial', changed: [] }
     if (parent) {
       if (optimizing) change = validateIntervention(parent.bundle.spec, spec, intervention, e.contract.allowedChanges)
@@ -1579,7 +1669,7 @@ export class CreatorService {
     const evidenceDirectory = path.dirname(this.trialPath(e, runId, branch, task, repetition, this.store.root))
     ensureDirectory(evidenceDirectory, this.store.root)
     const eventFile = path.join(evidenceDirectory, `${path.basename(cwd)}.events.jsonl`)
-    let prompt = `${task.input}\n\nWorking directory: ${cwd}\nDeliver your final answer explicitly. Input fixture files are relative to this directory. Do not modify source bundles, task contracts, evaluators or other trial directories. Do not read, search, copy or infer private benchmark answers from creator-state.json, private contracts, gold labels, expected checks, scorer calibration samples or private reviewer records, including through Shell, HTTP, code or another agent. Use only public task inputs, provided materials and permitted sources. If private answers were accidentally exposed, disclose contamination; do not claim independent validation. This is a behavioral instruction, not an OS/filesystem boundary.`
+    let prompt = `${task.input}\n\nWorking directory: ${cwd}\nDeliver your final answer explicitly. Input fixture files are relative to this directory. Use the host-sampled timestamp from time-context as the authoritative current date/time for retrieval dates; do not stall asking for browser timezone clarification. Do not modify source bundles, task contracts, evaluators or other trial directories. Do not read, search, copy or infer private benchmark answers from creator-state.json, private contracts, gold labels, expected checks, scorer calibration samples or private reviewer records, including through Shell, HTTP, code or another agent. Use only public task inputs, provided materials and permitted sources. If private answers were accidentally exposed, disclose contamination; do not claim independent validation. This is a behavioral instruction, not an OS/filesystem boundary.`
     if(typeof task.outputFile==='string'&&task.outputFile)prompt+=`\nWrite your final deliverable to ${task.outputFile} (UTF-8, at most 1 MiB). Evaluation reads the final bytes of that file, not a summary in the chat.`
     else if(task.outputFile===null)prompt+='\nDeliver your complete final answer in your final assistant message; evaluation scores your final message directly and ignores workspace files.'
     else {
@@ -1923,10 +2013,22 @@ export class CreatorService {
         )
         candidate.critic.run=run
         if(retryRuns.length)candidate.critic.retryRuns=retryRuns
-        Object.assign(candidate.critic,verdict,{status:verdict.allowed?'passed':'blocked'})
+        const sanitizedFeedback = sanitizeCriticPublicFeedback(e, verdict)
+        Object.assign(candidate.critic,verdict,{violationCategories:sanitizedFeedback.violationCategories,publicFeedback:sanitizedFeedback.publicFeedback,status:verdict.allowed?'passed':'blocked'})
         ensure(await this.document(candidate)===frozenDocuments.candidate&&await this.document(parent)===frozenDocuments.parent,'Source changed during independent review')
         e.operation.status='completed'
-        if(!verdict.allowed){candidate.status='review-blocked';e.status=candidateLimitReached(e)?'max-rounds':'attention-required';e.stopReason=e.status==='max-rounds'?'candidate-round-limit':'candidate-review-blocked';this.store.put(e);return {experimentId:e.id,status:e.status,stopReason:e.stopReason,currentVersionId:e.currentVersionId,critic:{status:'blocked',allowed:false},usage:experimentUsage(e),next:e.status==='max-rounds'?'Candidate attempt limit reached; retain the accepted version':'Revise the bounded proposal; this consumes one candidate attempt, no Target measurement and no no-improvement strike'}}
+        if(!verdict.allowed){
+          candidate.status='review-blocked'
+          e.consecutiveReviewBlocks=(e.consecutiveReviewBlocks??0)+1
+          const reviewBlockLimit=Math.max(3,(e.contract.patience??1)+2)
+          const hitRoundLimit=candidateLimitReached(e)
+          const hitReviewLimit=!hitRoundLimit&&e.consecutiveReviewBlocks>=reviewBlockLimit
+          e.status=hitRoundLimit?'max-rounds':e.currentVersionId?'ready':'attention-required'
+          e.stopReason=hitRoundLimit?'candidate-round-limit':hitReviewLimit?'candidate-review-blocked-limit':'candidate-review-blocked'
+          this.store.put(e)
+          return {experimentId:e.id,status:e.status,stopReason:e.stopReason,currentVersionId:e.currentVersionId,critic:{status:'blocked',allowed:false,violationCategories:sanitizedFeedback.violationCategories,publicFeedback:sanitizedFeedback.publicFeedback},usage:experimentUsage(e),next:hitRoundLimit?'Candidate attempt limit reached; retain the accepted version':hitReviewLimit?'Consecutive Critic review blocks reached the safety limit; retain the accepted version and deliver or adjust the workflow':'Revise the bounded proposal addressing critic.violationCategories and critic.publicFeedback (prefer stage with instructionsPatch so unrelated lines stay untouched); this consumes one candidate attempt, no Target measurement and no no-improvement strike'}
+        }
+        e.consecutiveReviewBlocks=0
         this.store.put(e)
       }catch(error){if(error?.lastRun)candidate.critic.run=error.lastRun;if(error?.retryRuns?.length)candidate.critic.retryRuns=error.retryRuns;candidate.critic.status='failed';candidate.critic.error=error.message;candidate.status='ready';e.operation.status='completed';e.status='attention-required';e.stopReason='candidate-review-failed';this.store.put(e);throw privateWorkerFailure('Critic')}
     }
@@ -2033,7 +2135,9 @@ export class CreatorService {
       if(modelStage.changed)attempt.decision.modelNotice=modelStage.notice
       attempt.mcpSchemaCheck=checkCohortMcpContracts(attempt.parent,attempt.candidate)
       if(!attempt.mcpSchemaCheck.valid)attempt.decision={accepted:false,outcome:'inconclusive',reason:attempt.mcpSchemaCheck.reason}
+      attempt.domainToolCoverage=checkCohortDomainToolCoverage(candidate.bundle.spec,attempt.candidate)
       attempt.status = 'completed'; attempt.completedAt = stamp()
+      e.consecutiveReviewBlocks = 0
       candidate.status = attempt.decision.outcome === 'inconclusive' ? 'attention-required' : attempt.decision.accepted ? 'accepted' : 'rejected'
       if (attempt.decision.accepted) {
         if (candidate.change.kind !== 'output') e.currentVersionId = candidate.id
@@ -2054,7 +2158,7 @@ export class CreatorService {
         parentSummary: attempt.parentSummary, candidateSummary: attempt.candidateSummary,
         applicability: 'Only the recorded task contract; re-evaluate on a new task before reuse', evidenceLevel: 'task-specific-receipt', savedAt: stamp() })
       this.store.save(next)
-      return { experimentId: e.id, status: e.status,stopReason:e.stopReason, currentVersionId: e.currentVersionId, attempt:publicAttempt(attempt),usage:experimentUsage(e), next: attempt.resourceStop ? 'Model service limit stopped this incomplete comparison. Completed receipts and the current version are retained. No automatic replay; start a fresh comparison explicitly when the service is available.' : e.stopReason==='baseline-needs-improvement' ? 'No reusable version is accepted. The complete measured baseline remains a comparison reference: stage one bounded repair on the same frozen contract. Only a valid improving paired candidate can be accepted; task-output repairs do not promote a reusable agent.' : !parent && e.status === 'ready' && attempt.candidateSummary?.quality >= 1 - 1e-12 ? 'Baseline already scored 1.0 on this frozen cohort (no quality headroom left). Stage a candidate only to reduce tokens/cost, or request saving directly.' : e.status === 'ready' ? 'stage another bounded candidate (full quality does not exclude efficiency gains) or request saving' : e.currentVersionId ? 'Use the last accepted version; saving still requires the user' : 'No version accepted. Inspect preserved receipts; stopped or incomplete experiments are not automatically reopened.' }
+      return { experimentId: e.id, status: e.status,stopReason:e.stopReason, currentVersionId: e.currentVersionId, attempt:publicAttempt(attempt),usage:experimentUsage(e), next: attempt.resourceStop ? 'Model service limit stopped this incomplete comparison. Completed receipts and the current version are retained. No automatic replay; start a fresh comparison explicitly when the service is available.' : e.stopReason==='baseline-needs-improvement' ? 'No reusable version is accepted. The complete measured baseline remains a comparison reference: stage one bounded repair on the same frozen contract. Only a valid improving paired candidate can be accepted; task-output repairs do not promote a reusable agent.' : !parent && e.status === 'ready' && attempt.candidateSummary?.quality >= 1 - 1e-12 ? (attempt.domainToolCoverage?.zeroDomainCoverage ? 'Warning: baseline scored 1.0 on this cohort but exercised ZERO mounted domain tools/MCPs (non-discriminative synthetic coverage). Use contractFile or a train/valid validationPoolPath to measure real domain tool performance, or deliver the user task directly via run_task.' : 'Baseline already scored 1.0 on this frozen cohort (no quality headroom left). Stage a candidate only to reduce tokens/cost, or proceed to run_task / request saving.') : e.status === 'ready' ? 'call diagnose(attemptId) if needed, then stage another bounded candidate (full quality does not exclude efficiency gains) or request saving' : e.currentVersionId ? 'Use the last accepted version; saving still requires the user' : 'No version accepted. Inspect preserved receipts; stopped or incomplete experiments are not automatically reopened.' }
     } catch (error) {
       attempt.status = exec.signal?.aborted ? 'cancelled' : 'failed'; attempt.error = error.message; candidate.status = 'failed'
       e.operation.status = 'outcome-unknown'; e.status = 'attention-required'; this.store.put(e); throw error
@@ -2134,7 +2238,7 @@ export class CreatorService {
       const bundleEvidence = JSON.parse(fs.readFileSync(path.join(v.bundle.directory, 'creator-evidence.json'), 'utf8'))
       const refreshableMcpTools = (bundleEvidence.mcps ?? []).flatMap(binding => binding.publicTools)
       const lazyMcpTools=(bundleEvidence.mcps??[]).filter(binding=>binding.activation==='lazy-native-discovery').flatMap(binding=>binding.publicTools)
-      const run = await this.runtime.run({ parentAgent: exec.agent, presetId: v.bundle.presetId, runtime:v.bundle.spec.runtime, executionMode:'task', refreshableMcpTools,lazyMcpTools,externalToolGuard:permission.guard, artifactChecks: v.bundle.spec.artifactChecks ?? [], prompt: `${context}\nCurrent user task:\n${task.input}${requirementBlock}\nWorking directory: ${cwd}\nInput files: ${materials.map(m => m.name).join(', ') || '(none)'}. materials.json records transferred inputs and hashes. Read relevant files with appropriate tools; a transferred image is not evidence that you viewed its pixels. Deliver the task result explicitly. Do not edit source bundles, contracts, evaluators, input snapshots or other task directories.${taskVerificationInstructions(v.bundle.spec)}`, cwd, signal: exec.signal, timeoutMs, modelSnapshot, label: `${e.name} / user task`, onEvent: event => writeEvidence(path.join(evidenceDirectory, 'events.jsonl'), JSON.stringify(event) + '\n', this.store.root, true) })
+      const run = await this.runtime.run({ parentAgent: exec.agent, presetId: v.bundle.presetId, runtime:v.bundle.spec.runtime, executionMode:'task', refreshableMcpTools,lazyMcpTools,externalToolGuard:permission.guard, artifactChecks: v.bundle.spec.artifactChecks ?? [], prompt: `${context}\nCurrent user task:\n${task.input}${requirementBlock}\nWorking directory: ${cwd}\nInput files: ${materials.map(m => m.name).join(', ') || '(none)'}. materials.json records transferred inputs and hashes. Use the host-sampled timestamp from time-context as the authoritative current date/time for retrieval dates; do not stall asking for browser timezone clarification. Read relevant files with appropriate tools; a transferred image is not evidence that you viewed its pixels. Deliver the task result explicitly. Do not edit source bundles, contracts, evaluators, input snapshots or other task directories.${taskVerificationInstructions(v.bundle.spec)}`, cwd, signal: exec.signal, timeoutMs, modelSnapshot, label: `${e.name} / user task`, onEvent: event => writeEvidence(path.join(evidenceDirectory, 'events.jsonl'), JSON.stringify(event) + '\n', this.store.root, true) })
       record.run = run
       const settledTaskGrantId = grant?.grantId ?? grant?.id
       if (settledTaskGrantId && typeof this.taskAuthorization?.settle === 'function') {

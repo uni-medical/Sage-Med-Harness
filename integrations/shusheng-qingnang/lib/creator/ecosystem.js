@@ -231,7 +231,8 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
   assert(Number.isSafeInteger(timeout) && timeout >= 1000 && timeout <= 300000, 'invalid ecosystem timeout');
   const installTimeout = cfg.ecosystemInstallTimeoutMs ?? 30 * 60_000;
   assert(Number.isSafeInteger(installTimeout) && installTimeout >= 1000 && installTimeout <= 60 * 60_000, 'invalid ecosystem install timeout (1000..3600000 ms)');
-  let busy = false;
+  let inventoryBusy = false;
+  const activeInstallEntries = new Set();
 
   const missingCli = cause => Object.assign(cliSetupError(cause), {
     operationPerformed: false, runtimeVerified: false,
@@ -275,7 +276,14 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
   async function perform(request, args, exec = {}, preparationRevision) {
       const signals=[hostSignal,jobs.signal,exec.signal].filter(Boolean);
       exec={...exec,signal:signals.length>1?AbortSignal.any(signals):signals[0]};exec.signal?.throwIfAborted();
-      if (request.mutation) {assert(!busy, 'ecosystem mutation already in progress'); busy = true;}
+      const installMutationKey = request.mutation && request.install && !request.install.dryRun ? request.install.entryId : null;
+      if (installMutationKey) {
+        assert(!activeInstallEntries.has(installMutationKey), 'Installation for this component is already in progress');
+        activeInstallEntries.add(installMutationKey);
+      } else if (request.mutation) {
+        assert(!inventoryBusy, 'ecosystem mutation already in progress');
+        inventoryBusy = true;
+      }
       try {
         await prepare(exec); exec.signal?.throwIfAborted();
         const paperWorkspace = join(state, 'paper-workspace');
@@ -578,7 +586,8 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         if (request.mutation) await atomic(receiptPath, {...observation, status, completedAt: new Date().toISOString(), exitCode, data: parsed.data, ...(bindingError?{bindingError}:{}), ...(skillSnapshot ? {skillSnapshot} : {}), ...(mcpSnapshot?{mcpSnapshot}:{}), ...(cliSnapshot?{cliSnapshot}:{}), automaticRetryAllowed: false});
         return output;
       } finally {
-        if(request.mutation) busy = false;
+        if (installMutationKey) activeInstallEntries.delete(installMutationKey);
+        else if (request.mutation) inventoryBusy = false;
       }
   }
   const jobs = createInstallationJobs({root: absoluteRoot, prepare, readOptional, atomic, parseYaml,
@@ -696,14 +705,14 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
       }
       const interfaceKey = request.defaultInterfaceInspection && owner ? JSON.stringify([owner,request.inspectEntry]) : null;
       let interfaceStamp;
-      if (interfaceKey && !busy) {
+      if (interfaceKey && !inventoryBusy) {
         assertConfigurationOpen();
         exec.signal?.throwIfAborted();
         interfaceStamp = await staticInterfaceStamp(source, scope);
         assertConfigurationOpen();
         exec.signal?.throwIfAborted();
         const previous = interfaceReceipts.get(interfaceKey);
-        if (interfaceStamp && !busy && previous?.stamp === interfaceStamp) {
+        if (interfaceStamp && !inventoryBusy && previous?.stamp === interfaceStamp) {
           return {...structuredClone(previous.result), reusedInterfaceReceipt:true};
         }
         interfaceReceipts.delete(interfaceKey);
@@ -734,7 +743,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
       }
       const currentMarket = request.install?.dryRun || request.inspectEntry ? await loadDiscoveryMarket(market) : undefined;
       const view=discoveryView(result, request, {market:()=>currentMarket});
-      if (interfaceStamp && !busy && view.status === 'completed' && view.data?.protocol === 'dsh-med-directory-action-v1' &&
+      if (interfaceStamp && !inventoryBusy && view.status === 'completed' && view.data?.protocol === 'dsh-med-directory-action-v1' &&
           view.data.next === null && (view.interfaceStatus === 'no-static-contract' || view.data.items?.some(item => item.kind === 'record')) &&
           interfaceStamp === await staticInterfaceStamp(source, scope)) {
         assertConfigurationOpen();

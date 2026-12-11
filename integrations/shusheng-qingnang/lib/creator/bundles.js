@@ -45,7 +45,15 @@ const json = value => JSON.stringify(value, null, 2) + '\n';
 function plain(value, label, keys) {
   assert(value && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`);
   assert([Object.prototype, null].includes(Object.getPrototypeOf(value)), `${label} must be a plain object`);
-  if (keys) assert(Object.keys(value).every(key => keys.includes(key)), `${label} contains an unsupported field`);
+  if (keys) {
+    const unsupported = Object.keys(value).filter(key => !keys.includes(key));
+    if (unsupported.length) {
+      const hint = label === 'spec' && unsupported.includes('sourceFiles')
+        ? ' (pass sourceFiles at top level alongside spec, not inside spec)'
+        : '';
+      assert.fail(`${label} contains unsupported field(s): ${unsupported.join(', ')}${hint}`);
+    }
+  }
   return value;
 }
 
@@ -470,7 +478,9 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
   const mcpGuidance=mcpImports.length?'\n\n按需连接的 MCP 组件（加载不会连接或读取 API 配置；准备完成不代表已激活或医学验证）：\n'+mcpImports.map(r=>r.entryId+' → '+r.publicTools.join(', ')).join('\n')+'\n执行相关检索或分析时，优先调用 medical_mcp_connect({action:"connect",entryId})，ready 后在下一步优先使用 availableTools 的真实工具；requires-configuration 时提示用户在插件安全表单补齐，不能让用户把密钥粘贴进对话。已连接后修改 API 配置，显式调用 action:"reconnect" 关闭旧连接并重新读取，不能自动重放先前业务调用。若某 entryId 的 connect 返回 failed（非 requires-configuration），或已连接工具返回缺少所需字段，同一任务内严禁对该失败/缺字段路径反复重试空转耗时，立即切换至'+mcpFallbackTarget+'，并在预算内及时落盘最终交付产物；组件失败保留原因，不要自行造等价工具冒充已挂载。':'';
   const cliGuidance = cliImports.length ? '\n\n当前智能体已绑定 CLI（相关步骤优先直接调用对应工具，argv 是参数数组，每个参数占一个元素）：\n' +
     cliImports.map(row => row.entryId + ' → ' + row.publicTool).join('\n') : '';
+  const hasExplicitTimeContext = spec.tools.includes('@deepseek-ai/dsh-time-context') || flattenRows(spec.composition?.agent).some(p => p.name === '@deepseek-ai/dsh-time-context');
   const plugins = [{id: 'persona', name: '@deepseek-ai/dsh-persona', config: {prefix: spec.instructions + ecoExecRule + baseToolsGuidance + skillGuidance + mcpGuidance + cliGuidance + (spec.entries.length ? '\n\n目录引用仅为来源证据，不代表组件已经安装或工具已可用；请以当前实际工具列表和执行结果为准。' : '')}},
+    ...(!hasExplicitTimeContext ? [{id: 'time-context', name: '@deepseek-ai/dsh-time-context'}] : []),
     ...spec.tools.map((name, index) => {
       const defaults = name === '@deepseek-ai/dsh-tool-fs-search' ? {sampleOverCapGlobResults: false}
         : name === '@deepseek-ai/dsh-tool-todo' ? {allowParallelInProgress: false} : {};
