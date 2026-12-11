@@ -19,45 +19,68 @@ import { registerServer } from '../integrations/shusheng-qingnang/lib/server.js'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CLI_BIN = join(ROOT, 'dist', 'dsh-med.js')
 
-test('install --sandbox rejects unsafe roots and cleans sandbox directory on failure while recording unified user-layer candidate override', async () => {
+test('install --sandbox enforces official candidate gate on dead-404 SciAgent-Skills and records user-layer auto-demotion on deterministic formal failure', async () => {
   const home = mkdtempSync(join(tmpdir(), 'sm-sandbox-home-'))
   const sandbox = join(home, 'fixed-sandbox')
   const overridesPath = join(home, 'install-overrides.json')
-  const entryId = 'skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-scientific-writing-citation-managem-0b661c84'
+  const deadEntryId = 'skill:jaechang-hits/sciagent-skills/jaechang-hits-sciagent-skills-skills-scientific-writing-citation-managem-0b661c84'
+  const formalOfflineSkillId = 'skill:rrmaram2000/matlab-toolbox-skills/matlab-deep-learning-v2-2fbcc505'
+  const testEnv = {
+    ...process.env,
+    DSH_HOME: home,
+    HOME: home,
+    USERPROFILE: home,
+    DSH_MED_USER_INVENTORY: join(home, 'user-inventory'),
+    DSH_MED_USER_INSTALL_OVERRIDES: overridesPath,
+  }
   try {
-    // Attempt installing a dead-404 Skill into --sandbox: fails, cleans sandbox, and records local candidate demotion in install-overrides.json
-    let threw = false
+    // 1. Permanently 404 SciAgent-Skills is officially candidate: blocked without --allow-unreviewed, and with --allow-unreviewed fails fast while cleaning --sandbox
+    let blockedWithoutFlag = false
+    try {
+      execFileSync(process.execPath, [CLI_BIN, 'install', deadEntryId, '--sandbox', sandbox, '--json'], {
+        cwd: ROOT, env: testEnv, encoding: 'utf8', timeout: 25_000,
+      })
+    } catch (error) {
+      blockedWithoutFlag = /--allow-unreviewed/i.test(`${error.stderr ?? ''}${error.stdout ?? ''}`)
+    }
+    assert.equal(blockedWithoutFlag, true, 'Expected dead-404 SciAgent-Skills to require --allow-unreviewed as official candidate')
+
+    let failedDead404 = false
+    try {
+      execFileSync(process.execPath, [CLI_BIN, 'install', deadEntryId, '--allow-unreviewed', '--sandbox', sandbox, '--json'], {
+        cwd: ROOT, env: testEnv, encoding: 'utf8', timeout: 25_000,
+      })
+    } catch (error) {
+      failedDead404 = /upstream-repository-unavailable/i.test(`${error.stderr ?? ''}${error.stdout ?? ''}`)
+    }
+    assert.equal(failedDead404, true, 'Expected dead-404 SciAgent-Skills install with --allow-unreviewed to fail with upstream-repository-unavailable')
+    assert.equal(existsSync(sandbox), false, 'Sandbox directory must be cleaned up even on dead-404 failure')
+
+    // 2. Deterministic failure on an official formal offline skill into --sandbox cleans sandbox and auto-demotes locally in install-overrides.json
+    let formalFailed = false
     try {
       execFileSync(process.execPath, [
-        CLI_BIN, 'install', entryId,
+        CLI_BIN, 'install', formalOfflineSkillId,
+        '--sha256', '0'.repeat(64),
         '--sandbox', sandbox, '--json',
       ], {
-        cwd: ROOT,
-        env: {
-          ...process.env,
-          DSH_HOME: home,
-          HOME: home,
-          USERPROFILE: home,
-          DSH_MED_USER_INVENTORY: join(home, 'user-inventory'),
-          DSH_MED_USER_INSTALL_OVERRIDES: overridesPath,
-        },
-        encoding: 'utf8',
-        timeout: 25_000,
+        cwd: ROOT, env: testEnv, encoding: 'utf8', timeout: 25_000,
       })
     } catch {
-      threw = true
+      formalFailed = true
     }
-    assert.equal(threw, true, 'Expected 404 skill install to fail')
-    assert.equal(existsSync(sandbox), false, 'Sandbox directory must be cleaned up even on failure')
+    assert.equal(formalFailed, true, 'Expected formal skill with invalid --sha256 option to fail deterministically')
+    assert.equal(existsSync(sandbox), false, 'Sandbox directory must be cleaned up even on formal failure')
     const overrides = await loadUserInstallOverrides(overridesPath)
-    const recorded = overrides.entries.find(row => row.id === entryId)
+    const recorded = overrides.entries.find(row => row.id === formalOfflineSkillId)
     assert.ok(recorded, 'Expected unified user install override row to be recorded')
     assert.equal(recorded.officialTrust, 'formal')
     assert.equal(recorded.trust, 'candidate')
+    assert.equal(recorded.autoDemoted, true)
     assert(recorded.reason && recorded.reason.length > 0)
     assert.equal(
       matchingUserInstallOverride(overrides, {
-        id: entryId,
+        id: formalOfflineSkillId,
         source: recorded.source,
         componentId: recorded.componentId,
       })?.trust,
