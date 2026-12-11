@@ -182,3 +182,11 @@ test('market folds only verified true clones (>=10,000 visible) and disambiguate
   assert.equal(new Set(rwaTools.map(e => e.disambiguated_en)).size, rwaTools.length)
   for (const e of rwaTools) assert.doesNotMatch(e.disambiguated_en, cjk)
 })
+
+test('market-ui and task-ui display pure original component names without appending Chinese disambiguation suffixes', async () => {
+  const { readFileSync } = await import('node:fs')
+  const marketUi = readFileSync(fileURLToPath(new URL('../integrations/shusheng-qingnang/market-ui.js', import.meta.url)), 'utf8')
+  const taskUi = readFileSync(fileURLToPath(new URL('../integrations/shusheng-qingnang/task-ui.js', import.meta.url)), 'utf8')
+  assert.doesNotMatch(marketUi, /localized\(n,'disambiguated'\)/, 'market-ui display() should render pure original component names')
+  assert.doesNotMatch(taskUi, /disambiguated_'\+lang/, 'task-ui shortName() should render pure original component names')
+})

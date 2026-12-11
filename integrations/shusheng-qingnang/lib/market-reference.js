@@ -563,7 +563,7 @@ export function createReferenceMarket(catalog,legacy,installEntries){
   const layerFolded=foldFilteredRows(filtered,false).map(x=>x.row)
   const coverage=emptyCoverage();for(const r of layerFolded)coverage[r.mechanism??'capability']++
   if(layer!=='all')filtered=filtered.filter(r=>(r.mechanism??'capability')===layer)
-  if(sort==='name'){const title=r=>{if(lang==='en'&&r.disambiguated_en)return r.disambiguated_en;if(lang!=='en'&&r.disambiguated_zh)return r.disambiguated_zh;const raw=String(r.displayName||r.name||r.id);return lang==='en'&&/[\u4e00-\u9fff]/.test(raw)&&typeof r.name_en==='string'&&r.name_en.trim()?r.name_en:raw;};filtered.sort((a,b)=>title(a).localeCompare(title(b),lang??undefined)||compare(a,b))}
+  if(sort==='name'){const title=r=>{const raw=String(r.displayName||r.name||r.id);return lang==='en'&&/[\u4e00-\u9fff]/.test(raw)&&typeof r.name_en==='string'&&r.name_en.trim()?r.name_en:raw;};filtered.sort((a,b)=>title(a).localeCompare(title(b),lang??undefined)||compare(a,b))}
   else if(sort==='stars')filtered.sort((a,b)=>descending(a.stars,b.stars)||compare(a,b))
   else if(sort==='quality')filtered.sort((a,b)=>descending(a.materialScore,b.materialScore)||compare(a,b))
   else if(q)filtered=rankMarketSearch(filtered,q,{compiled,maxStars})
