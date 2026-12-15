@@ -1,6 +1,6 @@
 // Generated helper uses alpha.2 public services, retaining native write intent,
 // per-execution sandbox policy and observation events. It is not a sandbox.
-export const CONTEXT_MODULE = `import {isAbsolute,relative,resolve,sep} from 'node:path';
+import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {createHash} from 'node:crypto';
 export async function taskContext(ctx,exec) {
  if(!exec?.agent||!ctx.workingDirectory?.ensure||!ctx.fs?.resolve||!ctx.fs?.processPath)throw new Error('Native task filesystem context is unavailable');
@@ -8,7 +8,7 @@ export async function taskContext(ctx,exec) {
  return {
   cwd,
   async target(input='.',{output=false}={}) {
-   if(typeof input!=='string'||input.includes('\\0'))throw new Error('Invalid task path');
+   if(typeof input!=='string'||input.includes('\0'))throw new Error('Invalid task path');
    const absolute=resolve(cwd,input),r=relative(cwd,absolute);
    if(output&&(r==='..'||r.startsWith('..'+sep)||isAbsolute(r)))throw new Error('Output must stay inside this task directory');
    const target=await ctx.fs.resolve(absolute,{cwd,signal:exec.signal});
@@ -23,9 +23,9 @@ export async function taskContext(ctx,exec) {
   async processPath(input='.',options) {return ctx.fs.processPath(await this.target(input,options));},
   async readArtifact(input) {
    if(typeof input!=='string'||!input.trim()||input.length>4096||/:/.test(input)||
-      input.split(/[/\\\\]/).some(part=>!part||part==='.'||part==='..'))throw new Error('Use a task-relative artifact file path');
+      input.split(/[/\\]/).some(part=>!part||part==='.'||part==='..'))throw new Error('Use a task-relative artifact file path');
    exec.signal?.throwIfAborted();
-   const target=await this.target(input.replaceAll('\\\\','/'),{output:true});
+   const target=await this.target(input.replaceAll('\\','/'),{output:true});
    const limit=32*1024*1024;
    const bytes=await ctx.fs.readBytes(target,exec.signal,limit+1);
    if(bytes.byteLength>limit)throw new Error('Artifact exceeds the 32 MiB evidence limit');
@@ -44,4 +44,9 @@ export async function taskContext(ctx,exec) {
   },
  };
 }
+
+// A trial and its saved package use the same native task context.
+export const CONTEXT_MODULE = `import {isAbsolute,relative,resolve,sep} from 'node:path';
+import {createHash} from 'node:crypto';
+export ${taskContext.toString().replaceAll('\r\n','\n')}
 `;

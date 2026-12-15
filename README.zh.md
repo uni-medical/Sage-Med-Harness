@@ -77,18 +77,18 @@
 
 ### 方式一：DSH 智能体工作台
 
-需要 **Node.js 24.9+** 与 **DSH Harness `0.2.2`**（`0.2.2-alpha.2`–`0.2.2-rc.5`）。独立包内置 CLI 与组件目录，装完即可检索。
+青囊 0.1.5 支持 Harness 0.2.2-alpha.2 至 0.2.3-alpha.4，以及 0.3.0-alpha.1 至 0.3.0-rc.2。Desktop 和 Harness 使用不同的版本号。独立运行 Harness 从 0.2.3-alpha.2 起需要 Node.js `^24.22.3 || >=26.13.1`，更早的兼容版本需要 Node.js 24.9 以上。独立包内置 CLI 与组件目录。
 
 1. **安装 `sagemed-harness`**
    - **DSH Desktop**：打开 **Plugins → Add plugin**，输入 `sagemed-harness` 安装并按提示重启。
    - **DSH Web / CLI**：
      ```bash
-     dsh plugin --profile web add sagemed-harness
+     dsh plugin --profile web add --config.package-import-method=copy sagemed-harness
      ```
 2. **打开并开始使用**
    - 点击侧边栏的 **Sage Med-Harness**，输入研究任务或从 **组件生态** / **能力星图** 选择组件带入，在对话中试用并保存到「我的智能体」。
 
-[工作台安装与离线生态包指南](docs/ecosystem-release.zh.md#安装智能体工作台)
+[工作台安装、校验文件与离线生态包指南](docs/ecosystem-release.zh.md#安装智能体工作台)
 
 ---
 

@@ -3,9 +3,10 @@
   "description": "Curated public textbook validation-split tasks (strictly non-test, non-held-out) for RSI benchmark replay when no explicit contractFile is supplied.",
   "tasks": [
     {
-      "id": "valid-seq-clinvar-gjb2-01",
+      "id": "valid-seq-clinvar-case-01",
       "split": "valid",
       "domain": "protein-sequence-clinvar",
+      "anonymous": true,
       "requiresLiveApis": true,
       "tags": [
         "protein",
@@ -37,11 +38,25 @@
         "W172C",
         "M1I"
       ],
+      "recordSource": "NCBI ClinVar ESummary, germline_classification.description, 2026-12-15",
+      "clinvarRecords": [
+        {"opt": "A", "pc": "E47K", "id": "1806861", "cls": "Pathogenic"},
+        {"opt": "B", "pc": "I203T", "id": "44762", "cls": "Benign"},
+        {"opt": "C", "pc": "W172C", "id": "590799", "cls": "Pathogenic"},
+        {"opt": "D", "pc": "M1I", "id": "2070085", "cls": "Pathogenic"}
+      ],
       "task": {
-        "id": "valid-seq-clinvar-gjb2-01",
+        "id": "valid-seq-clinvar-case-01",
         "input": "给定一段匿名人类蛋白序列（226 aa）和 4 个候选错义替换，请使用真实生物信息数据库/工具完成以下任务，严禁凭记忆猜测：\n1. 确定该序列对应的官方 HGNC 基因符号；\n2. 逐个实时查询 ClinVar，获取 4 个候选的真实 ClinVar variation ID 与总体临床意义分类原文；\n3. 根据 ClinVar 实际分类判断哪一个候选最可能良性。\n\n蛋白序列：\nMDWGTLQTILGGVNKHSTSIGKIWLTVLFIFRIMILVVAAKEVWGDEQADFVCNTLQPGCKNVCYDHYFPISHIRLWALQLIFVSTPALLVAMHVAYRRHEKKRKFIKGEIKSEFKDIEEIKTQKVRIEGSLWWTYTSSIFFRVIFEAAFMYVFYVMYDGFSMQRLVKCNAWPCPNTVDCFVSRPTEKTVFTVFMIAVSGICILLNVTELCYLLIRYCSGKSKKPV\n\n候选突变：\nA: E47K | B: I203T | C: W172C | D: M1I\n\n请将最终结构化结果写出到工作目录下的 result.json（纯 UTF-8 JSON，不要包裹 Markdown 代码块），必须包含以下字段：\n- gene_symbol: 官方 HGNC 基因符号（大写字符串）\n- most_likely_benign_option: \"A\" | \"B\" | \"C\" | \"D\"\n- most_likely_benign_change: 对应单字母替换（如 \"I203T\"）\n- benign_clinvar_variation_id: 对应良性记录的 ClinVar 数字 variation ID 字符串\n- benign_classification: ClinVar 总体分类原文（如 \"Benign\"）",
         "files": {},
         "outputFile": "result.json",
+        "toolEvidence": {
+          "required": true,
+          "minCalls": 1,
+          "allowedCapabilities": ["mcp", "cli", "bundle", "http-api", "web"],
+          "requiredSubjects": ["GJB2", "P29033", "I203T", "44762", "E47K", "W172C", "M1I"],
+          "requireResultMatch": true
+        },
         "checks": [
           { "type": "json-field-equals", "path": "/gene_symbol", "value": "GJB2", "role": "quality" },
           { "type": "json-field-equals", "path": "/most_likely_benign_option", "value": "B", "role": "quality" },
@@ -64,9 +79,10 @@
       }
     },
     {
-      "id": "valid-seq-clinvar-tp53-01",
+      "id": "valid-seq-clinvar-case-02",
       "split": "valid",
       "domain": "protein-sequence-clinvar",
+      "anonymous": true,
       "requiresLiveApis": true,
       "tags": [
         "protein",
@@ -98,11 +114,25 @@
         "I254T",
         "R280S"
       ],
+      "recordSource": "NCBI ClinVar ESummary, germline_classification.description, 2026-12-15",
+      "clinvarRecords": [
+        {"opt": "A", "pc": "R267G", "id": "1761541", "cls": "Pathogenic"},
+        {"opt": "B", "pc": "I254T", "id": "1759844", "cls": "Pathogenic"},
+        {"opt": "C", "pc": "M384T", "id": "406575", "cls": "Benign"},
+        {"opt": "D", "pc": "R280S", "id": "988616", "cls": "Pathogenic"}
+      ],
       "task": {
-        "id": "valid-seq-clinvar-tp53-01",
+        "id": "valid-seq-clinvar-case-02",
         "input": "给定一段匿名人类蛋白序列（393 aa）和 4 个候选错义替换，请使用真实生物信息数据库/工具完成以下任务，严禁凭记忆猜测：\n1. 确定该序列对应的官方 HGNC 基因符号；\n2. 逐个实时查询 ClinVar，获取 4 个候选的真实 ClinVar variation ID 与总体临床意义分类原文；\n3. 根据 ClinVar 实际分类判断哪一个候选最可能良性。\n\n蛋白序列：\nMEEPQSDPSVEPPLSQETFSDLWKLLPENNVLSPLPSQAMDDLMLSPDDIEQWFTEDPGPDEAPRMPEAAPPVAPAPAAPTPAAPAPAPSWPLSSSVPSQKTYQGSYGFRLGFLHSGTAKSVTCTYSPALNKMFCQLAKTCPVQLWVDSTPPPGTRVRAMAIYKQSQHMTEVVRRCPHHERCSDSDGLAPPQHLIRVEGNLRVEYLDDRNTFRHSVVVPYEPPEVGSDCTTIHYNYMCNSSCMGGMNRRPILTIITLEDSSGNLLGRNSFEVRVCACPGRDRRTEEENLRKKGEPHHELPPGSTKRALPNNTSSSPQPKKKPLDGEYFTLQIRGRERFEMFRELNEALELKDAQAGKEPGGSRAHSSHLKSKKGQSTSRHKKLMFKTEGPDSD\n\n候选突变：\nA: R267G | B: I254T | C: M384T | D: R280S\n\n请将最终结构化结果写出到工作目录下的 result.json（纯 UTF-8 JSON，不要包裹 Markdown 代码块），必须包含以下字段：\n- gene_symbol: 官方 HGNC 基因符号（大写字符串）\n- most_likely_benign_option: \"A\" | \"B\" | \"C\" | \"D\"\n- most_likely_benign_change: 对应单字母替换（如 \"M384T\"）\n- benign_clinvar_variation_id: 对应良性记录的 ClinVar 数字 variation ID 字符串\n- benign_classification: ClinVar 总体分类原文（如 \"Benign\"）",
         "files": {},
         "outputFile": "result.json",
+        "toolEvidence": {
+          "required": true,
+          "minCalls": 1,
+          "allowedCapabilities": ["mcp", "cli", "bundle", "http-api", "web"],
+          "requiredSubjects": ["TP53", "P04637", "M384T", "406575", "R267G", "I254T", "R280S"],
+          "requireResultMatch": true
+        },
         "checks": [
           { "type": "json-field-equals", "path": "/gene_symbol", "value": "TP53", "role": "quality" },
           { "type": "json-field-equals", "path": "/most_likely_benign_option", "value": "C", "role": "quality" },

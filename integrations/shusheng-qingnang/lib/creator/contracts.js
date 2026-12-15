@@ -2,8 +2,11 @@ import { createHash } from 'node:crypto'
 import {validateCheck,calibrateChecks} from './scoring.js'
 import {validateV3} from './evaluation-v3.js'
 import {verifiedReadableInputs} from './readable-inputs.js'
+import {validateToolEvidenceSpec, validateCapabilityBindings} from './tool-evidence.js'
 export const CREATOR_ID = 'qingnang-creator:medical-create'
+export const STANDARD_ID = 'qingnang-creator:medical-research'
 export const REVIEWER_ID = 'qingnang-creator:reviewer'
+export const DEFAULT_OPTIMIZE_MAX_ROUNDS = 1
 export const clone = value => JSON.parse(JSON.stringify(value))
 export function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
@@ -23,12 +26,25 @@ function jsonValue(value, depth = 0) {
   } else ensure(value === null || ['string', 'boolean'].includes(typeof value), 'Contract requires JSON values')
 }
 
-/** Only deterministic text/JSON checks and an explicitly labelled rubric judge.
- * No model-supplied scores or arbitrary evaluator programs are accepted. */
+/** Only public field names belong here. Never infer a schema from private checks. */
+export function validateDelivery(spec) {
+  ensure(spec && typeof spec === 'object' && !Array.isArray(spec) &&
+    Object.keys(spec).every(k => ['format','requiredFields'].includes(k)) &&
+    spec.format === 'json', 'Expected a JSON delivery specification')
+  const fields = spec.requiredFields
+  ensure(Array.isArray(fields) && fields.length > 0 && fields.length <= 64 &&
+    fields.every(k => typeof k === 'string' && k.length > 0 && k.length <= 80 && k.trim() === k &&
+      !/[\x00-\x1f]/.test(k) && !['__proto__','constructor','prototype'].includes(k)) &&
+    new Set(fields).size === fields.length, 'Expected 1–64 unique JSON delivery field names')
+  return {format:'json',requiredFields:[...fields]}
+}
+
+/** Deterministic checks or an explicitly labelled rubric judge. */
 export function validateContract(input) {
   ensure(input && typeof input === 'object', 'A task contract is required')
   jsonValue(input)
   const c = clone(input)
+  if (c.delivery !== undefined) c.delivery = validateDelivery(c.delivery)
   c.name = text(c.name, 'name', 200)
   ensure(Array.isArray(c.tasks) && c.tasks.length > 0 && c.tasks.length <= 30, 'Provide 1–30 frozen tasks')
   const ids = new Set()
@@ -57,7 +73,9 @@ export function validateContract(input) {
       }
     }
     if(typeof t.outputFile==='string')ensure(!['materials.json',...Object.keys(t.files),...(t.attachments??[]).map(a=>a.name)].some(name=>name.toLowerCase()===t.outputFile.toLowerCase()),'Scored output cannot be an input fixture or material manifest')
+    if(t.toolEvidence!==undefined)t.toolEvidence=validateToolEvidenceSpec(t.toolEvidence)
   }
+  if(c.capabilityBindings!==undefined)c.capabilityBindings=validateCapabilityBindings(c.capabilityBindings)
   c.evaluation ??= { mode: 'checks' }
   ensure(c.evaluation.targetScore===undefined&&c.targetScore===undefined,'Target-score stopping is not supported; use maxRounds and patience')
   ensure(['checks', 'rubric'].includes(c.evaluation.mode), 'Choose checks or rubric evaluation')
@@ -66,6 +84,10 @@ export function validateContract(input) {
   c.evaluation.acceptancePolicy ??= strict ? 'quality-first' : 'pareto'
   ensure(['quality-first','pareto'].includes(c.evaluation.acceptancePolicy),'Invalid acceptance policy')
   if(c.evaluation.repetitions!==undefined||strict)c.evaluation.repetitions=integer(c.evaluation.repetitions??(modern?2:1),modern?2:1,5,'repetitions')
+  if (c.evaluation.strictJson !== undefined) {
+    ensure(modern && c.evaluation.mode === 'checks' && typeof c.evaluation.strictJson === 'boolean' &&
+      c.tasks.every(t => t.checks.some(check => check.type.startsWith('json-'))), 'strictJson requires RSI v3 JSON checks on each task')
+  }
   validateV3(c)
   if(c.evaluation.mode==='checks')for(const task of c.tasks)calibrateChecks(task,strict,c.evaluation)
   else ensure(c.tasks.every(task=>task.calibration===undefined),'Rubric calibration is an independent review, not deterministic scorer fixtures')
@@ -78,7 +100,7 @@ export function validateContract(input) {
   if (c.evaluation.qualityFloor === undefined) c.evaluation.qualityFloor = 0.8
   c.evaluation.minGain ??= 0.01
   for (const key of ['qualityFloor', 'minGain']) ensure(key === 'qualityFloor' && c.evaluation[key] === null || Number.isFinite(c.evaluation[key]) && c.evaluation[key] >= 0 && c.evaluation[key] <= 1, `Invalid ${key}`)
-  c.maxRounds = c.maxRounds===null?null:integer(c.maxRounds ?? 3, 1, 20, 'maxRounds')
+  c.maxRounds = c.maxRounds===null?null:integer(c.maxRounds ?? DEFAULT_OPTIMIZE_MAX_ROUNDS, 1, 20, 'maxRounds')
   c.patience = integer(c.patience ?? 1, 1, 20, 'patience')
   if (c.allowedChanges !== undefined) c.allowedChanges = validateAllowedChanges(c.allowedChanges)
   c.timeoutMs = c.timeoutMs===null?null:integer(c.timeoutMs ?? 180000, 1000, 3600000, 'timeoutMs')
@@ -103,11 +125,12 @@ export function validateBuildContract(input) {
   ensure(input && typeof input === 'object', 'A build description is required')
   jsonValue(input)
   const c = clone(input)
+  if (c.delivery !== undefined) c.delivery = validateDelivery(c.delivery)
   c.name = text(c.name, 'name', 200)
   ensure(c.tasks === undefined || Array.isArray(c.tasks) && c.tasks.length === 0, 'Build mode does not accept benchmark tasks; explicitly start optimization when requested')
   ensure(c.evaluation == null, 'Build mode does not run an evaluator')
   c.tasks = []; c.evaluation = null
-  c.maxRounds = c.maxRounds===null?null:integer(c.maxRounds ?? 3, 1, 20, 'maxRounds')
+  c.maxRounds = c.maxRounds===null?null:integer(c.maxRounds ?? DEFAULT_OPTIMIZE_MAX_ROUNDS, 1, 20, 'maxRounds')
   c.patience = integer(c.patience ?? 1, 1, 20, 'patience')
   if (c.allowedChanges !== undefined) c.allowedChanges = validateAllowedChanges(c.allowedChanges)
   c.timeoutMs = c.timeoutMs == null ? null : integer(c.timeoutMs, 1000, 3600000, 'timeoutMs')

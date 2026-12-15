@@ -1,0 +1,201 @@
+{
+  "contractDigest": "e10ae5e157480423dbb18694e63f62ced7145e10b6552d24d8620c1d956d8828",
+  "contract": {
+    "name": "QA Ledger 1214",
+    "maxRounds": 2,
+    "patience": 2,
+    "timeoutMs": 180000,
+    "allowedChanges": [
+      "prompts"
+    ],
+    "paidServices": [],
+    "evaluation": {
+      "mode": "checks",
+      "protocol": "rsi-v3",
+      "repetitions": 2,
+      "qualityFloor": null,
+      "minGain": 0.01,
+      "acceptancePolicy": "quality-first"
+    },
+    "tasks": [
+      {
+        "id": "aggregate",
+        "input": "按当前字段规范汇总以下合成订单，输出严格 JSON。mint:4, rose:8, iris:5, mint:6",
+        "checks": [
+          {
+            "type": "json-field-equals",
+            "role": "quality",
+            "path": "/total",
+            "value": 23
+          },
+          {
+            "type": "json-field-equals",
+            "role": "quality",
+            "path": "/distinct",
+            "value": 3
+          },
+          {
+            "type": "json-field-equals",
+            "role": "quality",
+            "path": "/leader",
+            "value": "mint"
+          },
+          {
+            "type": "json-field-equals",
+            "role": "quality",
+            "path": "/leaderQty",
+            "value": 10
+          }
+        ],
+        "calibration": [
+          {
+            "output": "{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}",
+            "valid": true,
+            "quality": 1
+          },
+          {
+            "output": "{}",
+            "valid": true,
+            "quality": 0
+          },
+          {
+            "output": "{\"total\":23}",
+            "valid": true,
+            "quality": 0.25
+          },
+          {
+            "output": "bad",
+            "valid": false,
+            "quality": 0
+          }
+        ]
+      }
+    ]
+  },
+  "stopReason": "candidate-round-limit",
+  "versions": [
+    {
+      "id": "v1",
+      "instructions": "你是合成订单汇总器。输入为多条 商品:数量 记录，数量均为正整数。按当前版本的输出字段规范，仅返回一个紧凑的 JSON 对象，禁止解释和 Markdown。字段规范：total 为全部数量之和。"
+    },
+    {
+      "id": "v2",
+      "instructions": "你是合成订单汇总器。输入为多条 商品:数量 记录，数量均为正整数。按当前版本的输出字段规范，仅返回一个紧凑的 JSON 对象，禁止解释和 Markdown。字段规范：total 为全部数量之和；distinct 为不同商品名的个数。汇总时同名商品的多条记录先按商品名合并为一组，合并后组内数量相加；字段顺序固定为 total、distinct。"
+    },
+    {
+      "id": "v3",
+      "instructions": "你是合成订单汇总器。输入为多条 商品:数量 记录，数量均为正整数。按当前版本的输出字段规范，仅返回一个紧凑的 JSON 对象，禁止解释和 Markdown。字段规范：total 为全部数量之和；distinct 为不同商品名的个数。汇总时同名商品的多条记录先按商品名合并为一组，合并后组内数量相加；将各商品组按累计数量从大到小排名，累计数量最大者即 leader（取商品名），leaderQty 为该商品组的累计数量；若多个商品组累计数量并列最大，取商品名字典序最小者作为 leader。字段顺序固定为 total、distinct、leader、leaderQty。"
+    }
+  ],
+  "delivery": {
+    "input": "按当前字段规范汇总以下合成订单，输出严格 JSON。pear:5, lime:9, plum:3, pear:7, plum:4",
+    "raw": "{\"total\":28,\"distinct\":3}",
+    "expected": {
+      "total": 28,
+      "distinct": 3,
+      "leader": "pear",
+      "leaderQty": 12
+    }
+  },
+  "results": [
+    {
+      "outcome": "baseline",
+      "candidate": {
+        "measurements": [
+          {
+            "raw": "{\"total\":23}",
+            "ms": 3661.408800000325,
+            "tokens": 2402,
+            "score": 0.25,
+            "strictJSON": true
+          },
+          {
+            "raw": "{\"total\":23}",
+            "ms": 5185.155600000173,
+            "tokens": 2898,
+            "score": 0.25,
+            "strictJSON": true
+          }
+        ]
+      }
+    },
+    {
+      "outcome": "accepted",
+      "parent": {
+        "measurements": [
+          {
+            "raw": "{\"total\":23}",
+            "ms": 3661.408800000325,
+            "tokens": 2402,
+            "score": 0.25,
+            "strictJSON": true
+          },
+          {
+            "raw": "{\"total\":23}",
+            "ms": 5185.155600000173,
+            "tokens": 2898,
+            "score": 0.25,
+            "strictJSON": true
+          }
+        ]
+      },
+      "candidate": {
+        "measurements": [
+          {
+            "raw": "```\n{\"total\":23,\"distinct\":3}\n```",
+            "ms": 4573.243499999866,
+            "tokens": 2381,
+            "score": 0.5,
+            "strictJSON": false
+          },
+          {
+            "raw": "{\"total\":23,\"distinct\":3}",
+            "ms": 4243.71440000087,
+            "tokens": 2528,
+            "score": 0.5,
+            "strictJSON": true
+          }
+        ]
+      }
+    },
+    {
+      "outcome": "rejected",
+      "parent": {
+        "measurements": [
+          {
+            "raw": "{\"total\":23,\"distinct\":3}",
+            "ms": 6664.034399999306,
+            "tokens": 2486,
+            "score": 0.5,
+            "strictJSON": true
+          },
+          {
+            "raw": "{\"total\":23,\"distinct\":3}",
+            "ms": 3650.28589999862,
+            "tokens": 2480,
+            "score": 0.5,
+            "strictJSON": true
+          }
+        ]
+      },
+      "candidate": {
+        "measurements": [
+          {
+            "raw": "{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}",
+            "ms": 3431.7794000003487,
+            "tokens": 2584,
+            "score": 1,
+            "strictJSON": true
+          },
+          {
+            "raw": "",
+            "ms": 2922.183199999854,
+            "tokens": 2504,
+            "score": 0,
+            "strictJSON": false
+          }
+        ]
+      }
+    }
+  ]
+}

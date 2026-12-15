@@ -12,6 +12,8 @@ import {snapshotCli, supportsDirectCliPlan, verifyCliArtifacts} from '../integra
 import {createEcosystem} from '../integrations/shusheng-qingnang/lib/creator/ecosystem.js'
 import {installationSupport} from '../integrations/shusheng-qingnang/lib/creator/mcp-imports.js'
 import {acceptsPreparationRevision,installationOperationId} from '../integrations/shusheng-qingnang/lib/creator/installation-jobs.js'
+import {EphemeralPresets,presetConstraints,matchesPresetTools} from '../integrations/shusheng-qingnang/lib/creator/ephemeral-presets.js'
+import {normalizeSpec} from '../integrations/shusheng-qingnang/lib/creator/bundles.js'
 import {registerServer} from '../integrations/shusheng-qingnang/lib/server.js'
 
 const scratch = await mkdtemp(join(tmpdir(),'sm-argv-'))
@@ -85,6 +87,26 @@ try {
   if (process.versions.electron) assert.notEqual(observed.invocation.command,process.execPath)
   assert.deepEqual(JSON.parse(execFileSync(observed.invocation.command,[...observed.invocation.args,'a & b','4.5'],{shell:false,encoding:'utf8'})),['a & b','4.5'])
   await verifyCliArtifacts(root,[observed])
+  const cliOperationId='3'.repeat(64)
+  await json(join(root,'ecosystem-state',cliOperationId+'.json'),{status:'completed',data:outcome,cliSnapshot:observed})
+  const temp=new EphemeralPresets({selfName:'sagemed-harness',store:{root}})
+  const scoped=normalizeSpec({name:'Example',instructions:'Use the prepared CLI.',tools:[],entries:[{id}],clis:[{entryId:id,operationId:cliOperationId}]})
+  const preview=await temp.plan('exp-cli','v1',scoped)
+  assert.equal(preview.bundle.directory,undefined)
+  assert.equal(preview.plugins.some(p=>p.name.endsWith('/creator-clis')),false)
+  const cliVersion={bundle:preview.bundle,ephemeral:true,promptPlan:{clis:preview.clis}}
+  const {builtinLock}=presetConstraints(cliVersion,temp)
+  assert.deepEqual(builtinLock.required,[observed.publicTool])
+  const visible=new Map()
+  const off=builtinLock.mount({tools:{register(tool){visible.set(tool.name,tool);return()=>visible.delete(tool.name)}},get:()=>undefined})
+  assert.deepEqual([...visible.keys()],[observed.publicTool])
+  const schema={name:observed.publicTool,schemaFingerprint:'a'.repeat(64)}
+  assert.equal(matchesPresetTools(cliVersion,{toolSetFrozen:true,toolSet:[schema]},[]),true)
+  assert.equal(matchesPresetTools(cliVersion,{toolSetFrozen:true,toolSet:[schema,{...schema,name:'other'}]},[]),false)
+  await assert.rejects(visible.get(observed.publicTool).execute({argv:[]},{agent:{session:{id:'test'}},callId:'one',
+    signal:new AbortController().signal}),e=>e.code==='CLI_AUTHORIZATION_REQUIRED')
+  off()
+  assert.equal(visible.size,0)
   const direct=plan.details.cliInvocation
   delete plan.details.cliInvocation
   await receipt()
@@ -97,6 +119,7 @@ try {
   await put(entry,script+'\n// changed locally')
   await assert.rejects(snapshotCli(root,id,outcome),/CLI file changed/)
   await assert.rejects(verifyCliArtifacts(root,[observed]),/CLI dependency changed/)
+  await assert.rejects(temp.plan('exp-cli','v1',scoped),/CLI file changed/)
 
   const pubcrawlId='cli:nickjlamb/pubcrawl/pubcrawl-f4818614'
   const toolId='mcp:nickjlamb/pubcrawl/search_pubmed'

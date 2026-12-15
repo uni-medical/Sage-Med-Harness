@@ -308,15 +308,15 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-iconbtn:hover { background:#ffffff22; }
 .qnc-iconbtn[data-active="1"] { background:#e7efe9; }
 
-/* Approved task-first studio. Native conversation controls retain the Host's own styles. */
-.qnc-root-studio{--qnc-studio-bg:light-dark(#fafbf8,#171c19);--qnc-studio-paper:light-dark(#fff,#202722);--qnc-studio-ink:light-dark(#21382e,#e8eee9);--qnc-studio-muted:light-dark(#738076,#a2afa5);--qnc-studio-line:light-dark(#e1e7df,#36433a);--qnc-studio-soft:light-dark(#f0f4ed,#2a362d);--qnc-studio-pine:light-dark(#2d604a,#b4d3bd);--qnc-studio-on:light-dark(#fff,#193122);background:var(--qnc-studio-bg);color:var(--qnc-studio-ink);font-family:'Segoe UI','Microsoft YaHei UI','Microsoft YaHei',sans-serif;container-type:inline-size}
-.qnc-root-studio .qnc-header{padding:0 28px;gap:30px;min-height:68px;background:var(--qnc-studio-paper);border-bottom:1px solid var(--qnc-studio-line);flex-shrink:0}
-.qnc-root-studio .qnc-brand{border:0;padding:0;background:transparent;color:inherit;font-size:17px;font-weight:500;letter-spacing:2px;cursor:pointer}
+/* Approved task-first studio (Direction 3 refined · Option B unified workbench). Native conversation controls retain the Host's own behavior. */
+.qnc-root-studio{--qnc-studio-bg:light-dark(#f8faf8,#141916);--qnc-studio-paper:light-dark(#ffffff,#1d2420);--qnc-studio-ink:light-dark(#152620,#e8efe9);--qnc-studio-muted:light-dark(#64776e,#9db0a4);--qnc-studio-line:light-dark(#dfe8e2,#2f3d35);--qnc-studio-line-soft:light-dark(#edf2ef,#25312a);--qnc-studio-soft:light-dark(#ebf4ef,#25342b);--qnc-studio-pine:light-dark(#195440,#6ec49e);--qnc-studio-pine-deep:light-dark(#113b2d,#8bd4b3);--qnc-studio-pine-line:light-dark(#b7d5c7,#385a49);--qnc-studio-on:light-dark(#ffffff,#10241b);--dsw-alias-button-info-fill:light-dark(#195440,#398465);--dsw-alias-button-info-hover:light-dark(#113b2d,#489977);background:var(--qnc-studio-bg);color:var(--qnc-studio-ink);font-family:'Segoe UI','Microsoft YaHei UI','Microsoft YaHei',sans-serif;container-type:inline-size}
+.qnc-root-studio .qnc-header{padding:0 24px;gap:26px;min-height:54px;background:var(--qnc-studio-paper);border-bottom:1px solid var(--qnc-studio-line);flex-shrink:0}
+.qnc-root-studio .qnc-brand{border:0;padding:0;background:transparent;color:inherit;font-size:15.5px;font-weight:600;letter-spacing:1.4px;cursor:pointer}
 .qnc-root-studio[lang="en"] .qnc-brand{letter-spacing:-0.01em;font-weight:600;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif}
-.qnc-root-studio .qnc-tabs{gap:19px;align-self:stretch;overflow:visible;align-items:stretch}
-.qnc-root-studio .qnc-tab{position:relative;border:0;border-radius:0;min-height:50px;padding:0 3px;color:var(--qnc-studio-muted);font-size:13px;background:transparent;white-space:nowrap}
-.qnc-root-studio .qnc-tab[data-active="1"]{font-weight:500;color:var(--qnc-studio-pine);background:transparent}
-.qnc-root-studio .qnc-tab[data-active="1"]:after{content:'';position:absolute;bottom:-1px;left:3px;right:3px;height:2px;background:var(--qnc-studio-pine)}
+.qnc-root-studio .qnc-tabs{gap:18px;align-self:stretch;overflow:visible;align-items:stretch}
+.qnc-root-studio .qnc-tab{position:relative;border:0;border-radius:0;min-height:54px;padding:0 3px;color:var(--qnc-studio-muted);font-size:13px;background:transparent;white-space:nowrap;transition:color .14s}
+.qnc-root-studio .qnc-tab[data-active="1"]{font-weight:600;color:var(--qnc-studio-pine);background:transparent}
+.qnc-root-studio .qnc-tab[data-active="1"]:after{content:'';position:absolute;bottom:-1px;left:2px;right:2px;height:2px;border-radius:2px 2px 0 0;background:var(--qnc-studio-pine)}
 .qnc-root-studio .qnc-tab:hover{background:transparent;color:var(--qnc-studio-ink)}
 .qnc-header-right{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
 .qnc-version-btn{border:1px solid var(--qnc-studio-line);background:transparent;color:var(--qnc-studio-muted);border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer;line-height:1.4}
@@ -339,157 +339,271 @@ button.qnc-creator-record { cursor:pointer; }
 .qnc-studio :where(button):not(:where(.qnc-studio-composer *, .qnc-studio-live *)):disabled{opacity:.45;cursor:default}
 .qnc-studio .qnc-studio-primary{background:var(--qnc-studio-pine);color:var(--qnc-studio-on);padding:9px 13px;border-color:var(--qnc-studio-pine)}
 .qnc-studio .qnc-studio-primary:hover{filter:brightness(1.06)}
+.qnc-studio .qnc-save-dialog{margin:auto;width:min(340px,90vw);padding:20px;border:1px solid var(--qnc-studio-line);border-radius:14px;background:var(--qnc-studio-paper);color:var(--qnc-studio-ink);font:inherit;font-size:14px;line-height:1.6;white-space:normal;text-align:left}
+.qnc-save-dialog::backdrop{background:rgb(0 0 0 / 28%)}
+.qnc-save-dialog .qnc-studio-actions{justify-content:flex-end;margin-top:18px}
 .qnc-studio .qnc-studio-link{color:var(--qnc-studio-pine);font-size:12px;padding:4px 6px}
 .qnc-studio :where(h1):not(:where(.qnc-studio-composer *, .qnc-studio-live *)),.qnc-studio :where(h2):not(:where(.qnc-studio-composer *, .qnc-studio-live *)),.qnc-studio :where(h3):not(:where(.qnc-studio-composer *, .qnc-studio-live *)),.qnc-studio :where(p):not(:where(.qnc-studio-composer *, .qnc-studio-live *)){margin:0}
 .qnc-studio :where(h2):not(:where(.qnc-studio-composer *, .qnc-studio-live *)){font-size:18px;font-weight:500}.qnc-studio :where(h3):not(:where(.qnc-studio-composer *, .qnc-studio-live *)){font-size:14px;font-weight:500}
 .qnc-studio :where(small):not(:where(.qnc-studio-composer *, .qnc-studio-live *)){font-size:12px;color:var(--qnc-studio-muted)}
-.qnc-studio-session-tools{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:13px 24px 0;min-height:42px;flex-shrink:0;font-size:12px;color:var(--qnc-studio-muted);flex-wrap:wrap}
-.qnc-component-jobs{overflow:auto;min-height:0;flex:1}.qnc-component-job{padding:18px 20px;border-bottom:1px solid var(--qnc-studio-line)}.qnc-component-job:last-child{border:0}.qnc-component-job>div:first-child{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;font-size:12px}.qnc-component-job strong{flex-basis:100%;overflow-wrap:anywhere;font-weight:600;font-size:13px}.qnc-component-job small{color:var(--qnc-studio-muted)}.qnc-component-job pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.qnc-component-job summary{cursor:pointer;font-size:12px;color:var(--qnc-studio-muted);margin-top:10px}.qnc-component-job .qnc-studio-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:8px;gap:5px}.qnc-component-job .qnc-studio-actions>details{flex-basis:100%}
-.qnc-current-agent{display:flex;align-items:center;gap:11px;margin:9px 24px 0;padding:10px 12px;border:1px solid var(--qnc-studio-line);border-radius:12px;background:var(--qnc-studio-paper);flex-shrink:0;min-width:0}.qnc-current-agent .qnc-studio-avatar{width:32px;height:32px;border-radius:9px}.qnc-current-agent-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}.qnc-current-agent-copy strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qnc-current-agent-copy small{font-size:11px;line-height:1.4}.qnc-current-agent-actions{display:flex;gap:2px;flex-shrink:0}.qnc-current-agent-actions button{font-size:12px!important;padding:5px 8px!important;white-space:nowrap}
-.qnc-studio-save-list{display:flex;flex-direction:column;gap:8px;flex-shrink:0;max-height:180px;overflow:auto;padding:10px 24px 0}.qnc-studio-save{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--qnc-studio-soft);border:1px solid var(--qnc-studio-line);border-radius:12px;min-width:0}.qnc-studio-save-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--qnc-studio-pine);width:32px;height:32px;background:var(--qnc-studio-paper);border-radius:9px}.qnc-studio-save-copy{min-width:0;flex:1}.qnc-studio-save-copy>strong{font-size:13px;font-weight:600}.qnc-studio-save-copy>div{display:flex;align-items:center;gap:9px;margin-top:3px;min-width:0;font-size:12px}.qnc-studio-save-copy>div>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qnc-studio-save-copy small{white-space:nowrap;font-size:11px!important}.qnc-studio-save-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.qnc-studio-save-actions button{font-size:12px!important}.qnc-studio-save-actions .qnc-studio-primary{padding:7px 16px}
-.qnc-studio-side-panel{position:absolute;top:0;bottom:0;right:0;width:min(380px,calc(100% - 20px));z-index:25;display:flex;flex-direction:column;min-height:0;background:var(--qnc-studio-paper);border-left:1px solid var(--qnc-studio-line);box-shadow:-16px 0 45px #142e2110}.qnc-studio-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px;border-bottom:1px solid var(--qnc-studio-line);flex-shrink:0}.qnc-studio-panel-head>div{display:flex;flex-direction:column;gap:6px;min-width:0}.qnc-studio-panel-head strong{font-size:15px;font-weight:600}.qnc-studio-panel-head small{overflow-wrap:anywhere}.qnc-studio-panel-head button{padding:4px!important;flex-shrink:0}.qnc-studio-panel-body{overflow:auto;min-height:0;flex:1;padding:0 20px 20px}.qnc-studio-panel-body section{padding:20px 0;border-bottom:1px solid var(--qnc-studio-line);font-size:12px;line-height:1.7}.qnc-studio-panel-body h3{margin-bottom:10px!important}.qnc-studio-panel-body p{margin:6px 0!important;overflow-wrap:anywhere}.qnc-studio-panel-body code{display:block;font:11px/1.7 Consolas,monospace;color:var(--qnc-studio-muted);overflow-wrap:anywhere}.qnc-studio-inspector-item{display:flex;flex-direction:column;gap:3px;margin-top:14px}.qnc-studio-inspector-item strong{font-size:12px;font-weight:500;overflow-wrap:anywhere}.qnc-studio-panel-empty{padding:24px 20px;font-size:13px;color:var(--qnc-studio-muted)}.qnc-studio-count{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border-radius:5px;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);font-size:10px;font-weight:600}
-@container(min-width:1000px){.qnc-studio[data-inspector-open=true]{padding-right:380px}}
-@container(max-width:660px){.qnc-current-agent{margin:8px 14px 0;gap:8px;flex-wrap:wrap}.qnc-current-agent-copy{min-width:180px}.qnc-current-agent-actions{margin-left:auto}.qnc-studio-save-list{padding:8px 14px 0}.qnc-studio-save{gap:9px;flex-wrap:wrap;padding:11px}.qnc-studio-save-copy{min-width:160px}.qnc-studio-save-copy>div{flex-wrap:wrap;gap:3px 8px}.qnc-studio-save-copy>div>span{flex-basis:100%;max-width:100%}.qnc-studio-save-actions{margin-left:auto}.qnc-studio-side-panel{width:min(360px,calc(100% - 12px))}}
-.qnc-studio-session-tools>div{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}.qnc-studio-session-tools>.qnc-session-left{margin-left:0;align-items:center;gap:8px;min-width:0}.qnc-studio-session-tools button{font-size:12px;padding:5px 8px}
-.qnc-workspace-ctrl{position:relative;display:inline-flex;align-items:center;min-width:0}
-.qnc-studio .qnc-workspace-pill{height:30px;border:1px solid var(--qnc-studio-line);background:var(--qnc-studio-paper);color:var(--qnc-studio-ink);border-radius:999px;padding:0 10px 0 9px;font-size:12px;max-width:250px;gap:6px;transition:border-color .15s,background .15s,box-shadow .15s}
-.qnc-studio .qnc-workspace-pill:hover{border-color:color-mix(in srgb,var(--qnc-studio-pine) 48%,var(--qnc-studio-line));box-shadow:0 1px 3px #142e2110}
-.qnc-studio .qnc-workspace-pill[data-custom="1"]{border-color:color-mix(in srgb,var(--qnc-studio-pine) 36%,var(--qnc-studio-line));background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
-.qnc-workspace-dot{width:6px;height:6px;border-radius:999px;background:var(--qnc-studio-pine);flex-shrink:0}
-.qnc-workspace-pill-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;font-weight:500}
-.qnc-workspace-pop{position:absolute;left:0;top:calc(100% + 8px);width:min(404px,calc(100vw - 32px));z-index:32;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:14px;box-shadow:0 18px 42px #142e211a,0 2px 6px #142e210a;display:flex;flex-direction:column;overflow:hidden;color:var(--qnc-studio-ink);font-size:12px}
-.qnc-ws-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--qnc-studio-line)}
-.qnc-ws-head strong{font-size:13px;font-weight:600;letter-spacing:-0.01em}
-.qnc-ws-head-actions{display:flex;align-items:center;gap:2px}
-.qnc-studio .qnc-ws-head-actions button{padding:4px 7px!important;font-size:11px!important;color:var(--qnc-studio-muted);border-radius:6px!important;gap:4px!important}
-.qnc-studio .qnc-ws-head-actions button:hover{color:var(--qnc-studio-ink);background:var(--qnc-studio-soft)}
-.qnc-ws-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:11px}
-.qnc-ws-hero{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border-radius:10px;background:var(--qnc-studio-soft);border:1px solid color-mix(in srgb,var(--qnc-studio-pine) 14%,var(--qnc-studio-line))}
-.qnc-ws-hero-icon{width:34px;height:34px;border-radius:9px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-pine);display:grid;place-items:center;flex-shrink:0}
-.qnc-ws-hero-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
-.qnc-ws-hero-title{display:flex;align-items:center;gap:6px;min-width:0}
-.qnc-ws-hero-title b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qnc-ws-badge{font-size:10px;font-weight:500;padding:1px 6px;border-radius:999px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-muted);flex-shrink:0}
-.qnc-ws-badge[data-custom="1"]{color:var(--qnc-studio-pine);border-color:color-mix(in srgb,var(--qnc-studio-pine) 30%,var(--qnc-studio-line))}
-.qnc-ws-hero-path{font:11px/1.45 Consolas,ui-monospace,monospace;color:var(--qnc-studio-muted);overflow-wrap:anywhere}
-.qnc-ws-diff-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,var(--qnc-studio-pine) 7%,var(--qnc-studio-paper));border:1px dashed color-mix(in srgb,var(--qnc-studio-pine) 35%,var(--qnc-studio-line));font-size:11px;color:var(--qnc-studio-ink)}
-.qnc-studio .qnc-ws-diff-bar .qnc-studio-primary{padding:4px 10px!important;font-size:11px!important;border-radius:7px!important}
-.qnc-ws-actions{display:flex;flex-direction:column;gap:8px}
-.qnc-studio .qnc-ws-pick-btn{width:100%;justify-content:center;padding:8px 12px;border-radius:9px;background:var(--qnc-studio-soft);border:1px solid color-mix(in srgb,var(--qnc-studio-pine) 28%,var(--qnc-studio-line));color:var(--qnc-studio-pine);font-size:12px;font-weight:500;transition:background .15s,border-color .15s}
-.qnc-studio .qnc-ws-pick-btn:hover{background:color-mix(in srgb,var(--qnc-studio-pine) 11%,var(--qnc-studio-paper));border-color:var(--qnc-studio-pine)}
-.qnc-ws-manual{display:flex;align-items:center;gap:4px;padding:3px 3px 3px 10px;border:1px solid var(--qnc-studio-line);border-radius:9px;background:var(--qnc-studio-bg);transition:border-color .15s,box-shadow .15s}
-.qnc-ws-manual:focus-within{border-color:var(--qnc-studio-pine);box-shadow:0 0 0 2px color-mix(in srgb,var(--qnc-studio-pine) 16%,transparent)}
-.qnc-ws-manual input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px;padding:4px 0}
-.qnc-studio .qnc-ws-manual button{padding:4px 10px!important;border-radius:6px!important;font-size:11px!important;font-weight:500;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-ink)}
-.qnc-studio .qnc-ws-manual button:not(:disabled):hover{border-color:var(--qnc-studio-pine);color:var(--qnc-studio-pine);background:var(--qnc-studio-soft)}
-.qnc-ws-section{display:flex;flex-direction:column;gap:5px;padding-top:9px;border-top:1px solid var(--qnc-studio-line)}
-.qnc-workspace-group-label{font-size:11px;font-weight:500;color:var(--qnc-studio-muted);padding:0 2px}
-.qnc-workspace-list{display:flex;flex-direction:column;gap:2px;max-height:170px;overflow:auto}
-.qnc-studio .qnc-workspace-option{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;padding:6px 8px;border-radius:8px;gap:9px;transition:background .12s,border-color .12s}
-.qnc-studio .qnc-workspace-option[data-active="1"]{background:var(--qnc-studio-soft);border-color:color-mix(in srgb,var(--qnc-studio-pine) 24%,var(--qnc-studio-line))}
-.qnc-ws-opt-icon{width:26px;height:26px;border-radius:7px;background:var(--qnc-studio-bg);border:1px solid var(--qnc-studio-line);color:var(--qnc-studio-muted);display:grid;place-items:center;flex-shrink:0}
-.qnc-workspace-option[data-active="1"] .qnc-ws-opt-icon{background:var(--qnc-studio-paper);color:var(--qnc-studio-pine);border-color:color-mix(in srgb,var(--qnc-studio-pine) 28%,var(--qnc-studio-line))}
+.qnc-studio-shell{display:flex;flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+.qnc-studio-main{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
+.qnc-studio-main[data-welcome="1"]{background:radial-gradient(64% 48% at 50% 0%,light-dark(rgba(25,84,64,.08),rgba(110,196,158,.11)),transparent 72%)}
+.qnc-rail{width:238px;flex-shrink:0;background:light-dark(#f2f6f3,#111613);border-right:1px solid var(--qnc-studio-line);display:flex;flex-direction:column;min-height:0;overflow:hidden;transition:width .18s ease,opacity .14s ease}
+.qnc-rail[data-open="0"]{width:0;border-right-color:transparent;opacity:0;pointer-events:none}
+.qnc-rail-scrim{display:none}
+.qnc-rail-top{padding:11px 10px 8px;display:flex;align-items:center;gap:5px;flex-shrink:0}
+.qnc-studio .qnc-rail-new{flex:1;height:32px;padding:0 10px;border:1px solid var(--qnc-studio-line);border-radius:8px;background:var(--qnc-studio-paper);color:var(--qnc-studio-ink);font-size:12px;font-weight:500;justify-content:flex-start;box-shadow:0 1px 2px light-dark(#113b2d0a,#00000033);transition:border-color .14s,color .14s}
+.qnc-studio .qnc-rail-new:hover{border-color:var(--qnc-studio-pine-line);color:var(--qnc-studio-pine);background:var(--qnc-studio-paper)}
+.qnc-studio .qnc-rail-icon{width:30px;height:30px;padding:0;border-radius:7px;color:var(--qnc-studio-muted);flex-shrink:0}
+.qnc-studio .qnc-rail-icon[aria-pressed="true"]{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-rail-search{padding:0 10px 8px;flex-shrink:0}
+.qnc-rail-search input{width:100%;height:30px;padding:0 9px;border:1px solid var(--qnc-studio-line);border-radius:7px;background:var(--qnc-studio-paper);color:inherit;font:inherit;font-size:12px;outline:0}
+.qnc-rail-search input:focus{border-color:var(--qnc-studio-pine)}
+.qnc-rail-scroll{flex:1;min-height:0;overflow:auto;padding:4px 8px 12px;display:flex;flex-direction:column;gap:4px}
+.qnc-rail-ws-head{display:flex;align-items:center;gap:4px;border-radius:7px;padding:2px 4px 2px 2px;transition:background .12s}
+.qnc-rail-ws-head:hover{background:var(--qnc-studio-soft)}
+.qnc-studio .qnc-rail-ws-toggle{flex:1;min-width:0;justify-content:flex-start;padding:4px 5px;gap:6px;font-size:12px;font-weight:500;color:var(--qnc-studio-muted);border-radius:6px}
+.qnc-studio .qnc-rail-ws-toggle svg{flex-shrink:0}
+.qnc-studio .qnc-rail-ws-toggle:hover{background:transparent;color:var(--qnc-studio-ink)}
+.qnc-rail-ws-head[data-active="1"] .qnc-rail-ws-toggle{color:var(--qnc-studio-pine);font-weight:600}
+.qnc-rail-ws-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnc-rail-ws-acts{display:flex;align-items:center;gap:1px;opacity:0;transition:opacity .12s;flex-shrink:0}
+.qnc-rail-ws-head:hover .qnc-rail-ws-acts,.qnc-rail-ws-head:focus-within .qnc-rail-ws-acts,.qnc-rail-ws-head[data-active="1"] .qnc-rail-ws-acts{opacity:1}
+.qnc-studio .qnc-rail-mini{width:22px;height:22px;padding:0;border-radius:5px;color:var(--qnc-studio-muted);font-size:11px;flex-shrink:0}
+.qnc-studio .qnc-rail-mini:hover{background:var(--qnc-studio-paper);color:var(--qnc-studio-pine)}
+.qnc-studio .qnc-rail-mini[aria-pressed="true"]{color:light-dark(#a47724,#e3be75)}
+.qnc-rail-threads{display:flex;flex-direction:column;gap:1px;padding-left:14px;margin-top:2px}
+.qnc-rail-thread{display:flex;align-items:center;gap:4px;border-radius:7px;padding:2px 4px 2px 2px;transition:background .12s}
+.qnc-rail-thread:hover{background:var(--qnc-studio-soft)}
+.qnc-rail-thread[data-active="1"]{background:light-dark(#e3f0ea,#22352b)}
+.qnc-studio .qnc-rail-thread-btn{flex:1;min-width:0;justify-content:flex-start;padding:3px 5px;gap:6px;font-size:12px;line-height:1.35;color:var(--qnc-studio-ink);border-radius:6px;text-align:left}
+.qnc-studio .qnc-rail-thread-btn:hover{background:transparent}
+.qnc-rail-thread[data-active="1"] .qnc-rail-thread-btn{color:var(--qnc-studio-pine);font-weight:500}
+.qnc-rail-thread-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.qnc-rail-thread-acts{display:none;align-items:center;gap:1px;flex-shrink:0}
+.qnc-rail-thread:hover .qnc-rail-thread-acts,.qnc-rail-thread:focus-within .qnc-rail-thread-acts{display:flex}
+.qnc-studio .qnc-rail-more{width:100%;justify-content:flex-start;padding:3px 6px;margin-top:1px;font-size:11px;color:var(--qnc-studio-muted);border-radius:6px}
+.qnc-studio .qnc-rail-more:hover{color:var(--qnc-studio-pine);background:var(--qnc-studio-soft)}
+.qnc-rail-empty{font-size:11px;color:var(--qnc-studio-muted);padding:3px 7px;opacity:.75}
+.qnc-rail-foot{padding:8px 10px 10px;border-top:1px solid var(--qnc-studio-line);display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.qnc-studio .qnc-rail-add{width:100%;justify-content:flex-start;padding:5px 8px;font-size:12px;color:var(--qnc-studio-muted);border-radius:7px}
+.qnc-studio .qnc-rail-add:hover{color:var(--qnc-studio-pine);background:var(--qnc-studio-soft)}
+.qnc-rail-foot-form{display:flex;gap:4px}
+.qnc-rail-foot-form input{flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--qnc-studio-line);border-radius:6px;background:var(--qnc-studio-paper);color:inherit;font:inherit;font-size:11.5px;outline:0}
+.qnc-rail-foot-form input:focus{border-color:var(--qnc-studio-pine)}
+.qnc-rail-wait{flex-shrink:0;font-size:11px;color:light-dark(#925608,#e3b560)}
+.qnc-live-dot{width:6px;height:6px;border-radius:999px;background:#2f966a;flex-shrink:0}
+.qnc-notify-dot{width:6px;height:6px;border-radius:999px;background:var(--qnc-studio-pine);flex-shrink:0}
+.qnc-notify-dot[data-tone="warn"]{background:light-dark(#c78622,#e3b560)}
+.qnc-studio-session-tools{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 18px 4px;min-height:44px;flex-shrink:0;font-size:12px;color:var(--qnc-studio-muted);flex-wrap:nowrap;position:relative;z-index:22;container-type:inline-size;container-name:qnc-session-bar}
+.qnc-studio-session-tools[data-active-session="1"]{padding:8px 18px;background:light-dark(rgba(255,255,255,.74),rgba(24,31,27,.78));backdrop-filter:blur(8px);border-bottom:1px solid var(--qnc-studio-line-soft)}
+.qnc-studio .qnc-ghost-util,.qnc-studio .qnc-util-btn{height:30px;border:1px solid transparent;border-radius:8px;padding:0 9px;font-size:12px;background:transparent;color:var(--qnc-studio-muted);box-shadow:none;transition:border-color .14s,color .14s,background .14s}
+.qnc-studio .qnc-ghost-util:hover,.qnc-studio .qnc-ghost-util[aria-expanded="true"],.qnc-studio .qnc-util-btn:hover,.qnc-studio .qnc-util-btn[aria-expanded="true"]{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border-color:transparent}
+.qnc-studio-session-tools[data-active-session="1"] .qnc-util-btn{border-color:var(--qnc-studio-line);background:var(--qnc-studio-paper);color:var(--qnc-studio-ink);box-shadow:0 1px 2px light-dark(#113b2d08,#00000028)}
+.qnc-studio-session-tools[data-active-session="1"] .qnc-util-btn:hover,.qnc-studio-session-tools[data-active-session="1"] .qnc-util-btn[aria-expanded="true"]{border-color:var(--qnc-studio-pine-line);background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-session-crumb{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
+.qnc-session-crumb-sep{opacity:.45;flex-shrink:0}
+.qnc-session-crumb-title{color:var(--qnc-studio-ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;min-width:0;flex:0 1 auto}
+.qnc-component-jobs{display:flex;flex-direction:column;gap:8px}.qnc-component-job{padding:11px 12px;border:1px solid var(--qnc-studio-line);border-radius:10px;background:var(--qnc-studio-bg)}.qnc-component-job>div:first-child{display:flex;gap:6px 8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px}.qnc-component-job strong{overflow-wrap:anywhere;font-weight:600;font-size:12.5px}.qnc-component-job small{color:var(--qnc-studio-muted);font-size:11px}.qnc-component-job pre{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;margin:6px 0 0;padding:7px 8px;border-radius:6px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line)}.qnc-component-job summary{cursor:pointer;font-size:11.5px;color:var(--qnc-studio-muted);margin-top:6px}.qnc-component-job .qnc-studio-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:8px;gap:5px}.qnc-component-job .qnc-studio-actions>details{flex-basis:100%}
+.qnc-current-agent{display:flex;align-items:center;gap:11px;margin:6px 20px 0;padding:9px 13px;border:1px solid var(--qnc-studio-line);border-radius:12px;background:var(--qnc-studio-paper);flex-shrink:0;min-width:0}.qnc-current-agent .qnc-studio-avatar{width:30px;height:30px;border-radius:8px}.qnc-current-agent-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}.qnc-current-agent-copy strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qnc-current-agent-copy small{font-size:11.5px;line-height:1.4}.qnc-current-agent-actions{display:flex;gap:6px;flex-shrink:0;align-items:center}.qnc-current-agent-actions button{font-size:12px!important;padding:5px 10px!important;white-space:nowrap}
+.qnc-studio-side-panel{position:absolute;top:0;bottom:0;right:0;width:min(392px,calc(100% - 16px));z-index:26;display:flex;flex-direction:column;min-height:0;background:var(--qnc-studio-paper);border-left:1px solid var(--qnc-studio-line);box-shadow:-14px 0 38px #142e2112}.qnc-studio-panel-head{display:flex;flex-direction:column;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--qnc-studio-line);flex-shrink:0}.qnc-studio-panel-head-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.qnc-studio-panel-head strong{font-size:14px;font-weight:600}.qnc-studio-panel-head-top button{padding:4px!important;flex-shrink:0}.qnc-drawer-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;padding:3px;border-radius:9px;background:var(--qnc-studio-bg);border:1px solid var(--qnc-studio-line)}.qnc-studio .qnc-drawer-tabs button{padding:5px 8px;border-radius:6px;font-size:12px;color:var(--qnc-studio-muted);border:0;gap:5px}.qnc-studio .qnc-drawer-tabs button[aria-selected="true"]{background:var(--qnc-studio-paper);color:var(--qnc-studio-pine);font-weight:600;box-shadow:0 1px 2px #142e2110}.qnc-studio-panel-body{overflow:auto;min-height:0;flex:1;padding:14px 16px 24px;display:flex;flex-direction:column;gap:10px}.qnc-d-summary{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:2px 2px 8px;border-bottom:1px solid var(--qnc-studio-line);font-size:12px;color:var(--qnc-studio-muted);flex-wrap:wrap}.qnc-d-summary b{color:var(--qnc-studio-ink);font-weight:600}.qnc-d-summary details{text-align:right}.qnc-d-summary summary{cursor:pointer;font-size:11.5px;color:var(--qnc-studio-muted);list-style:none}.qnc-d-summary summary:hover{color:var(--qnc-studio-pine)}.qnc-d-kv{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;font-size:11.5px;margin-top:8px;text-align:left}.qnc-d-kv span:nth-child(odd){color:var(--qnc-studio-muted)}.qnc-d-card{padding:11px 12px;border:1px solid var(--qnc-studio-line);border-radius:10px;background:var(--qnc-studio-bg);display:flex;flex-direction:column;gap:6px;font-size:12px}.qnc-d-card[data-active="1"]{border-color:color-mix(in srgb,var(--qnc-studio-pine) 32%,var(--qnc-studio-line));background:var(--qnc-studio-soft)}.qnc-d-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.qnc-d-card-top strong{font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}.qnc-d-badge{font-size:10.5px;font-weight:500;padding:1px 7px;border-radius:999px;background:var(--qnc-studio-paper);color:var(--qnc-studio-muted);border:1px solid var(--qnc-studio-line);white-space:nowrap}.qnc-d-badge[data-tone="ok"]{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border-color:color-mix(in srgb,var(--qnc-studio-pine) 28%,var(--qnc-studio-line))}.qnc-d-badge[data-tone="warn"]{background:light-dark(#faf2e1,#302819);color:light-dark(#84591c,#e8c785);border-color:light-dark(#e5d2a8,#574627)}.qnc-d-metrics{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:var(--qnc-studio-muted);font-variant-numeric:tabular-nums}.qnc-d-metrics b{color:var(--qnc-studio-pine);font-weight:600}.qnc-d-card p{margin:0;font-size:12px;color:var(--qnc-studio-ink);line-height:1.5;overflow-wrap:anywhere}.qnc-d-card details{font-size:11.5px;color:var(--qnc-studio-muted)}.qnc-d-card details summary{cursor:pointer}.qnc-d-card pre{margin:6px 0 0;padding:8px;border-radius:7px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);font:10.5px/1.55 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto}.qnc-d-flat-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--qnc-studio-line);font-size:12px}.qnc-d-flat-row:last-child{border-bottom:0}.qnc-d-flat-left{min-width:0;display:flex;flex-direction:column;gap:2px}.qnc-d-flat-left strong{font-size:12.5px;font-weight:500;overflow-wrap:anywhere}.qnc-d-flat-left small{font-size:11px;color:var(--qnc-studio-muted)}.qnc-d-exp-pills{display:flex;flex-wrap:wrap;flex:none;gap:5px;min-width:0;padding-bottom:2px}.qnc-studio .qnc-d-exp-pills button{padding:4px 9px;border-radius:7px;border:1px solid var(--qnc-studio-line);font-size:11.5px;color:var(--qnc-studio-muted);max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere;text-align:left}.qnc-studio .qnc-d-exp-pills button[data-active="1"]{border-color:var(--qnc-studio-pine);background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);font-weight:500}.qnc-d-sec-title{font-size:11.5px;font-weight:600;color:var(--qnc-studio-muted);margin:4px 0 -2px}.qnc-studio-panel-empty{padding:20px 6px;font-size:12.5px;color:var(--qnc-studio-muted);text-align:center}.qnc-studio-count{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;box-sizing:border-box;padding:0 4px;border-radius:5px;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);font-size:10px;font-weight:600}
+@container(max-width:680px){.qnc-rail[data-open="1"]{position:absolute;top:0;bottom:0;left:0;z-index:24;box-shadow:12px 0 32px #142e2116}.qnc-rail-scrim{display:block;position:absolute;inset:0;z-index:23;background:#0d1a131f}}
+@container(max-width:660px){.qnc-current-agent{margin:6px 14px 0;gap:8px;flex-wrap:wrap}.qnc-current-agent-copy{min-width:180px}.qnc-current-agent-actions{margin-left:auto}.qnc-studio-side-panel{width:min(360px,calc(100% - 12px))}}
+.qnc-studio-session-tools>div{display:flex;gap:4px;margin-left:auto;flex-wrap:nowrap;align-items:center;flex-shrink:0}.qnc-studio-session-tools>.qnc-session-left{margin-left:0;align-items:center;gap:6px;min-width:0;flex:1}.qnc-studio-session-tools>div>button,.qnc-studio-session-tools>.qnc-session-left>button,.qnc-studio-session-tools .qnc-ws-dock-btn,.qnc-studio-session-tools .qnc-opt-trigger>button{font-size:12px;white-space:nowrap}
+.qnc-workspace-ctrl{position:relative;display:inline-flex;align-items:center;min-width:0;max-width:100%;flex:0 1 auto}
+.qnc-studio .qnc-ws-dock-btn{height:27px;padding:0 9px 0 7px;border:0;border-radius:7px;background:transparent;color:var(--qnc-studio-muted);font-size:12.5px;font-weight:500;min-width:0;max-width:min(340px,100%);overflow:hidden;gap:5px;transition:background .13s,color .13s}
+.qnc-studio .qnc-ws-dock-btn svg{flex-shrink:0}
+.qnc-studio .qnc-ws-dock-btn:hover,.qnc-studio .qnc-ws-dock-btn[aria-expanded="true"]{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-studio .qnc-ws-dock-btn[data-custom="1"]{color:var(--qnc-studio-pine)}
+.qnc-ws-dock-sub{font-size:11.5px;font-weight:400;color:var(--qnc-studio-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnc-workspace-pill-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;min-width:0;flex:0 1 auto;font-weight:500}
+@container qnc-session-bar (max-width:680px){.qnc-studio-session-tools[data-active-session="1"]>.qnc-session-left{gap:5px}.qnc-studio-session-tools[data-active-session="1"] .qnc-util-btn{padding:0 7px;gap:4px}.qnc-session-crumb{gap:5px}.qnc-session-crumb .qnc-workspace-ctrl{flex-shrink:0}.qnc-session-crumb .qnc-workspace-pill-label,.qnc-session-crumb .qnc-ws-dock-btn>svg:last-child,.qnc-session-crumb-sep{display:none}.qnc-session-crumb .qnc-ws-dock-btn{padding:0 6px}}
+@container qnc-session-bar (max-width:540px){.qnc-studio-session-tools[data-active-session="1"] .qnc-util-btn{padding:0 6px;font-size:11.5px}}
+.qnc-workspace-pop{position:absolute;left:0;top:calc(100% + 6px);width:min(324px,calc(100vw - 32px));z-index:60;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:12px;box-shadow:0 12px 32px #142e2114,0 2px 6px #142e2108;display:flex;flex-direction:column;overflow:hidden;color:var(--qnc-studio-ink);font-size:12px}
+.qnc-ws-search{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--qnc-studio-line);background:var(--qnc-studio-bg)}
+.qnc-ws-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
+.qnc-studio .qnc-ws-search button{padding:3px 9px!important;border-radius:6px!important;font-size:11.5px!important;font-weight:500;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-studio .qnc-ws-search button:hover{background:var(--qnc-studio-pine);color:var(--qnc-studio-on)}
+.qnc-workspace-list{display:flex;flex-direction:column;gap:1px;max-height:268px;overflow:auto;padding:5px}
+.qnc-workspace-group-label{font-size:10.5px;font-weight:500;color:var(--qnc-studio-muted);padding:6px 9px 3px}
+.qnc-ws-opt-row{display:flex;align-items:center;gap:4px;border-radius:8px;padding:1px 4px 1px 1px;transition:background .12s}
+.qnc-ws-opt-row:hover{background:var(--qnc-studio-soft)}
+.qnc-ws-opt-row[data-active="1"]{background:color-mix(in srgb,var(--qnc-studio-pine) 10%,var(--qnc-studio-soft))}
+.qnc-studio .qnc-workspace-option{display:flex;align-items:center;justify-content:flex-start;text-align:left;flex:1;min-width:0;padding:6px 7px;border-radius:7px;gap:9px}
+.qnc-studio .qnc-workspace-option:hover{background:transparent}
+.qnc-ws-opt-icon{color:var(--qnc-studio-muted);display:inline-flex;flex-shrink:0}
+.qnc-ws-opt-row[data-active="1"] .qnc-ws-opt-icon{color:var(--qnc-studio-pine)}
 .qnc-ws-opt-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
-.qnc-ws-opt-copy strong{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--qnc-studio-ink)}
-.qnc-ws-opt-copy small{font:10.5px/1.35 Consolas,ui-monospace,monospace;color:var(--qnc-studio-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qnc-ws-opt-check{color:var(--qnc-studio-pine);flex-shrink:0;display:inline-flex}
+.qnc-ws-opt-copy strong{font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--qnc-studio-ink);display:inline-flex;align-items:center;gap:6px}
+.qnc-ws-opt-copy small{font:11px/1.35 Consolas,ui-monospace,monospace;color:var(--qnc-studio-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnc-ws-opt-copy small[data-plain="1"]{font-family:inherit}
+.qnc-ws-badge{font-size:10px;font-weight:400;padding:0 5px;border-radius:4px;background:var(--qnc-studio-bg);color:var(--qnc-studio-muted);flex-shrink:0}
+.qnc-studio .qnc-ws-open-ext{opacity:0;width:24px;height:24px;padding:0!important;border-radius:6px!important;color:var(--qnc-studio-muted);flex-shrink:0;transition:opacity .12s}
+.qnc-ws-opt-row:hover .qnc-ws-open-ext,.qnc-ws-opt-row:focus-within .qnc-ws-open-ext{opacity:1}
+.qnc-studio .qnc-ws-open-ext:hover{background:var(--qnc-studio-paper);color:var(--qnc-studio-pine)}
+.qnc-ws-opt-check{color:var(--qnc-studio-pine);flex-shrink:0;display:inline-flex;padding-right:4px}
+.qnc-ws-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-top:1px solid var(--qnc-studio-line);background:var(--qnc-studio-bg)}
+.qnc-studio .qnc-ws-pick-btn{padding:5px 8px;border-radius:6px;color:var(--qnc-studio-pine);font-size:12px;font-weight:500}
+.qnc-studio .qnc-ws-pick-btn:hover{background:var(--qnc-studio-soft)}
 .qnc-studio-contract{color:var(--qnc-studio-pine)!important}
 .qnc-studio-conversation{flex:1;width:100%;max-width:100%;min-height:0;min-width:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .qnc-studio-live{display:flex;flex-direction:column;flex:1;width:100%;max-width:100%;min-height:0;min-width:0;isolation:isolate;overflow:hidden}
-.qnc-studio-welcome{flex:1;min-width:0;overflow:auto;padding:42px max(24px,calc((100% - 770px)/2)) 36px}
-.qnc-studio-kicker{font-size:12px;color:var(--qnc-studio-muted);margin-bottom:16px}
-.qnc-studio-welcome>h1{font:400 32px/1.6 Georgia,'Noto Serif SC',SimSun,serif;letter-spacing:.5px;margin-bottom:27px;color:var(--qnc-studio-ink)}
-.qnc-root-studio[lang="en"] .qnc-studio-welcome>h1{letter-spacing:-0.015em;line-height:1.35}
-.qnc-studio-welcome[data-landing="creator"]>h1{line-height:1.4;letter-spacing:.25px;margin-bottom:24px}
-.qnc-studio-welcome[data-landing="creator"] .qnc-studio-under{margin-top:18px;gap:12px}
-.qnc-studio-composer{min-width:0;position:relative;width:100%;isolation:isolate}
-.qnc-studio-under{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:16px}
-.qnc-studio-starters{display:flex;gap:3px;flex-wrap:wrap}.qnc-studio-starters button{font-size:12px;color:var(--qnc-studio-muted);padding:5px 8px}
-.qnc-opt-trigger{display:inline-flex;align-items:center;max-width:100%}
-.qnc-opt-pill{display:inline-flex;align-items:center;border:1px solid color-mix(in srgb,var(--qnc-studio-pine) 34%,var(--qnc-studio-line));background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border-radius:999px;overflow:hidden;max-width:100%;transition:border-color .15s,box-shadow .15s}
-.qnc-opt-pill:hover{border-color:var(--qnc-studio-pine);box-shadow:0 1px 3px #142e2112}
-.qnc-studio .qnc-opt-pill-main{padding:4px 8px 4px 10px;border:0;border-radius:0;font-size:12px;font-weight:500;color:var(--qnc-studio-pine);gap:5px;min-width:0}
-.qnc-studio .qnc-opt-pill-main span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:270px}
-.qnc-studio .qnc-opt-pill-clear{padding:4px 8px 4px 5px;border:0;border-left:1px solid color-mix(in srgb,var(--qnc-studio-pine) 20%,transparent);border-radius:0;color:var(--qnc-studio-pine);opacity:.72}
-.qnc-studio .qnc-opt-pill-clear:hover{opacity:1;background:color-mix(in srgb,var(--qnc-studio-pine) 12%,transparent)}
-.qnc-studio-rounds{padding:16px 18px;border:1px solid var(--qnc-studio-line);border-radius:14px;background:var(--qnc-studio-paper);display:flex;flex-direction:column;gap:12px;position:absolute;right:16px;top:42px;width:min(404px,calc(100% - 32px));box-sizing:border-box;max-height:calc(100% - 58px);overflow:auto;z-index:20;box-shadow:0 18px 42px #142e211a,0 2px 6px #142e210a}
-.qnc-studio-live-tools{display:flex;justify-content:flex-end;flex-shrink:0;padding:4px 16px 4px}
+.qnc-studio-welcome{flex:1;min-width:0;overflow:auto;padding:28px max(20px,calc((100% - 660px)/2)) 44px;display:flex;flex-direction:column;background:transparent}
+.qnc-studio-welcome[data-centered="1"]{justify-content:center;padding-top:22px;padding-bottom:32px}
+.qnc-studio-welcome-inner{width:100%;min-width:0}
+.qnc-welcome-hero{text-align:center;padding:0 12px;margin-bottom:22px}
+.qnc-studio-welcome h1{font:400 31px/1.4 Georgia,'Noto Serif SC','Source Han Serif SC',SimSun,serif;letter-spacing:.4px;margin:0;color:var(--qnc-studio-ink)}
+.qnc-root-studio[lang="en"] .qnc-studio-welcome h1{letter-spacing:-0.015em;line-height:1.32;font-weight:600}
+.qnc-whisper-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 6px;margin:0 0 8px 0}
+.qnc-whisper-row .qnc-opt-trigger{margin-left:auto}
+.qnc-composer-shell{background:var(--qnc-studio-paper);border:1px solid light-dark(#d4e2da,#33453b);border-radius:18px;box-shadow:light-dark(0 12px 34px rgba(17,59,45,.065),0 12px 34px rgba(0,0,0,.28)),light-dark(0 1px 3px rgba(17,59,45,.04),0 1px 3px rgba(0,0,0,.18));overflow:visible;position:relative;transition:border-color .16s,box-shadow .16s}
+.qnc-composer-shell:focus-within{border-color:color-mix(in srgb,var(--qnc-studio-pine) 52%,var(--qnc-studio-line));box-shadow:light-dark(0 14px 36px rgba(25,84,64,.095),0 14px 36px rgba(0,0,0,.36)),0 0 0 3px light-dark(rgba(25,84,64,.08),rgba(110,196,158,.12))}
+.qnc-composer-body{padding:6px 6px 4px;overflow:visible;position:relative}
+.qnc-composer-body .qnc-studio-composer{--dsh-composer-side-clearance:0px;--dsw-alias-bg-base:transparent}
+.qnc-composer-body .qnc-studio-composer [data-composer-seat]{background:transparent!important;padding:0!important}
+.qnc-composer-body .qnc-studio-composer [data-composer-card="true"]{background:transparent!important;box-shadow:none!important;border-radius:0!important;padding-top:6px!important}
+.qnc-studio-composer{min-width:0;position:relative;width:100%;overflow:visible}
+.qnc-studio-composer :has([data-composer-card="true"]){overflow:visible!important}
+.qnc-studio-composer [data-trigger-menu]{max-height:min(276px,calc(100vh - 260px))!important}
+.qnc-studio-welcome .qnc-studio-composer [data-trigger-menu]{max-height:min(228px,calc(100vh - 320px))!important}
+.qnc-studio-conversation [data-qnc-hidden-trigger="1"]{display:none!important}
+.qnc-studio-conversation [data-composer-card="true"] button[aria-label*="发送"]:not(:disabled),.qnc-studio-conversation [data-composer-card="true"] button[aria-label*="Send"]:not(:disabled){background:var(--qnc-studio-pine)!important;box-shadow:0 3px 10px light-dark(#19544038,#00000044)}
+.qnc-studio-conversation [data-composer-card="true"] button[aria-label*="发送"]:not(:disabled):hover,.qnc-studio-conversation [data-composer-card="true"] button[aria-label*="Send"]:not(:disabled):hover{background:var(--qnc-studio-pine-deep)!important}
+.qnc-studio-conversation [data-composer-card="true"] button[aria-label*="发送"]:disabled,.qnc-studio-conversation [data-composer-card="true"] button[aria-label*="Send"]:disabled{background:var(--qnc-studio-pine)!important;opacity:.34!important}
+.qnc-studio-conversation [data-composer-card="true"] button:is([aria-label*="访问模式"],[aria-label*="Access"],[aria-label*="Permission"]){--qnc-perm-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.8 4.5 5.8v5.4c0 4.9 3.2 8.7 7.5 10 4.3-1.3 7.5-5.1 7.5-10V5.8L12 2.8Z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")}
+.qnc-studio-conversation [data-composer-card="true"] button:is([aria-label*="访问模式"],[aria-label*="Access"],[aria-label*="Permission"]):is([aria-label*="仅可查看"],[aria-label*="Read"],[aria-label*="View"]){--qnc-perm-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='11' width='15' height='10' rx='2.2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")}
+.qnc-studio-conversation [data-composer-card="true"] button:is([aria-label*="访问模式"],[aria-label*="Access"],[aria-label*="Permission"]):is([aria-label*="完全权限"],[aria-label*="Full"]){--qnc-perm-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.8 4.5 5.8v5.4c0 4.9 3.2 8.7 7.5 10 4.3-1.3 7.5-5.1 7.5-10V5.8L12 2.8Z'/%3E%3Cpath d='M12 8.5v4.2'/%3E%3Cpath d='M12 15.8h.01'/%3E%3C/svg%3E")}
+.qnc-studio-conversation [data-composer-card="true"] button:is([aria-label*="访问模式"],[aria-label*="Access"],[aria-label*="Permission"])>span:first-of-type{display:inline-flex;align-items:center;justify-content:center}
+.qnc-studio-conversation [data-composer-card="true"] button:is([aria-label*="访问模式"],[aria-label*="Access"],[aria-label*="Permission"])>span:first-of-type svg{display:none!important}
+.qnc-studio-conversation [data-composer-card="true"] button:is([aria-label*="访问模式"],[aria-label*="Access"],[aria-label*="Permission"])>span:first-of-type::before{content:'';display:block;width:15px;height:15px;background-color:currentColor;flex-shrink:0;-webkit-mask:var(--qnc-perm-mask) center/contain no-repeat;mask:var(--qnc-perm-mask) center/contain no-repeat}
+.qnc-studio-conversation [data-composer-card="true"] button:is([aria-label*="访问模式"],[aria-label*="Access"],[aria-label*="Permission"])>span:last-of-type{opacity:.68}
+.qnc-starter-section{margin-top:16px}
+.qnc-starter-grid{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.qnc-studio .qnc-starter-card{height:32px;padding:0 13px;border:1px solid var(--qnc-studio-line);border-radius:999px;background:transparent;box-shadow:none;font-size:12.5px;font-weight:400;color:var(--qnc-studio-ink);gap:6px;white-space:nowrap;transition:border-color .14s,background .14s,color .14s}
+.qnc-studio .qnc-starter-card svg{flex-shrink:0;color:var(--qnc-studio-pine)}
+.qnc-studio .qnc-starter-card:hover{border-color:var(--qnc-studio-pine-line);background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-opt-trigger{position:relative;display:inline-flex;align-items:center;max-width:100%}
+.qnc-studio button.qnc-opt-pill[aria-pressed=true]{color:var(--qnc-studio-pine);background:var(--qnc-studio-soft);border-color:var(--qnc-studio-pine-line)}
+.qnc-studio-rounds{padding:15px 16px;border:1px solid var(--qnc-studio-line);border-radius:14px;background:var(--qnc-studio-paper);display:flex;flex-direction:column;gap:12px;position:absolute;left:0;top:calc(100% + 6px);width:min(360px,calc(100vw - 48px));box-sizing:border-box;max-height:min(480px,65vh);overflow:auto;z-index:60;box-shadow:0 16px 38px #142e2118,0 2px 6px #142e210a}
+.qnc-studio-session-tools .qnc-studio-rounds,.qnc-whisper-row .qnc-studio-rounds{left:auto;right:0}
 .qnc-studio-optimization-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.qnc-studio-optimization-head strong{font-size:13px;font-weight:600}
-.qnc-opt-hint{font-size:11px;color:var(--qnc-studio-muted);line-height:1.45;margin-top:-6px}
-.qnc-opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qnc-studio-optimization-head strong{font-size:13.5px;font-weight:600}
+.qnc-opt-hint{font-size:11.5px;color:var(--qnc-studio-muted);line-height:1.45;margin-top:-7px}
+.qnc-opt-tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.qnc-d-card .qnc-component-note{font-size:11.5px;color:var(--qnc-studio-muted);overflow-wrap:anywhere}
+.qnc-studio .qnc-opt-tiers button{flex-direction:column;gap:1px;padding:7px 4px;border:1px solid var(--qnc-studio-line);border-radius:8px;background:var(--qnc-studio-bg);color:var(--qnc-studio-ink);font-size:12px}
+.qnc-studio .qnc-opt-tiers button small{font-size:10px;color:var(--qnc-studio-muted);font-weight:400}
+.qnc-studio .qnc-opt-tiers button[aria-pressed="true"]{border-color:var(--qnc-studio-pine);background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);font-weight:600}
+.qnc-studio .qnc-opt-tiers button[aria-pressed="true"] small{color:var(--qnc-studio-pine);opacity:.85}
+.qnc-opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .qnc-opt-field{display:flex;flex-direction:column;gap:5px;align-items:stretch!important;justify-content:flex-start!important}
-.qnc-opt-field input[type=number]{width:100%!important;box-sizing:border-box;padding:6px 9px}
-.qnc-opt-toggles{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:1px 0}
-.qnc-studio-rounds>details{border-top:1px solid var(--qnc-studio-line);padding-top:11px}.qnc-studio-rounds>details summary{cursor:pointer;font-size:12px;color:var(--qnc-studio-muted);font-weight:500}.qnc-studio-rounds>details[open]{display:flex;flex-direction:column;gap:11px}.qnc-studio-rounds>details[open] summary{margin-bottom:4px}
-.qnc-studio-rounds label{justify-content:space-between}.qnc-studio-rounds label.qnc-studio-check{justify-content:flex-start}.qnc-studio-rounds label.qnc-studio-focus{align-items:stretch;flex-direction:column;gap:5px}
-.qnc-studio-rounds select,.qnc-studio-rounds textarea{font:inherit;font-size:12px;color:inherit;border:1px solid var(--qnc-studio-line);border-radius:8px;padding:7px 9px;background:var(--qnc-studio-bg)}.qnc-studio-rounds select{max-width:58%}.qnc-studio-rounds textarea{resize:vertical;min-height:52px;width:100%;box-sizing:border-box}.qnc-studio-rounds small{line-height:1.5}
-.qnc-studio-round-presets{display:flex;gap:7px}.qnc-studio-round-presets button{border-color:var(--qnc-studio-line);min-width:64px}.qnc-studio-round-presets button[aria-pressed=true]{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border-color:var(--qnc-studio-pine)}
-.qnc-studio-rounds label{display:flex;gap:8px;align-items:center;font-size:12px}.qnc-studio-rounds input[type=number]{width:90px;padding:6px 9px;border:1px solid var(--qnc-studio-line);border-radius:8px;color:inherit;background:var(--qnc-studio-bg)}
+.qnc-opt-field input[type=number],.qnc-opt-field input[type=text]{width:100%!important;box-sizing:border-box;padding:6px 9px;border:1px solid var(--qnc-studio-line);border-radius:8px;color:inherit;background:var(--qnc-studio-bg);font:inherit;font-size:12px}
+.qnc-opt-toggles{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:1px 0}
+.qnc-studio-rounds>details{border-top:1px solid var(--qnc-studio-line);padding-top:10px}.qnc-studio-rounds>details summary{cursor:pointer;font-size:12px;color:var(--qnc-studio-muted);font-weight:500}.qnc-studio-rounds>details[open]{display:flex;flex-direction:column;gap:10px}.qnc-studio-rounds>details[open] summary{margin-bottom:2px}
+.qnc-studio-rounds label{display:flex;gap:7px;align-items:center;font-size:12px;justify-content:space-between}.qnc-studio-rounds label.qnc-studio-check{justify-content:flex-start}.qnc-studio-rounds label.qnc-studio-focus{align-items:stretch;flex-direction:column;gap:5px}
 .qnc-studio-rounds input[type=checkbox],.qnc-studio-rounds input[type=radio]{accent-color:var(--qnc-studio-pine)}
-.qnc-studio-rounds fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}.qnc-studio-rounds legend{font-size:12px;font-weight:500;margin-bottom:6px}
+.qnc-studio-rounds fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:7px;min-width:0}.qnc-studio-rounds legend{font-size:12px;font-weight:500;margin-bottom:4px}
 .qnc-opt-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--qnc-studio-line)}
 .qnc-studio-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.qnc-studio-recent{margin-top:39px}.qnc-studio-recent h3{margin-bottom:12px}
-.qnc-studio-recent-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.qnc-studio-recent-head h3{margin-bottom:0}
-.qnc-studio-recent-item{display:flex;align-items:center;gap:8px;border-top:1px solid var(--qnc-studio-line);position:relative}
-.qnc-studio .qnc-studio-recent-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto 13px;gap:12px;width:100%;text-align:left;padding:15px 0;border-radius:0;border-top:1px solid var(--qnc-studio-line)}
-.qnc-studio .qnc-studio-recent-item .qnc-studio-recent-row{flex:1;min-width:0;border-top:0;padding:13px 0}
-.qnc-studio-recent-row b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:400;overflow-wrap:anywhere}.qnc-studio-recent-row small{font-size:11px;display:block;margin-top:4px}
-.qnc-row-actions{display:flex;align-items:center;gap:2px;flex-shrink:0;opacity:.6;transition:opacity .15s}
-.qnc-studio-recent-item:hover .qnc-row-actions,.qnc-studio-recent-item:focus-within .qnc-row-actions,.qnc-studio-recent-item[data-pinned="1"] .qnc-row-actions{opacity:1}
-.qnc-studio .qnc-row-icon{padding:5px 6px!important;color:var(--qnc-studio-muted);border-radius:6px!important;font-size:12px!important}
-.qnc-studio .qnc-row-icon:hover{color:var(--qnc-studio-ink);background:var(--qnc-studio-soft)}
-.qnc-studio .qnc-row-icon[aria-pressed="true"]{color:var(--qnc-studio-pine)}
-.qnc-inline-rename{display:flex;align-items:center;gap:6px;width:100%;padding:10px 0}
-.qnc-inline-rename input{flex:1;min-width:0;border:1px solid var(--qnc-studio-line);border-radius:7px;padding:6px 9px;background:var(--qnc-studio-paper);color:inherit;font:inherit;font-size:12px}
-.qnc-folder-chip{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:4px;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);font-size:10px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
-.qnc-pin-chip{display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);font-size:10px;font-weight:500}
-.qnc-history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0 8px;flex-wrap:wrap}
-.qnc-history-filters{display:flex;gap:3px;flex-wrap:wrap}
-.qnc-studio .qnc-history-filters button{font-size:11px;padding:3px 8px;border-radius:6px;color:var(--qc-muted)}
-.qnc-studio .qnc-history-filters button[aria-pressed="true"]{background:var(--qc-soft);color:var(--qc-accent);font-weight:500}
-.qnc-studio .qnc-history-clear-btn{font-size:11px;padding:3px 8px;color:var(--qc-muted)}
-.qnc-studio .qnc-history-clear-btn:hover{color:var(--qc-text)}
-.qnc-history-confirm{border:1px solid var(--qc-line);background:var(--qc-soft);border-radius:9px;padding:10px 11px;margin:8px 0;font-size:12px;display:flex;flex-direction:column;gap:6px}
-.qnc-creator-record-card{border:1px solid var(--qc-line);background:var(--qc-paper);border-radius:9px;margin:8px 0;overflow:hidden;transition:border-color .15s}
-.qnc-creator-record-card[data-active="1"]{border-color:var(--qc-accent);background:var(--qc-soft)}
-.qnc-creator-record-card[data-pinned="1"]{border-color:color-mix(in srgb,var(--qc-accent) 42%,var(--qc-line))}
-.qnc-creator-record-card>button.qnc-creator-record{border:0!important;margin:0!important;border-radius:0!important;background:transparent!important;padding:11px 12px 6px!important;width:100%}
-.qnc-record-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--qc-muted);font-size:11px}
-.qnc-record-actions{display:flex;align-items:center;justify-content:flex-end;gap:2px;padding:0 8px 7px}
-.qnc-studio .qnc-record-actions button{font-size:11px!important;padding:2px 7px!important;border-radius:5px!important;color:var(--qc-muted);gap:4px!important}
-.qnc-studio .qnc-record-actions button:hover{color:var(--qc-text);background:var(--qc-soft)}
-.qnc-studio .qnc-record-actions button[aria-pressed="true"]{color:var(--qc-accent);font-weight:500}
-.qnc-record-rename{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.qnc-record-rename input{width:100%;box-sizing:border-box;border:1px solid var(--qc-line);border-radius:7px;padding:7px 9px;background:var(--qc-bg);color:inherit;font:inherit;font-size:12px}
+.qnc-inline-rename{display:flex;align-items:center;gap:6px;width:100%;padding:8px 4px}
+.qnc-inline-rename input{flex:1;min-width:0;border:1px solid var(--qnc-studio-pine);border-radius:7px;padding:5px 8px;background:var(--qnc-studio-paper);color:inherit;font:inherit;font-size:12px;outline:0}
 .qnc-studio-avatar{display:grid;place-items:center;width:37px;height:39px;flex-shrink:0;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border-radius:11px}
-.qnc-studio-recent-row .qnc-studio-avatar{width:32px;height:36px}
-.qnc-studio-matches{margin-top:24px;border:1px solid var(--qnc-studio-line);background:var(--qnc-studio-paper);border-radius:13px;padding:15px 18px}
-.qnc-studio-matches h3{font-size:12px;color:var(--qnc-studio-muted);margin-bottom:6px}.qnc-studio-matches>div{display:flex;align-items:center;justify-content:space-between;padding:10px 0;gap:12px}.qnc-studio-matches b{font-size:13px;font-weight:500;display:block}.qnc-studio-matches small{display:block;font-size:11px;margin-top:4px}
-.qnc-studio-library{width:100%;max-width:928px;margin:0 auto;padding:37px 32px 26px;overflow:auto;flex:1;min-height:0}
-.qnc-studio-page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:27px;flex-wrap:wrap}.qnc-studio-page-head h1{font-size:28px;line-height:1.6;font-weight:500;display:flex;align-items:center;gap:11px}.qnc-studio-page-head h1 small{font-size:13px;font-weight:400}
-.qnc-studio-library-tools{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
-.qnc-studio-library-tools input{min-width:230px;max-width:380px;flex:1;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:9px;padding:9px 12px;font:inherit;font-size:12px;color:inherit}
-.qnc-studio-filters{display:flex;gap:4px}.qnc-studio-filters button{font-size:12px;color:var(--qnc-studio-muted)}.qnc-studio-filters button[aria-pressed=true]{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
-.qnc-studio-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.qnc-studio-agent-card{background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:17px;padding:20px 22px;min-width:0;display:flex;flex-direction:column}
-.qnc-studio-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}.qnc-studio .qnc-studio-favorite{font-size:19px;color:var(--qnc-studio-muted);padding:2px 6px}.qnc-studio .qnc-studio-favorite[aria-pressed=true]{color:light-dark(#947548,#dac18d)}
-.qnc-studio .qnc-studio-agent-title{font-size:16px;font-weight:500;align-self:flex-start;text-align:left;padding:0;justify-content:flex-start;border-radius:3px}
-.qnc-studio-agent-card p{font-size:12px;color:var(--qnc-studio-muted);margin-top:8px;line-height:1.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.qnc-studio-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:15px}.qnc-studio-tags span{padding:2px 7px;border-radius:5px;font-size:11px;color:var(--qnc-studio-muted);background:var(--qnc-studio-soft);overflow-wrap:anywhere}
-.qnc-studio-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--qnc-studio-line);padding-top:13px;margin-top:20px}.qnc-studio-card-bottom small{font-size:11px}
-.qnc-studio-empty{border:1px dashed var(--qnc-studio-line);border-radius:17px;padding:54px 20px;text-align:center}.qnc-studio-empty>svg{color:var(--qnc-studio-muted);margin-bottom:18px}.qnc-studio-empty h2{margin-bottom:21px;font-size:19px}
-.qnc-studio-library-footer{display:flex;gap:9px;justify-content:space-between;margin-top:27px}.qnc-studio-library-footer button{font-size:12px;color:var(--qnc-studio-muted);padding:4px 0}
-.qnc-studio-drafts{margin-top:30px}.qnc-studio-drafts>summary{cursor:pointer;font-size:13px;font-weight:500;margin-bottom:11px}.qnc-studio-draft-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--qnc-studio-line)}.qnc-studio-draft-row>button:first-child{flex:1;display:flex;justify-content:flex-start;border-radius:0;padding:13px 0;text-align:left}.qnc-studio-draft-row>button:first-child>span{flex:1}
+.qnc-studio-matches{margin:14px auto 0;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--qnc-studio-muted)}
+.qnc-studio-matches strong{font-weight:500;color:var(--qnc-studio-ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnc-studio-library{width:100%;flex:1;min-height:0;overflow:auto;padding:34px 32px 48px;background:radial-gradient(64% 44% at 50% 0%,light-dark(rgba(25,84,64,.065),rgba(110,196,158,.095)),transparent 70%)}
+.qnc-studio-library-inner{width:100%;max-width:880px;margin:0 auto}
+.qnc-studio-page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}.qnc-studio-page-head-title{display:flex;align-items:center;gap:10px}.qnc-studio-page-head h1{font:400 24px/1.35 Georgia,'Noto Serif SC','Source Han Serif SC',SimSun,serif;letter-spacing:.3px;margin:0;color:var(--qnc-studio-ink)}.qnc-root-studio[lang="en"] .qnc-studio-page-head h1{font-weight:600;letter-spacing:-0.01em}
+.qnc-count-pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border:1px solid var(--qnc-studio-pine-line);font-variant-numeric:tabular-nums}
+.qnc-lib-head-actions{display:flex;align-items:center;gap:8px}
+.qnc-lib-more-wrap{position:relative;display:inline-flex}
+.qnc-studio .qnc-lib-more{width:32px;height:32px;padding:0;border:1px solid var(--qnc-studio-line);border-radius:9px;background:var(--qnc-studio-paper);color:var(--qnc-studio-muted)}
+.qnc-studio .qnc-lib-more:hover,.qnc-studio .qnc-lib-more[aria-expanded="true"]{border-color:var(--qnc-studio-pine-line);background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-lib-more-pop{position:absolute;right:0;top:calc(100% + 6px);min-width:190px;z-index:35;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:11px;padding:5px;box-shadow:0 16px 38px #142e211a,0 2px 6px #142e210a;display:flex;flex-direction:column;gap:2px}
+.qnc-studio .qnc-lib-more-pop button{width:100%;justify-content:flex-start;padding:7px 10px;border:0;border-radius:7px;font-size:12.5px;color:var(--qnc-studio-ink)}
+.qnc-studio .qnc-lib-more-pop button:hover{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-lib-more-div{height:1px;background:var(--qnc-studio-line-soft);margin:3px 6px}
+.qnc-studio-library-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.qnc-lib-search{position:relative;width:min(240px,100%)}
+.qnc-lib-search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--qnc-studio-muted);pointer-events:none;opacity:.72}
+.qnc-lib-search input{width:100%;height:33px;padding:0 11px 0 30px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:9px;font:inherit;font-size:12.5px;color:inherit;outline:0}
+.qnc-lib-search input:focus{border-color:var(--qnc-studio-pine);box-shadow:0 0 0 2px var(--qnc-studio-soft)}
+.qnc-studio-filters{display:inline-flex;padding:3px;border-radius:9px;background:light-dark(#fafcfa,#19201c);border:1px solid var(--qnc-studio-line);gap:2px}
+.qnc-studio .qnc-studio-filters button{border:0;padding:4px 12px;border-radius:6px;font-size:12.5px;color:var(--qnc-studio-muted);background:transparent}
+.qnc-studio .qnc-studio-filters button:hover{color:var(--qnc-studio-ink);background:transparent}
+.qnc-studio .qnc-studio-filters button[aria-pressed="true"]{background:var(--qnc-studio-paper);color:var(--qnc-studio-pine);font-weight:600;box-shadow:0 1px 2px #142e2112}
+.qnc-studio-agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.qnc-studio-agent-card{background:var(--qnc-studio-paper);border:1px solid light-dark(#dce7e0,#2e3b34);border-radius:14px;padding:17px 20px;min-width:0;display:flex;flex-direction:column;cursor:pointer;box-shadow:light-dark(0 1px 2px rgba(17,59,45,.035),0 2px 6px rgba(0,0,0,.2));transition:border-color .15s,box-shadow .15s,transform .15s}
+.qnc-studio-agent-card:hover,.qnc-studio-agent-card:focus-visible{outline:none;border-color:var(--qnc-studio-pine-line);box-shadow:light-dark(0 8px 22px rgba(17,59,45,.07),0 10px 26px rgba(0,0,0,.34));transform:translateY(-1px)}
+.qnc-agent-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.qnc-agent-card-title{font-size:15px;font-weight:600;color:var(--qnc-studio-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.qnc-studio-agent-card:hover .qnc-agent-card-title{color:var(--qnc-studio-pine)}
+.qnc-studio .qnc-studio-favorite{width:26px;height:26px;padding:0;border:0;border-radius:7px;color:var(--qnc-studio-muted);opacity:.28;flex-shrink:0;transition:opacity .14s,background .14s,color .14s}
+.qnc-studio-agent-card:hover .qnc-studio-favorite,.qnc-studio .qnc-studio-favorite:focus-visible{opacity:.9}
+.qnc-studio .qnc-studio-favorite:hover{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);opacity:1}
+.qnc-studio .qnc-studio-favorite[aria-pressed="true"]{color:light-dark(#c69232,#e2b862);opacity:1}
+.qnc-agent-card-summary{margin:6px 0 0;font-size:12.5px;color:var(--qnc-studio-muted);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qnc-agent-card-foot{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qnc-agent-card-meta{font:11.5px/1.3 Consolas,ui-monospace,monospace;color:var(--qnc-studio-muted);opacity:.78;white-space:nowrap}
+.qnc-studio .qnc-agent-use-btn{padding:3px 7px;border:0;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--qnc-studio-pine);opacity:.72;gap:4px}
+.qnc-studio-agent-card:hover .qnc-agent-use-btn{opacity:1}
+.qnc-studio .qnc-agent-use-btn:hover{background:var(--qnc-studio-soft);opacity:1}
+.qnc-studio-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}.qnc-studio-tags span{padding:2px 8px;border-radius:6px;font-size:11px;color:var(--qnc-studio-muted);background:var(--qnc-studio-soft);overflow-wrap:anywhere}
+.qnc-studio-empty{border:1px dashed var(--qnc-studio-line);border-radius:14px;padding:44px 20px;text-align:center;background:light-dark(#fafcfa,#19201c);display:flex;flex-direction:column;align-items:center;gap:10px}.qnc-studio-empty>svg{color:var(--qnc-studio-pine);opacity:.7}.qnc-studio-empty h2{font-size:16px;font-weight:500}.qnc-studio-empty p{font-size:12.5px;color:var(--qnc-studio-muted)}
+.qnc-drafts-section{margin-top:26px}
+.qnc-studio .qnc-drafts-toggle{padding:6px 4px;border:0;background:transparent;color:var(--qnc-studio-muted);font-size:13px;font-weight:500;gap:7px}
+.qnc-studio .qnc-drafts-toggle:hover{color:var(--qnc-studio-ink);background:transparent}
+.qnc-studio .qnc-drafts-toggle svg{transition:transform .16s ease}
+.qnc-studio .qnc-drafts-toggle[aria-expanded="true"] svg{transform:rotate(90deg)}
+.qnc-drafts-count{font-size:11px;color:var(--qnc-studio-muted);opacity:.78;font-variant-numeric:tabular-nums}
+.qnc-drafts-card{margin-top:8px;background:var(--qnc-studio-paper);border:1px solid var(--qnc-studio-line);border-radius:12px;overflow:hidden}
+.qnc-draft-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--qnc-studio-line-soft);transition:background .12s}
+.qnc-draft-row:last-child{border-bottom:0}
+.qnc-draft-row:hover{background:light-dark(#f5f9f6,#222b26)}
+.qnc-studio .qnc-draft-main-btn{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:11px 14px;justify-content:space-between;gap:12px;text-align:left}
+.qnc-studio .qnc-draft-main-btn:hover{background:transparent}
+.qnc-draft-main-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.qnc-draft-main-left strong{font-size:13px;font-weight:500;color:var(--qnc-studio-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qnc-studio .qnc-draft-main-btn:hover .qnc-draft-main-left strong{color:var(--qnc-studio-pine)}
+.qnc-draft-plain-status{font-size:11.5px;color:var(--qnc-studio-muted);opacity:.82;white-space:nowrap}
+.qnc-draft-chev{color:var(--qnc-studio-muted);opacity:.75;display:inline-flex;flex-shrink:0;transition:color .12s,transform .12s}
+.qnc-studio .qnc-draft-main-btn:hover .qnc-draft-chev{color:var(--qnc-studio-pine);opacity:1;transform:translateX(2px)}
+.qnc-studio .qnc-draft-trash{width:28px;height:28px;padding:0;margin-right:10px;border:0;border-radius:7px;color:var(--qnc-studio-muted);flex-shrink:0;opacity:0;pointer-events:none;transition:opacity .13s,background .13s,color .13s}
+.qnc-draft-row:hover .qnc-draft-trash,.qnc-draft-row:focus-within .qnc-draft-trash{opacity:1;pointer-events:auto}
+.qnc-studio .qnc-draft-trash:hover{background:light-dark(#fbf1ef,#2f201e);color:light-dark(#9f463a,#e49186)}
 .qnc-studio-connecting{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--qnc-studio-muted);font-size:13px}
-.qnc-studio-detail{position:absolute;right:0;top:0;bottom:0;z-index:24;width:min(430px,100%);background:var(--qnc-studio-paper);border-left:1px solid var(--qnc-studio-line);box-shadow:-10px 0 32px #0000000a;padding:25px;overflow:auto}
-.qnc-studio-detail p{font-size:13px;line-height:1.9;color:var(--qnc-studio-muted);overflow-wrap:anywhere}.qnc-studio-detail dl{display:grid;grid-template-columns:52px minmax(0,1fr);gap:13px;font-size:12px;margin:25px 0}.qnc-studio-detail dt{color:var(--qnc-studio-muted)}.qnc-studio-detail dd{margin:0;overflow-wrap:anywhere}
-.qnc-studio-detail-rename{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}.qnc-studio-detail-rename input{width:100%;box-sizing:border-box;border:1px solid var(--qnc-studio-line);border-radius:8px;padding:8px 10px;background:transparent;color:inherit;font:inherit}.qnc-studio-detail-confirm{border:1px solid var(--qnc-studio-line);border-radius:10px;padding:12px;margin-bottom:16px}.qnc-studio-detail-confirm p{margin:0 0 10px;font-size:12px}
-.qnc-studio>.qnc-creator-side{position:absolute;right:0;top:0;bottom:0;z-index:26;width:min(380px,100%);box-shadow:-9px 0 30px #00000010}
+.qnc-studio-detail{position:absolute;right:0;top:0;bottom:0;z-index:24;width:min(404px,100%);background:var(--qnc-studio-paper);border-left:1px solid var(--qnc-studio-line);box-shadow:-12px 0 34px rgba(17,59,45,.09);padding:22px 24px;overflow:auto}
+.qnc-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.qnc-detail-head h2{margin:0;font-size:18px;font-weight:600;line-height:1.4;color:var(--qnc-studio-ink);overflow-wrap:anywhere}.qnc-studio .qnc-detail-head button{padding:5px;flex-shrink:0;color:var(--qnc-studio-muted)}
+.qnc-studio-detail p.qnc-detail-desc{font-size:13px;line-height:1.75;color:var(--qnc-studio-muted);overflow-wrap:anywhere}
+.qnc-detail-dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:11px 12px;font-size:12.5px;margin:20px 0 14px;align-items:center}.qnc-detail-dl dt{color:var(--qnc-studio-muted)}.qnc-detail-dl dd{margin:0;overflow-wrap:anywhere}
+.qnc-ver-pill{font:500 11px/1.3 Consolas,ui-monospace,monospace;padding:2px 7px;border-radius:5px;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-status-pill{display:inline-flex;padding:2px 8px;border-radius:999px;background:var(--qnc-studio-soft);border:1px solid var(--qnc-studio-pine-line);color:var(--qnc-studio-pine);font-size:11.5px;font-weight:500}
+.qnc-tech-disclosure{margin:6px 0 22px;font-size:12px;color:var(--qnc-studio-muted)}.qnc-tech-disclosure summary{cursor:pointer;user-select:none;padding:4px 0;opacity:.8}.qnc-tech-disclosure summary:hover{opacity:1;color:var(--qnc-studio-ink)}.qnc-tech-code{margin-top:6px;padding:8px 10px;border-radius:8px;background:light-dark(#fafcfa,#19201c);border:1px solid var(--qnc-studio-line);font:11px/1.5 Consolas,ui-monospace,monospace;word-break:break-all}
+.qnc-inline-box{border:1px solid var(--qnc-studio-line);border-radius:10px;background:light-dark(#fafcfa,#19201c);padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:9px}.qnc-inline-box input{width:100%;box-sizing:border-box;border:1px solid var(--qnc-studio-pine);border-radius:8px;padding:7px 10px;background:var(--qnc-studio-paper);color:inherit;font:inherit;font-size:13px;outline:0}.qnc-inline-box p{margin:0;font-size:12px;color:var(--qnc-studio-muted);line-height:1.55}
+.qnc-lib-head-actions .qnc-studio-primary{height:32px;padding:0 13px;font-size:12.5px}
+.qnc-detail-primary-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.qnc-detail-primary-row .qnc-studio-primary{height:34px;padding:0 12px;font-size:12.5px}
+.qnc-studio .qnc-btn-outline{height:34px;padding:0 12px;border:1px solid var(--qnc-studio-line);border-radius:8px;background:var(--qnc-studio-paper);color:var(--qnc-studio-ink);font-size:12.5px;font-weight:500}.qnc-studio .qnc-btn-outline:hover{border-color:var(--qnc-studio-pine-line);background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-detail-manage-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--qnc-studio-line-soft);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qnc-studio .qnc-detail-ghost{border:0;padding:5px 8px;border-radius:7px;font-size:12px;color:var(--qnc-studio-muted)}.qnc-studio .qnc-detail-ghost:hover{background:var(--qnc-studio-soft);color:var(--qnc-studio-pine)}
+.qnc-studio .qnc-detail-danger{color:light-dark(#9f463a,#e49186)}.qnc-studio .qnc-detail-danger:hover{background:light-dark(#fbf1ef,#2f201e);color:light-dark(#9f463a,#e49186)}
+.qnc-studio>.qnc-creator-side,.qnc-studio-main>.qnc-creator-side{position:absolute;right:0;top:0;bottom:0;z-index:26;width:min(380px,100%);box-shadow:-9px 0 30px #00000010}
+.qnc-save-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.qnc-save-field>span{font-size:12px;font-weight:500;color:var(--qnc-studio-muted)}
+.qnc-save-field input,.qnc-save-field textarea{width:100%;box-sizing:border-box;border:1px solid var(--qnc-studio-line);border-radius:9px;padding:8px 10px;background:var(--qnc-studio-bg);color:var(--qnc-studio-ink);font:inherit;font-size:13px;line-height:1.55;outline:0;resize:vertical}
+.qnc-save-field input:focus,.qnc-save-field textarea:focus{border-color:var(--qnc-studio-pine);background:var(--qnc-studio-paper)}
+.qnc-save-chips{display:flex;flex-wrap:wrap;gap:6px}
+.qnc-studio .qnc-save-chip{height:27px;padding:0 10px;border:1px solid var(--qnc-studio-line);border-radius:999px;background:var(--qnc-studio-bg);color:var(--qnc-studio-muted);font-size:12px;gap:5px}
+.qnc-studio .qnc-save-chip[data-selected="1"]{border-color:var(--qnc-studio-pine-line);background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);font-weight:500}
+.qnc-studio .qnc-save-chip[disabled]{opacity:.55;cursor:not-allowed}
+.qnc-save-success{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px 16px;gap:10px}
+.qnc-save-success-badge{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;background:var(--qnc-studio-soft);color:var(--qnc-studio-pine);border:1px solid var(--qnc-studio-pine-line);font-size:18px;font-weight:700}
+.qnc-save-success strong{font-size:15px;font-weight:600;color:var(--qnc-studio-ink)}
+.qnc-save-success small{font-size:12px;color:var(--qnc-studio-muted)}
 .qnc-root-studio .qnc-creator-alert{background:light-dark(#f8f0e8,#352b23);color:light-dark(#855532,#e5bf9c);border-color:light-dark(#e8d6c3,#6a503b);margin:10px 20px;padding:10px 13px;font-size:12px}
-@container(max-width:660px){.qnc-root-studio .qnc-header{padding:12px 18px 0;gap:8px}.qnc-root-studio .qnc-tabs{width:100%;justify-content:space-between;gap:8px}.qnc-root-studio .qnc-tab{font-size:12px;min-height:43px}.qnc-studio-welcome{padding:25px 20px 28px}.qnc-studio-welcome>h1{font-size:28px;letter-spacing:0}.qnc-studio-library{padding:27px 20px}.qnc-studio-agent-grid{grid-template-columns:1fr}.qnc-studio-page-head h1{font-size:25px}.qnc-studio-page-head .qnc-studio-primary{font-size:12px;padding:8px 10px}.qnc-studio-library-tools input{min-width:0;flex-basis:100%;max-width:none}.qnc-studio-filters{order:2}.qnc-studio-session-tools{padding:9px 14px 0}.qnc-studio-starters button{padding:5px;font-size:12px;gap:5px}.qnc-studio-under>.qnc-studio-link,.qnc-studio-under>.qnc-opt-trigger{margin-left:auto}}
-@container(max-width:380px){.qnc-studio-welcome>h1{font-size:25px}.qnc-studio-starters{width:100%;justify-content:space-between;gap:0}.qnc-studio-starters button{padding:4px 2px;font-size:11px}.qnc-studio-page-head{gap:10px}.qnc-studio-page-head h1{font-size:23px}.qnc-studio-agent-card{padding:18px}.qnc-opt-grid{grid-template-columns:1fr}}
+@container(max-width:660px){.qnc-root-studio .qnc-header{padding:12px 18px 0;gap:8px}.qnc-root-studio .qnc-tabs{width:100%;justify-content:space-between;gap:8px}.qnc-root-studio .qnc-tab{font-size:12px;min-height:43px}.qnc-studio-welcome{padding:25px 20px 28px}.qnc-studio-welcome h1{font-size:28px;letter-spacing:0}.qnc-studio-library{padding:24px 18px 36px}.qnc-studio-agent-grid{grid-template-columns:1fr}.qnc-studio-page-head h1{font-size:22px}.qnc-lib-search{width:100%}.qnc-studio-session-tools{padding:8px 14px 4px}.qnc-studio-session-tools[data-active-session="1"]{padding:8px 12px;gap:6px}}
+@container(max-width:480px){.qnc-detail-primary-row{grid-template-columns:1fr}}
+@container(max-width:380px){.qnc-studio-welcome h1{font-size:25px}.qnc-studio-page-head{gap:10px}.qnc-studio-page-head h1{font-size:21px}.qnc-studio-agent-card{padding:15px 16px}.qnc-opt-grid{grid-template-columns:1fr}}
 
 `
 
@@ -519,17 +633,37 @@ button.qnc-creator-record { cursor:pointer; }
     async function api(path, opts) {
       // Bound only the read-only summary. A timed-out mutation must never be
       // treated as if it had not happened or silently replayed.
-      const request=path==='/creator'&&(!opts?.method||opts.method==='GET')
+      const summary = path === '/creator' && (!opts?.method || opts.method === 'GET')
+      const request = summary
         ? {...opts,signal:opts?.signal?AbortSignal.any([opts.signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000)} : opts
       const res = await fetch('/api/qingnang-creator' + path, request)
-      const data = await res.json().catch(() => ({}))
+      let data
+      try { data = await res.json() }
+      catch (failure) {
+        if (summary && res.ok) {
+          // Fetch can return the headers before the deadline aborts the body.
+          request.signal.throwIfAborted()
+          if (failure?.name === 'SyntaxError') throw new SyntaxError(uiText('无法解析工作台状态响应'), {cause: failure})
+          throw failure
+        }
+        data = {}
+      }
+      if (summary && res.ok && (!Array.isArray(data?.agents) || !Array.isArray(data?.experiments))) {
+        throw new Error(uiText('创造状态格式不完整'))
+      }
       if (!res.ok) {
-        const error=new Error(data.error || `HTTP ${res.status}`)
+        const error=new Error(data?.error || `HTTP ${res.status}`)
+        if (path==='/creator/save' || path==='/creator/save-version') {
+          if (res.status===403 && data.saveDecision==='rejected') error.saveNotice='安装未获批准。临时版本已保留。'
+          if (res.status===409 && data.saveDecision==='cancelled') error.saveNotice='安装审批已取消。临时版本已保留。'
+        }
         if(path==='/creator/component-configuration' && data.code==='CONFIGURATION_HOST_CLOSED')Object.assign(error,{code:data.code,configurationSaved:data.configurationSaved===true?true:null,configurationCleared:data.configurationSaved===true&&data.configurationCleared===true,preparationMayHaveStarted:data.preparationMayHaveStarted===true})
         throw error
       }
       return data
     }
+    // A skipped write has no server response. JSON null can be a real response.
+    const POST_SKIPPED = Symbol('post-skipped')
     const post = async (path, body, canDispatch, cardToken) => {
       const headers = { 'content-type': 'application/json' }
       // All panel writes, including the retained legacy Profile UI, use the
@@ -537,7 +671,7 @@ button.qnc-creator-record { cursor:pointer; }
       // Submit a rendered service card with its Host generation's token.
       // A page reload can otherwise interrupt a preliminary token fetch.
       const csrfToken = cardToken || (await api('/creator')).csrfToken
-      if (canDispatch && !canDispatch()) return null
+      if (canDispatch && !canDispatch()) return POST_SKIPPED
       if (!csrfToken) throw new Error(uiText('连接已失效，请刷新后重试'))
       headers['x-qingnang-creator-csrf'] = csrfToken
       const result = await api(path, { method: 'POST', headers, body: JSON.stringify(body ?? {}), ...(path==='/creator/authorization'?{keepalive:true}:{}) })
@@ -549,6 +683,8 @@ button.qnc-creator-record { cursor:pointer; }
     }
 
     function fmtWhen(iso) { return iso ? String(typeof iso === 'number' ? new Date(iso).toISOString() : iso).replace('T', ' ').slice(0, 19) : '—' }
+    function fmtDate(iso) { const s = fmtWhen(iso); return s === '—' ? '' : s.slice(0, 10) }
+    function fmtShortDate(iso) { const d = fmtDate(iso); return d.length >= 10 ? d.slice(5, 10) : '' }
     function folderLabel(p) {
       if (typeof p !== 'string' || !p.trim()) return ''
       const clean = p.trim().replace(/[\\/]+$/, '')
@@ -1447,6 +1583,7 @@ button.qnc-creator-record { cursor:pointer; }
 
     /* ---------------- medical creator: native DSH conversation ---------------- */
     const CREATOR_PRESET_ID = 'qingnang-creator:medical-create'
+    const STANDARD_PRESET_ID = 'qingnang-creator:medical-research'
     const CREATOR_SLOT = 'qingnang.creator.conversation'
     const AGENT_SLOT = 'qingnang.creator.agent-conversation'
     const CREATOR_SERVICES = ['sessions', 'uiSession', 'conversation', 'uiConversation']
@@ -1463,9 +1600,21 @@ button.qnc-creator-record { cursor:pointer; }
       const latest = versions.at(-1)
       return experiment.latestVersionId && latest?.id !== experiment.latestVersionId ? undefined : latest
     }
+    const currentCreatorVersion = experiment => experiment?.mode==='optimize'
+      ? experiment.versions?.find(v=>v.id===experiment.currentVersionId &&
+          (v.application==='applied' || v.application==='temporary' && v.status==='accepted'))
+      : experiment?.versions?.filter(v=>v.application==='applied' ||
+          experiment.mode==='build' && v.application==='temporary' && v.status==='ready').at(-1)
     const creatorDraftStatus = experiment => {
       const version = creatorLatestVersion(experiment)
       if (version?.preflight?.status === 'failed' || version?.activation?.status === 'failed' || ['failed','attention-required','review-blocked','review-failed'].includes(experiment.status)) return uiText('未保存 · 待检查')
+      if (version?.application==='temporary') {
+        if (version.status==='accepted' || experiment.mode==='build' && version.status==='ready') return uiText('临时版本')
+        if (version.status==='rejected') return uiText('临时版本 · 未接受')
+        if (version.status==='ready') return uiText('临时版本 · 待评测')
+        if (version.status==='checking') return uiText('临时版本 · 检查中')
+        return uiText('临时版本') + ' · ' + creatorStatus(version.status)
+      }
       if (['staged','not-installed'].includes(experiment.status) || ['staged','not-installed'].includes(version?.status) || version?.application === 'not-installed') return uiText('未保存 · 待安装')
       // Historical application/ready receipts do not prove current registration.
       return !experiment.status || ['draft','ready','applied','accepted'].includes(experiment.status) ? uiText('未保存') : uiText('未保存') + ' · ' + creatorStatus(experiment.status)
@@ -1473,6 +1622,7 @@ button.qnc-creator-record { cursor:pointer; }
     const creatorStopMessage = reason => reason === 'model-quota-exhausted'
       ? uiText('模型额度不足，比较已暂停；已完成结果和当前版本已保留。')
       : reason === 'model-rate-limited' ? uiText('模型服务限流，比较已暂停；已完成结果和当前版本已保留。')
+      : reason === 'measurement-incomplete' ? uiText('评测未完成，本轮未采纳。')
       : reason === 'insufficient-evidence' ? uiText('提升证据不足，保留当前版本。')
       : reason === 'candidate-review-blocked' ? uiText('候选未通过预审拦截，已保留当前版本。')
       : reason === 'candidate-review-blocked-limit' ? uiText('连续多次预审未通过，已停止优化并保留当前版本。')
@@ -1481,6 +1631,7 @@ button.qnc-creator-record { cursor:pointer; }
     const creatorEvidence = value => ({
       'installed-unassessed': uiText('已安装 · 未评测'),
       'task-run-completed': uiText('已试用 · 未评测'),
+      'distilled-from-session': uiText('会话沉淀 · 已安装'),
       'baseline-checks-passed': uiText('基线检查通过 · 未声明改进'),
       'paired-improvement-on-declared-tasks': uiText('同批任务对比通过'),
       'accepted-on-declared-tasks': uiText('原任务检查通过 · 旧版记录'),
@@ -1488,23 +1639,45 @@ button.qnc-creator-record { cursor:pointer; }
     const errorText = error => String(error?.message || error)
 
     function CreatorIcon({ name, size = 18 }) {
-      const paths = {
-        arrow: 'M12 19V5m-6 6 6-6 6 6', close: 'm6 6 12 12M6 18 18 6',
-        book: 'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6',
-        workflow: 'M4 4h6v6H4zM14 14h6v6h-6zM7 10v7h7m3-13v6m-3-3h6',
-        improve: 'M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 14A8 8 0 0 1 6 18l-2-2m0 5v-5h5',
-        settings: 'M4 7h4m4 0h8M4 17h8m4 0h4M8 4v6m4 4v6',
-        history: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
-        chevron: 'm8 10 4 4 4-4', plus: 'M12 5v14M5 12h14',
-        shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3m-4 9 3 3 5-6',
-        folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z',
-        edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z',
-        trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
-        pin: 'M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z',
-        external: 'M14 4h6v6M10 14 20 4M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6',
-        check: 'm5 12 5 5L20 7',
+      if (name === 'dots') {
+        return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'currentColor', stroke: 'none', 'aria-hidden': true },
+          h('circle', { cx: 5, cy: 12, r: 1.5 }),
+          h('circle', { cx: 12, cy: 12, r: 1.5 }),
+          h('circle', { cx: 19, cy: 12, r: 1.5 }))
       }
-      return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: paths[name] || paths.plus }))
+      const icons = {
+        arrow: [['line', { x1: 12, y1: 19, x2: 12, y2: 5 }], ['polyline', { points: '6 11 12 5 18 11' }]],
+        arrowRight: [['line', { x1: 5, y1: 12, x2: 19, y2: 12 }], ['polyline', { points: '13 6 19 12 13 18' }]],
+        arrowLeft: [['line', { x1: 19, y1: 12, x2: 5, y2: 12 }], ['polyline', { points: '11 6 5 12 11 18' }]],
+        close: [['line', { x1: 6, y1: 6, x2: 18, y2: 18 }], ['line', { x1: 6, y1: 18, x2: 18, y2: 6 }]],
+        book: [['path', { d: 'M2.5 6.5A2.5 2.5 0 0 1 5 4h5a3 3 0 0 1 2 2v14a2.5 2.5 0 0 0-2-1H5a2.5 2.5 0 0 0-2.5 2Z' }], ['path', { d: 'M21.5 6.5A2.5 2.5 0 0 0 19 4h-5a3 3 0 0 0-2 2v14a2.5 2.5 0 0 1 2-1h5a2.5 2.5 0 0 1 2.5 2Z' }]],
+        workflow: [['rect', { x: 3.5, y: 3.5, width: 6.5, height: 6.5, rx: 1.5 }], ['rect', { x: 14, y: 14, width: 6.5, height: 6.5, rx: 1.5 }], ['path', { d: 'M6.8 10v4.2a2.8 2.8 0 0 0 2.8 2.8H14' }], ['line', { x1: 17.2, y1: 4.2, x2: 17.2, y2: 9.8 }], ['line', { x1: 14.4, y1: 7, x2: 20, y2: 7 }]],
+        improve: [['line', { x1: 4, y1: 8, x2: 12.8, y2: 8 }], ['line', { x1: 17.2, y1: 8, x2: 20, y2: 8 }], ['circle', { cx: 15, cy: 8, r: 2.1 }], ['line', { x1: 4, y1: 16, x2: 6.8, y2: 16 }], ['line', { x1: 11.2, y1: 16, x2: 20, y2: 16 }], ['circle', { cx: 9, cy: 16, r: 2.1 }]],
+        refresh: [['path', { d: 'M20 5v5h-5' }], ['path', { d: 'M20 10a8 8 0 0 0-14.9-3' }], ['path', { d: 'M4 19v-5h5' }], ['path', { d: 'M4 14a8 8 0 0 0 14.9 3' }]],
+        settings: [['line', { x1: 4, y1: 7, x2: 8.5, y2: 7 }], ['line', { x1: 13.5, y1: 7, x2: 20, y2: 7 }], ['circle', { cx: 11, cy: 7, r: 2.2 }], ['line', { x1: 4, y1: 17, x2: 10.5, y2: 17 }], ['line', { x1: 15.5, y1: 17, x2: 20, y2: 17 }], ['circle', { cx: 13, cy: 17, r: 2.2 }]],
+        history: [['path', { d: 'M3.5 12a8.5 8.5 0 1 0 2.5-6' }], ['polyline', { points: '3.5 4.5 3.5 8.5 7.5 8.5' }], ['polyline', { points: '12 7.5 12 12 15 14' }]],
+        chevron: [['polyline', { points: '6.5 9.5 12 15 17.5 9.5' }]],
+        chevronRight: [['polyline', { points: '9.5 6.5 15 12 9.5 17.5' }]],
+        plus: [['line', { x1: 12, y1: 5, x2: 12, y2: 19 }], ['line', { x1: 5, y1: 12, x2: 19, y2: 12 }]],
+        shield: [['path', { d: 'M12 2.8 4.5 5.8v5.4c0 4.9 3.2 8.7 7.5 10 4.3-1.3 7.5-5.1 7.5-10V5.8L12 2.8Z' }], ['path', { d: 'm9 12 2 2 4-4' }]],
+        folder: [['path', { d: 'M3.5 7A2.2 2.2 0 0 1 5.7 4.8h3.7a2 2 0 0 1 1.6.8l1 1.3a2 2 0 0 0 1.6.8h4.7A2.2 2.2 0 0 1 20.5 9.9v7.9a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2Z' }]],
+        edit: [['path', { d: 'M12 20h8.5' }], ['path', { d: 'M16.5 3.8a2.1 2.1 0 0 1 3 3L7.2 19l-4 1 1-4Z' }]],
+        trash: [['line', { x1: 4, y1: 7, x2: 20, y2: 7 }], ['path', { d: 'M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7' }], ['path', { d: 'M6 7l1 12a2 2 0 0 0 2 1.8h6a2 2 0 0 0 2-1.8l1-12' }], ['line', { x1: 10, y1: 11, x2: 10, y2: 16 }], ['line', { x1: 14, y1: 11, x2: 14, y2: 16 }]],
+        pin: [['path', { d: 'M12 17v4.5' }], ['path', { d: 'M9 4h6l-1 5.5 2.5 2.5v2H7.5v-2L10 9.5Z' }]],
+        external: [['polyline', { points: '15 4 20 4 20 9' }], ['line', { x1: 10, y1: 14, x2: 20, y2: 4 }], ['path', { d: 'M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5' }]],
+        check: [['polyline', { points: '5 12.5 9.5 17 19 7.5' }]],
+        sidebar: [['rect', { x: 3.5, y: 4.5, width: 17, height: 15, rx: 2.2 }], ['line', { x1: 9.5, y1: 4.5, x2: 9.5, y2: 19.5 }]],
+        search: [['circle', { cx: 11, cy: 11, r: 6.5 }], ['path', { d: 'm19.5 19.5-3.8-3.8' }]],
+        layers: [['polygon', { points: '12 3 21 7.5 12 12 3 7.5 12 3' }], ['polyline', { points: '3 12 12 16.5 21 12' }], ['polyline', { points: '3 16.5 12 21 21 16.5' }]],
+        spark: [['path', { d: 'M11 3.2 12.6 8a2.5 2.5 0 0 0 1.6 1.6L19 11.2l-4.8 1.6a2.5 2.5 0 0 0-1.6 1.6L11 19.2l-1.6-4.8a2.5 2.5 0 0 0-1.6-1.6L3 11.2l4.8-1.6A2.5 2.5 0 0 0 9.4 8L11 3.2Z' }], ['path', { d: 'M19 3.5v3' }], ['path', { d: 'M17.5 5h3' }]],
+        chart: [['path', { d: 'M4 4v16h16' }], ['line', { x1: 8.5, y1: 14, x2: 8.5, y2: 17 }], ['line', { x1: 12.5, y1: 10.5, x2: 12.5, y2: 17 }], ['line', { x1: 16.5, y1: 7.5, x2: 16.5, y2: 17 }]],
+        flask: [['path', { d: 'M10 3v5.6L4.6 17.7A2 2 0 0 0 6.3 20.5h11.4a2 2 0 0 0 1.7-2.8L14 8.6V3' }], ['line', { x1: 8.5, y1: 3, x2: 15.5, y2: 3 }], ['path', { d: 'M7 14.5h10' }]],
+        star: [['path', { d: 'm12 3.5 2.55 5.2 5.75.85-4.15 4.05.98 5.75L12 16.65l-5.13 2.7.98-5.75L3.7 9.55l5.75-.85L12 3.5Z' }]],
+        starFilled: [['path', { d: 'm12 3.5 2.55 5.2 5.75.85-4.15 4.05.98 5.75L12 16.65l-5.13 2.7.98-5.75L3.7 9.55l5.75-.85L12 3.5Z' }]],
+      }
+      const shapes = icons[name] || icons.plus
+      return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: name === 'starFilled' ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: 1.65, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        shapes.map(([tag, attrs], index) => h(tag, { key: index, ...attrs })))
     }
 
 
@@ -1552,7 +1725,14 @@ button.qnc-creator-record { cursor:pointer; }
         if (typeof ctx.slots.subscribe !== 'function') missing.push(uiText('slots.subscribe() 插槽生命周期'))
         const wsItems = ctx.uiWorkspace?.workspaces?.list?.getSnapshot?.()?.items
         const hostWorkspaces = Array.isArray(wsItems) ? wsItems.filter(w => typeof w?.path === 'string' && w.path.trim()).map(w => ({ workspaceId: String(w.workspaceId || w.path), path: w.path.trim(), title: typeof w.title === 'string' ? w.title.trim() : '' })) : []
-        snapshot = { available: !disposed && missing.length === 0, missing, generation, canPickDirectory: typeof ctx.uiWorkspace?.pickDirectory === 'function', hostWorkspaces, sessionRows: Object.entries(sessions?.list?.getSnapshot?.()?.byId || {}).map(([sessionId, row]) => ({ ...row, sessionId })) }
+        const sessionList = sessions?.list?.getSnapshot?.()
+        snapshot = {
+          available: !disposed && missing.length === 0, missing, generation,
+          canPickDirectory: typeof ctx.uiWorkspace?.pickDirectory === 'function', hostWorkspaces,
+          // A pending list can already contain partial rows. A ready list can be empty.
+          sessionListReady: isSessionListReady(sessionList),
+          sessionRows: Object.entries(sessionList?.byId || {}).map(([sessionId, row]) => ({ ...row, sessionId })),
+        }
         for (const listener of listeners) listener()
       }
       const source = {
@@ -1593,6 +1773,9 @@ button.qnc-creator-record { cursor:pointer; }
         if (result?.ok === true && typeof result.value?.sessionId === 'string' && result.value.sessionId) return result.value.sessionId
         throw new Error(result?.error?.message || uiText('Host 未能创建会话；原草稿已保留。'))
       }
+      function isSessionListReady(list) {
+        return list?.phase === 'ready' && list.byId != null && typeof list.byId === 'object' && !Array.isArray(list.byId)
+      }
       const openPreset = async ({ sessionId, cwd, presetId, signal }) => {
           publish()
           if (!snapshot.available) throw new Error((uiText("当前 Host 缺少：") + (snapshot.missing.join('；')) + ""))
@@ -1609,7 +1792,11 @@ button.qnc-creator-record { cursor:pointer; }
           if (id) {
             await sessions.refresh()
             assertCurrent()
-            const listed = sessions.list.getSnapshot().byId[id]
+            // DSH resolves refresh() on a failed first pull too. Only a ready
+            // snapshot can confirm that a remembered session is gone.
+            const list = sessions.list.getSnapshot()
+            if (!isSessionListReady(list)) throw new Error(uiText('会话列表暂不可用，请重新连接。'))
+            const listed = list.byId[id]
             if (!listed) {
               const error = new Error(uiText('上次的智能体会话已不存在，请新建会话'))
               error.code = 'missing-session'
@@ -1625,7 +1812,11 @@ button.qnc-creator-record { cursor:pointer; }
             id = createdSessionId(await sessions.create({ cwd, agentPreset: presetId }))
             assertCurrent()
           }
-          const reference = sessions.retain(id, { source: 'qingnangCreator', signal })
+          // Newer DSH hosts keep the event connection and conversation view
+          // separately. Without this facet the composer works but chat stays empty.
+          const reference = sessions.retain(id, {
+            source: 'qingnangCreator', facets: { conversation: true }, signal,
+          })
           references.add(reference)
           try {
             await reference.ready
@@ -1665,6 +1856,7 @@ button.qnc-creator-record { cursor:pointer; }
           await sessions.refresh()
           if(disposed || generation!==startedGeneration || services.get('sessions')!==sessions)throw new Error(uiText('Host 会话服务已更换，请重试'))
           publish()
+          if (!snapshot.sessionListReady) throw new Error(uiText('会话列表暂不可用，请重新连接。'))
         },
         async send({ reference, presetId, text }) {
           if (disposed || !references.has(reference)) throw new Error(uiText('会话连接已失效，请重新连接'))
@@ -1684,7 +1876,7 @@ button.qnc-creator-record { cursor:pointer; }
           } finally { sending.delete(reference) }
         },
         open(args) {
-          if (args.presetId !== CREATOR_PRESET_ID) return Promise.reject(new Error((uiText("创造预设配置不匹配：") + (args.presetId || uiText('未配置')) + "")))
+          if (![CREATOR_PRESET_ID, STANDARD_PRESET_ID].includes(args.presetId)) return Promise.reject(new Error((uiText("创造预设配置不匹配：") + (args.presetId || uiText('未配置')) + "")))
           return openPreset(args)
         },
         openPreset,
@@ -1751,7 +1943,34 @@ button.qnc-creator-record { cursor:pointer; }
       const missing = required.filter(name => typeof props[name] !== 'function')
       if (typeof props.expectedPresetId !== 'string' || !props.expectedPresetId.trim()) missing.push(uiText('expectedPresetId 目标预设'))
       if (missing.length) return h('div', { className: 'qnc-creator-alert', role: 'alert' }, (uiText("Host 会话插槽缺少：") + (missing.join('、')) + ""))
+      if (props.approvalOnly) {
+        if (typeof props.useSessionStatus !== 'function') return h('p', { role: 'alert' }, uiText('请回到原会话处理安装审批。'))
+        return h(LibrarySaveApproval, props)
+      }
       return h(CreatorConversationBody, props)
+    }
+
+    // The workbench owns workspace selection. A hidden native Hero must
+    // never adopt another session or transfer the current draft.
+    function embeddedConversationProps() {
+      return { variant: 'embedded', phase: 'active', hero: false, onWorkspaceSelected: async () => {} }
+    }
+
+    // A library save has no chat on screen. Show only the owning session's
+    // native approval for this version, never its draft or a different tool.
+    function LibrarySaveApproval(props) {
+      const { ownerSessionId, id, versionId } = props.approvalOnly
+      const pending = props.useSessionStatus(rows => rows.get(ownerSessionId)?.pendingInteraction)
+      const preset = props.useProjection('agentPreset')
+      const container = useRef(null)
+      useEffect(() => { container.current?.scrollIntoView({ block: 'nearest' }) }, [pending])
+      const prefix = `prompt-save-${id}-${versionId}-`
+      if (!pending || preset !== props.expectedPresetId || pending.sessionId !== ownerSessionId ||
+          pending.kind !== 'approval' || pending.toolName !== 'plugin_manager' ||
+          typeof pending.callId !== 'string' || !pending.callId.startsWith(prefix) ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending.callId.slice(prefix.length))) return null
+      return h('div', { ref: container, className: 'qnc-studio-composer' },
+        props.renderFactorySlot('conversation.content', embeddedConversationProps(), { slots: { views: CreatorEmptyViews } }))
     }
 
     function CreatorConversationBody(props) {
@@ -1772,143 +1991,427 @@ button.qnc-creator-record { cursor:pointer; }
 
     // History belongs to a real conversation or an explicitly selected library
     // entry. Never infer identity from a label, timestamp, or the newest agent.
+    function workbenchTarget(view, agent) {
+      if (view === 'agent' && agent) return { ...agent, kind: 'agent' }
+      // Only a resumed legacy conversation keeps the direct-research preset.
+      if (view === 'standard') return { presetId: STANDARD_PRESET_ID, name: uiText('标准研究'), kind: 'standard' }
+      return { presetId: CREATOR_PRESET_ID, name: uiText('工作台'), kind: 'creator' }
+    }
+
     function studioRecordsScope(data, {library, selectedId, sessionId, presetId, kind}) {
       const all = Array.isArray(data?.experiments) ? data.experiments : [], agents = Array.isArray(data?.agents) ? data.agents : []
       let experiments = [], activeVersionId = null
       if (library) experiments = selectedId ? all.filter(item=>item.id===selectedId) : []
-      else if (sessionId && kind === 'creator') experiments = all.filter(item=>item.ownerSessionId===sessionId)
+      else if (sessionId && (kind === 'creator' || kind === 'standard')) experiments = all.filter(item=>item.ownerSessionId===sessionId)
       else if (sessionId && kind === 'agent' && presetId) {
-        const matches=all.flatMap(item=>(item.versions||[]).filter(version=>version.presetId===presetId).map(version=>({item,versionId:version.id})))
-        // Compatibility with older summaries: an exact saved-preset match is
-        // safe; an old running version needs the new per-version presetId.
-        if (!matches.length) for (const agent of agents.filter(row=>row.presetId===presetId)) {
-          const item=all.find(row=>row.id===agent.id)
-          if(item)matches.push({item,versionId:agent.version})
+        const owned = all.filter(item => item.ownerSessionId === sessionId)
+        if (owned.length) experiments = owned
+        else {
+          const matches=all.flatMap(item=>(item.versions||[]).filter(version=>version.presetId===presetId).map(version=>({item,versionId:version.id})))
+          // Compatibility with older summaries: an exact saved-preset match is
+          // safe; an old running version needs the new per-version presetId.
+          if (!matches.length) for (const agent of agents.filter(row=>row.presetId===presetId)) {
+            const item=all.find(row=>row.id===agent.id)
+            if(item)matches.push({item,versionId:agent.version})
+          }
+          if (matches.length===1) { experiments=[matches[0].item]; activeVersionId=matches[0].versionId }
         }
-        if (matches.length===1) { experiments=[matches[0].item]; activeVersionId=matches[0].versionId }
       }
       experiments=experiments.slice().sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))
-      const ids=new Set(experiments.map(item=>item.id)), selection=ids.has(selectedId)?selectedId:experiments[0]?.id??null
-      return {data:{experiments,agents:agents.filter(item=>ids.has(item.id))},selectedId:selection,activeVersionId}
+      const ids = new Set(experiments.map(item=>item.id))
+      const selected = experiments.find(item=>item.id===selectedId) ?? experiments[0]
+      if (!library && kind === 'agent' && sessionId && selected?.ownerSessionId === sessionId) {
+        activeVersionId = currentCreatorVersion(selected)?.id ?? (selected.versions?.length ? null : selected.currentVersionId ?? null)
+      }
+      return {data:{experiments,agents:agents.filter(item=>ids.has(item.id))},selectedId:selected?.id ?? null,activeVersionId}
     }
 
-    function CreatorRecords({ data, selectedId, onSelect, detail, detailError, activeVersionId, onRetryDetail, onStartAgent, canStartAgent, onClose, onResumeOwner, canResumeOwner, onSaveVersion, savingVersionId, versionSaveNotice, onRefreshVersions, libraryActionBusy }) {
+    function latestVersionTask(data, sessionId, experiment, version) {
+      if (!sessionId || !version || experiment?.ownerSessionId !== sessionId) return null
+      return (data?.taskRuns || []).filter(run => run.ownerSessionId === sessionId &&
+        run.experimentId === experiment.id && run.versionId === version.id)
+        .sort((a,b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0] ?? null
+    }
+
+    function taskReviewLabel(review) {
+      if (!Number.isInteger(review?.round) || review.round<0) return null
+      const result=review.round ? uiText('答复已复核，修订 {n} 次').replace('{n}',review.round) : uiText('答复已复核，未修订')
+      return [result,review.hasIssues && uiText('交付项待核对'),review.toolFailures && uiText('有工具报错')].filter(Boolean).join(' · ')
+    }
+
+    // Keep the comparison local to this experiment and its declared parent.
+    // A prepared component is not necessarily bound, and binding is not usage.
+    function versionComponents(version) {
+      const spec=version?.bundle?.spec
+      const entries=version?.componentReview?.entries
+      if (!Array.isArray(entries) && !spec) return null
+      const rows=new Map()
+      const add=(id,status,kind,reason,config,group='entry')=>{
+        if (typeof id!=='string' || !id) return
+        const key=group+':'+id
+        const prev=rows.get(key)
+        const kinds=prev?.kinds ?? [], configs=prev?.configs ?? []
+        if (kind) { kinds.push(kind); configs.push(config ?? null) }
+        rows.set(key,{id,key,status,reason:reason || prev?.reason,kinds,configs})
+      }
+      for (const entry of spec?.entries || []) add(entry.id ?? entry.entryId,'source-only',null,entry.note)
+      for (const entry of entries || []) add(entry.entryId,entry.status,null,entry.reason)
+      for (const [key,kind] of [['skills','Skill'],['mcps','MCP'],['clis','CLI'],['bindings',uiText('工具')]])
+        for (const binding of spec?.[key] || []) add(binding.entryId,'bound-in-spec',kind,binding.purpose,binding)
+      for (const tool of spec?.tools || []) add(tool,'bound-in-spec','DSH',null,spec.toolConfigs?.[tool],'tool')
+      for (const plugin of spec?.customPlugins || []) add(plugin.name,'bound-in-spec',plugin.phase,null,[plugin.config,spec.dependencies?.[plugin.name]],plugin.phase)
+      for (const service of spec?.externalServices || []) add(service.label,'bound-in-spec',uiText('外部服务'),null,service.tools,'service')
+      return rows
+    }
+
+    function sameConfiguration(a,b) {
+      if (a===b) return true
+      if (!a || !b || typeof a!=='object' || typeof b!=='object' || Array.isArray(a)!==Array.isArray(b)) return false
+      const keys=Object.keys(a)
+      return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwn(b,k) && sameConfiguration(a[k],b[k]))
+    }
+
+    function VersionComponents({version,parent}) {
+      const items=versionComponents(version), base=versionComponents(parent)
+      if (!items) return h('small',null,uiText('未记录组件配置'))
+      const state=entry=>[...entry.kinds,({'bound-in-spec':pendingInstallation(version)?uiText('已配置'):uiText('已装配'),'prepared-but-unbound':uiText('待接入'),'source-only':uiText('仅作来源')})[entry.status] || uiText('未记录')].join(' · ')
+      const changes=[]
+      if (base) {
+        for (const {id,key} of items.values()) {
+          const entry=items.get(key), previous=base.get(key)
+          if (!previous) changes.push('+ '+id+' · '+state(entry))
+          else if (state(previous)!==state(entry)) changes.push(id+' · '+state(previous)+' → '+state(entry))
+          else if (!sameConfiguration(previous.configs,entry.configs)) changes.push(id+' · '+uiText('配置已变更'))
+        }
+        for (const [key,entry] of base) if (!items.has(key)) changes.push('− '+entry.id)
+      }
+      if (!items.size && !changes.length) return h('small',null,uiText('未配置组件'))
+      return h('details',null,
+        h('summary',null,uiText('组件清单'),' · ',items.size,base ? (changes.length ? ' · '+uiText('变更 {n} 项').replace('{n}',changes.length) : ' · '+uiText('与父版相同')) : null),
+        changes.length ? h(React.Fragment,null,
+          h('div',{className:'qnc-d-sec-title'},uiText('对比父版'),' ',parent.id),
+          changes.map((line,i)=>h('p',{key:i},line))) : null,
+        items.size ? h('div',{className:'qnc-d-sec-title'},uiText('本版配置')) : null,
+        [...items.values()].map(entry=>h('div',{key:entry.key,className:'qnc-d-flat-row'},
+          h('div',{className:'qnc-d-flat-left'},h('strong',null,entry.id),h('small',null,state(entry)),
+            entry.reason ? h('span',{className:'qnc-component-note'},entry.reason) : null))))
+    }
+
+    function libraryVersionState(detail, version, agents) {
+      const presetId = version.presetId || version.bundle?.presetId
+      const availability = Array.isArray(detail.versionAvailability)
+        ? detail.versionAvailability.find(row => row.versionId === version.id && row.presetId === presetId) : null
+      const saved = agents.some(agent => agent.id === detail.id && agent.version === version.id && agent.presetId === presetId)
+      const digest = version.bundle?.digest
+      const digestMatches = typeof digest === 'string' && !!digest && availability?.bundleDigest === digest
+      const canSave = Boolean(presetId && availability?.status === 'available' && availability.canSave === true && digestMatches && !saved)
+      return { presetId, availability, saved, digestMatches, canSave }
+    }
+
+    function workbenchSaveTarget(experiment, version, task, agents) {
+      if (!experiment || !version?.presetId || !version.bundleDigest || task?.status!=='completed' ||
+          task.experimentId!==experiment.id || task.versionId!==version.id ||
+          task.ownerSessionId!==experiment.ownerSessionId || version.preflight?.status!=='passed' ||
+          (experiment.mode==='optimize' ? version.status!=='accepted' : version.status!=='ready') ||
+          !['applied','temporary'].includes(version.application) ||
+          agents.some(a=>a.id===experiment.id && a.version===version.id)) return null
+      return {id:experiment.id,ownerSessionId:experiment.ownerSessionId,versionId:version.id,presetId:version.presetId,
+        digest:version.bundleDigest,requiresInstall:version.application==='temporary'}
+    }
+
+    function recordVersionId(experiment) {
+      return experiment?.mode === 'build'
+        ? experiment.latestVersionId ?? experiment.versions?.at(-1)?.id
+        : experiment?.currentVersionId
+    }
+
+    function pendingInstallation(version) {
+      return version?.status === 'staged' || version?.application === 'not-installed'
+    }
+
+    function startupNotice(version) {
+      if (!version) return null
+      if (pendingInstallation(version)) return {label:uiText('待安装')}
+      if (!['applied','temporary'].includes(version.application)) return null
+      if (version.status === 'checking') return {label:uiText('启动检查中')}
+      const check = version.preflight
+      const canRecheck = !version.quarantine && !['running','evaluating'].includes(version.status)
+      if (!check) return {label:uiText('启动待检查'), canRecheck}
+      if (check.status === 'failed') return {
+        label:uiText('启动检查未通过'), canRecheck,
+        reason:check.error || check.runtimeError?.message || check.missing?.join('、'),
+      }
+      if (check.status === 'deferred') return {label:uiText('启动检查已暂缓')}
+      if (version.compatibility?.issues?.includes('startup-recheck-needed')) return {label:uiText('启动需复检'), canRecheck}
+      return null
+    }
+
+    function SaveAgentButton({requiresInstall, saving, disabled, onSave, ...props}) {
+      const dialog=useRef(null)
+      const blocked=!!saving || !!disabled
+      return h(React.Fragment,null,
+        h('button',{...props,type:'button',disabled:blocked,'aria-haspopup':requiresInstall?'dialog':undefined,
+          onClick:()=>requiresInstall ? dialog.current.showModal() : onSave()},
+          uiText(saving?'正在保存…':'保存智能体')),
+        requiresInstall ? h('dialog',{ref:dialog,className:'qnc-save-dialog','aria-label':uiText('保存智能体'),
+          onKeyDown:event=>event.stopPropagation()},
+          uiText('保存时会将智能体安装到本机 DSH。'),
+          h('div',{className:'qnc-studio-actions'},
+            h('button',{type:'button',onClick:()=>dialog.current.close()},uiText('取消')),
+            h('button',{type:'button',className:'qnc-studio-primary',disabled:blocked,
+              onClick:()=>{dialog.current.close();onSave()}},uiText('保存智能体')))) : null)
+    }
+
+    function CreatorRecords({ data, reviewForVersion, selectedId, onSelect, detail, detailError, activeVersionId, onRetryDetail, onStartAgent, canStartAgent, onClose, onBack, onResumeOwner, canResumeOwner, onSaveVersion, savingVersionId, versionSaveNotice, saveApproval, onRefreshVersions, libraryActionBusy, drawerTab = 'versions', onChangeTab, showComponentsTab = false, componentRows = [], componentJobsError = false, componentBusy = null, onComponentAction, onBindComponent, onConfigured, sessionId = null, currentVersion = null, latestTask = null, onRecheck, needsConfigCount = 0, activeComponentCount = 0, currentSaveRequest = null, onDecideSave, saving = null }) {
       const experiments = Array.isArray(data?.experiments) ? data.experiments : []
       const agents = Array.isArray(data?.agents) ? data.agents : []
       const versions = Array.isArray(detail?.versions) ? detail.versions : []
       const attempts = Array.isArray(detail?.attempts) ? detail.attempts : []
       const [launchError, setLaunchError] = useState(null)
+      const showVersionsTab = !showComponentsTab || experiments.some(e=>e.versions?.length || e.currentVersionId || e.latestVersionId)
+      const tab = showComponentsTab && (!showVersionsTab || drawerTab==='components') ? 'components' : 'versions'
       const contract = detail?.contract
       const evaluation = contract?.evaluation
       const recorded = value => value === undefined ? uiText('未记录') : String(value)
       const percentage = value => typeof value === 'number' ? String(Number((value * 100).toPrecision(12))) : uiText('未记录')
+      const fmtScore = value => typeof value === 'number' && Number.isFinite(value) ? `${Math.round(value * 100)}%` : null
       // Read only these public frozen fields; never render tasks or evaluator rules.
       const runSettings = detail?.mode !== 'build' && contract ? [
         ['最多尝试轮数', contract.maxRounds === null ? uiText('不限') : recorded(contract.maxRounds)],
-        ['连续无提升轮数', recorded(contract.patience)],
-        ['单任务时限（分钟）', contract.timeoutMs === null ? uiText('不限') : contract.timeoutMs === undefined ? uiText('未记录') : String(contract.timeoutMs / 60000)],
-        ['每例重复次数', recorded(evaluation?.repetitions)],
+        ['无提升停止（轮）', recorded(contract.patience)],
+        ['单任务时限（分）', contract.timeoutMs === null ? uiText('不限') : contract.timeoutMs === undefined ? uiText('未记录') : String(Math.round(contract.timeoutMs / 60000))],
+        ['每例重复', recorded(evaluation?.repetitions)],
         ['最低验收分（%）', evaluation?.qualityFloor === null ? uiText('无门槛') : percentage(evaluation?.qualityFloor)],
-        ['质量提升判定（百分点）', percentage(evaluation?.minGain)],
-        ['允许修改', contract.allowedChanges === undefined ? uiText('自动') : Array.isArray(contract.allowedChanges) ? contract.allowedChanges.map(value => uiText(({prompts:'提示词','domain-resources':'领域资源','runtime-controls':'运行控制'})[value] || value)).join(' / ') || uiText('未记录') : uiText('未记录')],
+        ['最小提升（%）', percentage(evaluation?.minGain)],
+        ['修改范围', contract.allowedChanges === undefined ? uiText('自动') : Array.isArray(contract.allowedChanges) ? contract.allowedChanges.map(value => uiText(({prompts:'提示词','domain-resources':'领域资源','runtime-controls':'运行控制'})[value] || value)).join(' / ') || uiText('未记录') : uiText('未记录')],
       ] : null
-      return h('aside', { className: 'qnc-creator-side', 'aria-label': uiText('实验与医学智能体') },
-        h('div', { className: 'qnc-creator-side-head' }, h('span', null, uiText('版本记录')),
-          h('button', { className: 'qnc-creator-icon-button', 'aria-label': uiText('收起版本记录'), onClick: onClose }, h(CreatorIcon, { name: 'close' }))),
-        h('section', null, h('h4', null, uiText('创造与改进记录')),
-          experiments.length ? experiments.map(experiment => {
-            const recordVersion = activeVersionId || (experiment.mode === 'build' ? experiment.latestVersionId : experiment.currentVersionId)
-            return h('button', {
-              key: experiment.id, className: 'qnc-creator-record', 'data-active': selectedId === experiment.id ? '1' : '0',
-              onClick: () => onSelect(experiment.id),
-            },
-            h('span', { className: 'qnc-creator-record-title' }, `${experiment.name || experiment.id}${recordVersion ? ` · ${recordVersion}` : ''}`,
-              h('span', { className: 'qnc-creator-tag' }, creatorStatus(experiment.status))),
-            experiment.mode === 'build' ? h('div', { className: 'qnc-muted' }, uiText('创建')) : h('div', { className: 'qnc-muted' }, (uiText("优化尝试 ") + (Array.isArray(experiment.attempts) ? experiment.attempts.length : (experiment.attempts ?? 0)) + " / " + (experiment.maxRounds === null ? uiText('不限') : experiment.maxRounds ?? 3) + uiText(" 轮"))),
-            h('div', { className: 'qnc-muted' }, `${activeVersionId ? uiText('本会话使用版本') : experiment.mode === 'build' ? uiText('当前版本') : uiText('当前接受版本')}${uiText('：')}${recordVersion || uiText('尚无')}`),
-            h('div', { className: 'qnc-muted' }, fmtWhen(experiment.updatedAt)))
-          })
-            : h('div', { className: 'qnc-muted' }, uiText('在对话中描述任务，调度者建立实验后会显示在这里。')),
-          detailError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, detailError, onRetryDetail ? h('button',{onClick:onRetryDetail},uiText('重试')) : null) : null,
-          selectedId && !detail && !detailError ? h('p', { className: 'qnc-muted' }, uiText('读取版本与尝试历史…')) : null,
-          detail ? h('div', { className: 'qnc-creator-record' },
-            h('b', null, `${detail.name || detail.id || selectedId}${(activeVersionId || (detail.mode === 'build' ? versions[versions.length - 1]?.id : detail.currentVersionId)) ? ` · ${activeVersionId || (detail.mode === 'build' ? versions[versions.length - 1]?.id : detail.currentVersionId)}` : ''}`),
-            onResumeOwner ? h('button', { className:'qnc-btn', disabled:libraryActionBusy || !canResumeOwner || !detail.ownerSessionId, onClick:onResumeOwner }, uiText('继续对话')) : null,
-            onRefreshVersions ? h('button', { className:'qnc-btn', disabled:libraryActionBusy, onClick:onRefreshVersions }, uiText('刷新可用性')) : null,
-            versionSaveNotice ? h('p', { role:versionSaveNotice.error?'alert':'status' }, messageText(versionSaveNotice.message), versionSaveNotice.refresh ? h('button', { onClick:onRefreshVersions }, uiText('刷新列表')) : null) : null,
-            creatorStopMessage(detail.stopReason) ? h('p', { className: 'qnc-muted', role: 'status' }, creatorStopMessage(detail.stopReason)) : null,
-            h('div', { className: 'qnc-muted' }, `${activeVersionId ? uiText('本会话使用版本') : detail.mode === 'build' ? uiText('当前版本') : uiText('当前接受版本')}${uiText('：')}${activeVersionId || (detail.mode === 'build' ? versions[versions.length - 1]?.id : detail.currentVersionId) || uiText('尚无')}`),
-            runSettings ? h('details', { className: 'qnc-creator-run-settings' }, h('summary', null, uiText('本次设置')),
-              h('ul', { className: 'qnc-creator-history' }, runSettings.map(([label,value]) => h('li', { key:label }, uiText(label), uiText('：'), value)))) : null,
-            h('h4', { style: { marginTop: 12 } }, uiText('版本历史')),
-            versions.length ? h('ul', { className: 'qnc-creator-history' }, versions.map((version, index) => {
-              const presetId=version.presetId || version.bundle?.presetId
-              const availability=Array.isArray(detail.versionAvailability)?detail.versionAvailability.find(row=>row.versionId===version.id && row.presetId===presetId):null
-              const saved=agents.some(agent=>agent.id===detail.id && agent.version===version.id && agent.presetId===presetId)
-              const digestMatches=typeof version.bundle?.digest==='string' && !!version.bundle.digest && availability?.bundleDigest===version.bundle.digest
-              const canSave=availability?.status==='available' && availability.canSave===true && digestMatches && !saved
-              return h('li', { key: version.id || index },
-              h('b', null, version.id || (uiText("版本 ") + (index + 1) + "")),
-              version.id === (activeVersionId || (detail.mode === 'build' ? versions[versions.length - 1]?.id : detail.currentVersionId)) ? (activeVersionId ? uiText(' · 本会话使用') : detail.mode === 'build' ? uiText(' · 当前版本') : uiText(' · 当前接受版本')) : '',
-              h('div', null, creatorStatus(version.status || (version.accepted ? 'accepted' : null))),
-              version.parentId ? h('div', null, (uiText("父代：") + (version.parentId) + "")) : null,
-              onSaveVersion ? h('div', { className:'qnc-creator-version-availability' },
-                h('div', { role:'status' }, uiText(({available:'当前已注册','not-installed':'当前未安装',unavailable:'当前不可用','check-failed':'可用性检查失败'})[availability?.status] || '可用性待核对'), saved ? ' · '+uiText('已保存') : ''),
-                availability?.reason ? h('small', null, uiText(({
-                  'not-installed':'此版本尚未安装。',
-                  PRESET_NOT_REGISTERED:'预设当前未加载，请继续原对话核对安装。',
-                  GENERATED_SOURCE_CONTRACT_FAILED:'旧版工具声明需要修复，请继续原对话。',
-                  'startup-check-failed':'启动检查未通过，请继续原对话修复。',
-                  quarantined:'安装失败后已停用，请继续原对话修复。',
-                  'output-only':'此版本仅修复任务产物，不能保存为智能体。',
-                  'version-not-accepted':'此候选未被接受，可保存其他可用版本。',
-                  overridden:'预设配置被覆盖，请继续原对话核对。',
-                  'restart-required':'安装后尚需重启生效。',
-                })[availability.reason] || '版本检查未通过，请继续原对话核对。')) : null,
-                availability && availability.canSave!==true && !saved ? h('small', null, uiText('此版本不可保存')) : null,
-                availability?.canSave===true && !version.bundle?.digest ? h('small', null, uiText('保存信息不完整，请刷新重试。')) : null,
-                availability?.canSave===true && version.bundle?.digest && !digestMatches ? h('small', null, uiText('版本信息已变化，请刷新后保存。')) : null,
-                canSave ? h('button', { className:'qnc-btn', disabled:libraryActionBusy || !!savingVersionId, onClick:()=>onSaveVersion(version.id) }, savingVersionId===version.id?uiText('正在保存…'):uiText('保存到我的智能体')) : null) : null)
-            }))
-              : h('p', { className: 'qnc-muted' }, uiText('尚未保存版本')),
-            detail.mode !== 'build' ? h('h4', null, uiText('同批比较与决策')) : null,
-            detail.mode === 'build' ? null : attempts.length ? h('ul', { className: 'qnc-creator-history' }, attempts.map((attempt, index) => h('li', { key: attempt.id || index },
-              h('b', null, (uiText("第 ") + (attempt.round ?? index + 1) + uiText(" 轮 · ") + (creatorStatus(attempt.status || attempt.decision?.status)) + "")),
-              h('div', null, (uiText("候选：") + (attempt.candidateId || attempt.candidateVersionId || attempt.versionId || uiText('未记录')) + "")),
-              attempt.modelStage?h('small',null,uiText('模型阶段'),' ',attempt.modelStage.index,' · ',attempt.modelStage.provider,'/',attempt.modelStage.model,attempt.modelStage.changed?' · '+uiText('模型已切换，本阶段重新配对比较'):''):null,
-              h('details', null, h('summary', null, uiText('查看比较证据与决策')),
-                h('pre', { className: 'qnc-creator-json' }, JSON.stringify(attempt, null, 2))))))
-              : h('p', { className: 'qnc-muted' }, uiText('尚无候选比较记录')),
-            detail.decision ? h('details', null, h('summary', null, uiText('当前决策')),
-              h('pre', { className: 'qnc-creator-json' }, JSON.stringify(detail.decision, null, 2))) : null) : null),
-        h('section', null, h('h4', null, uiText('已保存的医学智能体')),
-          launchError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, launchError) : null,
-          agents.length ? agents.map(agent => {
-            const application = typeof agent.application === 'string' ? agent.application : agent.application?.status
-            return h('div', { key: agent.id, className: 'qnc-creator-record' },
-              h('div', { className: 'qnc-creator-record-title' }, agent.name || agent.id,
-                h('span', { className: 'qnc-creator-tag' }, creatorStatus(application))),
-              h('div', { className: 'qnc-muted' }, (uiText("版本：") + (agent.version ?? uiText('未记录')) + "")),
-              h('div', { className: 'qnc-muted' }, agent.presetId || uiText('尚未登记 preset')),
-              h('button', { className: 'qnc-btn', style: { marginTop: 8 },
-                disabled: !agent.presetId || application !== 'applied' || !canStartAgent,
-                onClick: async () => {
-                  setLaunchError(null)
-                  try { await onStartAgent(agent) }
-                  catch (error) { setLaunchError((uiText("启动智能体失败：") + (errorText(error)) + "")) }
-                },
-              }, uiText('用此智能体开始任务')))
-          }) : h('div', { className: 'qnc-muted' }, uiText('生成并保存的可执行 preset / bundle 会显示在这里。'))),
-        typeof data?.memoryCount==='number' ? h('section', null, h('h4', null, uiText('调度者经验')),
-          h('div', { className: 'qnc-muted' }, (uiText("已积累 ") + (data.memoryCount) + uiText(" 条经验；核心流程保持稳定。")))) : null)
+      const completedPairs=attempts.filter(a=>a.status==='completed' && a.decision && a.decision.outcome!=='inconclusive')
+      const followUp=(attempts.at(-1)??detail?.baseline)?.followUp?.action
+      const gaps=detail?.contractSource?.coverageReview?.gaps
+      const selectedVersionId = activeVersionId || recordVersionId(detail) || null
+      // A draft has a configuration, but is not the active installation.
+      const displayVersion = versions.find(v=>v.id===selectedVersionId) ?? versions.at(-1) ?? currentVersion
+      const pendingInstall = pendingInstallation(displayVersion)
+      const headVersionId = pendingInstall ? null : selectedVersionId
+      const attemptForVersion = (versionId, fallbackIndex) => attempts.find(a => (a?.candidateVersionId || a?.candidateId || a?.versionId) === versionId) || null
+      const attemptScoreText = attempt => {
+        if (!attempt) return null
+        const base = attempt.parentSummary?.quality ?? attempt.baseline?.score ?? attempt.baselineScore ?? attempt.comparison?.baseline?.score ?? attempt.decision?.baselineScore
+        const cand = attempt.candidateSummary?.quality ?? attempt.candidate?.score ?? attempt.candidateScore ?? attempt.comparison?.candidate?.score ?? attempt.decision?.candidateScore
+        if (typeof base === 'number' && typeof cand === 'number') return `${fmtScore(base)} → ${fmtScore(cand)}`
+        if (typeof cand === 'number') return fmtScore(cand)
+        return null
+      }
+      const attemptDurationText = attempt => {
+        const ms = attempt?.candidateSummary?.elapsedMs ?? attempt?.candidate?.durationMs ?? attempt?.candidateDurationMs ?? attempt?.comparison?.candidate?.durationMs
+        return typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? `${Math.round(ms / 1000)}s` : null
+      }
+      const resourceDetails = (title, resources, roleKey) => {
+        if (!resources?.runs) return null
+        const metric = n => Number.isFinite(n) ? n.toLocaleString() : uiText('未报告')
+        const items = [
+          [uiText('输入 Token'),metric(resources.inputTokens)],
+          [uiText('输出 Token'),metric(resources.outputTokens)],
+          [uiText('缓存读取'),metric(resources.cacheReadTokens)],
+          [uiText('缓存写入'),metric(resources.cacheWriteTokens)],
+          [uiText('总 Token'),metric(resources.totalTokens)],
+          [uiText('累计耗时'),Number.isFinite(resources.elapsedMs) ? (resources.elapsedMs/1000).toFixed(2)+' s' : uiText('未报告')],
+          [uiText('报告费用'),Number.isFinite(resources.cost) && resources.currency ? resources.cost.toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:12})+' '+resources.currency : uiText('未报告')],
+        ]
+        const incomplete = resources.complete===false
+        const roles = !roleKey && resources.byRole
+        const partial = roleKey && detail.usage?.observations?.complete===false
+        const suffix = incomplete ? uiText('用量记录不完整') : partial ? uiText('局部汇总') : ''
+        return h('details', roleKey ? {key:roleKey} : null, h('summary',null,suffix ? title+' · '+suffix : title),
+          h('div',{className:'qnc-d-kv'},items.flatMap(([key,val])=>[h('span',{key},key),h('span',{key:key+'-value'},val)])),
+          roles ? Object.entries({
+            target:uiText('任务执行'),critic:uiText('候选审查'),reviewer:uiText('独立评审'),
+            design:uiText('评测设计'),calibration:uiText('评测校准'),diagnosis:uiText('轨迹诊断'),
+          }).map(([role,label])=>resourceDetails(label,roles[role],role)) : null)
+      }
+      const attemptEvidenceText = attempt => {
+        const ev = attempt?.evidence ?? attempt?.toolEvidence ?? attempt?.decision?.toolEvidence
+        if (!ev || typeof ev !== 'object') return null
+        if (typeof ev.passed === 'number' && typeof ev.total === 'number' && ev.total > 0) return `${uiText('证据')} ${ev.passed}/${ev.total}`
+        if (ev.status === 'passed') return uiText('证据通过')
+        if (ev.status === 'failed' || ev.status === 'blocked') return uiText('证据未通过')
+        return null
+      }
+      const experimentSelector = experiments.length > 1 ? h('div', { className: 'qnc-d-exp-pills', role: 'group', 'aria-label': uiText('创造与改进记录') },
+        experiments.map(exp => {
+          const selected = selectedId === exp.id
+          const ver = (selected && activeVersionId) || recordVersionId(exp)
+          const name = exp.name || exp.id
+          const sameName = experiments.filter(item => (item.name || item.id) === name)
+          const labels = sameName.length === experiments.length ? [] : [name]
+          if (sameName.length > 1) {
+            const mode = exp.mode === 'build' ? uiText('创建') : uiText('优化')
+            const peers = sameName.filter(item => item.mode === exp.mode).map(item => item.id).sort()
+            labels.push(peers.length > 1 ? mode + ' ' + (peers.indexOf(exp.id) + 1) : mode)
+          }
+          if (ver) labels.push(ver)
+          return h('button', { key: exp.id, type: 'button', title: name, 'aria-pressed': selected,
+            'data-active': selected ? '1' : undefined, onClick: () => onSelect(exp.id) }, labels.join(' · '))
+        })) : null
+      const renderVersionsTab = () => h(React.Fragment, null,
+        saveApproval,
+        !experiments.length ? h('p', { className: 'qnc-studio-panel-empty' }, uiText('在对话中描述任务后，版本与优化记录会显示在这里。')) : null,
+        detailError ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0 } }, detailError, onRetryDetail ? h('button', { type: 'button', onClick: onRetryDetail }, uiText('重试')) : null) : null,
+        selectedId && !detail && !detailError ? h('p', { className: 'qnc-studio-panel-empty' }, uiText('读取版本与尝试历史…')) : null,
+        detail ? h(React.Fragment, null,
+          h('div', { className: 'qnc-d-summary' },
+            h('span', null,
+              headVersionId ? h(React.Fragment, null, uiText('当前'), ' ', h('b', null, headVersionId))
+                : displayVersion ? [displayVersion.id, creatorStatus(displayVersion.status)].filter(Boolean).join(' · ') : uiText('尚无版本'),
+              detail.mode !== 'build'
+                ? ` · ${uiText('优化')} ${completedPairs.length} / ${contract?.maxRounds === null ? uiText('不限') : (contract?.maxRounds ?? '—')} ${uiText('轮')}`
+                : ` · ${uiText('创建')}`),
+            runSettings ? h('details', null,
+              h('summary', null, `${uiText('参数')} ▸`),
+              h('div', { className: 'qnc-d-kv' }, runSettings.flatMap(([lbl, val]) => [h('span', { key: `${lbl}:k` }, uiText(lbl)), h('span', { key: `${lbl}:v` }, val)]))) : null),
+          resourceDetails(uiText('实验累计用量（含评审）'), detail.usage?.observations),
+          detail.baseline?.decision?.accepted && detail.baseline.candidateSummary?.quality >= 1-1e-12
+            ? h('small',null,uiText('基线在本次验证集得满分')) : null,
+          gaps>0 ? h('small',null,uiText('未覆盖的要求')+' · '+gaps) : null,
+          completedPairs.length ? h('small',null,uiText('已对照评测')+' '+completedPairs.length+' '+uiText('轮')+' · '+
+            uiText('采纳')+' '+completedPairs.filter(a=>a.decision.accepted).length+' '+uiText('轮')) : null,
+          followUp ? h('small',null,uiText(({
+            'no-proposal':'本轮未发现有依据的进一步改进',
+            'compare-candidate':'已发现改进方向，待对照验证',
+            'diagnosis-unavailable':'诊断未完成，保留已测结果'
+          })[followUp] || '')) : null,
+          creatorStopMessage(detail.stopReason) ? h('small', { role: 'status' }, creatorStopMessage(detail.stopReason)) : null,
+          onResumeOwner ? h('div', { className: 'qnc-studio-actions', style: { justifyContent: 'flex-start' } },
+            h('button', { type: 'button', className: 'qnc-btn', disabled: !canResumeOwner || !detail.ownerSessionId, onClick: onResumeOwner }, uiText('继续对话'))) : null,
+          versionSaveNotice ? h('p', { className: 'qnc-creator-alert', style: { margin: 0 }, role: versionSaveNotice.error ? 'alert' : 'status' }, messageText(versionSaveNotice.message), versionSaveNotice.refresh ? h('button', { type: 'button', onClick: onRefreshVersions }, uiText('刷新列表')) : null) : null,
+          versions.length ? versions.slice().reverse().map((version, idx) => {
+            const { presetId, availability, saved, digestMatches, canSave } = libraryVersionState(detail, version, agents)
+            const isCurrent = version.id === headVersionId
+            const attempt = attemptForVersion(version.id, idx)
+            const measurement = attempt ?? (detail.baseline?.candidateId===version.id ? detail.baseline : null)
+            const observed = measurement?.observations?.candidate
+            const scoreTxt = attemptScoreText(measurement)
+            const durTxt = attemptDurationText(measurement)
+            const evTxt = attemptEvidenceText(attempt)
+            const canLibrarySave = Boolean(onSaveVersion && canSave)
+            const reviewLabel = taskReviewLabel(reviewForVersion?.(version))
+            const statusText = isCurrent
+              ? (activeVersionId ? uiText('本会话使用') : uiText('当前'))
+              : creatorStatus(version.status || attempt?.status || attempt?.decision?.status || (version.accepted ? 'accepted' : null))
+            const statusTone = isCurrent ? 'ok' : (['rejected', 'failed', 'review-blocked', 'blocked'].includes(version.status || attempt?.status) ? 'warn' : undefined)
+            const summaryLine = version.proposal?.changeSummary || attempt?.proposal?.changeSummary || attempt?.changeSummary || null
+            const availReason = availability?.reason ? uiText(({
+              'not-installed': '此版本尚未安装。',
+              PRESET_NOT_REGISTERED: '预设当前未加载，请继续原对话核对安装。',
+              GENERATED_SOURCE_CONTRACT_FAILED: '旧版工具声明需要修复，请继续原对话。',
+              'startup-check-failed': '启动检查未通过，请继续原对话修复。',
+              quarantined: '安装失败后已停用，请继续原对话修复。',
+              'disable-unconfirmed': '启动检查失败，尚未确认停用。请在插件管理器核对。',
+              'output-only': '此版本仅修复任务产物，不能保存为智能体。',
+              'version-not-accepted': '此候选未被接受，可保存其他可用版本。',
+              overridden: '预设配置被覆盖，请继续原对话核对。',
+              'restart-required': '安装后尚需重启生效。',
+            })[availability.reason] || '版本检查未通过，请继续原对话核对。') : null
+            return h('div', { key: version.id || idx, className: 'qnc-d-card', 'data-active': isCurrent ? '1' : undefined },
+              h('div', { className: 'qnc-d-card-top' },
+                h('strong', null, version.id || `${uiText('版本')} ${versions.length - idx}`,
+                  h('span', { className: 'qnc-d-badge', 'data-tone': statusTone }, statusText),
+                  saved ? h('span', { className: 'qnc-d-badge', 'data-tone': 'ok' }, uiText('已保存')) : null),
+                canLibrarySave ? h(SaveAgentButton, {
+                  key:JSON.stringify([detail.id,version.id,version.bundle.digest]), className:'qnc-studio-primary',
+                  style:{padding:'3px 10px',fontSize:'11.5px'},disabled:libraryActionBusy || !!savingVersionId,
+                  saving:savingVersionId===version.id,requiresInstall:availability.requiresInstall,onSave:()=>onSaveVersion(version.id)}) : null),
+              h('div', { className: 'qnc-d-metrics' },
+                attempt ? h('span', null, uiText('第 {n} 轮').replace('{n}', attempt.round ?? attempt.index ?? '')) : (version.parentId ? h('span', null, `${uiText('父代：')}${version.parentId}`) : h('span', null, uiText('初始版'))),
+                scoreTxt ? h('b', null, scoreTxt) : null,
+                durTxt ? h('span', null, durTxt) : null,
+                evTxt ? h('span', null, evTxt) : null),
+              observed?.jsonCells ? h('div',{className:'qnc-d-metrics'},
+                h('span',null,uiText('JSON 业务分')+' '+(fmtScore(observed.businessQuality) ?? uiText('未报告'))),
+                h('span',null,uiText('格式合规率')+' '+(fmtScore(observed.formatCompliance) ?? uiText('未报告')))) : null,
+              resourceDetails(uiText('本版本直接执行用量'), observed?.resources),
+              summaryLine ? h('p', null, summaryLine) : null,
+              reviewLabel ? h('small', null, reviewLabel) : null,
+              h(VersionComponents,{version,parent:version.parentId ? versions.find(v=>v.id===version.parentId) : null}),
+              attempt?.modelStage?.changed ? h('small', null, `${uiText('模型阶段')} ${attempt.modelStage.index} · ${attempt.modelStage.provider}/${attempt.modelStage.model}`) : null,
+              onSaveVersion && availReason ? h('small', null, availReason) : null,
+              onSaveVersion && availability?.canSave === true && !version.bundle?.digest ? h('small', null, uiText('保存信息不完整，请刷新重试。')) : null,
+              onSaveVersion && availability?.canSave === true && version.bundle?.digest && !digestMatches ? h('small', null, uiText('版本信息已变化，请刷新后保存。')) : null,
+              attempt ? h('details', null,
+                h('summary', null, uiText('详情')),
+                h('pre', null, JSON.stringify(attempt, null, 2))) : null)
+          }) : h('p', { className: 'qnc-studio-panel-empty' }, uiText('尚未保存版本')),
+          detail.decision ? h('details', { className: 'qnc-d-card' },
+            h('summary', null, uiText('当前决策')),
+            h('pre', null, JSON.stringify(detail.decision, null, 2))) : null) : null)
+
+      const boundEntries = Array.from(versionComponents(displayVersion)?.values() ?? [])
+      const capEntries = latestTask?.capabilities || []
+      const artifactEntries = latestTask?.artifacts || []
+      const notice = startupNotice(currentVersion ?? displayVersion)
+      const renderComponentsTab = () => h(React.Fragment, null,
+        notice ? h('div', { className: 'qnc-d-card' },
+          h('div', { className: 'qnc-d-card-top' },
+            h('strong', null, notice.label),
+            notice.canRecheck && onRecheck ? h('button', { type: 'button', className: 'qnc-btn', onClick: onRecheck }, uiText('复检启动配置')) : null),
+          notice.reason ? h('small', null, notice.reason) : null) : null,
+        boundEntries.length ? h(React.Fragment, null,
+          h('div', { className: 'qnc-d-sec-title' }, displayVersion.id, ' · ', uiText('本版配置')),
+          h('div', null, boundEntries.map(c => h('div', { key: c.key, className: 'qnc-d-flat-row' },
+            h('div', { className: 'qnc-d-flat-left' },
+              h('strong', {title:c.id}, c.id.split('/').at(-1)),
+              c.reason ? h('small', null, c.reason) : null),
+            h('span', { className: 'qnc-d-badge', 'data-tone': c.status === 'bound-in-spec' && !pendingInstall ? 'ok' : c.status === 'prepared-but-unbound' ? 'warn' : undefined },
+              ({'bound-in-spec': pendingInstall ? uiText('已配置') : uiText('已装配'), 'prepared-but-unbound': uiText('待接入'), 'source-only': uiText('来源')})[c.status] || c.status))))) : null,
+        capEntries.length ? h(React.Fragment, null,
+          h('div', { className: 'qnc-d-sec-title' }, uiText('本次能力记录')),
+          h('div', null, capEntries.map((b, i) => h('div', { key: i, className: 'qnc-d-flat-row' },
+            h('div', { className: 'qnc-d-flat-left' },
+              h('strong', null, b.skillName || b.entryId),
+              b.status==='mcp-connection-failed' ? h('small',null,uiText(({
+                MCP_RUNTIME_MISSING:'本地运行环境或依赖缺失',MCP_ACCESS_DENIED:'访问被拒绝',MCP_NETWORK_ERROR:'无法连接服务',
+                MCP_CONNECTION_TIMEOUT:'连接超时',MCP_SELECTION_MISSING:'服务未提供选定工具',MCP_SOURCE_CHANGED:'组件来源已变化',
+                MCP_PROCESS_EXITED:'组件进程提前退出',MCP_TRANSPORT_CLOSED:'工具发现时连接已关闭'
+              })[b.connectionCode] || '连接或工具发现未完成')) : null),
+            h('span', { className: 'qnc-d-badge', 'data-tone': ['mcp-calls-completed', 'calls-completed', 'skill-loaded'].includes(b.status) ? 'ok' : ['cleanup-incomplete','mcp-connection-failed','mcp-tools-missing','mcp-tool-failure', 'cli-call-failed', 'tool-failure', 'missing-tools'].includes(b.status) ? 'warn' : undefined },
+              ({'source-only': uiText('来源'), 'skill-loaded': uiText('已加载'), 'mcp-not-connected':uiText('已装配 · 未连接'),'cleanup-incomplete':uiText('连接关闭未确认'),'mcp-connection-failed':uiText('连接失败'),'mcp-tools-missing':uiText('缺少工具'),'mcp-tools-available':uiText('已连接 · 未调用'), 'mcp-calls-completed': uiText('已调用'), 'cli-outcome-unverified': uiText('待核实'), 'cli-call-failed': uiText('失败'), 'mcp-tool-failure': uiText('失败'), 'calls-completed': uiText('已调用'), 'available-untried': uiText('可用'), 'missing-tools': uiText('缺少工具'), 'tool-failure': uiText('失败')})[b.status] || b.status))))) : null,
+        componentJobsError ? h('p', { className: 'qnc-studio-panel-empty' }, uiText('记录尚未核对，暂不能判断组件准备状态。')) : null,
+        componentRows.length ? h(React.Fragment, null,
+          h('div', { className: 'qnc-d-sec-title' }, uiText('组件准备')),
+          h(StudioComponentJobs, { rows: componentRows, busyId: componentBusy, onAction: onComponentAction, onBind: onBindComponent, sessionId, onConfigured })) : null,
+        artifactEntries.length ? h(React.Fragment, null,
+          h('div', { className: 'qnc-d-sec-title' }, uiText('交付检查')),
+          h('div', null, artifactEntries.map(a => h('div', { key: a.path, className: 'qnc-d-flat-row' },
+            h('div', { className: 'qnc-d-flat-left' }, h('strong', { title: a.path }, a.path.split(/[\\/]/).at(-1))),
+            h('span', { className: 'qnc-d-badge', 'data-tone': a.status === 'checker-passed' ? 'ok' : ['checker-failed', 'input-modified', 'checker-error'].includes(a.status) ? 'warn' : undefined },
+              ({'checker-passed': uiText('通过'), 'checker-failed': uiText('未通过'), 'required-checkers-missing': uiText('未完成'), 'no-check-for-final-bytes': uiText('待复检'), 'not-checked': uiText('未检查'), 'checker-outcome-unverified': uiText('未核实'), 'checker-error': uiText('异常'), 'unavailable': uiText('不可核对'), 'input-modified': uiText('输入被修改'), 'not-inspected': uiText('未检查')})[a.status] || a.status))))) : null,
+        !notice && !boundEntries.length && !capEntries.length && !componentRows.length && !componentJobsError && !artifactEntries.length
+          ? h('p', { className: 'qnc-studio-panel-empty' }, uiText('当前对话暂无组件准备记录')) : null)
+
+      return h('aside', { className: 'qnc-studio-side-panel', 'aria-label': showVersionsTab ? (showComponentsTab ? uiText('版本与组件') : uiText('版本记录')) : uiText('组件状态') },
+        h('header', { className: 'qnc-studio-panel-head' },
+          h('div', { className: 'qnc-studio-panel-head-top' },
+            h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 } },
+              onBack ? h('button', { type: 'button', 'aria-label': uiText('返回详情'), title: uiText('返回详情'), onClick: onBack }, h(CreatorIcon, { name: 'arrowLeft', size: 15 })) : null,
+              h('strong', null, showVersionsTab ? (showComponentsTab ? uiText('版本与组件') : uiText('版本记录')) : uiText('组件状态'))),
+            h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 2, flexShrink: 0 } },
+              onRefreshVersions ? h('button', { type: 'button', disabled: libraryActionBusy, 'aria-label': uiText('刷新可用性'), title: uiText('刷新可用性'), onClick: onRefreshVersions }, h(CreatorIcon, { name: 'refresh', size: 14 })) : null,
+              h('button', { type: 'button', 'aria-label': uiText('收起版本记录'), onClick: onClose }, h(CreatorIcon, { name: 'close', size: 15 })))),
+          showVersionsTab && showComponentsTab ? h('div', { className: 'qnc-drawer-tabs', role: 'tablist' },
+            h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'versions', onClick: () => onChangeTab?.('versions') }, uiText('版本')),
+            h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'components', onClick: () => onChangeTab?.('components') },
+              uiText('组件'),
+              (needsConfigCount > 0 || activeComponentCount > 0) ? h('span', { className: 'qnc-notify-dot', 'data-tone': needsConfigCount > 0 ? 'warn' : undefined, 'aria-hidden': true }) : null)) : null),
+        h('div', { className: 'qnc-studio-panel-body', key:tab }, experimentSelector, tab === 'components' ? renderComponentsTab()
+          : renderVersionsTab()))
     }
 
     // Native session input owns text, reference chips, uploads, permissions and submission.
     // This surface only composes public slots and inserts explicit, visible user preferences.
     const STUDIO_STARTERS = [
-      ['book', '文献证据提取', '请提取指定临床试验或我上传文献中的样本量、主要终点事件数、对照结果与研究局限，输出带 PMID/DOI 的核对表。'],
-      ['workflow', '临床数据统计', '请读取当前工作区的数据文件，使用脚本精确计算各组事件率与合并率（不要口算），并生成带数据来源说明的核对报告。'],
-      ['shield', '循证方案梳理', '请围绕指定疾病或用药，检索并梳理临床指南核心要点、纳排标准与风险提示，先和我确认研究范围与交付形式。'],
+      ['book', '文献调研', '检索指南文献，核对来源', '帮我梳理相关医学文献与指南证据，整理带来源的核心结论。'],
+      ['flask', '药物与靶点', '查询机制、变异与试验', '帮我分析该药物靶点的作用机制、关键变异与临床试验进展。'],
+      ['workflow', '序列与临床变异', '序列溯源、基因定位与解读', '帮我鉴定这段蛋白或基因序列的官方基因符号，并核对临床变异与致病性证据。'],
     ]
     const toolLabel = name => ({ 'tool-web': uiText('网页检索'), 'tool-fs': uiText('文件读写'), 'tool-fs-search': uiText('文件搜索'), 'tool-skill': uiText('技能调用'), 'tool-pwsh': 'Shell', 'tool-bash': 'Shell', 'tool-todo': uiText('任务规划') }[String(name).replace('@deepseek-ai/dsh-', '')] || String(name).replace('@deepseek-ai/dsh-', ''))
     function mergeSavedAgentReceipt(agents, receipt) {
@@ -1931,17 +2434,42 @@ button.qnc-creator-record { cursor:pointer; }
       const terms = [...new Set(q.match(/[a-z0-9][a-z0-9._-]+|[\p{Script=Han}]{2}/gu) || [])]
       return terms.reduce((sum, term) => sum + (text.includes(term) ? term.length : 0), 0)
     }
+    const AGENT_SUGGEST_STOP = new Set([
+      '帮我', '请问', '这个', '一个', '这些', '哪些', '医学', '智能', '研究', '调研', '问题', '任务',
+      '分析', '整理', '梳理', '总结', '核心', '结论', '最新', '相关', '来源', '带给', '带来', '目标',
+      '要求', '创建', '复用', '确认', '交付', '使用', '查询', '进展', '关键', '机制', '课题', '工具',
+      '自动', '优化', '数据', '资料', '材料', '结果', '方案', '方法', '工作', '先和', '我确', '可复',
+      '用的', '的最', '新的', '体的', '医学智能体', 'smart', 'agent', 'medical', 'help', 'with', 'this',
+    ])
+    function suggestAgentScore(item, query) {
+      const q = query.trim().toLocaleLowerCase()
+      if (q.length < 2) return 0
+      const name = String(item.name || '').toLocaleLowerCase()
+      const desc = String(item.description || '').toLocaleLowerCase()
+      if (name && ((q.length >= 3 && name.includes(q)) || (name.length >= 4 && q.includes(name)))) return 100
+      const terms = [...new Set(q.match(/[a-z0-9][a-z0-9._-]{2,}|[\p{Script=Han}]{2}/gu) || [])]
+        .filter(term => !AGENT_SUGGEST_STOP.has(term))
+      if (!terms.length) return 0
+      let nameHits = 0, descHits = 0, matchedCount = 0
+      for (const term of terms) {
+        if (name.includes(term)) { nameHits += term.length; matchedCount++ }
+        else if (desc.includes(term)) { descHits += term.length; matchedCount++ }
+      }
+      if (matchedCount < 2) return 0
+      if (nameHits >= 2) return nameHits * 3 + descHits
+      return descHits >= 6 ? descHits : 0
+    }
     function appendNativeInput(input, actions, text) {
       if (input.phase !== 'plain') throw new Error(uiText('请等待输入框完成当前操作后再添加内容。'))
       if (typeof actions?.captureInsertion !== 'function' || typeof actions.insertText !== 'function') throw new Error(uiText('Host 缺少原生草稿插入接口。'))
       const span = actions.captureInsertion()
       // Host spans use detect coordinates; clipboard text length differs for reference/quote chips.
       // Collapse at the native selection end so insertion never replaces selected content.
-      if (!actions.insertText(`${input.draft.length ? '\n\n' : ''}${text}\n`, { ...span, start: span.end })) throw new Error(uiText('草稿刚刚变化，请重新添加。原内容与附件已保留。'))
+      if (!actions.insertText(`${input.draft.length ? '\n\n' : ''}${text}`, { ...span, start: span.end })) throw new Error(uiText('草稿刚刚变化，请重新添加。原内容与附件已保留。'))
     }
-    function StudioWorkspaceControl({ defaultRoot, activeRoot, isCustom, sessionCwd, sessionNonBlank, hostWorkspaces, recentWorkspaces, canPickDirectory, busy, error, onClearError, onPickDirectory, onSelectWorkspace, onRevealWorkspace, onNewTaskInWorkspace }) {
+    function StudioWorkspaceControl({ defaultRoot, activeRoot, isCustom, sessionCwd, sessionNonBlank, recentWorkspaces, conversations, canPickDirectory, busy, error, onClearError, onPickDirectory, onSelectWorkspace, onRevealWorkspace, onNewTaskInWorkspace, variant = 'dock' }) {
       const [open, setOpen] = useState(false)
-      const [manualPath, setManualPath] = useState('')
+      const [searchQuery, setSearchQuery] = useState('')
       const rootRef = useRef(null)
       useEffect(() => {
         if (!open) return
@@ -1949,179 +2477,316 @@ button.qnc-creator-record { cursor:pointer; }
         document.addEventListener('mousedown', onDown)
         return () => document.removeEventListener('mousedown', onDown)
       }, [open])
-      const hostList = (hostWorkspaces || []).filter(w => w?.path && !sameFolder(w.path, defaultRoot))
-      const recentList = (recentWorkspaces || []).filter(p => p && !sameFolder(p, defaultRoot) && !hostList.some(w => sameFolder(w.path, p)))
+      const usedFolders = useMemo(() => {
+        const list = []
+        const seen = new Set()
+        const pushPath = p => {
+          if (!p || (defaultRoot && sameFolder(p, defaultRoot))) return
+          const norm = p.trim().replace(/[\\/]+$/, '').toLowerCase()
+          if (!norm || seen.has(norm)) return
+          seen.add(norm)
+          list.push(p)
+        }
+        if (activeRoot) pushPath(activeRoot)
+        for (const p of recentWorkspaces || []) pushPath(p)
+        for (const row of conversations || []) if (row?.cwd) pushPath(row.cwd)
+        return list
+      }, [defaultRoot, activeRoot, recentWorkspaces, conversations])
+      const q = searchQuery.trim()
+      const ql = q.toLowerCase()
+      const looksLikePath = /^[a-zA-Z]:[\\/]|^\/|^~/.test(q)
+      const matchesQuery = (title, fullPath) => !ql || `${title} ${fullPath}`.toLowerCase().includes(ql)
+      const showDefault = Boolean(defaultRoot) && matchesQuery(uiText('默认工作区'), defaultRoot)
+      const shownUsed = usedFolders.filter(p => matchesQuery(folderLabel(p), p))
       const label = isCustom && activeRoot ? folderLabel(activeRoot) : uiText('默认工作区')
       const sessionDiffers = Boolean(sessionNonBlank && sessionCwd && activeRoot && !sameFolder(sessionCwd, activeRoot))
-      const renderOption = (key, title, fullPath) => {
+      const renderOption = (key, title, fullPath, isDef = false) => {
         const isActive = sameFolder(fullPath, activeRoot)
-        return h('button', {
-          key,
-          type: 'button',
-          className: 'qnc-workspace-option',
-          'data-active': isActive ? '1' : undefined,
-          disabled: busy,
-          onClick: async () => { const ok = await onSelectWorkspace?.(fullPath); if (ok) setOpen(false) },
-        },
-          h('span', { className: 'qnc-ws-opt-icon', 'aria-hidden': true }, h(CreatorIcon, { name: 'folder', size: 13 })),
-          h('span', { className: 'qnc-ws-opt-copy' },
-            h('strong', null, title),
-            h('small', { title: fullPath }, fullPath)),
+        return h('div', { key, className: 'qnc-ws-opt-row', 'data-active': isActive ? '1' : undefined },
+          h('button', {
+            type: 'button',
+            className: 'qnc-workspace-option',
+            disabled: busy,
+            title: fullPath,
+            onClick: async () => { const ok = await onSelectWorkspace?.(isDef ? null : fullPath); if (ok) { setSearchQuery(''); setOpen(false) } },
+          },
+            h('span', { className: 'qnc-ws-opt-icon', 'aria-hidden': true }, h(CreatorIcon, { name: 'folder', size: 14 })),
+            h('span', { className: 'qnc-ws-opt-copy' },
+              h('strong', null, title),
+              !isDef ? h('small', { title: fullPath }, fullPath) : null)),
+          h('button', {
+            type: 'button',
+            className: 'qnc-ws-open-ext',
+            disabled: busy || !fullPath,
+            title: uiText('打开文件夹'),
+            'aria-label': `${uiText('打开文件夹')} ${title}`,
+            onClick: event => { event.stopPropagation(); onRevealWorkspace?.(fullPath) },
+          }, h(CreatorIcon, { name: 'external', size: 12 })),
           isActive ? h('span', { className: 'qnc-ws-opt-check', 'aria-hidden': true }, h(CreatorIcon, { name: 'check', size: 14 })) : null)
       }
       return h('div', { ref: rootRef, className: 'qnc-workspace-ctrl' },
         h('button', {
           type: 'button',
-          className: 'qnc-workspace-pill',
+          className: 'qnc-ws-dock-btn',
           'data-custom': isCustom ? '1' : undefined,
           'aria-expanded': open,
           'aria-label': uiText('工作区目录'),
           title: activeRoot ? `${uiText('工作区目录')}：${activeRoot}` : uiText('工作区目录'),
-          onClick: () => { setOpen(v => !v); onClearError?.() },
+          onClick: () => { setOpen(v => { if (!v) setSearchQuery(''); return !v }); onClearError?.() },
         },
-          isCustom ? h('span', { className: 'qnc-workspace-dot', 'aria-hidden': true }) : null,
           h(CreatorIcon, { name: 'folder', size: 14 }),
           h('span', { className: 'qnc-workspace-pill-label' }, label),
-          h(CreatorIcon, { name: 'chevron', size: 12 })),
+          h(CreatorIcon, { name: 'chevron', size: 11 })),
         open ? h('div', {
           className: 'qnc-workspace-pop',
           role: 'dialog',
           'aria-label': uiText('工作区目录'),
           onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false) } },
         },
-          h('div', { className: 'qnc-ws-head' },
-            h('strong', null, uiText('工作区')),
-            h('div', { className: 'qnc-ws-head-actions' },
-              h('button', { type: 'button', disabled: !activeRoot || busy, title: uiText('打开文件夹'), onClick: () => onRevealWorkspace?.(activeRoot) }, h(CreatorIcon, { name: 'external', size: 13 }), uiText('打开')),
-              isCustom ? h('button', { type: 'button', disabled: busy, title: uiText('恢复默认工作区'), onClick: async () => { const ok = await onSelectWorkspace?.(null); if (ok) setOpen(false) } }, uiText('恢复默认')) : null,
-              h('button', { type: 'button', 'aria-label': uiText('关闭'), onClick: () => setOpen(false) }, h(CreatorIcon, { name: 'close', size: 14 })))),
-          h('div', { className: 'qnc-ws-body' },
-            h('div', { className: 'qnc-ws-hero' },
-              h('span', { className: 'qnc-ws-hero-icon', 'aria-hidden': true }, h(CreatorIcon, { name: 'folder', size: 16 })),
-              h('div', { className: 'qnc-ws-hero-meta' },
-                h('div', { className: 'qnc-ws-hero-title' },
-                  h('b', { title: label }, label),
-                  h('span', { className: 'qnc-ws-badge', 'data-custom': isCustom ? '1' : undefined }, isCustom ? uiText('自定义') : uiText('默认'))),
-                h('code', { className: 'qnc-ws-hero-path', title: activeRoot || '' }, activeRoot || '—'))),
-            sessionDiffers ? h('div', { className: 'qnc-ws-diff-bar' },
-              h('span', null, uiText('当前对话仍在旧目录')),
-              h('button', {
-                type: 'button',
-                className: 'qnc-studio-primary',
-                disabled: busy,
-                onClick: () => { setOpen(false); onNewTaskInWorkspace?.(activeRoot) },
-              }, uiText('新建任务'))) : null,
-            error ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0, padding: '8px 10px' } }, error) : null,
-            h('div', { className: 'qnc-ws-actions' },
-              canPickDirectory ? h('button', {
-                type: 'button',
-                className: 'qnc-ws-pick-btn',
-                disabled: busy,
-                onClick: async () => {
-                  const picked = await onPickDirectory?.()
-                  if (picked) {
-                    const ok = await onSelectWorkspace?.(picked)
-                    if (ok) setOpen(false)
-                  }
-                },
-              }, h(CreatorIcon, { name: 'folder', size: 14 }), busy ? uiText('正在切换…') : uiText('选择本地文件夹…')) : null,
-              h('form', {
-                className: 'qnc-ws-manual',
-                onSubmit: async event => {
-                  event.preventDefault()
-                  if (!manualPath.trim() || busy) return
-                  const ok = await onSelectWorkspace?.(manualPath.trim())
-                  if (ok) { setManualPath(''); setOpen(false) }
-                },
-              },
-                h('input', {
-                  type: 'text',
-                  value: manualPath,
-                  disabled: busy,
-                  placeholder: uiText('输入或粘贴文件夹路径…'),
-                  'aria-label': uiText('输入文件夹路径'),
-                  onChange: event => { setManualPath(event.target.value); if (error) onClearError?.() },
-                }),
-                h('button', { type: 'submit', disabled: busy || !manualPath.trim() }, uiText('切换')))),
-            hostList.length ? h('div', { className: 'qnc-ws-section' },
-              h('span', { className: 'qnc-workspace-group-label' }, uiText('DSH 工作区')),
-              h('div', { className: 'qnc-workspace-list' }, hostList.map(w => renderOption(w.workspaceId || w.path, w.title || folderLabel(w.path), w.path)))) : null,
-            recentList.length ? h('div', { className: 'qnc-ws-section' },
+          h('form', {
+            className: 'qnc-ws-search',
+            onSubmit: async event => {
+              event.preventDefault()
+              if (!q || busy) return
+              if (looksLikePath) {
+                const ok = await onSelectWorkspace?.(q)
+                if (ok) { setSearchQuery(''); setOpen(false) }
+                return
+              }
+              const firstTarget = showDefault ? null : shownUsed[0]
+              if (firstTarget !== undefined) {
+                const ok = await onSelectWorkspace?.(firstTarget)
+                if (ok) { setSearchQuery(''); setOpen(false) }
+              }
+            },
+          },
+            h(CreatorIcon, { name: 'search', size: 14 }),
+            h('input', {
+              type: 'text',
+              value: searchQuery,
+              disabled: busy,
+              autoFocus: true,
+              placeholder: uiText('搜索或粘贴目录路径…'),
+              'aria-label': uiText('输入文件夹路径'),
+              onChange: event => { setSearchQuery(event.target.value); if (error) onClearError?.() },
+            })),
+          error ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: '8px 10px 0', padding: '7px 10px' } }, error) : null,
+          h('div', { className: 'qnc-workspace-list' },
+            showDefault ? renderOption('default', uiText('默认工作区'), defaultRoot, true) : null,
+            shownUsed.length ? h(React.Fragment, null,
               h('span', { className: 'qnc-workspace-group-label' }, uiText('最近使用')),
-              h('div', { className: 'qnc-workspace-list' }, recentList.map(p => renderOption(p, folderLabel(p), p)))) : null)) : null)
+              shownUsed.map(p => renderOption(p, folderLabel(p), p))) : null,
+            looksLikePath ? h('div', { className: 'qnc-ws-opt-row' },
+              h('button', {
+                type: 'button', className: 'qnc-workspace-option', disabled: busy,
+                onClick: async () => { const ok = await onSelectWorkspace?.(q); if (ok) { setSearchQuery(''); setOpen(false) } },
+              },
+                h('span', { className: 'qnc-ws-opt-icon', style: { color: 'var(--qnc-studio-pine)' } }, h(CreatorIcon, { name: 'plus', size: 14 })),
+                h('span', { className: 'qnc-ws-opt-copy' },
+                  h('strong', null, uiText('切换到此路径')),
+                  h('small', { title: q }, q)))) : null,
+            !showDefault && !shownUsed.length && !looksLikePath
+              ? h('p', { className: 'qnc-studio-panel-empty', style: { padding: '16px 8px' } }, uiText('未找到匹配工作区，可直接粘贴路径回车')) : null),
+          h('div', { className: 'qnc-ws-foot' },
+            canPickDirectory ? h('button', {
+              type: 'button',
+              className: 'qnc-ws-pick-btn',
+              disabled: busy,
+              onClick: async () => {
+                const picked = await onPickDirectory?.()
+                if (picked) {
+                  const ok = await onSelectWorkspace?.(picked)
+                  if (ok) { setSearchQuery(''); setOpen(false) }
+                }
+              },
+            }, h(CreatorIcon, { name: 'plus', size: 13 }), busy ? uiText('正在切换…') : uiText('选择本地文件夹…')) : h('span'),
+            sessionDiffers ? h('button', {
+              type: 'button',
+              className: 'qnc-studio-link',
+              disabled: busy,
+              title: uiText('当前对话仍在旧目录'),
+              onClick: () => { setOpen(false); onNewTaskInWorkspace?.(activeRoot) },
+            }, uiText('新建任务'))
+              : (isCustom ? h('button', {
+                type: 'button',
+                className: 'qnc-studio-link',
+                disabled: busy,
+                onClick: async () => { const ok = await onSelectWorkspace?.(null); if (ok) setOpen(false) },
+              }, uiText('恢复默认')) : null))) : null)
     }
-    function StudioRecent({ recent, onResume, onManage, busyId, onOpenHistory, defaultWorkspace }) {
+    function StudioWorkspaceRail({ open, onClose, onRetryHistory, historyError, pendingAuthorizations, defaultRoot, activeRoot, recentWorkspaces, conversations, currentSessionId, canPickDirectory, busy, convBusy, onNewTask, onSelectWorkspace, onNewTaskInWorkspace, onRevealWorkspace, onPickDirectory, onResume, onManage }) {
+      const [searchOpen, setSearchOpen] = useState(false)
+      const [query, setQuery] = useState('')
+      const [collapsedGroups, setCollapsedGroups] = useState({})
+      const [expandedLists, setExpandedLists] = useState({})
       const [editingId, setEditingId] = useState(null)
       const [editValue, setEditValue] = useState('')
-      if (!recent.length) return null
-      return h('section', { className: 'qnc-studio-recent' },
-        h('div', { className: 'qnc-studio-recent-head' },
-          h('h3', null, uiText('最近的任务')),
-          onOpenHistory ? h('button', { type: 'button', className: 'qnc-studio-link', onClick: onOpenHistory }, uiText('管理全部')) : null),
-        recent.map(row => {
-          const rowTitle = row.title || row.name || uiText('医学任务')
-          const isCustomCwd = Boolean(row.cwd && defaultWorkspace && !sameFolder(row.cwd, defaultWorkspace))
-          if (editingId === row.sessionId) {
-            return h('div', { key: row.sessionId, className: 'qnc-studio-recent-item' },
-              h('form', {
-                className: 'qnc-inline-rename',
-                onSubmit: async event => {
-                  event.preventDefault()
-                  if (!editValue.trim() || busyId) return
-                  const ok = await onManage?.('rename', { sessionId: row.sessionId, title: editValue.trim() })
-                  if (ok) setEditingId(null)
-                },
+      const [addingPath, setAddingPath] = useState(false)
+      const [pathInput, setPathInput] = useState('')
+      const groups = useMemo(() => {
+        if (!conversations) return []
+        const list = []
+        const seen = new Set()
+        const pushGroup = (key, title, fullPath, isDef = false) => {
+          if (!fullPath) return
+          const norm = fullPath.trim().replace(/[\\/]+$/, '').toLowerCase()
+          if (!norm || seen.has(norm)) return
+          seen.add(norm)
+          list.push({ key, title, path: fullPath, isDef })
+        }
+        if (defaultRoot) pushGroup('default', uiText('默认工作区'), defaultRoot, true)
+        if (activeRoot) pushGroup(activeRoot, folderLabel(activeRoot), activeRoot)
+        for (const p of recentWorkspaces || []) if (p) pushGroup(p, folderLabel(p), p)
+        for (const row of conversations) if (row?.cwd) pushGroup(row.cwd, folderLabel(row.cwd), row.cwd)
+        return list
+      }, [defaultRoot, activeRoot, recentWorkspaces, conversations])
+      const waiting = new Set((pendingAuthorizations || []).filter(item => item.status === 'pending').map(item => item.ownerSessionId))
+      const ql = query.trim().toLowerCase()
+      const toggleGroup = (key, fullPath, isDef, currentlyExpanded) => {
+        if (sameFolder(fullPath, activeRoot)) {
+          setCollapsedGroups(prev => ({ ...prev, [key]: currentlyExpanded }))
+          return
+        }
+        setCollapsedGroups(prev => ({ ...prev, [key]: false }))
+        onSelectWorkspace?.(isDef ? null : fullPath)
+      }
+      return h('aside', { className: 'qnc-rail', 'data-open': open ? '1' : '0', 'aria-label': uiText('工作区与对话') },
+        h('div', { className: 'qnc-rail-top' },
+          h('button', {
+            type: 'button', className: 'qnc-rail-icon',
+            title: uiText('收起侧栏'), 'aria-label': uiText('收起侧栏'),
+            onClick: () => onClose?.(),
+          }, h(CreatorIcon, { name: 'sidebar', size: 15 })),
+          h('button', { type: 'button', className: 'qnc-rail-new', disabled: busy, onClick: () => onNewTask?.() }, h(CreatorIcon, { name: 'plus', size: 14 }), uiText('新任务')),
+          h('button', {
+            type: 'button', className: 'qnc-rail-icon', 'aria-pressed': searchOpen,
+            title: uiText('搜索对话'), 'aria-label': uiText('搜索对话'),
+            onClick: () => setSearchOpen(v => { if (v) setQuery(''); return !v }),
+          }, h(CreatorIcon, { name: 'search', size: 14 }))),
+        searchOpen ? h('div', { className: 'qnc-rail-search' },
+          h('input', {
+            type: 'search', value: query, autoFocus: true,
+            placeholder: uiText('搜索目录或对话…'), 'aria-label': uiText('搜索对话记录'),
+            onChange: event => setQuery(event.target.value),
+          })) : null,
+        h('div', { className: 'qnc-rail-scroll', 'aria-busy': !conversations && !onRetryHistory }, !conversations
+          ? onRetryHistory
+            ? h('div', null,
+                historyError ? h('div', { className: 'qnc-rail-empty', role: 'status' }, historyError) : null,
+                h('button', { type: 'button', className: 'qnc-rail-more', onClick: onRetryHistory }, uiText('重新加载对话')))
+            : h('div', { className: 'qnc-rail-empty', role: 'status' }, uiText('加载中…'))
+          : groups.map(group => {
+          const threads = conversations.filter(row => {
+            const belongs = row.cwd ? sameFolder(row.cwd, group.path) : group.isDef
+            if (!belongs) return false
+            if (!ql) return true
+            return `${row.title || ''} ${row.name || ''} ${group.title} ${group.path}`.toLowerCase().includes(ql)
+          })
+          if (ql && !threads.length && !`${group.title} ${group.path}`.toLowerCase().includes(ql)) return null
+          const isActiveWs = sameFolder(group.path, activeRoot)
+          const hasExplicitCollapse = Object.prototype.hasOwnProperty.call(collapsedGroups, group.key)
+          const isExpanded = ql ? true : (hasExplicitCollapse ? !collapsedGroups[group.key] : (group.isDef || isActiveWs))
+          const limit = 6
+          const showAll = !!ql || !!expandedLists[group.key] || threads.length <= limit
+          const visibleThreads = showAll ? threads : threads.slice(0, limit)
+          return h('div', { key: group.key },
+            h('div', { className: 'qnc-rail-ws-head', 'data-active': isActiveWs ? '1' : undefined },
+              h('button', {
+                type: 'button', className: 'qnc-rail-ws-toggle', disabled: busy, title: group.path,
+                onClick: () => toggleGroup(group.key, group.path, group.isDef, isExpanded),
               },
-                h('input', {
-                  type: 'text',
-                  value: editValue,
-                  maxLength: 200,
-                  autoFocus: true,
-                  'aria-label': uiText('对话标题'),
-                  onChange: event => setEditValue(event.target.value),
-                  onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); setEditingId(null) } },
+                h(CreatorIcon, { name: isExpanded ? 'chevron' : 'chevronRight', size: 11 }),
+                h(CreatorIcon, { name: 'folder', size: 13 }),
+                h('span', { className: 'qnc-rail-ws-name' }, group.title)),
+              h('div', { className: 'qnc-rail-ws-acts' },
+                h('button', {
+                  type: 'button', className: 'qnc-rail-mini', disabled: busy,
+                  title: uiText('在此目录新建任务'), 'aria-label': `${uiText('在此目录新建任务')} ${group.title}`,
+                  onClick: () => onNewTaskInWorkspace?.(group.path, group.isDef),
+                }, h(CreatorIcon, { name: 'plus', size: 12 })),
+                h('button', {
+                  type: 'button', className: 'qnc-rail-mini', disabled: busy,
+                  title: uiText('打开文件夹'), 'aria-label': `${uiText('打开文件夹')} ${group.title}`,
+                  onClick: () => onRevealWorkspace?.(group.path),
+                }, h(CreatorIcon, { name: 'external', size: 11 })))),
+            isExpanded ? h('div', { className: 'qnc-rail-threads' },
+              visibleThreads.length ? h(React.Fragment, null,
+                visibleThreads.map(row => {
+                  const rowTitle = row.title || row.name || uiText('医学任务')
+                  if (editingId === row.sessionId) {
+                    return h('form', {
+                      key: row.sessionId, className: 'qnc-inline-rename', style: { padding: '3px 4px' },
+                      onSubmit: async event => {
+                        event.preventDefault()
+                        if (!editValue.trim() || convBusy) return
+                        const ok = await onManage?.('rename', { sessionId: row.sessionId, title: editValue.trim() })
+                        if (ok) setEditingId(null)
+                      },
+                    },
+                      h('input', {
+                        type: 'text', value: editValue, maxLength: 200, autoFocus: true, 'aria-label': uiText('对话标题'),
+                        onChange: event => setEditValue(event.target.value),
+                        onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); setEditingId(null) } },
+                      }))
+                  }
+                  return h('div', { key: row.sessionId, className: 'qnc-rail-thread', 'data-active': currentSessionId === row.sessionId ? '1' : undefined },
+                    h('button', {
+                      type: 'button', className: 'qnc-rail-thread-btn', title: rowTitle,
+                      onClick: () => onResume?.(row),
+                    },
+                      waiting.has(row.sessionId)
+                        ? h('span', { className: 'qnc-rail-wait', title: uiText('确认任务服务') }, uiText('待确认'))
+                        : row.running ? h('span', { className: 'qnc-live-dot', title: uiText('执行中') }) : null,
+                      h('span', { className: 'qnc-rail-thread-title' }, row.pinned ? '★ ' : '', rowTitle)),
+                    onManage ? h('div', { className: 'qnc-rail-thread-acts' },
+                      h('button', {
+                        type: 'button', className: 'qnc-rail-mini', 'aria-pressed': !!row.pinned, disabled: !!convBusy,
+                        title: row.pinned ? uiText('取消置顶') : uiText('置顶'),
+                        onClick: () => onManage(row.pinned ? 'unpin' : 'pin', { sessionId: row.sessionId }),
+                      }, row.pinned ? '★' : '☆'),
+                      h('button', {
+                        type: 'button', className: 'qnc-rail-mini', disabled: !!convBusy, title: uiText('重命名'),
+                        onClick: () => { setEditingId(row.sessionId); setEditValue(rowTitle) },
+                      }, h(CreatorIcon, { name: 'edit', size: 11 })),
+                      h('button', {
+                        type: 'button', className: 'qnc-rail-mini', disabled: !!convBusy || !!row.running,
+                        title: row.running ? uiText('执行中的任务暂不可移除') : uiText('从列表移除'),
+                        onClick: () => onManage('hide', { sessionId: row.sessionId }),
+                      }, h(CreatorIcon, { name: 'trash', size: 11 }))) : null)
                 }),
-                h('button', { type: 'button', disabled: !!busyId, onClick: () => setEditingId(null) }, uiText('取消')),
-                h('button', { type: 'submit', className: 'qnc-studio-primary', disabled: !!busyId || !editValue.trim() }, uiText('保存'))))
-          }
-          return h('div', { key: row.sessionId, className: 'qnc-studio-recent-item', 'data-pinned': row.pinned ? '1' : undefined },
-            h('button', { type: 'button', className: 'qnc-studio-recent-row', onClick: () => onResume(row) },
-              h('span', { className: 'qnc-studio-avatar' }, h(CreatorIcon, { name: 'history' })),
-              h('span', null,
-                h('b', null, row.pinned ? h('span', { className: 'qnc-pin-chip' }, uiText('置顶')) : null, rowTitle),
-                h('small', null,
-                  row.kind === 'creator' && (!row.name || row.name === '医学创造' || row.name === 'Medical Creator') ? uiText('医学创造') : (row.name || uiText('医学创造')),
-                  isCustomCwd ? h(React.Fragment, null, ' · ', h('span', { className: 'qnc-folder-chip', title: row.cwd }, folderLabel(row.cwd))) : null,
-                  row.updatedAt ? ` · ${fmtWhen(row.updatedAt)}` : '')),
-              h('small', null, row.running ? uiText('执行中') : uiText('继续')),
-              h(CreatorIcon, { name: 'chevron', size: 13 })),
-            onManage ? h('div', { className: 'qnc-row-actions' },
-              h('button', {
-                type: 'button',
-                className: 'qnc-row-icon',
-                'aria-pressed': !!row.pinned,
-                'aria-label': `${row.pinned ? uiText('取消置顶') : uiText('置顶')} ${rowTitle}`,
-                title: row.pinned ? uiText('取消置顶') : uiText('置顶'),
-                disabled: !!busyId,
-                onClick: () => onManage(row.pinned ? 'unpin' : 'pin', { sessionId: row.sessionId }),
-              }, row.pinned ? '★' : '☆'),
-              h('button', {
-                type: 'button',
-                className: 'qnc-row-icon',
-                'aria-label': `${uiText('重命名')} ${rowTitle}`,
-                title: uiText('重命名'),
-                disabled: !!busyId,
-                onClick: () => { setEditingId(row.sessionId); setEditValue(rowTitle) },
-              }, h(CreatorIcon, { name: 'edit', size: 13 })),
-              h('button', {
-                type: 'button',
-                className: 'qnc-row-icon',
-                'aria-label': `${uiText('从列表移除')} ${rowTitle}`,
-                title: row.running ? uiText('执行中的任务暂不可移除') : uiText('从列表移除'),
-                disabled: !!busyId || !!row.running,
-                onClick: () => onManage('hide', { sessionId: row.sessionId }),
-              }, h(CreatorIcon, { name: 'trash', size: 13 }))) : null)
-        }))
+                !ql && threads.length > limit ? h('button', {
+                  type: 'button', className: 'qnc-rail-more',
+                  onClick: () => setExpandedLists(prev => ({ ...prev, [group.key]: !prev[group.key] })),
+                }, expandedLists[group.key] ? uiText('收起') : uiText('显示全部 ({n})').replace('{n}', threads.length)) : null)
+              : h('div', { className: 'qnc-rail-empty' }, uiText('暂无对话'))) : null)
+        })),
+        h('div', { className: 'qnc-rail-foot' },
+          addingPath ? h('form', {
+            className: 'qnc-rail-foot-form',
+            onSubmit: async event => {
+              event.preventDefault()
+              if (!pathInput.trim() || busy) return
+              const ok = await onSelectWorkspace?.(pathInput.trim())
+              if (ok) { setPathInput(''); setAddingPath(false) }
+            },
+          },
+            h('input', {
+              type: 'text', value: pathInput, autoFocus: true, placeholder: uiText('输入或粘贴文件夹路径…'),
+              onChange: event => setPathInput(event.target.value),
+              onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); setAddingPath(false) } },
+            }),
+            h('button', { type: 'submit', className: 'qnc-studio-primary', style: { padding: '4px 9px', fontSize: '11.5px' }, disabled: busy || !pathInput.trim() }, uiText('切换'))) : null,
+          h('button', {
+            type: 'button', className: 'qnc-rail-add', disabled: busy,
+            onClick: async () => {
+              if (canPickDirectory) {
+                const picked = await onPickDirectory?.()
+                if (picked) await onSelectWorkspace?.(picked)
+              } else {
+                setAddingPath(v => !v)
+              }
+            },
+          }, h(CreatorIcon, { name: 'plus', size: 13 }), uiText('添加本地工作区…'))))
     }
     function studioConversations(saved, cached, nativeRows, agents, { hiddenIds = [], pinnedIds = [], titles = {} } = {}) {
       const rows = new Map()
@@ -2138,12 +2803,13 @@ button.qnc-creator-record { cursor:pointer; }
         // alpha.2 SessionService.projectList exposes projectionValues, not presetId.
         const presetId = row.projectionValues?.agentPreset || existing?.presetId
         const agent = agents.find(item => item.presetId === presetId)
-        if (!existing && presetId !== CREATOR_PRESET_ID && !agent) continue
+        if (!existing && presetId !== CREATOR_PRESET_ID && presetId !== STANDARD_PRESET_ID && !agent) continue
         if (row.blank === true) { rows.delete(row.sessionId); continue }
         if (typeof presetId !== 'string') continue
         const customTitle = titles?.[row.sessionId]
+        const rowKind = presetId === STANDARD_PRESET_ID ? 'standard' : presetId === CREATOR_PRESET_ID ? 'creator' : 'agent'
         rows.set(row.sessionId, { ...existing, sessionId: row.sessionId, presetId, title: customTitle || row.title || row.displayTitle || existing?.title,
-          name: agent?.name || existing?.name || uiText('医学创造'), kind: presetId === CREATOR_PRESET_ID ? 'creator' : 'agent',
+          name: agent?.name || existing?.name || (rowKind === 'standard' ? uiText('标准研究') : uiText('医学创造')), kind: rowKind,
           cwd: existing?.cwd || row.cwd || row.workspaceRoot || null,
           pinned: pinnedSet.has(row.sessionId) || !!existing?.pinned, pinnedAt: existing?.pinnedAt || null,
           updatedAt: row.updatedAt || existing?.updatedAt, running: row.running })
@@ -2160,119 +2826,105 @@ button.qnc-creator-record { cursor:pointer; }
         return time(b.updatedAt) - time(a.updatedAt)
       })
     }
-    function StudioConversationHistory({ rows, currentSessionId, defaultWorkspace, onResume, onManage, busyId, onClose, loading=false, error=null, onRetry }) {
-      const [query, setQuery] = useState('')
-      const [kindFilter, setKindFilter] = useState('all')
-      const [editingId, setEditingId] = useState(null)
-      const [editValue, setEditValue] = useState('')
-      const [confirmClear, setConfirmClear] = useState(false)
-      useEffect(() => { setConfirmClear(false) }, [query, kindFilter])
-      const q = query.toLowerCase().trim()
-      const shown = rows.filter(row => {
-        if (kindFilter === 'creator' && row.kind !== 'creator') return false
-        if (kindFilter === 'agent' && row.kind !== 'agent') return false
-        if (!q) return true
-        return `${row.title || ''} ${row.name || ''} ${row.cwd || ''}`.toLowerCase().includes(q)
-      })
-      const cleanableIds = shown.filter(row => !row.pinned && !row.running).map(row => row.sessionId)
-      const isFiltered = Boolean(q || kindFilter !== 'all')
-      return h('aside', { className: 'qnc-creator-side', 'aria-label': uiText('对话记录') },
-        h('div', { className: 'qnc-creator-side-head' }, uiText('对话记录'), h('button', { className: 'qnc-creator-icon-button', 'aria-label': uiText('关闭对话记录'), onClick: onClose }, h(CreatorIcon, { name: 'close' }))),
-        h('input', { type: 'search', value: query, onChange: event => setQuery(event.target.value), placeholder: uiText('搜索对话'), 'aria-label': uiText('搜索对话记录'), style: { width: '100%', padding: 10, border: '1px solid var(--qc-line)', borderRadius: 8, background: 'var(--qc-paper)', color: 'inherit' } }),
-        h('div', { className: 'qnc-history-toolbar' },
-          h('div', { className: 'qnc-history-filters', role: 'group', 'aria-label': uiText('筛选') },
-            h('button', { type: 'button', 'aria-pressed': kindFilter === 'all', onClick: () => setKindFilter('all') }, uiText('全部')),
-            h('button', { type: 'button', 'aria-pressed': kindFilter === 'creator', onClick: () => setKindFilter('creator') }, uiText('创造')),
-            h('button', { type: 'button', 'aria-pressed': kindFilter === 'agent', onClick: () => setKindFilter('agent') }, uiText('任务'))),
-          onManage && cleanableIds.length ? h('button', { type: 'button', className: 'qnc-history-clear-btn', disabled: !!busyId, onClick: () => setConfirmClear(v => !v) }, uiText('清理未置顶')) : null),
-        confirmClear && cleanableIds.length ? h('div', { className: 'qnc-history-confirm', role: 'region', 'aria-label': uiText('清理未置顶') },
-          h('strong', null, (isFiltered ? uiText('移出当前筛选的 {n} 条未置顶记录？') : uiText('移出全部 {n} 条未置顶记录？')).replace('{n}', String(cleanableIds.length))),
-          h('small', { className: 'qnc-muted' }, uiText('仅从青囊列表移出，DSH 底层会话仍保留。')),
-          h('div', { className: 'qnc-studio-actions' },
-            h('button', { type: 'button', disabled: !!busyId, onClick: () => setConfirmClear(false) }, uiText('取消')),
-            h('button', { type: 'button', className: 'qnc-studio-primary', disabled: !!busyId, onClick: async () => { const ok = await onManage('hide', { sessionIds: cleanableIds }); if (ok) setConfirmClear(false) } }, busyId === 'hide' ? uiText('移除中…') : uiText('确认移出')))) : null,
-        loading ? h('p',{className:'qnc-muted',role:'status'},uiText('正在读取对话记录…')) : null,
-        error ? h('p',{className:'qnc-muted',role:'alert'},error,h('button',{onClick:onRetry},uiText('重试'))) : null,
-        shown.length ? shown.map(row => {
-          const rowTitle = row.title || row.name || uiText('医学任务')
-          const isCustomCwd = Boolean(row.cwd && defaultWorkspace && !sameFolder(row.cwd, defaultWorkspace))
-          return h('div', { key: row.sessionId, className: 'qnc-creator-record-card', 'data-active': currentSessionId === row.sessionId ? '1' : undefined, 'data-pinned': row.pinned ? '1' : undefined },
-            editingId === row.sessionId
-              ? h('form', {
-                  className: 'qnc-record-rename',
-                  onSubmit: async event => {
-                    event.preventDefault()
-                    if (!editValue.trim() || busyId) return
-                    const ok = await onManage?.('rename', { sessionId: row.sessionId, title: editValue.trim() })
-                    if (ok) setEditingId(null)
-                  },
-                },
-                  h('input', {
-                    type: 'text',
-                    value: editValue,
-                    maxLength: 200,
-                    autoFocus: true,
-                    'aria-label': uiText('对话标题'),
-                    onChange: event => setEditValue(event.target.value),
-                    onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); setEditingId(null) } },
-                  }),
-                  h('div', { className: 'qnc-studio-actions' },
-                    h('button', { type: 'button', disabled: !!busyId, onClick: () => setEditingId(null) }, uiText('取消')),
-                    h('button', { type: 'submit', className: 'qnc-studio-primary', disabled: !!busyId || !editValue.trim() }, uiText('保存'))))
-              : h(React.Fragment, null,
-                  h('button', { type: 'button', className: 'qnc-creator-record', onClick: () => onResume(row) },
-                    h('span', { className: 'qnc-creator-record-title' }, h('span', null, row.pinned ? '★ ' : '', rowTitle), h('span', { className: 'qnc-creator-tag' }, row.running ? uiText('执行中') : row.kind === 'creator' ? uiText('创造') : uiText('任务'))),
-                    h('span', { className: 'qnc-record-meta' },
-                      h('span', null, fmtWhen(row.updatedAt)),
-                      isCustomCwd ? h('span', { className: 'qnc-folder-chip', title: row.cwd }, folderLabel(row.cwd)) : null)),
-                  onManage ? h('div', { className: 'qnc-record-actions' },
-                    h('button', { type: 'button', 'aria-pressed': !!row.pinned, disabled: !!busyId, onClick: () => onManage(row.pinned ? 'unpin' : 'pin', { sessionId: row.sessionId }) }, row.pinned ? uiText('取消置顶') : uiText('置顶')),
-                    h('button', { type: 'button', disabled: !!busyId, onClick: () => { setEditingId(row.sessionId); setEditValue(rowTitle) } }, uiText('重命名')),
-                    h('button', { type: 'button', disabled: !!busyId || !!row.running, title: row.running ? uiText('执行中的任务暂不可移除') : undefined, onClick: () => onManage('hide', { sessionId: row.sessionId }) }, uiText('移除'))) : null))
-        }) : !loading && !error ? h('p', { className: 'qnc-muted' }, query || kindFilter !== 'all' ? uiText('没有匹配的对话') : uiText('还没有对话记录')) : null,
-        h('p', { className: 'qnc-muted' }, uiText('对话自动保存在 DSH，随时可以继续。')))
-    }
     const trialStatusLabels={completed:'已完成',failed:'试用失败',cancelled:'已取消','attention-required':'需要检查','outcome-unknown':'结果待核对',running:'执行中'}
-    function StudioAgentInspector({actual,version,task,onClose,onRecheck}) {
-      return h('aside', {className:'qnc-studio-side-panel','aria-label':uiText('当前智能体详情')},
-        h('header', {className:'qnc-studio-panel-head'}, h('div',null,h('strong',null,uiText('智能体详情')),h('small',null,actual.name)),h('button',{'aria-label':uiText('关闭智能体详情'),onClick:onClose},h(CreatorIcon,{name:'close',size:16}))),
-        h('div',{className:'qnc-studio-panel-body'},
-          h('section',null,h('h3',null,uiText('当前版本')),h('p',null,version.id,' · ',version.preflight?.status==='failed'?uiText('启动检查未通过'):version.preflight?.status==='passed'?uiText('启动预检通过'):version.preflight?.status==='deferred'?uiText('API 待任务启动验证'):uiText('已安装')),h('code',null,version.presetId || version.bundle?.presetId || ''),version.compatibility?.issues?.includes('startup-recheck-needed') || version.preflight?.status==='failed' ? h('button',{onClick:onRecheck},uiText('复检启动配置')) : null),
-          version.preflight?.status==='failed' || version.preflight?.warnings?.length ? h('section',null,h('h3',null,uiText('检查详情')),h('p',null,version.preflight.error || version.preflight.runtimeError?.message || version.preflight.missing?.join('、') || ''),...(version.preflight.schemaChecks ?? []).filter(c=>!c.valid || c.warnings?.length).map(c=>h('p',{key:c.name},c.name,' · ',[...c.errors,...c.warnings].join('；')))) : null,
-          task ? h('section',null,h('h3',null,uiText('最近一次试用')),h('p',{role:'status'},uiText(trialStatusLabels[task.status] || task.status)),task.execution ? h('p',null,(uiText("工具调用完成 ") + (task.execution.completed) + "/" + (task.execution.toolCalls) + "")) : null,task.execution?.reportedFailures ? h('p',{role:'status'},uiText('工具报告失败 '),task.execution.reportedFailures) : null,task.externalEvidence?.blockedResponses ? h('p',null,(uiText("资料受阻 ") + (task.externalEvidence.blockedResponses) + "")) : null,h('small',null,uiText('任务质量未评测'))) : null,
-          version.componentReview?.entries?.length ? h('section',null,h('h3',null,uiText('组件接入')),version.componentReview.entries.map(c=>h('div',{className:'qnc-studio-inspector-item',key:c.entryId},h('strong',null,c.entryId.split('/').at(-1)),h('small',null,({'bound-in-spec':uiText('已声明绑定'),'prepared-but-unbound':uiText('准备完成 · 未接入'),'source-only':uiText('仅作来源')})[c.status]),c.reason?h('p',null,c.reason):null,h('code',null,c.entryId)))) : null,
-          task?.artifacts?.length ? h('section',null,h('h3',null,uiText('交付检查 · 任务结束时')),task.artifacts.map(a=>h('div',{className:'qnc-studio-inspector-item',key:a.path},h('code',null,a.path),h('p',null,({'checker-passed':uiText('检查器通过'),'checker-failed':uiText('检查未通过'),'required-checkers-missing':uiText('必要检查未完成'),'no-check-for-final-bytes':uiText('最终文件待复检'),'not-checked':uiText('未检查'),'checker-outcome-unverified':uiText('检查结果未核实'),'checker-error':uiText('检查调用失败'),'unavailable':uiText('文件不可核对'),'input-modified':uiText('输入文件被修改'),'not-inspected':uiText('未检查')})[a.status] || a.status)))) : null,
-          task?.capabilities?.length ? h('section',null,h('h3',null,uiText('本次能力记录')),task.capabilities.map((binding,index)=>h('div',{className:'qnc-studio-inspector-item',key:index},h('strong',null,binding.skillName || binding.entryId),h('small',null,({'source-only':uiText('方法来源'),'skill-loaded':uiText('Skill 已加载'),'mcp-tools-available':uiText('工具可用 · 本次未调用'),'mcp-calls-completed':uiText('本次调用完成'),'cli-outcome-unverified':uiText('CLI 调用结果未核实'),'cli-call-failed':uiText('CLI 调用失败'),'mcp-tool-failure':uiText('MCP 工具调用失败'),'calls-completed':uiText('本次调用完成'),'available-untried':uiText('工具可用 · 本次未调用'),'missing-tools':uiText('缺少工具'),'tool-failure':uiText('调用失败')})[binding.status] || binding.status)))) : null))
+    const ALLOWED_TRIGGER_START = /^(?:(?:文件|file)\s*file|(?:目标|goal)\s*goal|(?:压缩|compact)\s*compact|(?:权限|permissions?)\s*permission|(?:下载日志|export(?:\s+logs?)?)\s*export|agent-teams|file(?:\s|$)|goal(?:\s|$)|compact(?:\s|$)|permission(?:\s|$)|export(?:\s|$))/i
+    const KNOWN_CMD_TRIGGER_START = /^(?:(?:反馈|feedback)\s*feedback|(?:模型|model)\s*model|(?:计划|plan)\s*plan|(?:压缩|compact)\s*compact|(?:权限|permissions?)\s*permission|(?:下载日志|export(?:\s+logs?)?)\s*export|agent-teams|find-plugin|redo)/i
+    const CMD_SECTION_HEADERS = new Set(['添加', '指令', 'Add', 'Commands'])
+    function filterQingnangTriggerMenus(container) {
+      if (!container?.querySelectorAll) return
+      const menus = container.querySelectorAll('[data-trigger-menu]')
+      for (const menu of menus) {
+        const listbox = menu.querySelector('[role="listbox"]') || menu
+        const options = [...listbox.querySelectorAll('[role="option"]')]
+        if (!options.length) continue
+        const children = [...listbox.children]
+        const hasCmdHeader = children.some(el => el.getAttribute('role') !== 'option' && CMD_SECTION_HEADERS.has((el.textContent || '').trim()))
+        const hasCmdOption = options.some(el => KNOWN_CMD_TRIGGER_START.test((el.textContent || '').trim()))
+        if (!hasCmdHeader && !hasCmdOption) {
+          menu.removeAttribute('data-qnc-hidden-trigger')
+          for (const el of children) el.removeAttribute('data-qnc-hidden-trigger')
+          for (const el of options) el.removeAttribute('data-qnc-hidden-trigger')
+          continue
+        }
+        let visibleCount = 0
+        for (const el of options) {
+          const txt = (el.textContent || '').trim()
+          const keep = ALLOWED_TRIGGER_START.test(txt)
+          if (keep) { el.removeAttribute('data-qnc-hidden-trigger'); visibleCount++ }
+          else el.setAttribute('data-qnc-hidden-trigger', '1')
+        }
+        for (let i = 0; i < children.length; i++) {
+          const el = children[i]
+          if (el.getAttribute('role') === 'option') continue
+          const txt = (el.textContent || '').trim()
+          if (!CMD_SECTION_HEADERS.has(txt)) continue
+          let hasVisibleInSection = false
+          for (let j = i + 1; j < children.length; j++) {
+            const next = children[j]
+            if (next.getAttribute('role') !== 'option' && CMD_SECTION_HEADERS.has((next.textContent || '').trim())) break
+            const opts = next.getAttribute('role') === 'option' ? [next] : [...next.querySelectorAll('[role="option"]')]
+            if (opts.some(opt => opt.getAttribute('data-qnc-hidden-trigger') !== '1')) { hasVisibleInSection = true; break }
+          }
+          if (hasVisibleInSection) el.removeAttribute('data-qnc-hidden-trigger')
+          else el.setAttribute('data-qnc-hidden-trigger', '1')
+        }
+        if (visibleCount === 0) menu.setAttribute('data-qnc-hidden-trigger', '1')
+        else menu.removeAttribute('data-qnc-hidden-trigger')
+      }
     }
-    function StudioNativeConversation(props) {
-      const session = props.useSession(value => value)
-      const conversation = props.useConversation(value => value)
-      const input = props.useInput(value => value)
-      const preset = props.useProjection('agentPreset')
-      const summaryBlank = props.useSessions(state => state.byId[props.sessionId]?.blank)
-      const [message, setMessage] = useState(null)
+
+    // Only the accepted correction for this turn belongs in review details.
+    function ReviewNote({sessionId,turn,revision,csrfToken}) {
+      const [note,setNote]=useState(null)
+      useEffect(()=>{
+        let current=true
+        post('/creator/answer-history',{sessionId,turn},()=>current,csrfToken).then(result=>{
+          if (!current || result.turn!==turn || result.incomplete || result.bestRevision!==revision) return
+          const accepted=result.versions?.[revision], draft=result.versions?.[0]
+          if (!accepted?.kept || !draft || accepted.round!==revision) return
+          const files=result.versions.filter(v=>v.kept && v.round>0).flatMap(v=>v.changedFiles)
+          setNote({checked:accepted.checked,correction:accepted.correction,files:[...new Set(files)],
+            original:accepted.text!==draft.text ? draft.text : null})
+        }).catch(()=>{ /* A missing receipt must not produce a guessed change. */ })
+        return ()=>{current=false}
+      },[sessionId,turn,revision,csrfToken])
+      if (!note) return null
+      return h('div',{style:{overflowWrap:'anywhere'}},
+        note.checked ? h('div',null,h('b',null,uiText('模型自查')),'　',note.checked) : null,
+        note.correction ? h('div',null,h('b',null,uiText('修订说明')),'　',note.correction) : null,
+        note.files.length ? h('div',null,uiText('变更文件'),'　',note.files.join('、')) : null,
+        note.original ? h('details',null,h('summary',null,uiText('查看初稿')),
+          h('div',{style:{whiteSpace:'pre-wrap',maxHeight:'30vh',overflow:'auto',userSelect:'text'}},note.original)) : null)
+    }
+
+    function StudioOptimizationControl({ sessionId, refinement, sessionOptimizationPreferences, onSaveOptimizationPreferences, csrfToken, locked = false, variant = 'util', onError }) {
       const [settings, setSettings] = useState(false)
+      const [reviewOpen, setReviewOpen] = useState(false)
+      useEffect(()=>{ if (!settings) setReviewOpen(false) },[settings])
       const [savingOpt, setSavingOpt] = useState(false)
-      const activeOpt = props.sessionOptimizationPreferences || null
+      const [message, setMessage] = useState(null)
+      const activeOpt = sessionOptimizationPreferences || null
       const [optimizationDefaults] = useState(() => {
-        const base = { limit: '3', unlimitedRounds: false, earlyStop: true, patience: '1', qualityFloor: '', minGain: '1', changeMode: 'auto', allowedChanges: [], timeout: '3', unlimitedTime: false, repetitions:'2', focus: '' }
+        const base = { limit: '1', unlimitedRounds: false, earlyStop: true, patience: '1', qualityFloor: '', minGain: '1', changeMode: 'auto', allowedChanges: [], timeout: '10', unlimitedTime: true, repetitions: '2', focus: '' }
         try {
-          const value = JSON.parse(localStorage.getItem('qingnang.creator.optimization.v1') || '{}')
+          const value = JSON.parse(localStorage.getItem('qingnang.creator.optimization.v3') || '{}')
           if (!value || typeof value !== 'object') return base
           const bounded = (key, min, max, integer = false) => Number.isFinite(value[key]) && value[key] >= min && value[key] <= max && (!integer || Number.isInteger(value[key])) ? String(value[key]) : base[key]
-          return { ...base, limit: bounded('limit', 1, 20, true), unlimitedRounds: value.unlimitedRounds === true, timeout: bounded('timeout', 1, 60, true), unlimitedTime: value.unlimitedTime === true }
+          return { ...base, limit: bounded('limit', 1, 20, true), unlimitedRounds: value.unlimitedRounds === true, timeout: bounded('timeout', 1, 60, true), unlimitedTime: value.unlimitedTime !== false }
         } catch { return base }
       })
       const prefsToForm = prefs => {
-        if (!prefs || typeof prefs !== 'object') return { ...optimizationDefaults, allowedChanges: [...optimizationDefaults.allowedChanges] }
+        if (!prefs || typeof prefs !== 'object') return { ...optimizationDefaults, allowedChanges: [...optimizationDefaults.allowedChanges], tier: 'off' }
         const unlimitedR = prefs.maxRounds === null
-        const lim = unlimitedR ? optimizationDefaults.limit : String(prefs.maxRounds ?? 3)
+        const lim = unlimitedR ? optimizationDefaults.limit : String(prefs.maxRounds ?? 1)
+        const tier = unlimitedR ? 'unlimited' : (lim === '1' || lim === '2' || lim === '3') ? lim : 'custom'
         const pat = String(prefs.patience ?? 1)
         const early = unlimitedR || Number(pat) < Number(lim)
-        const unlimitedT = prefs.timeoutMs === null
-        const mins = unlimitedT ? optimizationDefaults.timeout : String(Math.max(1, Math.min(60, Math.round((prefs.timeoutMs ?? 180000) / 60000))))
+        const unlimitedT = prefs.timeoutMs === null || prefs.timeoutMs === undefined
+        const mins = unlimitedT ? optimizationDefaults.timeout : String(Math.max(1, Math.min(60, Math.round((prefs.timeoutMs ?? 600000) / 60000))))
         const scoped = Array.isArray(prefs.allowedChanges) && prefs.allowedChanges.length > 0
         return {
+          tier,
           limit: lim,
           unlimitedRounds: unlimitedR,
           earlyStop: early,
@@ -2288,6 +2940,7 @@ button.qnc-creator-record { cursor:pointer; }
         }
       }
       const initialOpt = prefsToForm(activeOpt)
+      const [optTier, setOptTier] = useState(initialOpt.tier)
       const [limit, setLimit] = useState(initialOpt.limit)
       const [unlimitedRounds, setUnlimitedRounds] = useState(initialOpt.unlimitedRounds)
       const [earlyStop, setEarlyStop] = useState(initialOpt.earlyStop)
@@ -2298,23 +2951,21 @@ button.qnc-creator-record { cursor:pointer; }
       const [allowedChanges, setAllowedChanges] = useState(initialOpt.allowedChanges)
       const [timeout, setTimeoutMinutes] = useState(initialOpt.timeout)
       const [unlimitedTime, setUnlimitedTime] = useState(initialOpt.unlimitedTime)
-      const [repetitions,setRepetitions]=useState(initialOpt.repetitions)
+      const [repetitions, setRepetitions] = useState(initialOpt.repetitions)
       const [focus, setFocus] = useState(initialOpt.focus)
       const changeOptions = [['prompts', '提示词'], ['domain-resources', '领域资源'], ['runtime-controls', '运行控制']]
       const committedOptimization = useRef(initialOpt)
       const optimizationButton = useRef(null)
       const optWrapRef = useRef(null)
       const optPanelRef = useRef(null)
-      const appliedSeed = useRef(null)
-      const lastStarterRef = useRef(null)
       const syncForm = value => {
-        setLimit(String(value.limit)); setUnlimitedRounds(value.unlimitedRounds === true); setEarlyStop(value.earlyStop); setPatience(String(value.patience)); setQualityFloor(value.qualityFloor == null ? '' : String(value.qualityFloor)); setMinGain(String(value.minGain)); setChangeMode(value.changeMode); setAllowedChanges([...value.allowedChanges]); setTimeoutMinutes(String(value.timeout)); setUnlimitedTime(value.unlimitedTime === true); setRepetitions(String(Math.max(2, Number(value.repetitions ?? 2)))); setFocus(value.focus || '')
+        setOptTier(value.tier || 'off'); setLimit(String(value.limit)); setUnlimitedRounds(value.unlimitedRounds === true); setEarlyStop(value.earlyStop); setPatience(String(value.patience)); setQualityFloor(value.qualityFloor == null ? '' : String(value.qualityFloor)); setMinGain(String(value.minGain)); setChangeMode(value.changeMode); setAllowedChanges([...value.allowedChanges]); setTimeoutMinutes(String(value.timeout)); setUnlimitedTime(value.unlimitedTime !== false); setRepetitions(String(Math.max(2, Number(value.repetitions ?? 2)))); setFocus(value.focus || '')
       }
       useEffect(() => {
         const nextForm = prefsToForm(activeOpt)
         committedOptimization.current = nextForm
         if (!settings) syncForm(nextForm)
-      }, [props.sessionId, activeOpt?.updatedAt])
+      }, [sessionId, activeOpt?.updatedAt])
       useEffect(() => {
         if (!settings) return
         const onDown = event => {
@@ -2325,13 +2976,192 @@ button.qnc-creator-record { cursor:pointer; }
         document.addEventListener('mousedown', onDown)
         return () => document.removeEventListener('mousedown', onDown)
       }, [settings])
+      const closeSettings = () => {
+        syncForm(committedOptimization.current)
+        setSettings(false); setMessage(null); optimizationButton.current?.focus?.()
+      }
+      const chooseTier = nextTier => {
+        setOptTier(nextTier)
+        setMessage(null)
+        if (nextTier === '1') { setLimit('1'); setUnlimitedRounds(false) }
+        else if (nextTier === '2') { setLimit('2'); setUnlimitedRounds(false) }
+        else if (nextTier === '3') { setLimit('3'); setUnlimitedRounds(false) }
+        else if (nextTier === 'unlimited') { setUnlimitedRounds(true) }
+      }
+      const quickEnableOptimization = async () => {
+        if (savingOpt || locked || !sessionId || typeof onSaveOptimizationPreferences !== 'function') return
+        const payload = {
+          maxRounds: 1,
+          patience: 1,
+          timeoutMs: null,
+          repetitions: 2,
+          qualityFloor: null,
+          minGain: 0.01,
+          acceptancePolicy: 'quality-first',
+        }
+        setSavingOpt(true)
+        try {
+          await onSaveOptimizationPreferences(sessionId, payload)
+          const nextForm = prefsToForm(payload)
+          committedOptimization.current = nextForm
+          syncForm(nextForm)
+          setMessage(null); onError?.(null); setSettings(false)
+        } catch (error) {
+          const msg = errorText(error)
+          setMessage(msg); onError?.(msg)
+        }
+        finally { setSavingOpt(false) }
+      }
+      const clearOptimization = async () => {
+        if (savingOpt || !sessionId || typeof onSaveOptimizationPreferences !== 'function') return
+        setSavingOpt(true)
+        try {
+          await onSaveOptimizationPreferences(sessionId, null)
+          const reset = prefsToForm(null)
+          committedOptimization.current = reset
+          syncForm(reset)
+          setMessage(null); onError?.(null); setSettings(false); optimizationButton.current?.focus?.()
+        } catch (error) {
+          const msg = errorText(error)
+          setMessage(msg); if (!settings) onError?.(msg)
+        }
+        finally { setSavingOpt(false) }
+      }
+      const applyOptimization = async () => {
+        if (savingOpt) return
+        if (optTier === 'off') {
+          if (activeOpt) return clearOptimization()
+          closeSettings()
+          return
+        }
+        const n = Number(limit), floor = String(qualityFloor).trim() ? Number(qualityFloor) : null, gain = Number(minGain), minutes = Number(timeout), stopAfter = Number(patience)
+        const validRounds = !!String(limit).trim() && Number.isInteger(n) && n >= 1 && n <= 20
+        const validTime = !!String(timeout).trim() && Number.isInteger(minutes) && minutes >= 1 && minutes <= 60
+        if (!unlimitedRounds && !validRounds) { setMessage(uiMessage('请输入 1–20 之间的整数。')); return }
+        if ((floor !== null && (!Number.isFinite(floor) || floor < 0 || floor > 100)) || !String(minGain).trim() || !Number.isFinite(gain) || gain < 0 || gain > 100) { setMessage(uiMessage('质量分和提升幅度须在 0–100 之间。')); return }
+        if (!unlimitedTime && !validTime) { setMessage(uiMessage('单任务超时须为 1–60 分钟的整数。')); return }
+        const validPatience = !!String(patience).trim() && Number.isInteger(stopAfter) && stopAfter >= 1 && stopAfter <= 20
+        if ((unlimitedRounds || earlyStop) && !validPatience) { setMessage(uiMessage('连续无提升轮数须为 1–20 的整数。')); return }
+        if (!String(repetitions).trim() || !Number.isInteger(Number(repetitions)) || Number(repetitions) < 2 || Number(repetitions) > 5) { setMessage(uiMessage('每例重复须为 2–5 次。')); return }
+        const selectedChanges = changeOptions.filter(([value]) => allowedChanges.includes(value))
+        if (changeMode === 'specific' && !selectedChanges.length) { setMessage(uiMessage('请至少选择一项允许修改的内容。')); return }
+        const payload = {
+          maxRounds: unlimitedRounds ? null : n,
+          patience: unlimitedRounds || earlyStop ? stopAfter : n,
+          timeoutMs: unlimitedTime ? null : minutes * 60000,
+          repetitions: Number(repetitions),
+          qualityFloor: floor === null ? null : floor / 100,
+          minGain: gain / 100,
+          acceptancePolicy: 'quality-first',
+          ...(changeMode === 'specific' ? { allowedChanges: selectedChanges.map(([value]) => value) } : {}),
+          ...(focus.trim() ? { focus: focus.trim().slice(0, 800) } : {}),
+        }
+        setSavingOpt(true)
+        try {
+          if (!sessionId || typeof onSaveOptimizationPreferences !== 'function') throw new Error(uiText('会话尚未就绪，请重新连接'))
+          await onSaveOptimizationPreferences(sessionId, payload)
+          committedOptimization.current = prefsToForm(payload)
+          setMessage(null); onError?.(null); setSettings(false); optimizationButton.current?.focus?.()
+        } catch (error) { setMessage(errorText(error)) }
+        finally { setSavingOpt(false) }
+      }
+      const verification = refinement?.verification
+      const checkLabel = state => state==='passed' ? uiText('核验通过') : state==='incomplete' ? uiText('未通过') : uiText('未验证')
+      const reviewLabel = refinement?.status==='restore-pending' ? uiText('成果待恢复') :
+        refinement?.status==='timeout' ? (refinement.bestRevision===null ? uiText('成果核验超时 · 尚无已检查版本') : uiText('成果核验超时 · 已保留版本')) :
+        ['review-interrupted','review-unavailable'].includes(refinement?.status) ? uiText('独立评审未完成') :
+        ['round-limit','patience'].includes(refinement?.status) || Object.values(verification ?? {}).includes('incomplete') ||
+          refinement?.passed < refinement?.total ? uiText('核验未通过') :
+        verification?.independentReview==='passed' ? uiText('独立评审通过') :
+        refinement?.round > 0 ? (refinement.bestRevision > 0 ? uiText('已复核并修订') : uiText('已复核，保留初稿')) :
+        uiText('尚未完成复核')
+      const optTiers = [
+        ['1', uiText('1 轮'), uiText('默认')],
+        ['2', uiText('2 轮'), uiText('进阶')],
+        ['3', uiText('3 轮'), uiText('深度')],
+        ['unlimited', uiText('不限'), uiText('直到收敛')],
+      ]
+      const settingsPanel = settings ? h('section', { ref: optPanelRef, className: 'qnc-studio-rounds', role: 'dialog', 'aria-label': uiText('自动优化'), onKeyDown: event => { if (event.key === 'Escape') { event.stopPropagation(); closeSettings() } } },
+        h('div', { className: 'qnc-studio-optimization-head' }, h('strong', null, uiText('自动优化')), h('button', { type: 'button', 'aria-label': uiText('关闭优化设置'), onClick: closeSettings }, h(CreatorIcon, { name: 'close', size: 15 }))),
+        h('small', { className: 'qnc-opt-hint' }, uiText('开启后，可能增加用时和模型用量。')),
+        refinement ? h('details', { className: 'qnc-studio-optimization-advanced', open: refinement.status==='restore-pending' || undefined,
+          onToggle:event=>setReviewOpen(event.currentTarget.open) },
+          h('summary', null, reviewLabel),
+          reviewOpen && refinement.bestRevision>0 && !['active','restore-pending'].includes(refinement.status) && sessionId && csrfToken
+            ? h(ReviewNote,{key:JSON.stringify([sessionId,refinement.turn,refinement.bestRevision]),sessionId,
+              turn:refinement.turn,revision:refinement.bestRevision,csrfToken}) : null,
+          refinement.previousTurn ? h('small', null, uiText('可在对话中请求恢复上次文件，或保留当前文件并放弃恢复。')) : null,
+          verification ? [
+            ['structure',uiText('交付结构')],['calculation',uiText('数值复算')],
+            ['sources',uiText('引用编号与回执匹配')],['independentReview',uiText('独立模型评审（非确定性）')],
+          ].map(([key,label]) => h('div', { key }, label, ' · ', checkLabel(verification[key]))) : null) : null,
+        h('div', { className: 'qnc-opt-tiers', role: 'group', 'aria-label': uiText('最多尝试轮数') },
+          optTiers.map(([key, label, sub]) => h('button', {
+            key, type: 'button', 'aria-pressed': optTier === key, disabled: locked || savingOpt,
+            onClick: () => chooseTier(key),
+          }, h('span', null, label), h('small', null, sub)))),
+        optTier !== 'off' ? h(React.Fragment, null,
+          h('label', { className: 'qnc-opt-field' },
+            h('span', null, uiText('优化重点（可选）')),
+            h('input', { type: 'text', value: focus, maxLength: 800, placeholder: uiText('例：减少无效检索，保留完整引文'), 'aria-label': uiText('优化重点'), onChange: event => setFocus(event.target.value.slice(0, 800)) })),
+          h('details', { className: 'qnc-studio-optimization-advanced' }, h('summary', null, uiText('高级参数')),
+            h('div', { className: 'qnc-opt-grid' },
+              h('label', { className: 'qnc-opt-field' }, uiText('最多尝试轮数'), h('input', {
+                type: 'number', min: 1, max: 20, step: 1, value: unlimitedRounds ? '' : limit, placeholder: uiText('不限'), disabled: unlimitedRounds,
+                onChange: event => { const v = event.target.value; setLimit(v); setUnlimitedRounds(false); setOptTier(v === '1' || v === '2' || v === '3' ? v : 'custom') },
+                'aria-label': uiText('自定义轮次'),
+              })),
+              h('label', { className: 'qnc-opt-field' }, uiText('无提升停止（轮）'), h('input', { type: 'number', min: 1, max: 20, step: 1, value: patience, disabled: !unlimitedRounds && !earlyStop, onChange: event => setPatience(event.target.value), 'aria-label': uiText('连续无提升轮数') }))),
+            h('div', { className: 'qnc-opt-grid' },
+              h('label', { className: 'qnc-opt-field' }, uiText('每例重复'), h('input', { type: 'number', min: 2, max: 5, step: 1, value: repetitions, onChange: event => setRepetitions(event.target.value), 'aria-label': uiText('每例重复次数') })),
+              h('label', { className: 'qnc-opt-field' }, uiText('单任务时限（分）'), h('input', { type: 'number', min: 1, max: 60, step: 1, value: unlimitedTime ? '' : timeout, placeholder: uiText('不限'), disabled: unlimitedTime, onChange: event => setTimeoutMinutes(event.target.value), 'aria-label': uiText('单任务超时') }))),
+            h('div', { className: 'qnc-opt-grid' },
+              h('label', { className: 'qnc-opt-field' }, uiText('最小提升（%）'), h('input', { type: 'number', min: 0, max: 100, step: 0.5, value: minGain, onChange: event => setMinGain(event.target.value), 'aria-label': uiText('最低提升幅度') })),
+              h('label', { className: 'qnc-opt-field' }, uiText('最低验收分（可选，%）'), h('input', { type: 'number', min: 0, max: 100, step: 1, value: qualityFloor, placeholder: uiText('不设'), onChange: event => setQualityFloor(event.target.value), 'aria-label': uiText('最低验收分') }))),
+            h('div', { className: 'qnc-opt-toggles' },
+              h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedTime, onChange: event => { const next = event.target.checked; setUnlimitedTime(next); if (!next && !String(timeout).trim()) setTimeoutMinutes('10') } }), uiText('不设时限')),
+              h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedRounds || earlyStop, disabled: unlimitedRounds, onChange: event => { if (!unlimitedRounds) setEarlyStop(event.target.checked) } }), uiText('提前停止'))),
+            h('fieldset', null, h('legend', null, uiText('修改范围')),
+              h('div', { className: 'qnc-opt-toggles' },
+                h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${sessionId || 'pending'}`, value: 'auto', checked: changeMode === 'auto', onChange: () => setChangeMode('auto') }), uiText('自动')),
+                h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${sessionId || 'pending'}`, value: 'specific', checked: changeMode === 'specific', onChange: () => setChangeMode('specific') }), uiText('指定'))),
+              changeMode === 'specific' ? h('div', { className: 'qnc-opt-toggles' }, changeOptions.map(([value, label]) => h('label', { key: value, className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: allowedChanges.includes(value), onChange: event => setAllowedChanges(current => event.target.checked ? [...new Set([...current, value])] : current.filter(item => item !== value)) }), uiText(label)))) : null))) : null,
+        message ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0, padding: '8px 10px' } }, messageText(message)) : null,
+        h('div', { className: 'qnc-opt-foot' },
+          activeOpt ? h('button', { type: 'button', className: 'qnc-studio-link', disabled: locked || savingOpt, onClick: clearOptimization }, uiText('关闭优化')) : h('span'),
+          h('div', { className: 'qnc-studio-actions' },
+            h('button', { type: 'button', disabled: savingOpt, onClick: closeSettings }, uiText('取消')),
+            h('button', { type: 'button', className: 'qnc-studio-primary', disabled: locked || savingOpt, onClick: applyOptimization }, savingOpt ? uiText('正在保存…') : uiText('应用'))))) : null
+      return h('div', { ref: optWrapRef, className: 'qnc-opt-trigger' },
+        h('button', {
+          ref: optimizationButton,
+          type: 'button',
+          className: (variant === 'dock' ? 'qnc-ws-dock-btn' : 'qnc-util-btn') + (activeOpt ? ' qnc-opt-pill' : ''),
+          disabled: locked || savingOpt || !sessionId,
+          title: activeOpt ? uiText('优化设置') : uiText('点击一键开启 1 轮自动优化'),
+          'aria-pressed': Boolean(activeOpt),
+          'aria-expanded': settings,
+          onClick: activeOpt ? () => settings ? closeSettings() : setSettings(true) : quickEnableOptimization,
+        }, h(CreatorIcon, { name: 'improve', size: 14 }), uiText('自动优化'),
+          activeOpt ? h(CreatorIcon, { name: 'chevron', size: 11 }) : null),
+        settingsPanel)
+    }
+
+    function StudioNativeConversation(props) {
+      const session = props.useSession(value => value)
+      const conversation = props.useConversation(value => value)
+      const input = props.useInput(value => value)
+      const preset = props.useProjection('agentPreset')
+      const [message, setMessage] = useState(null)
+      const appliedSeed = useRef(null)
+      const lastStarterRef = useRef(null)
       const active = conversation.activeTargets.size > 0 || (!session.blank && !session.awaitingFirstTurn) || session.running
       const locked = props.switching || input.phase !== 'plain'
-      const creator = false
       const workspace = props.landing !== 'agent'
-      const title = workspace ? uiText('今天，想研究什么？') : (uiText("与「") + (props.targetName) + uiText("」开始任务"))
+      const isCreatorLanding = props.landing === 'creator'
+      const title = isCreatorLanding ? uiText('创建医学智能体') : workspace ? uiText('今天，想研究什么？') : (uiText("与「") + (props.targetName) + uiText("」开始任务"))
       useEffect(() => {
-        props.onSessionState?.({ sessionId: props.sessionId, blank: !!session.blank && !session.promptAttempted && !session.running, running: !!session.running, phase: input.phase, hasDraft: !!input.draft || input.attachmentIds.length > 0 })
+        props.onSessionState?.({ sessionId: props.sessionId, blank: !!session.blank && !session.promptAttempted && !session.running, running: !!session.running, phase: input.phase, hasDraft: !!input.draft || input.attachmentIds.length > 0, draftText: input.draft || '', hasAttachments: input.attachmentIds.length > 0 })
       }, [props.sessionId, session.blank, session.promptAttempted, session.running, input.phase, input.draft, input.attachmentIds, props.onSessionState])
       useEffect(() => {
         const seed = props.seed
@@ -2350,7 +3180,7 @@ button.qnc-creator-record { cursor:pointer; }
           if (isSameAsLastStarter) {
             const span = props.inputActions.captureInsertion()
             const end = Math.max(span.end, input.draft.length)
-            if (!props.inputActions.insertText(`${text}\n`, { ...span, start: 0, end })) throw new Error(uiText('草稿刚刚变化，请重新添加。原内容与附件已保留。'))
+            if (!props.inputActions.insertText(text, { ...span, start: 0, end })) throw new Error(uiText('草稿刚刚变化，请重新添加。原内容与附件已保留。'))
           } else {
             appendNativeInput(input, props.inputActions, text)
           }
@@ -2358,156 +3188,34 @@ button.qnc-creator-record { cursor:pointer; }
           setMessage(null)
         } catch (error) { setMessage(errorText(error)) }
       }
-      const closeSettings = () => {
-        syncForm(committedOptimization.current)
-        setSettings(false); setMessage(null); optimizationButton.current?.focus?.()
-      }
-      const applyOptimization = async () => {
-        if (savingOpt) return
-        const n = Number(limit), floor = String(qualityFloor).trim() ? Number(qualityFloor) : null, gain = Number(minGain), minutes = Number(timeout), stopAfter = Number(patience)
-        const validRounds = !!String(limit).trim() && Number.isInteger(n) && n >= 1 && n <= 20
-        const validTime = !!String(timeout).trim() && Number.isInteger(minutes) && minutes >= 1 && minutes <= 60
-        if (!unlimitedRounds && !validRounds) { setMessage(uiMessage('请输入 1–20 之间的整数。')); return }
-        if ((floor !== null && (!Number.isFinite(floor) || floor < 0 || floor > 100)) || !String(minGain).trim() || !Number.isFinite(gain) || gain < 0 || gain > 100) { setMessage(uiMessage('质量分和提升幅度须在 0–100 之间。')); return }
-        if (!unlimitedTime && !validTime) { setMessage(uiMessage('单任务超时须为 1–60 分钟的整数。')); return }
-        const validPatience = !!String(patience).trim() && Number.isInteger(stopAfter) && stopAfter >= 1 && stopAfter <= 20
-        if ((unlimitedRounds || earlyStop) && !validPatience) { setMessage(uiMessage('连续无提升轮数须为 1–20 的整数。')); return }
-        if(!String(repetitions).trim()||!Number.isInteger(Number(repetitions))||Number(repetitions)<2||Number(repetitions)>5){setMessage(uiMessage('每例重复须为 2–5 次。'));return}
-        const selectedChanges = changeOptions.filter(([value]) => allowedChanges.includes(value))
-        if (changeMode === 'specific' && !selectedChanges.length) { setMessage(uiMessage('请至少选择一项允许修改的内容。')); return }
-        const payload = {
-          maxRounds: unlimitedRounds ? null : n,
-          patience: unlimitedRounds || earlyStop ? stopAfter : n,
-          timeoutMs: unlimitedTime ? null : minutes * 60000,
-          repetitions: Number(repetitions),
-          qualityFloor: floor === null ? null : floor / 100,
-          minGain: gain / 100,
-          acceptancePolicy: 'quality-first',
-          ...(changeMode === 'specific' ? { allowedChanges: selectedChanges.map(([value]) => value) } : {}),
-          ...(focus.trim() ? { focus: focus.trim().slice(0, 800) } : {}),
-        }
-        setSavingOpt(true)
-        try {
-          if (typeof props.onSaveOptimizationPreferences !== 'function') throw new Error(uiText('会话尚未就绪，请重新连接'))
-          await props.onSaveOptimizationPreferences(props.sessionId, payload)
-          committedOptimization.current = prefsToForm(payload)
-          setMessage(null); setSettings(false); optimizationButton.current?.focus?.()
-        } catch (error) { setMessage(errorText(error)) }
-        finally { setSavingOpt(false) }
-      }
-      const clearOptimization = async () => {
-        if (savingOpt || typeof props.onSaveOptimizationPreferences !== 'function') return
-        setSavingOpt(true)
-        try {
-          await props.onSaveOptimizationPreferences(props.sessionId, null)
-          const reset = prefsToForm(null)
-          committedOptimization.current = reset
-          syncForm(reset)
-          setMessage(null); setSettings(false); optimizationButton.current?.focus?.()
-        } catch (error) { setMessage(errorText(error)) }
-        finally { setSavingOpt(false) }
-      }
-      const activeOptParts = activeOpt ? [
-        activeOpt.maxRounds === null ? uiText('不限轮次') : uiText('最多 {n} 轮').replace('{n}', activeOpt.maxRounds),
-        activeOpt.timeoutMs === null ? uiText('不限时') : uiText('{n} 分钟').replace('{n}', Math.max(1, Math.round(activeOpt.timeoutMs / 60000))),
-        uiText('重复 {n} 次').replace('{n}', activeOpt.repetitions ?? 2),
-        ...(Array.isArray(activeOpt.allowedChanges) && activeOpt.allowedChanges.length ? [uiText('已限范围')] : []),
-        ...(activeOpt.focus ? [uiText('已设重点')] : []),
-      ] : []
-      const activeOptTooltip = activeOpt ? [
-        uiText('已生效 · 无需写入输入框'),
-        activeOpt.maxRounds === null ? uiText('不限轮次') : uiText('最多 {n} 轮').replace('{n}', activeOpt.maxRounds),
-        uiText('连续 {n} 轮无提升时停止').replace('{n}', activeOpt.patience ?? 1),
-        activeOpt.timeoutMs === null ? uiText('单任务不限时') : uiText('单任务 {n} 分钟').replace('{n}', Math.max(1, Math.round(activeOpt.timeoutMs / 60000))),
-        uiText('重复 {n} 次').replace('{n}', activeOpt.repetitions ?? 2),
-        ...(Array.isArray(activeOpt.allowedChanges) && activeOpt.allowedChanges.length
-          ? [uiText('允许修改：{changes}').replace('{changes}', changeOptions.filter(([v]) => activeOpt.allowedChanges.includes(v)).map(([, lbl]) => uiText(lbl)).join(' / '))]
-          : []),
-        ...(activeOpt.focus ? [uiText('重点：{focus}').replace('{focus}', activeOpt.focus)] : []),
-      ].join('\n') : uiText('优化设置')
-      const settingsButton = creator || workspace ? h('div', { ref: optWrapRef, className: 'qnc-opt-trigger' },
-        activeOpt ? h('div', { className: 'qnc-opt-pill' },
-          h('button', {
-            ref: optimizationButton,
-            type: 'button',
-            className: 'qnc-opt-pill-main',
-            disabled: locked || savingOpt,
-            title: activeOptTooltip,
-            'aria-expanded': settings,
-            onClick: () => settings ? closeSettings() : setSettings(true),
-          },
-            h(CreatorIcon, { name: 'improve', size: 13 }),
-            h('span', null, activeOptParts.join(' · '))),
-          h('button', {
-            type: 'button',
-            className: 'qnc-opt-pill-clear',
-            disabled: locked || savingOpt,
-            title: uiText('清除优化偏好'),
-            'aria-label': uiText('清除优化偏好'),
-            onClick: clearOptimization,
-          }, h(CreatorIcon, { name: 'close', size: 12 }))) :
-          h('button', {
-            ref: optimizationButton,
-            type: 'button',
-            className: 'qnc-studio-link',
-            disabled: locked || savingOpt,
-            onClick: () => settings ? closeSettings() : setSettings(true),
-            'aria-expanded': settings,
-          }, h(CreatorIcon, { name: creator ? 'settings' : 'improve', size: 14 }), uiText('优化设置'), h(CreatorIcon, { name: 'chevron', size: 12 }))) : null
-      const settingsPanel = settings ? h('section', { ref: optPanelRef, className: 'qnc-studio-rounds', role: 'dialog', 'aria-label': uiText('优化设置'), onKeyDown: event => { if(event.key === 'Escape') { event.stopPropagation(); closeSettings() } } },
-        h('div', { className: 'qnc-studio-optimization-head' }, h('strong', null, uiText('优化设置')), h('button', { type: 'button', 'aria-label': uiText('关闭优化设置'), onClick: closeSettings }, h(CreatorIcon, { name: 'close', size: 15 }))),
-        h('small', { className: 'qnc-opt-hint' }, uiText('应用后自动在后台生效，不会写入输入框。')),
-        h('label', { className: 'qnc-studio-focus' }, uiText('优化重点（可选）'), h('textarea', { value: focus, maxLength: 800, rows: 2, autoFocus: true, placeholder: uiText('例如：减少无效检索，保留证据完整性'), 'aria-label': uiText('优化重点'), onChange: event => setFocus(event.target.value.slice(0,800)) })),
-        h('div', { className: 'qnc-opt-grid' },
-          h('label', { className: 'qnc-opt-field' }, uiText('最多尝试轮数'), h('input', { type: 'number', min: 1, max: 20, step: 1, value: limit, disabled: unlimitedRounds, onChange: event => setLimit(event.target.value), 'aria-label': uiText('自定义轮次') })),
-          h('label', { className: 'qnc-opt-field' }, uiText('连续无提升轮数'), h('input', { type: 'number', min: 1, max: 20, step: 1, value: patience, disabled: !unlimitedRounds && !earlyStop, onChange: event => setPatience(event.target.value), 'aria-label': uiText('连续无提升轮数') }))),
-        h('div', { className: 'qnc-opt-toggles' },
-          h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedRounds, onChange: event => setUnlimitedRounds(event.target.checked) }), uiText('不限轮次')),
-          h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedRounds || earlyStop, disabled: unlimitedRounds, onChange: event => { if (!unlimitedRounds) setEarlyStop(event.target.checked) } }), uiText('提前停止'))),
-        h('div', { className: 'qnc-opt-grid' },
-          h('label', { className: 'qnc-opt-field' }, uiText('单任务时限（分钟）'), h('input', { type: 'number', min: 1, max: 60, step: 1, value: timeout, disabled: unlimitedTime, onChange: event => setTimeoutMinutes(event.target.value), 'aria-label': uiText('单任务超时') })),
-          h('label', { className: 'qnc-opt-field' }, uiText('每例重复'), h('input', { type: 'number', min: 2, max: 5, step: 1, value: repetitions, onChange: event => setRepetitions(event.target.value), 'aria-label': uiText('每例重复次数') }))),
-        h('div', { className: 'qnc-opt-toggles' },
-          h('label', { className: 'qnc-studio-check' }, h('input', { type: 'checkbox', checked: unlimitedTime, onChange: event => setUnlimitedTime(event.target.checked) }), uiText('不设时限'))),
-        h('details', { className: 'qnc-studio-optimization-advanced' }, h('summary', null, uiText('详细设置')),
-          h('fieldset', null, h('legend', null, uiText('允许修改')),
-            h('div', { className: 'qnc-opt-toggles' },
-              h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${props.sessionId}`, value: 'auto', checked: changeMode === 'auto', onChange: () => setChangeMode('auto') }), uiText('自动')),
-              h('label', { className: 'qnc-studio-check' }, h('input', { type: 'radio', name: `qingnang-change-mode:${props.sessionId}`, value: 'specific', checked: changeMode === 'specific', onChange: () => setChangeMode('specific') }), uiText('指定'))),
-            changeMode === 'specific' ? h('div', { className: 'qnc-opt-toggles' }, changeOptions.map(([value,label]) => h('label', { key:value, className:'qnc-studio-check' }, h('input', { type:'checkbox', checked:allowedChanges.includes(value), onChange:event => setAllowedChanges(current => event.target.checked ? [...new Set([...current,value])] : current.filter(item => item !== value)) }), uiText(label)))) : null),
-          h('div', { className: 'qnc-opt-grid' },
-            h('label', { className: 'qnc-opt-field' }, uiText('最低验收分（可选，%）'), h('input', { type: 'number', min: 0, max: 100, step: 1, value: qualityFloor, placeholder: uiText('不设'), onChange: event => setQualityFloor(event.target.value), 'aria-label': uiText('最低验收分') })),
-            h('label', { className: 'qnc-opt-field' }, uiText('质量提升判定（百分点）'), h('input', { type: 'number', min: 0, max: 100, step: 0.5, value: minGain, onChange: event => setMinGain(event.target.value), 'aria-label': uiText('最低提升幅度') })))),
-        message ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0, padding: '8px 10px' } }, messageText(message)) : null,
-        h('div', { className: 'qnc-opt-foot' },
-          activeOpt ? h('button', { type: 'button', className: 'qnc-studio-link', disabled: locked || savingOpt, onClick: clearOptimization }, uiText('恢复默认')) : h('span'),
-          h('div', { className: 'qnc-studio-actions' },
-            h('button', { type: 'button', disabled: savingOpt, onClick: closeSettings }, uiText('取消')),
-            h('button', { type: 'button', className: 'qnc-studio-primary', disabled: locked || savingOpt, onClick: applyOptimization }, savingOpt ? uiText('正在保存…') : uiText('应用'))))) : null
-      if (active) return h(React.Fragment, null,
-        settingsButton ? h('div', { className: 'qnc-studio-live-tools' }, settingsButton) : null,
-        settingsPanel,
-        h('div', { className: 'qnc-studio-live' },
-          !settings && message ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(message)) : null,
-          props.renderFactorySlot('conversation.content', { variant: 'embedded', phase: 'active', hero: false }, { slots: { views: CreatorFixedChatViews } })))
-      const matches = workspace && input.draft.trim().length >= 2
-        ? props.agents.map(item => ({ item, score: savedAgentScore(item, input.draft) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3).map(x => x.item) : []
+      if (active) return h('div', { className: 'qnc-studio-live' },
+        message ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(message)) : null,
+        props.renderFactorySlot('conversation.content', embeddedConversationProps(), { slots: { views: CreatorFixedChatViews } }))
+      const isUneditedStarter = Boolean(lastStarterRef.current && input.draft.trim() === lastStarterRef.current.trim())
+      const matches = workspace && !isUneditedStarter && input.draft.trim().length >= 2
+        ? props.agents.map(item => ({ item, score: suggestAgentScore(item, input.draft) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 1).map(x => x.item) : []
       // The native factory owns the composer slots and their approval chain.
       // A caller may select its local views, but must not redeclare its children.
-      const composer = props.renderFactorySlot('conversation.content', { variant: 'embedded', phase: 'active', hero: false }, { slots: { views: CreatorEmptyViews } })
-      return h('div', { className: 'qnc-studio-welcome', 'data-landing': workspace ? 'workbench' : 'agent' },
-        h('div', { className: 'qnc-studio-kicker' }, workspace ? uiText('从一个医学问题开始') : uiText('医学智能体')),
-        h('h1', null, title),
-        !settings && message ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(message)) : null,
-        h('div', { className: 'qnc-studio-composer', 'aria-busy': props.switching, inert: props.switching ? true : undefined }, composer),
-        h('div', { className: 'qnc-studio-under' },
-          h('div', { className: 'qnc-studio-starters' }, STUDIO_STARTERS.map(([icon, label, text]) => h('button', { key: label, disabled: locked, onClick: () => insert(uiText(text)) }, h(CreatorIcon, { name: icon, size: 15 }), uiText(label)))),
-          settingsButton),
-        settingsPanel,
-        matches.length ? h('section', { className: 'qnc-studio-matches', 'aria-label': uiText('匹配的已保存智能体') }, h('h3', null, uiText('可用智能体')),
-          matches.map(item => h('div', { key: item.id }, h('span', null, h('b', null, item.name), h('small', null, (item.tools || []).slice(0, 3).map(toolLabel).join(' · '))),
-            h('button', { className: 'qnc-studio-link', disabled: locked, onClick: () => props.onSelectAgent(item, props.sessionId) }, uiText('使用'), h(CreatorIcon, { name: 'arrow', size: 14 }))))) : null,
-        workspace ? h(StudioRecent, { recent: props.recent, onResume: props.onResume, onManage: props.onManageConversation, busyId: props.convBusy, onOpenHistory: props.onOpenHistory, defaultWorkspace: props.defaultWorkspace }) : null)
+      const composer = props.renderFactorySlot('conversation.content', embeddedConversationProps(), { slots: { views: CreatorEmptyViews } })
+      return h('div', { className: 'qnc-studio-welcome', 'data-landing': workspace ? 'workbench' : 'agent', 'data-centered': workspace ? '1' : undefined },
+        h('div', { className: 'qnc-studio-welcome-inner' },
+          h('div', { className: 'qnc-welcome-hero' },
+            h('h1', null, title)),
+          !message ? null : h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(message)),
+          (props.workspaceControl || props.optimizationControl) ? h('div', { className: 'qnc-whisper-row' }, props.workspaceControl, props.optimizationControl) : null,
+          h('div', { className: 'qnc-composer-shell' },
+            h('div', { className: 'qnc-composer-body' },
+              h('div', { className: 'qnc-studio-composer', 'aria-busy': props.switching, inert: props.switching ? true : undefined }, composer))),
+          (workspace && !isCreatorLanding) ? h('div', { className: 'qnc-starter-section' },
+            h('div', { className: 'qnc-starter-grid' }, STUDIO_STARTERS.map(([icon, label, _sub, text]) => h('button', {
+              key: label, type: 'button', className: 'qnc-starter-card', disabled: locked,
+              onClick: () => insert(uiText(text)),
+            },
+              h(CreatorIcon, { name: icon, size: 14 }), uiText(label))))) : null,
+          matches.length ? h('div', { className: 'qnc-studio-matches', role: 'status', 'aria-label': uiText('匹配的已保存智能体') },
+            h('span', null, uiText('已有匹配智能体：')),
+            h('strong', { title: matches[0].name }, matches[0].name),
+            h('button', { type: 'button', className: 'qnc-studio-link', disabled: locked, onClick: () => props.onSelectAgent(matches[0], props.sessionId) }, uiText('使用'), h(CreatorIcon, { name: 'arrowRight', size: 12 }))) : null))
     }
 
     let configurationRequestSequence=0
@@ -2633,58 +3341,213 @@ button.qnc-creator-record { cursor:pointer; }
       }))
     }
 
+    function StudioSaveAgentDrawer({ sessionId, csrfToken, onClose, onSaved }) {
+      const [phase, setPhase] = useState('loading')
+      const [errorMsg, setErrorMsg] = useState(null)
+      const [name, setName] = useState('')
+      const [description, setDescription] = useState('')
+      const [instructions, setInstructions] = useState('')
+      const [tools, setTools] = useState([])
+      const [components, setComponents] = useState([])
+      const [jobId, setJobId] = useState(null)
+      const [savedAgent, setSavedAgent] = useState(null)
+      const [retrySeq, setRetrySeq] = useState(0)
+      const alive = useRef(true)
+      const activeSaveController = useRef(null)
+      useEffect(() => {
+        alive.current = true
+        return () => { alive.current = false; activeSaveController.current?.abort() }
+      }, [])
+      useEffect(() => {
+        if (!sessionId) return
+        const controller = new AbortController()
+        setPhase('loading'); setErrorMsg(null); setSavedAgent(null)
+        post('/creator/distill-preview', { sessionId }, () => !controller.signal.aborted, csrfToken)
+          .then(res => {
+            if (!alive.current || controller.signal.aborted) return
+            setName(res?.name || '')
+            setDescription(res?.description || '')
+            setInstructions(res?.instructions || '')
+            setTools(Array.isArray(res?.tools) ? res.tools : [])
+            setComponents(Array.isArray(res?.components) ? res.components : [])
+            setPhase('preview')
+          })
+          .catch(failure => {
+            if (!alive.current || controller.signal.aborted) return
+            setErrorMsg(errorText(failure))
+            setPhase('error')
+          })
+        return () => controller.abort()
+      }, [sessionId, retrySeq])
+      const toggleTool = id => setTools(list => list.map(t => t.id === id ? { ...t, selected: !t.selected } : t))
+      const toggleComponent = entryId => setComponents(list => list.map(c => (c.entryId === entryId && !c.needsConfig) ? { ...c, selected: !c.selected } : c))
+      const handleSave = async () => {
+        if (phase === 'saving' || !sessionId || !name.trim() || !instructions.trim()) return
+        const nextJobId = `distill-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+        const controller = new AbortController()
+        activeSaveController.current = controller
+        setJobId(nextJobId); setErrorMsg(null); setPhase('saving')
+        try {
+          const res = await post('/creator/distill-save', {
+            sessionId,
+            jobId: nextJobId,
+            name: name.trim(),
+            description: description.trim(),
+            instructions: instructions.trim(),
+            selectedTools: tools.filter(t => t.selected).map(t => t.id),
+            selectedComponents: components.filter(c => c.selected && !c.needsConfig).map(c => ({ entryId: c.entryId, operationId: c.operationId })),
+          }, () => !controller.signal.aborted, csrfToken)
+          if (!alive.current || controller.signal.aborted) return
+          if (!res?.ok || !res.agent) throw new Error(uiText('保存未返回确认结果，请重试。'))
+          setSavedAgent(res.agent)
+          setPhase('saved')
+          onSaved?.(res.agent)
+        } catch (failure) {
+          if (!alive.current || controller.signal.aborted) return
+          setErrorMsg(errorText(failure))
+          setPhase('preview')
+        } finally {
+          if (activeSaveController.current === controller) activeSaveController.current = null
+        }
+      }
+      const handleCancelSave = async () => {
+        const curJobId = jobId
+        activeSaveController.current?.abort()
+        if (curJobId) {
+          await post('/creator/distill-save/cancel', { jobId: curJobId }, undefined, csrfToken).catch(() => {})
+        }
+        if (alive.current) { setJobId(null); setPhase('preview') }
+      }
+      return h('div', { className: 'qnc-studio-detail', role: 'dialog', 'aria-label': uiText('保存智能体') },
+        h('div', { className: 'qnc-detail-head' },
+          h('h2', null, uiText('保存智能体')),
+          h('button', { type: 'button', 'aria-label': uiText('关闭保存抽屉'), onClick: onClose }, h(CreatorIcon, { name: 'close', size: 16 }))),
+        phase === 'loading' ? h('div', { className: 'qnc-studio-connecting', role: 'status', style: { padding: '42px 0' } }, h('span', { className: 'qnc-spinner' }), uiText('正在提炼当前会话做法与工具…')) : null,
+        phase === 'error' ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: 0 } }, errorMsg || uiText('提炼失败'), ' ', h('button', { type: 'button', onClick: () => setRetrySeq(x => x + 1) }, uiText('重试'))) : null,
+        phase === 'saved' ? h('div', { className: 'qnc-save-success', role: 'status' },
+          h('div', { className: 'qnc-save-success-badge', 'aria-hidden': true }, h(CreatorIcon, { name: 'spark', size: 18 })),
+          h('strong', null, uiText('✓ 已保存到「我的智能体」')),
+          h('small', null, `${savedAgent?.name || name} · ${savedAgent?.version || 'v1'}`),
+          h('div', { className: 'qnc-studio-actions', style: { marginTop: 10 } },
+            h('button', { type: 'button', className: 'qnc-studio-primary', onClick: onClose }, uiText('完成')))) : null,
+        (phase === 'preview' || phase === 'saving') ? h(React.Fragment, null,
+          errorMsg ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: '0 0 12px' } }, errorMsg) : null,
+          h('label', { className: 'qnc-save-field' },
+            h('span', null, uiText('智能体名称')),
+            h('input', { type: 'text', value: name, maxLength: 160, disabled: phase === 'saving', onChange: e => setName(e.target.value) })),
+          h('label', { className: 'qnc-save-field' },
+            h('span', null, uiText('核心做法')),
+            h('textarea', { rows: 6, value: instructions, maxLength: 24000, disabled: phase === 'saving', placeholder: uiText('提炼后的通用做法与输出规范…'), onChange: e => setInstructions(e.target.value) })),
+          (tools.length || components.length) ? h('div', { className: 'qnc-save-field' },
+            h('span', null, uiText('工具与组件')),
+            h('div', { className: 'qnc-save-chips' },
+              tools.map(t => h('button', {
+                key: t.id, type: 'button', className: 'qnc-save-chip',
+                'data-selected': t.selected ? '1' : undefined,
+                disabled: phase === 'saving',
+                onClick: () => toggleTool(t.id),
+              }, t.selected ? '✓ ' : '+ ', uiText(t.label))),
+              components.map(c => h('button', {
+                key: c.entryId, type: 'button', className: 'qnc-save-chip',
+                'data-selected': c.selected && !c.needsConfig ? '1' : undefined,
+                disabled: phase === 'saving' || c.needsConfig,
+                title: c.entryId,
+                onClick: () => toggleComponent(c.entryId),
+              }, c.needsConfig ? `${c.name} (${uiText('需配置')})` : `${c.selected ? '✓ ' : '+ '}${c.name}`)))) : null,
+          h('div', { className: 'qnc-studio-actions', style: { marginTop: 18 } },
+            phase === 'saving'
+              ? h(React.Fragment, null,
+                h('button', { type: 'button', className: 'qnc-btn-outline', onClick: handleCancelSave }, uiText('取消保存')),
+                h('button', { type: 'button', className: 'qnc-studio-primary', disabled: true }, uiText('正在保存到「我的智能体」…')))
+              : h(React.Fragment, null,
+                h('button', { type: 'button', className: 'qnc-btn-outline', onClick: onClose }, uiText('取消')),
+                h(SaveAgentButton, { key:sessionId, className:'qnc-studio-primary', disabled:!name.trim() || !instructions.trim(), requiresInstall:true, onSave:handleSave })))) : null)
+    }
+
     function AgentsTab(props) {
       const { route, onRoute, SessionProvider, renderSlot, creatorOpen, agentOpen, creatorRelease, creatorSwitch } = props
       const native = props.useCreatorNative(value => value)
       const [data, setData] = useState(null), [apiError, setApiError] = useState(null), [error, setError] = useState(null)
-      const [reload, setReload] = useState(0), [busy, setBusy] = useState(false), [connections, setConnections] = useState({})
+      const [reload, setReload] = useState(0), [busy, setBusy] = useState(false), [saveDrawerOpen, setSaveDrawerOpen] = useState(false), [connections, setConnections] = useState({})
       const [selectedId, setSelectedId] = useState(null), [detail, setDetail] = useState(null), [detailError, setDetailError] = useState(null)
       const [detailReload,setDetailReload]=useState(0)
-      const [records, setRecords] = useState(false), [agentDetail, setAgentDetail] = useState(null), [query, setQuery] = useState(''), [filter, setFilter] = useState('all')
+      const [records, setRecords] = useState(false), [agentDetail, setAgentDetail] = useState(null), [detailBeforeRecords, setDetailBeforeRecords] = useState(null), [query, setQuery] = useState(''), [filter, setFilter] = useState('all'), [libMenuOpen, setLibMenuOpen] = useState(false), [draftsOpen, setDraftsOpen] = useState(false)
       const [renamingAgent, setRenamingAgent] = useState(false), [renameValue, setRenameValue] = useState(''), [removingAgent, setRemovingAgent] = useState(false), [agentActionBusy, setAgentActionBusy] = useState(null), [agentActionError, setAgentActionError] = useState(null), [hidingDraftId, setHidingDraftId] = useState(null)
-      const agentDetailTitle=useRef(null),agentDetailOpener=useRef(null)
+      const agentDetailTitle=useRef(null),agentDetailOpener=useRef(null),libMenuWrapRef=useRef(null)
       useEffect(()=>{if(agentDetail)agentDetailTitle.current?.focus?.()},[agentDetail])
       useEffect(()=>{setRenamingAgent(false);setRenameValue(agentDetail?.name||'');setRemovingAgent(false);setAgentActionError(null)},[agentDetail?.id])
+      useEffect(()=>{
+        if(!libMenuOpen)return
+        const onDown=event=>{if(libMenuWrapRef.current&&!libMenuWrapRef.current.contains(event.target))setLibMenuOpen(false)}
+        document.addEventListener('mousedown',onDown)
+        return()=>document.removeEventListener('mousedown',onDown)
+      },[libMenuOpen])
       const closeAgentDetail=()=>{if(!agentDetail)return;setAgentDetail(null);setRenamingAgent(false);setRemovingAgent(false);setAgentActionError(null);if(agentDetailOpener.current?.isConnected)agentDetailOpener.current.focus()}
       const [favorites, setFavorites] = useState([]), [history, setHistory] = useState([]), [seed, setSeed] = useState(null)
       const [sessionStates, setSessionStates] = useState({})
-      const [conversationsOpen, setConversationsOpen] = useState(false), [saving, setSaving] = useState(null)
+      const [saving, setSaving] = useState(null)
+      const [startupJob, setStartupJob] = useState(null)
       const [saveNotice,setSaveNotice] = useState(null)
       const saveFlight=useRef(null),resolvedSaves=useRef(new Set()),summaryRequest=useRef(0),saveView=useRef(null)
       const [librarySaving,setLibrarySaving]=useState(null),[librarySaveNotice,setLibrarySaveNotice]=useState(null)
       const librarySaveFlight=useRef(null),libraryRecordRef=useRef(null)
-      const [historyStatus,setHistoryStatus]=useState('idle'),[historyError,setHistoryError]=useState(null),[historyReload,setHistoryReload]=useState(0)
-      const [agentInspectorOpen,setAgentInspectorOpen] = useState(false)
-      const [componentsOpen,setComponentsOpen] = useState(false), [componentBusy,setComponentBusy] = useState(null), [jobChecks,setJobChecks] = useState({})
+      const [libraryApproval,setLibraryApproval]=useState(null)
+      const [drawerTab,setDrawerTab] = useState('versions')
+      const [railOpen,setRailOpen] = useState(() => {
+        try {
+          const saved = localStorage.getItem('qingnang.studio.rail.v1')
+          if (saved === '0') return false
+          if (saved === '1') return true
+        } catch {}
+        return typeof window === 'undefined' ? true : window.innerWidth >= 900
+      })
+      const toggleRail = next => {
+        setRailOpen(prev => {
+          const val = typeof next === 'boolean' ? next : !prev
+          try { localStorage.setItem('qingnang.studio.rail.v1', val ? '1' : '0') } catch {}
+          return val
+        })
+      }
+      const [componentBusy,setComponentBusy] = useState(null), [jobChecks,setJobChecks] = useState({})
       const [configurationDismissed,setConfigurationDismissed] = useState({}), [configurationContinuations,setConfigurationContinuations] = useState({}), [authorizationDecisions,setAuthorizationDecisions] = useState({})
       const continuationFlight=useRef(new Set()), connectedRef=useRef(null), authorizationBlocks=useRef(new Set()), continuationManualOnly=useRef(new Set())
       const [loadedPrefix, setLoadedPrefix] = useState(null)
+      const [historyError, setHistoryError] = useState(null)
       const recordsScopeRef=useRef(null),componentFlight=useRef(null)
       const alive = useRef(false), retained = useRef(new Map()), retiredReferences = useRef(new Set()), pending = useRef(null), attempted = useRef(new Set()), explicitRestore = useRef(null), sequence = useRef(0), handledRequest = useRef(null)
-      const sessionStatesRef = useRef({}), recordsButton = useRef(null), historyButton = useRef(null), componentsButton = useRef(null)
+      const sessionStatesRef = useRef({}), recordsButton = useRef(null), convHostRef = useRef(null)
       const routeRef = useRef(route)
       routeRef.current = route
       const preferences = useRef({ history: [], favorites: [], active: null })
       const agents = data?.agents || []
-      const sessionKey = route.sessionKey || (route.view === 'agent' ? `agent:${route.agent?.presetId}` : route.view === 'creator' ? 'creator' : 'workbench')
-      const target = route.view === 'agent' && route.agent ? { ...route.agent, kind: 'agent' } : { presetId: CREATOR_PRESET_ID, name: uiText('医学创造'), kind: 'creator' }
+      const sessionKey = route.sessionKey || (route.view === 'agent' ? `agent:${route.agent?.presetId}` : 'workbench')
+      const target = workbenchTarget(route.view, route.agent)
       const connection = connections[sessionKey]
       const connected = native.available && connection?.generation === native.generation ? connection : null
       connectedRef.current=connected
       const visible = ['home', 'agents'].includes(route.tab)
       const library = route.view === 'library', legacy = route.view === 'legacy'
       const currentSessionId=connected?.target.presetId===target.presetId ? connected.reference.sessionId : null
+      useEffect(() => {
+        const el = convHostRef.current
+        if (!el || typeof MutationObserver !== 'function') return
+        const run = () => filterQingnangTriggerMenus(el)
+        run()
+        const obs = new MutationObserver(run)
+        obs.observe(el, { childList: true, subtree: true })
+        return () => obs.disconnect()
+      }, [currentSessionId, library, legacy])
       const recordsContextKey=JSON.stringify([data?.workspaceRoot??null,native.generation,library?'library':currentSessionId,library?'library':target.kind,library?null:target.presetId])
       const saveProfileKey=JSON.stringify([data?.workspaceRoot??null,native.generation])
       const recordScope=studioRecordsScope(data,{library,selectedId,sessionId:currentSessionId,presetId:target.presetId,kind:target.kind})
       const recordSelectionId=recordScope.selectedId,recordSummary=recordScope.data.experiments.find(item=>item.id===recordSelectionId)
-      const sameRecordsContext=recordsScopeRef.current?.key===recordsContextKey,recordPanelVisible=records&&sameRecordsContext,componentPanelVisible=componentsOpen&&sameRecordsContext
-      recordsScopeRef.current={key:recordsContextKey,profileKey:saveProfileKey,selectedId:recordSelectionId,records:recordPanelVisible,sessionId:currentSessionId}
+      const sameRecordsContext=recordsScopeRef.current?.key===recordsContextKey,recordPanelVisible=records&&sameRecordsContext
+      recordsScopeRef.current={key:recordsContextKey,profileKey:saveProfileKey,selectedId:recordSelectionId,records:recordPanelVisible,sessionId:currentSessionId,agents}
       const recordDetail=detail?.scopeKey===recordsContextKey && detail.id===recordSelectionId && detail.value.ownerSessionId===recordSummary?.ownerSessionId ? detail.value : null
-      libraryRecordRef.current=library ? recordDetail : null
+      libraryRecordRef.current=library || (target.kind==='creator' && currentSessionId && recordDetail?.ownerSessionId===currentSessionId) ? recordDetail : null
       const recordDetailError=detailError?.scopeKey===recordsContextKey && detailError.id===recordSelectionId ? detailError.message : null
-      useEffect(()=>{setSelectedId(null);setDetail(null);setDetailError(null);setRecords(false);setComponentsOpen(false);setAgentInspectorOpen(false);setSaveNotice(null);setLibrarySaveNotice(null);componentFlight.current=null;setComponentBusy(null)},[recordsContextKey])
-      useEffect(() => {setComponentsOpen(false);setAgentInspectorOpen(false)}, [sessionKey,route.view])
+      useEffect(()=>{setSelectedId(null);setDetail(null);setDetailError(null);setRecords(false);setDetailBeforeRecords(null);setSaveDrawerOpen(false);setLibMenuOpen(false);setDrawerTab('versions');setSaveNotice(null);setLibrarySaveNotice(null);componentFlight.current=null;setComponentBusy(null)},[recordsContextKey])
+      useEffect(() => {setDrawerTab('versions');setSaveDrawerOpen(false)}, [sessionKey,route.view])
       const storagePrefix = data?.workspaceRoot ? `qingnang.studio.v1:${JSON.stringify([window.location.origin, data.workspaceRoot])}` : null
       const commonMissing = [...native.missing]
       if (typeof SessionProvider !== 'function') commonMissing.push('SessionProvider')
@@ -2693,27 +3556,53 @@ button.qnc-creator-record { cursor:pointer; }
       const creatorMissing = data && (data.creatorPresetId !== CREATOR_PRESET_ID || !data.capabilities?.available) ? (data.capabilities?.missing?.length ? data.capabilities.missing : [uiText('医学创造运行能力')]) : []
       const missing = [...commonMissing, ...(target.kind === 'creator' ? creatorMissing : [])]
       const canOpen = !!data && native.available && !missing.length
-      const closeRecords = () => { setRecords(false); recordsButton.current?.focus() }
-      const closeHistory = () => { setConversationsOpen(false); historyButton.current?.focus() }
-      const closeComponents = () => { setComponentsOpen(false); componentsButton.current?.focus() }
+      const closeRecords = () => { setRecords(false); setDetailBeforeRecords(null); recordsButton.current?.focus() }
+      const openDrawer = (tab = 'versions') => { setSaveDrawerOpen(false); setDrawerTab(tab); setRecords(true) }
+      const toggleDrawer = () => { setSaveDrawerOpen(false); setRecords(prev => !prev) }
       useEffect(() => { alive.current = true; return () => { alive.current = false; pending.current?.abort(); for (const item of retained.current.values()) creatorRelease(item.reference); retained.current.clear(); for (const reference of retiredReferences.current) creatorRelease(reference); retiredReferences.current.clear() } }, [creatorRelease])
       useEffect(() => {
         // The previous native Provider may render until this state commits.
         const connectedReferences = new Set(Object.values(connections).map(item => item.reference))
+        if (libraryApproval) connectedReferences.add(libraryApproval.reference)
         for (const reference of retiredReferences.current) if (!connectedReferences.has(reference)) {
           retiredReferences.current.delete(reference); creatorRelease(reference)
         }
-      }, [connections, creatorRelease])
+      }, [connections, libraryApproval, creatorRelease])
       useEffect(() => {
         const controller = new AbortController(); let reading = false
+        let hasSnapshot = Boolean(data), retryingTimeout = false
         const refresh = async () => { if (reading || controller.signal.aborted) return; reading = true;const request=++summaryRequest.current
-          try { const result = await api('/creator', { signal: controller.signal }); if (controller.signal.aborted) return
+          try { const result = await api('/creator', { signal: controller.signal, headers:{'x-qingnang-poll':'1'} }); if (controller.signal.aborted) return
             if(request!==summaryRequest.current)return
-            if (!Array.isArray(result?.agents) || !Array.isArray(result?.experiments)) throw new Error(uiText('创造状态格式不完整'))
+            hasSnapshot = true
+            retryingTimeout = false
             setData(result); setApiError(null)
-          } catch (failure) { if (!controller.signal.aborted&&request===summaryRequest.current) setApiError(errorText(failure)) } finally { reading = false }
-        }; refresh(); const timer = setInterval(() => { if (!document.hidden) refresh() }, 3000)
-        return () => { controller.abort(); clearInterval(timer) }
+          } catch (failure) {
+            if (controller.signal.aborted || request!==summaryRequest.current) return
+            // Keep the last good snapshot for one automatic retry. Initial load,
+            // persistent timeouts and every other failure remain visible.
+            if (failure?.name==='TimeoutError' && hasSnapshot && !retryingTimeout) {
+              retryingTimeout = true
+              return
+            }
+            setApiError(failure?.name==='TimeoutError' ? uiText('状态更新超时，任务可能仍在运行，正在重试') : errorText(failure))
+          } finally { reading = false }
+        }
+        // Poll once per visible workbench. Do not start a new read while the
+        // previous one is still running; refresh immediately on foregrounding.
+        let timer
+        const schedule = async () => {
+          clearTimeout(timer)
+          if (document.hidden || reading || controller.signal.aborted) return
+          await refresh()
+          if (!controller.signal.aborted && !document.hidden) {
+            const active = Object.values(sessionStatesRef.current || {}).some(s=>s?.running)
+            timer = setTimeout(schedule, active ? 3000 : 10000)
+          }
+        }
+        schedule()
+        document.addEventListener('visibilitychange', schedule)
+        return () => { controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', schedule) }
       }, [reload])
       useEffect(() => {
         if (!storagePrefix) return
@@ -2723,12 +3612,13 @@ button.qnc-creator-record { cursor:pointer; }
           const nextHistory=Array.isArray(saved?.history)?saved.history.filter(x=>typeof x?.sessionId==='string'&&typeof x?.presetId==='string'&&!hiddenSet.has(x.sessionId)).slice(0,20):[]
           const nextFavorites=Array.isArray(saved?.favorites)?saved.favorites.filter(x=>typeof x==='string'):[]
           const candidate=saved?.active, child=native.sessionRows?.some(row=>row.sessionId===candidate?.sessionId&&row.origin==='subagent')
-          const active=candidate&&typeof candidate.key==='string'&&candidate.key&&typeof candidate.sessionId==='string'&&candidate.sessionId&&!hiddenSet.has(candidate.sessionId)&&typeof candidate.presetId==='string'&&!child&&(candidate.kind==='creator'&&candidate.presetId===CREATOR_PRESET_ID||candidate.kind==='agent'&&agents.some(agent=>agent.presetId===candidate.presetId))?candidate:null
+          const active=candidate&&typeof candidate.key==='string'&&candidate.key&&typeof candidate.sessionId==='string'&&candidate.sessionId&&!hiddenSet.has(candidate.sessionId)&&typeof candidate.presetId==='string'&&!child&&(candidate.kind==='standard'&&candidate.presetId===STANDARD_PRESET_ID&&data.standardPresetId===STANDARD_PRESET_ID||candidate.kind==='creator'&&candidate.presetId===CREATOR_PRESET_ID||candidate.kind==='agent'&&agents.some(agent=>agent.presetId===candidate.presetId))?candidate:null
+          if (active?.kind === 'standard') active.key = 'history:' + active.sessionId
           preferences.current={history:nextHistory,favorites:nextFavorites,active}
           setHistory(nextHistory);setFavorites(nextFavorites)
           if(active&&routeRef.current.tab==='home'&&routeRef.current.view==='workbench'&&!routeRef.current.sessionKey){
             const agent=active.kind==='agent'?{presetId:active.presetId,name:active.name,kind:'agent'}:undefined
-            onRoute({tab:'home',view:agent?'agent':active.view==='creator'?'creator':'workbench',agent,sessionKey:active.key})
+            onRoute({tab:'home',view:agent?'agent':active.kind==='standard'?'standard':'workbench',agent,sessionKey:active.key})
           }
         } catch { preferences.current={history:[],favorites:[],active:null};setHistory([]);setFavorites([]) }
         setLoadedPrefix(storagePrefix)
@@ -2801,7 +3691,7 @@ button.qnc-creator-record { cursor:pointer; }
           let reference
           try { reference=await opener({sessionId:targetId,cwd:sessionCwd,presetId:next.presetId,signal:controller.signal}) }
           catch(failure){
-            if(sessionId||!remembered||!['missing-session','subagent-session'].includes(failure.code)||controller.signal.aborted)throw failure
+            if(sessionId||!remembered||failure?.code!=='missing-session'||controller.signal.aborted)throw failure
             openedFresh = true
             reference=await opener({cwd:sessionCwd,presetId:next.presetId,signal:controller.signal})
           }
@@ -2829,13 +3719,29 @@ button.qnc-creator-record { cursor:pointer; }
         sessionStatesRef.current = { ...sessionStatesRef.current, [value.sessionId]: value }; setSessionStates(sessionStatesRef.current)
       }, [])
       const consumeSeed = useCallback(id => setSeed(current => current?.id === id ? null : current), [])
-      const showCreator = (text = uiText('我想创造一个可复用的医学智能体。请先和我确认任务目标、材料与交付，再创建可运行版本。需要时再试用或优化，保存前等待我确认。')) => {
+      const latchCreatorForSession = async sessionId => {
+        if (!sessionId || !data?.csrfToken) return
+        try { await post('/creator/workbench/enable-creator', { sessionId }, undefined, data.csrfToken) } catch {}
+      }
+      const enterCreatorMode = async (seedText = '', { forceNew = false, cwdOverride } = {}) => {
         if (busy) return
-        const reuse = !library && !legacy && connected?.target.kind === 'creator'
-        const key = reuse ? sessionKey : `creator:${Date.now()}:${++sequence.current}`
-        setAgentDetail(null); setError(null)
-        setSeed({ id: `create:${++sequence.current}`, key, text: typeof text === 'string' ? text : uiText('我想创造并保存一个可复用的医学智能体。请先确认任务目标，再试跑验证。') })
-        onRoute({ tab: 'home', view: 'creator', sessionKey: key })
+        const next = workbenchTarget('workbench')
+        const normalizedSeed = typeof seedText === 'string' && seedText.trim() ? seedText : uiText('帮我创建一个可复用的医学智能体：')
+        const canReuseBlank = !forceNew && !library && !legacy && connected?.target.kind === next.kind && sessionStatesRef.current[connected.reference.sessionId]?.blank
+        setAgentDetail(null); setSaveDrawerOpen(false); setError(null)
+        if (canReuseBlank && connected?.reference?.sessionId) {
+          setSeed({ id: `create:${++sequence.current}`, key: sessionKey, sessionId: connected.reference.sessionId, text: normalizedSeed })
+          return
+        }
+        const key = 'workbench'
+        setSeed({ id: `create:${++sequence.current}`, key, text: normalizedSeed })
+        onRoute({ tab: 'home', view: 'workbench' })
+        await open({ key, next, fresh: true, cwdOverride })
+      }
+      const showCreator = (text = '') => enterCreatorMode(text)
+      const openSaveDrawer = () => {
+        if (busy || !currentSessionId) return
+        setRecords(false); setAgentDetail(null); setSaveDrawerOpen(true)
       }
       const startAgent = async (item, reuseId) => {
         if (!item.presetId || busy) return
@@ -2862,35 +3768,25 @@ button.qnc-creator-record { cursor:pointer; }
         setAgentDetail(null); onRoute({ tab: 'home', view: 'agent', agent: next, sessionKey: key }); await open({ key, next, fresh: true })
       }
       const resume = row => {
-        setConversationsOpen(false)
-        setError(null); const next = { presetId: row.presetId, name: row.name, kind: row.kind || (row.presetId === CREATOR_PRESET_ID ? 'creator' : 'agent') }
+        setError(null)
+        const kind = row.kind || (row.presetId === STANDARD_PRESET_ID ? 'standard' : row.presetId === CREATOR_PRESET_ID ? 'creator' : 'agent')
+        const next = { presetId: row.presetId, name: row.name, kind }
         const key = `history:${row.sessionId}`
-        onRoute({ tab: 'home', view: next.kind === 'creator' ? 'creator' : 'agent', agent: next.kind === 'agent' ? next : undefined, sessionKey: key })
+        onRoute({ tab: 'home', view: kind === 'standard' ? 'standard' : kind === 'agent' ? 'agent' : 'workbench', agent: kind === 'agent' ? next : undefined, sessionKey: key })
         open({ key, next, sessionId: row.sessionId })
       }
       const resumeRecordOwner=()=>{
-        if (!library || busy || !recordDetail?.ownerSessionId || libraryRecordRef.current!==recordDetail || recordsScopeRef.current?.key!==recordsContextKey || recordsScopeRef.current?.selectedId!==recordDetail.id || !recordsScopeRef.current?.records) return
+        if (!library || busy || !recordOwner || !recordDetail?.ownerSessionId || libraryRecordRef.current!==recordDetail || recordsScopeRef.current?.key!==recordsContextKey || recordsScopeRef.current?.selectedId!==recordDetail.id || !recordsScopeRef.current?.records) return
         setRecords(false)
-        resume({sessionId:recordDetail.ownerSessionId,presetId:CREATOR_PRESET_ID,name:recordDetail.name || uiText('医学创造'),kind:'creator'})
+        resume(recordOwner)
       }
       useEffect(() => {
         if (!props.composeRequest || handledRequest.current === props.composeRequest.id) return
-        const key = `compose:${Date.now()}:${props.composeRequest.id}`
-        handledRequest.current = props.composeRequest.id; setSeed({ ...props.composeRequest, key, id: key })
-        onRoute({ tab: 'home', view: 'creator', sessionKey: key })
+        handledRequest.current = props.composeRequest.id
+        enterCreatorMode(props.composeRequest.text, { forceNew: true })
       }, [props.composeRequest])
       const conversations = studioConversations(data?.conversations || [], history, native.sessionRows, agents, { hiddenIds: data?.hiddenSessionIds, pinnedIds: data?.pinnedSessionIds, titles: data?.conversationTitles })
-      useEffect(()=>{
-        if(!conversationsOpen)return
-        const controller=new AbortController();let current=true
-        setHistoryStatus('loading');setHistoryError(null);const request=++summaryRequest.current
-        Promise.all([
-          api('/creator',{signal:controller.signal}).then(result=>{if(!Array.isArray(result?.agents)||!Array.isArray(result?.experiments))throw new Error('Invalid creator metadata');if(current&&request===summaryRequest.current){setData(result);setApiError(null)}}),
-          typeof props.creatorRefreshHistory==='function'?props.creatorRefreshHistory():Promise.reject(new Error('History service unavailable')),
-        ]).then(()=>{if(current)setHistoryStatus('ready')}).catch(()=>{if(current){setHistoryStatus('error');setHistoryError(uiText('对话记录暂时无法读取，请重试。现有记录仍保存在 DSH。'))}})
-        return()=>{current=false;controller.abort()}
-      },[conversationsOpen,historyReload,native.generation,props.creatorRefreshHistory])
-      const recent = conversations.slice(0, 5)
+      const recordOwner = library && recordDetail?.ownerSessionId ? conversations.find(row => row.sessionId === recordDetail.ownerSessionId) : null
       const pendingSaves = (data?.pendingSaves || []).filter(item => item.status === 'pending' && !resolvedSaves.current.has(item.id) && !library && item.ownerSessionId === connected?.reference.sessionId)
       const decideSave = async (requestId, decision) => {
         const request=pendingSaves.find(item=>item.id===requestId)
@@ -2928,7 +3824,13 @@ button.qnc-creator-record { cursor:pointer; }
           const summaryTicket=++summaryRequest.current
           try {const result=await api('/creator');if(sameProfile()&&summaryTicket===summaryRequest.current){setData(result);setApiError(null)}}
           catch {if(sameVersion()&&summaryTicket===summaryRequest.current)setSaveNotice({scope:token.scope,versionKey:token.versionKey,text:decision==='confirm'?'保存已完成，列表暂未刷新。':'已暂不保存，列表暂未刷新。'})}
-        } catch (failure) {if(current())setError({...uiMessage('保存未完成：'),detail:errorText(failure),saveVersionKey:token.versionKey})}
+        } catch (failure) {
+          if (!current()) return
+          if (failure.saveNotice) {
+            setSaveNotice({scope:token.scope,versionKey:token.versionKey,text:failure.saveNotice,refresh:false})
+            setReload(value=>value+1)
+          } else setError({...uiMessage('保存未完成：'),detail:errorText(failure),saveVersionKey:token.versionKey})
+        }
         finally {if(saveFlight.current===token){saveFlight.current=null;if(alive.current)setSaving(value=>value===requestId?null:value)}}
       }
       const refreshSaveList=async()=>{
@@ -2937,38 +3839,94 @@ button.qnc-creator-record { cursor:pointer; }
         catch { /* Keep the confirmed decision; this button retries only the metadata read. */ }
       }
       const saveLibraryVersion=async versionId=>{
-        const snapshot=recordDetail,version=snapshot?.versions?.find(item=>item.id===versionId),presetId=version?.presetId || version?.bundle?.presetId
-        const availability=Array.isArray(snapshot?.versionAvailability)?snapshot.versionAvailability.find(item=>item.versionId===versionId && item.presetId===presetId):null
-        if (!library || librarySaveFlight.current || saveFlight.current || busy || !snapshot || libraryRecordRef.current!==snapshot || recordsScopeRef.current?.key!==recordsContextKey || recordsScopeRef.current?.selectedId!==snapshot.id || !recordsScopeRef.current?.records || availability?.status!=='available' || availability.canSave!==true || typeof version?.bundle?.digest!=='string' || !version.bundle.digest || availability.bundleDigest!==version.bundle.digest || agents.some(item=>item.id===snapshot.id && item.version===versionId && item.presetId===presetId)) return
-        const token={scope:recordsContextKey,profile:saveProfileKey,id:snapshot.id,versionId,presetId,digest:version.bundle.digest}
+        if (libraryRecordRef.current!==recordDetail || !recordDetail || librarySaveFlight.current || saveFlight.current || busy) return
+        const version=recordDetail?.versions?.find(item=>item.id===versionId)
+        if (!version) return
+        const {presetId,availability,canSave}=libraryVersionState(recordDetail,version,agents)
+        if (!canSave) return
+        const token={scope:recordsContextKey,profile:saveProfileKey,id:recordDetail.id,versionId,presetId,
+          digest:version.bundle.digest,ownerSessionId:recordDetail.ownerSessionId,requiresInstall:availability.requiresInstall===true}
+        return saveSelectedVersion(token)
+      }
+      const saveSelectedVersion=async token=>{
+        if (librarySaveFlight.current || saveFlight.current || busy) return
+        const {versionId}=token
         const sameProfile=()=>alive.current && recordsScopeRef.current?.profileKey===token.profile
-        const current=()=>sameProfile() && recordsScopeRef.current?.key===token.scope && recordsScopeRef.current?.records && recordsScopeRef.current?.selectedId===token.id && libraryRecordRef.current===snapshot
+        // A refresh can replace the detail object. Match the selected bundle by value,
+        // even after a successful save has changed its eligibility.
+        const currentVersion=()=>{
+          const scope=recordsScopeRef.current,detail=libraryRecordRef.current
+          if (token.quick) {
+            // Once posted, approval or a drawer can hide the button. Keep
+            // the receipt attached to the exact version in this session.
+            const active=scope?.experiment
+            return sameProfile() && scope.key===token.scope && active?.id===token.id &&
+              active.ownerSessionId===token.ownerSessionId && active.versions?.find(v=>
+                v.id===token.versionId && v.presetId===token.presetId && v.bundleDigest===token.digest)
+          }
+          return sameProfile() && scope.key===token.scope && scope.records && scope.selectedId===token.id &&
+            detail?.id===token.id && detail.ownerSessionId===token.ownerSessionId &&
+            detail.versions?.find(v=>v.id===token.versionId && (v.presetId || v.bundle?.presetId)===token.presetId && v.bundle?.digest===token.digest)
+        }
+        const canDispatch=()=>{
+          const latest=currentVersion()
+          if (!latest) return false
+          if (token.quick) {
+            const offered=recordsScopeRef.current.quickSave
+            return !!offered && ['id','versionId','ownerSessionId','digest','presetId','requiresInstall'].every(k=>offered[k]===token[k])
+          }
+          const state=libraryVersionState(libraryRecordRef.current,latest,recordsScopeRef.current.agents)
+          return state.canSave && (state.availability.requiresInstall===true)===token.requiresInstall
+        }
+        if (!canDispatch()) return
         const matches=receipt=>receipt?.id===token.id && receipt.version===token.versionId && receipt.presetId===token.presetId && typeof receipt.saveConfirmation?.requestId==='string' && !!receipt.saveConfirmation.requestId && receipt.saveConfirmation.source==='plugin-user-confirmation'
+        let approvalReference
         librarySaveFlight.current=token;setLibrarySaving(versionId);setLibrarySaveNotice(null)
         try {
-          const receipt=await post('/creator/save-version',{experimentId:token.id,versionId:token.versionId,expectedBundleDigest:token.digest},current)
-          if (!sameProfile()) return
+          if (token.requiresInstall && library) {
+            if (!canOpen || !recordOwner) throw new Error(uiText('无法连接原会话以审批安装。请刷新列表后重试。'))
+            const reference=await agentOpen({sessionId:token.ownerSessionId,presetId:recordOwner.presetId})
+            if (!canDispatch()) { creatorRelease(reference); return }
+            approvalReference=reference
+            setLibraryApproval({token,reference,presetId:recordOwner.presetId})
+          }
+          const receipt=await post('/creator/save-version',{experimentId:token.id,versionId:token.versionId,expectedBundleDigest:token.digest},canDispatch)
+          if (receipt===POST_SKIPPED || !sameProfile()) return
           const confirmed=matches(receipt)
           if(confirmed){summaryRequest.current++;setData(value=>({...value,agents:mergeSavedAgentReceipt(value?.agents||[],receipt)}))}
-          else if(!current())return
-          if(current())setLibrarySaveNotice({scope:token.scope,id:token.id,message:uiMessage(confirmed?'已保存到我的智能体。':'保存结果尚未确认，请刷新列表核对。'),refresh:!confirmed})
+          else if(!currentVersion())return
+          if(currentVersion())setLibrarySaveNotice({scope:token.scope,id:token.id,message:uiMessage(confirmed?'已保存到我的智能体。':'保存结果尚未确认，请刷新列表核对。'),refresh:!confirmed})
           const ticket=++summaryRequest.current
           try {
             const result=await api('/creator')
             if(!Array.isArray(result?.agents)||!Array.isArray(result?.experiments))throw new Error('Invalid creator metadata')
             if(sameProfile()&&ticket===summaryRequest.current){
               setData(result);setApiError(null)
-              if(current()){
+              if(currentVersion()){
                 if(confirmed || result.agents.some(matches))setLibrarySaveNotice({scope:token.scope,id:token.id,message:uiMessage('已保存到我的智能体。')})
                 setDetailReload(value=>value+1)
               }
             }
-          } catch {if(current()&&ticket===summaryRequest.current)setLibrarySaveNotice({scope:token.scope,id:token.id,message:uiMessage(confirmed?'保存已完成，列表暂未刷新。':'保存结果尚未确认，请刷新列表核对。'),refresh:true})}
-        } catch(failure){if(current())setLibrarySaveNotice({scope:token.scope,id:token.id,message:{...uiMessage('保存未完成：'),detail:errorText(failure)},error:true,refresh:true})}
-        finally{if(librarySaveFlight.current===token){librarySaveFlight.current=null;if(alive.current)setLibrarySaving(null)}}
+          } catch {if(currentVersion()&&ticket===summaryRequest.current)setLibrarySaveNotice({scope:token.scope,id:token.id,message:uiMessage(confirmed?'保存已完成，列表暂未刷新。':'保存结果尚未确认，请刷新列表核对。'),refresh:true})}
+        } catch (failure) {
+          if (!currentVersion()) return
+          if (failure.saveNotice) {
+            setLibrarySaveNotice({scope:token.scope,id:token.id,message:uiMessage(failure.saveNotice)})
+            setDetailReload(value=>value+1)
+          } else setLibrarySaveNotice({scope:token.scope,id:token.id,message:{...uiMessage('保存未完成：'),detail:errorText(failure)},error:true,refresh:true})
+        }
+        finally {
+          if (approvalReference) {
+            if (alive.current) {
+              retiredReferences.current.add(approvalReference)
+              setLibraryApproval(null)
+            } else creatorRelease(approvalReference)
+          }
+          if(librarySaveFlight.current===token){librarySaveFlight.current=null;if(alive.current)setLibrarySaving(null)}
+        }
       }
       const refreshLibraryVersions=async()=>{
-        if(!library || !recordPanelVisible || !recordDetail)return
+        if(!recordPanelVisible || !recordDetail || libraryRecordRef.current!==recordDetail)return
         const snapshot=recordDetail,scope=recordsContextKey,profile=saveProfileKey,ticket=++summaryRequest.current
         const current=()=>alive.current && recordsScopeRef.current?.profileKey===profile && recordsScopeRef.current?.key===scope && recordsScopeRef.current?.selectedId===snapshot.id && recordsScopeRef.current?.records
         try{const result=await api('/creator');if(current()&&ticket===summaryRequest.current){setData(result);setApiError(null);setDetail(null);setDetailReload(value=>value+1);setLibrarySaveNotice(null)}}
@@ -3027,10 +3985,32 @@ button.qnc-creator-record { cursor:pointer; }
         finally { if (alive.current) setHidingDraftId(null) }
       }
       const actual = connected && data?.experiments?.filter(item => item.ownerSessionId === connected.reference.sessionId).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0]
-      const currentVersion = actual?.mode==='optimize' ? actual.versions?.find(v=>v.id===actual.currentVersionId && v.application==='applied') : actual?.versions?.filter(v=>v.application==='applied').at(-1)
-      const currentTasks = actual && currentVersion ? (data?.taskRuns || []).filter(run=>run.ownerSessionId===connected?.reference.sessionId && run.experimentId===actual.id && run.versionId===currentVersion.id).sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt))) : []
-      const latestTask = currentTasks[0] ?? null
-      const currentVersionTried = currentTasks.some(run=>run.status==='completed')
+      const startup = actual?.startup
+      const startupText = {
+        installing: uiText('正在安装智能体'),
+        checking: uiText('已安装，正在检查启动状态'),
+        interrupted: uiText('已安装，启动检查未完成'),
+        unknown: uiText('安装结果待核对，请先检查记录，避免重复安装'),
+      }[startup?.phase]
+      const resumeStartup = async () => {
+        if (!startup?.operationId || startupJob?.running || connectedRef.current?.reference.sessionId !== actual.ownerSessionId) return
+        const {operationId,versionId} = startup
+        setStartupJob({operationId,running:true})
+        try {
+          const result = await post('/creator/resume-startup', {sessionId:actual.ownerSessionId,experimentId:actual.id,versionId,operationId}, undefined, data.csrfToken)
+          if (alive.current) setStartupJob({operationId,failed:result.status==='failed'})
+        } catch {
+          if (alive.current) setStartupJob({operationId,failed:true})
+        } finally {
+          if (alive.current) setReload(n=>n+1)
+        }
+      }
+      const currentVersion = currentCreatorVersion(actual)
+      const latestTask = latestVersionTask(data, currentSessionId, actual, currentVersion)
+      const drawerVersionId = recordScope.activeVersionId || recordVersionId(recordSummary)
+      const drawerVersion = currentSessionId && recordSummary?.ownerSessionId === currentSessionId
+        ? recordSummary.versions?.find(v => v.id === drawerVersionId) ?? recordSummary.versions?.at(-1)
+        : null
       const componentRows = (data?.componentJobs || []).filter(job=>!!currentSessionId && job?.ownerSessionId===currentSessionId).map(job=>({...job,...jobChecks[job.operationId]}))
       const activeComponentCount=componentRows.filter(job=>job.status==='running').length
       const configurationPromptKey=job=>JSON.stringify([job.ownerSessionId,job.operationId,job.configurationRequest?.runId??null])
@@ -3039,9 +4019,7 @@ button.qnc-creator-record { cursor:pointer; }
       const configurationCandidates=[...requestedConfigurations,...componentRows.filter(job=>job.ownerSessionId===connected?.reference.sessionId && job.status==='requires-configuration' && job.result?.adapter?.configurable && !requestedConfigurations.some(item=>item.operationId===job.operationId))]
       const configurationComponentCount=configurationCandidates.length
       const configurationPrompts=configurationCandidates.filter(job=>!configurationDismissed[configurationPromptKey(job)]).slice(0,1)
-      const currentSaveRequest=target.kind==='creator' && currentVersion ? pendingSaves.find(item=>item.experimentId===actual?.id && item.versionId===currentVersion.id) : null
-      const currentSavePending=!!currentSaveRequest
-      const currentSaved=agents.some(item=>item.id===actual?.id && item.version===currentVersion?.id)
+      const currentSaveRequest=(['creator','standard','agent'].includes(target.kind)) && currentVersion ? pendingSaves.find(item=>item.experimentId===actual?.id && item.versionId===currentVersion.id) : null
       saveView.current={versionKey:JSON.stringify([actual?.id??null,currentVersion?.id??null,currentVersion?.bundle?.digest??null]),requestKey:currentSaveRequest?JSON.stringify([currentSaveRequest.id,currentSaveRequest.bundleDigest??null,currentSaveRequest.contractDigest??null,currentSaveRequest.headVersionId??null]):null}
       const seedMessage = text => setSeed({id:`action:${++sequence.current}`,key:sessionKey,sessionId:connected?.reference.sessionId,text})
       const configured = async (job,result) => {
@@ -3096,30 +4074,36 @@ button.qnc-creator-record { cursor:pointer; }
         try {const result=await post('/creator/components',{id:job.operationId,action});if(current()){setJobChecks(value=>({...value,[job.operationId]:{retryAllowed:result.retryAllowed ?? false,recovery:result.recovery}}));setReload(x=>x+1)}}
         catch(failure){if(current())setError(errorText(failure))}finally{if(componentFlight.current===token){componentFlight.current=null;setComponentBusy(value=>value===job.operationId?null:value)}}
       }
-      const bindComponent = job => {
+      const bindComponent = async job => {
         if(!currentSessionId||job.ownerSessionId!==currentSessionId||job.sourceOwnerSessionId&&job.sourceOwnerSessionId!==currentSessionId||recordsScopeRef.current?.key!==recordsContextKey||connectedRef.current?.reference.sessionId!==currentSessionId)return
         const binding=job.result?.mcpBinding?{mcps:[job.result.mcpBinding]}:job.result?.cliBinding?{clis:[job.result.cliBinding]}:{skills:[job.result.skillBinding]}
         const text=(uiText("将这个已准备的组件接入当前医学智能体，保留完整配置并生成新版本、安装和启动预检。组件绑定为 ") + (JSON.stringify(binding)) + uiText("，Entry 为 ") + (job.entryId) + "。")
-        if(connected?.target.kind==='creator') seedMessage(text);else showCreator(text)
+        if (connected?.target.kind === 'standard') { await latchCreatorForSession(currentSessionId); seedMessage(text) }
+        else if(connected?.target.kind==='creator') seedMessage(text);else showCreator(text)
       }
       const retry = () => { setReload(x => x + 1); open({ sessionId: connected?.reference.sessionId }) }
+      const retryHistory = async () => {
+        if (!connected) return retry()
+        let message = null
+        try { await props.creatorRefreshHistory() }
+        catch (failure) { message = errorText(failure) }
+        if (alive.current && connectedRef.current === connected) setHistoryError(message ? {sessionId:currentSessionId, message} : null)
+      }
       useEffect(() => {
         if (!props.homeResetSeq || handledHomeReset.current === props.homeResetSeq) return
         handledHomeReset.current = props.homeResetSeq
-        setRecords(false); setConversationsOpen(false); setComponentsOpen(false); setAgentInspectorOpen(false); setAgentDetail(null); setError(null)
+        setRecords(false); setDrawerTab('versions'); setAgentDetail(null); setError(null)
         const currentBlank = connected?.target?.kind === 'creator' && sessionKey === 'workbench' && sessionStatesRef.current[connected.reference.sessionId]?.blank
-        if (!currentBlank) {
-          open({ key: 'workbench', next: { presetId: CREATOR_PRESET_ID, name: uiText('医学创造'), kind: 'creator' }, fresh: true })
-        }
+        if (!currentBlank) open({ key: 'workbench', next: workbenchTarget('workbench'), fresh: true })
       }, [props.homeResetSeq])
-      const freshTask = async cwdOverride => {
+      const freshTask = async (cwdOverride, { toWorkbench = false } = {}) => {
         const nextCwd = typeof cwdOverride === 'string' && cwdOverride ? cwdOverride : undefined
-        if (route.view === 'creator' || route.view === 'agent') {
-          onRoute({ tab: 'home', view: 'workbench' })
-          await open({ key: 'workbench', next: { presetId: CREATOR_PRESET_ID, name: uiText('医学创造'), kind: 'creator' }, fresh: true, cwdOverride: nextCwd })
+        if (!toWorkbench && route.view === 'agent' && route.agent) {
+          await open({ key: sessionKey, next: target, fresh: true, cwdOverride: nextCwd })
           return
         }
-        await open({ fresh: true, cwdOverride: nextCwd })
+        if (route.view !== 'workbench' || route.sessionKey) onRoute({ tab: 'home', view: 'workbench' })
+        await open({ key: 'workbench', next: workbenchTarget('workbench'), fresh: true, cwdOverride: nextCwd })
       }
       const saveOptimizationPreferences = async (sessionId, preferences) => {
         if (!data || !sessionId) throw new Error(uiText('会话尚未就绪，请重新连接'))
@@ -3129,7 +4113,7 @@ button.qnc-creator-record { cursor:pointer; }
         setData(current => current ? { ...current, optimizationPreferences: res.optimizationPreferences || current.optimizationPreferences || {} } : current)
         return true
       }
-      const selectWorkspace = async nextPath => {
+      const selectWorkspace = async (nextPath, { skipAutoFresh = false } = {}) => {
         if (workspaceBusy || !data) return false
         setWorkspaceBusy(true); setWorkspaceError(null)
         try {
@@ -3143,25 +4127,31 @@ button.qnc-creator-record { cursor:pointer; }
             isCustomWorkspace: !!res.isCustomWorkspace,
             recentWorkspaces: Array.isArray(res.recentWorkspaces) ? res.recentWorkspaces : current.recentWorkspaces || [],
           } : current)
-          const activeConn = connectedRef.current
-          const activeSessionId = activeConn?.reference?.sessionId
-          const st = activeSessionId ? sessionStatesRef.current[activeSessionId] : null
-          const snap = activeConn?.reference?.binding?.session?.getSnapshot?.()
-          const isBlankIdle = Boolean(activeConn && (st ? (st.blank && !st.running && !st.hasDraft) : (snap?.blank === true && !snap?.running && !snap?.promptAttempted)))
-          const carryPrefs = isBlankIdle && activeSessionId ? data.optimizationPreferences?.[activeSessionId] : null
-          if (isBlankIdle && !busy && !library && !legacy) {
-            await open({ key: sessionKey, next: target, fresh: true, cwdOverride: res.activeWorkspaceRoot })
-            if (carryPrefs && alive.current) {
-              const nextSessionId = connectedRef.current?.reference?.sessionId
-              if (nextSessionId && nextSessionId !== activeSessionId) {
-                const { updatedAt, ...cleanPrefs } = carryPrefs
-                try {
-                  const optRes = await post('/creator/optimization-preferences', { sessionId: nextSessionId, preferences: cleanPrefs }, undefined, data.csrfToken)
-                  if (alive.current && optRes?.ok) {
-                    summaryRequest.current++
-                    setData(current => current ? { ...current, optimizationPreferences: optRes.optimizationPreferences || current.optimizationPreferences || {} } : current)
+          if (!skipAutoFresh) {
+            const activeConn = connectedRef.current
+            const activeSessionId = activeConn?.reference?.sessionId
+            const st = activeSessionId ? sessionStatesRef.current[activeSessionId] : null
+            const snap = activeConn?.reference?.binding?.session?.getSnapshot?.()
+            const isUnsent = Boolean(activeConn && (st ? (st.blank && !st.running && !st.hasAttachments) : (snap?.blank === true && !snap?.running && !snap?.promptAttempted)))
+            const carryPrefs = isUnsent && activeSessionId ? data.optimizationPreferences?.[activeSessionId] : null
+            const carryDraft = isUnsent && typeof st?.draftText === 'string' && st.draftText.trim() ? st.draftText.trim() : ''
+            if (isUnsent && !busy && !library && !legacy) {
+              await open({ key: sessionKey, next: target, fresh: true, cwdOverride: res.activeWorkspaceRoot })
+              if (alive.current) {
+                const nextSessionId = connectedRef.current?.reference?.sessionId
+                if (nextSessionId && nextSessionId !== activeSessionId) {
+                  if (carryDraft) setSeed({ id: `ws-carry:${++sequence.current}`, key: sessionKey, sessionId: nextSessionId, text: carryDraft })
+                  if (carryPrefs) {
+                    const { updatedAt, ...cleanPrefs } = carryPrefs
+                    try {
+                      const optRes = await post('/creator/optimization-preferences', { sessionId: nextSessionId, preferences: cleanPrefs }, undefined, data.csrfToken)
+                      if (alive.current && optRes?.ok) {
+                        summaryRequest.current++
+                        setData(current => current ? { ...current, optimizationPreferences: optRes.optimizationPreferences || current.optimizationPreferences || {} } : current)
+                      }
+                    } catch {}
                   }
-                } catch {}
+                }
               }
             }
           }
@@ -3172,6 +4162,10 @@ button.qnc-creator-record { cursor:pointer; }
         } finally {
           if (alive.current) setWorkspaceBusy(false)
         }
+      }
+      const newTaskInWorkspace = async (targetPath, isDef = false) => {
+        const ok = await selectWorkspace(isDef ? null : targetPath, { skipAutoFresh: true })
+        if (ok && alive.current) await freshTask(isDef ? defaultWorkspace : targetPath)
       }
       const revealWorkspace = async targetPath => {
         if (!data) return
@@ -3215,108 +4209,388 @@ button.qnc-creator-record { cursor:pointer; }
           props.creatorSyncConversation?.({ action, ...payload })
           return true
         } catch (failure) {
-          if (alive.current) {
-            if (conversationsOpen) setHistoryError(errorText(failure))
-            else setError(errorText(failure))
-          }
+          if (alive.current) setError(errorText(failure))
           return false
         } finally {
           if (alive.current) setConvBusy(null)
         }
       }
       const connectedSessionCwd = connected?.cwd || (currentSessionId && conversations.find(c => c.sessionId === currentSessionId)?.cwd) || connected?.reference?.binding?.session?.getSnapshot?.()?.cwd || null
-      const connectedNonBlank = Boolean(currentSessionId && sessionStates[currentSessionId] && (!sessionStates[currentSessionId].blank || sessionStates[currentSessionId].running || sessionStates[currentSessionId].hasDraft))
-      return h('div', { className: 'qnc-studio', 'data-inspector-open':componentsOpen || agentInspectorOpen ? 'true' : undefined, onKeyDown: event => { if (event.key === 'Escape') { if(agentDetail)closeAgentDetail();else if(conversationsOpen)closeHistory();else if(componentPanelVisible)closeComponents();else if(recordPanelVisible)closeRecords();else if(agentInspectorOpen)setAgentInspectorOpen(false) } } },
+      const sessionStarted = Boolean(currentSessionId && sessionStates[currentSessionId] && (!sessionStates[currentSessionId].blank || sessionStates[currentSessionId].running))
+      const connectedNonBlank = Boolean(sessionStarted || (currentSessionId && sessionStates[currentSessionId]?.hasDraft))
+      const currentConversation = currentSessionId ? conversations.find(c => c.sessionId === currentSessionId) : null
+      const activeSessionTitle = currentConversation?.title || (route.view === 'agent' ? target.name : actual?.name) || uiText('当前对话')
+      const workspaceControlProps = {
+        defaultRoot: defaultWorkspace,
+        activeRoot: activeWorkspace,
+        isCustom: isCustomWorkspace,
+        sessionCwd: connectedSessionCwd,
+        sessionNonBlank: Boolean(sessionStarted || (currentSessionId && sessionStates[currentSessionId]?.hasAttachments)),
+        recentWorkspaces: data?.recentWorkspaces,
+        conversations,
+        canPickDirectory: native.canPickDirectory,
+        busy: workspaceBusy || busy,
+        error: workspaceError,
+        onClearError: () => setWorkspaceError(null),
+        onPickDirectory: props.creatorPickDirectory,
+        onSelectWorkspace: selectWorkspace,
+        onRevealWorkspace: revealWorkspace,
+        onNewTaskInWorkspace: freshTask,
+      }
+      const drawerNotifyWarn = Boolean(configurationComponentCount || currentVersion?.preflight?.status === 'failed')
+      const drawerNotify = Boolean(drawerNotifyWarn || activeComponentCount)
+      const recordsDrawerProps = {
+        data: recordScope.data,
+        reviewForVersion: version => latestVersionTask(data, library ? recordSummary?.ownerSessionId : currentSessionId, recordSummary, version)?.review,
+        selectedId: recordSelectionId,
+        onSelect: id => { if (recordScope.data.experiments.some(item => item.id === id)) { if (id === recordSelectionId) { if (recordDetailError) setDetailReload(value => value + 1); return } setDetail(null); setDetailError(null); setSelectedId(id) } },
+        detail: recordDetail,
+        detailError: recordDetailError,
+        activeVersionId: recordScope.activeVersionId,
+        onRetryDetail: () => setDetailReload(value => value + 1),
+        onStartAgent: startAgent,
+        canStartAgent: !commonMissing.length && !busy,
+        ...(library || target.kind === 'creator' ? {
+          onSaveVersion: saveLibraryVersion,
+          savingVersionId: librarySaveFlight.current?.scope === recordsContextKey && librarySaveFlight.current.id === recordSelectionId ? librarySaving : null,
+          versionSaveNotice: librarySaveNotice?.scope === recordsContextKey && librarySaveNotice.id === recordSelectionId ? librarySaveNotice : null,
+          onRefreshVersions: refreshLibraryVersions,
+          libraryActionBusy: busy || !!librarySaving || !!saving || (!library && !!sessionStates[currentSessionId]?.running),
+        } : {}),
+        onClose: closeRecords,
+      }
+      const hasExperiment = Boolean(actual)
+      const showRecordsBtn = sessionStarted || hasExperiment || recordScope.data.experiments.length>0 || componentDisplayRows.length>0 || drawerNotify
+      const review = currentSessionId ? data?.taskRefinements?.[currentSessionId] : null
+      const currentVersionFailed = Boolean(currentVersion && (currentVersion.preflight?.status === 'failed' || currentVersion.activation?.status === 'failed'))
+      const quickSave = !library && !recordPanelVisible && !currentSaveRequest && !busy &&
+        currentSessionId && actual?.ownerSessionId===currentSessionId && target.kind==='creator' && !sessionStates[currentSessionId]?.running
+        ? workbenchSaveTarget(actual,currentVersion,latestTask,agents) : null
+      recordsScopeRef.current.experiment=actual
+      recordsScopeRef.current.quickSave=quickSave
+      const showDecisionBanner = Boolean(currentVersion && (currentSaveRequest || currentVersionFailed))
+      return h('div', { className: 'qnc-studio', 'data-inspector-open': (recordPanelVisible || saveDrawerOpen) ? 'true' : undefined, onKeyDown: event => { if (event.key === 'Escape') { if (libMenuOpen) setLibMenuOpen(false); else if (saveDrawerOpen) setSaveDrawerOpen(false); else if (agentDetail) closeAgentDetail(); else if (recordPanelVisible) closeRecords() } } },
         apiError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, (uiText("读取状态失败：") + (apiError) + ""), h('button', { onClick: () => setReload(x => x + 1) }, uiText('重试'))) : null,
         data?.componentJobsError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, uiText('组件准备记录暂不可用，原记录已保留。'), h('button', { onClick: () => setReload(x => x + 1) }, uiText('重试'))) : null,
         data?.authorizationError ? h('div',{className:'qnc-creator-alert',role:'alert'},uiText('外部服务授权暂不可用，其他本地能力仍可使用。'),h('button',{onClick:()=>setReload(value=>value+1)},uiText('重试'))):null,
-        saveNotice?.scope===recordsContextKey&&saveNotice.versionKey===saveView.current.versionKey ? h('div',{className:'qnc-creator-alert',role:'status'},uiText(saveNotice.text),h('button',{onClick:refreshSaveList},uiText('刷新列表'))) : null,
+        saveNotice?.scope===recordsContextKey&&saveNotice.versionKey===saveView.current.versionKey ? h('div',{className:'qnc-creator-alert',role:'status'},uiText(saveNotice.text),saveNotice.refresh!==false && h('button',{onClick:refreshSaveList},uiText('刷新列表'))) : null,
         error&&(!error.saveVersionKey||error.saveVersionKey===saveView.current.versionKey) ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, messageText(error), h('button', { onClick: retry, disabled: busy }, uiText('重新连接')), h('button', { onClick: () => open({ fresh: true }), disabled: busy }, uiText('新建会话'))) : null,
         library ? h('div', { className: 'qnc-studio-library' },
-          h('div', { className: 'qnc-studio-page-head' }, h('h1', null, uiText('我的智能体'), h('small', null, data ? agents.length : '…'))),
-          !data && !apiError ? h('p',{role:'status'},uiText('正在读取智能体…')) : null,
-          h('div', { className: 'qnc-studio-library-tools' }, h('div', { className: 'qnc-studio-filters' }, h('button', { 'aria-pressed': filter === 'all', onClick: () => setFilter('all') }, uiText('全部')), h('button', { 'aria-pressed': filter === 'favorites', onClick: () => setFilter('favorites') }, uiText('收藏'))),
-            h('input', { type: 'search', value: query, onChange: event => setQuery(event.target.value), placeholder: uiText('搜索名称或能力'), 'aria-label': uiText('搜索智能体') })),
-          h('div', { className: 'qnc-studio-agent-grid' }, shown.map(item => h('article', { key: item.id, className: 'qnc-studio-agent-card' },
-            h('div', { className: 'qnc-studio-card-top' }, h('span', { className: 'qnc-studio-avatar' }, h(CreatorIcon, { name: 'workflow' })), h('button', { className: 'qnc-studio-favorite', 'aria-label': `${favorites.includes(item.id) ? uiText('取消收藏智能体') : uiText('收藏智能体')} ${item.name}`, 'aria-pressed': favorites.includes(item.id), onClick: () => savePreferences(history, favorites.includes(item.id) ? favorites.filter(id => id !== item.id) : [...favorites, item.id]) }, favorites.includes(item.id) ? '★' : '☆')),
-            h('button', { className: 'qnc-studio-agent-title', onClick: event => {agentDetailOpener.current=event.currentTarget;setAgentDetail(item)} }, item.name),
-            h('p', null, item.description || uiText('已保存的医学智能体')), h('div', { className: 'qnc-studio-tags' }, (item.tools || []).slice(0, 3).map(name => h('span', { key: name }, toolLabel(name)))),
-            h('div', { className: 'qnc-studio-card-bottom' }, h('small', null, item.version, item.publishedAt ? ` · ${fmtWhen(item.publishedAt)}` : ''), h('button', { className: 'qnc-studio-link', disabled: commonMissing.length > 0 || busy, onClick: () => startAgent(item) }, uiText('使用'), h(CreatorIcon, { name: 'arrow', size: 14 })))))),
-          data && !shown.length ? h('section', { className: 'qnc-studio-empty' }, h(CreatorIcon, { name: 'book', size: 26 }), h('h2', null, query ? uiText('还没有合适的智能体') : filter === 'favorites' ? uiText('还没有收藏的智能体') : uiText('从第一个智能体开始')),
-            h('button', { className: 'qnc-studio-primary', onClick: () => onRoute({ tab: 'home', view: 'workbench' }) }, uiText('前往工作台'))) : null,
-          !query && filter === 'all' && draftExperiments.length ? h('details', { className: 'qnc-studio-drafts' }, h('summary', null, uiText('未保存的创造记录'), ` (${draftExperiments.length})`), draftExperiments.map(item => h('div', { key: item.id, className: 'qnc-studio-draft-row' }, h('button', { onClick: () => { setSelectedId(item.id); setRecords(true) } }, h('span', null, item.name), h('small', null, creatorDraftStatus(item)), h(CreatorIcon, { name: 'chevron', size: 13 })), h('button', { className: 'qnc-studio-link', disabled: hidingDraftId === item.id, onClick: () => hideDraftExperiment(item) }, hidingDraftId === item.id ? uiText('正在删除…') : uiText('删除'))))) : null,
-          h('div', { className: 'qnc-studio-library-footer' }, h('button', { ref: historyButton, onClick: () => { setRecords(false); setConversationsOpen(true) } }, uiText('对话记录')), h('button', { onClick: () => onRoute({ tab: 'agents', view: 'legacy' }) }, uiText('关联目录与旧 Profile')), h('button', { onClick: () => setReload(x => x + 1) }, uiText('刷新')))) : null,
+          h('div', { className: 'qnc-studio-library-inner' },
+            h('div', { className: 'qnc-studio-page-head' },
+              h('div', { className: 'qnc-studio-page-head-title' },
+                h('h1', null, uiText('我的智能体')),
+                h('span', { className: 'qnc-count-pill' }, data ? agents.length : '…')),
+              h('div', { className: 'qnc-lib-head-actions' },
+                h('button', { type: 'button', className: 'qnc-studio-primary', disabled: busy, onClick: () => enterCreatorMode('') },
+                  h(CreatorIcon, { name: 'plus', size: 13 }),
+                  uiText('新建智能体')),
+                h('div', { ref: libMenuWrapRef, className: 'qnc-lib-more-wrap' },
+                  h('button', {
+                    type: 'button',
+                    className: 'qnc-lib-more',
+                    'aria-expanded': libMenuOpen,
+                    'aria-haspopup': 'menu',
+                    title: uiText('更多操作'),
+                    'aria-label': uiText('更多操作'),
+                    onClick: () => setLibMenuOpen(v => !v),
+                  }, h(CreatorIcon, { name: 'dots', size: 15 })),
+                  libMenuOpen ? h('div', { className: 'qnc-lib-more-pop', role: 'menu', 'aria-label': uiText('更多操作') },
+                    h('button', { type: 'button', role: 'menuitem', onClick: () => { setLibMenuOpen(false); setReload(x => x + 1) } },
+                      h(CreatorIcon, { name: 'refresh', size: 13 }),
+                      uiText('刷新列表')),
+                    h('div', { className: 'qnc-lib-more-div' }),
+                    h('button', { type: 'button', role: 'menuitem', onClick: () => { setLibMenuOpen(false); onRoute({ tab: 'agents', view: 'legacy' }) } },
+                      h(CreatorIcon, { name: 'layers', size: 13 }),
+                      uiText('旧版 Profile 兼容视图'))) : null))),
+            !data && !apiError ? h('p', { role: 'status', style: { marginBottom: 14, color: 'var(--qnc-studio-muted)', fontSize: 13 } }, uiText('正在读取智能体…')) : null,
+            h('div', { className: 'qnc-studio-library-tools' },
+              h('div', { className: 'qnc-studio-filters', role: 'group', 'aria-label': uiText('我的智能体') },
+                h('button', { type: 'button', 'aria-pressed': filter === 'all', onClick: () => setFilter('all') }, uiText('全部')),
+                h('button', { type: 'button', 'aria-pressed': filter === 'favorites', onClick: () => setFilter('favorites') }, uiText('收藏'))),
+              h('div', { className: 'qnc-lib-search' },
+                h(CreatorIcon, { name: 'search', size: 14 }),
+                h('input', { type: 'search', value: query, onChange: event => setQuery(event.target.value), placeholder: uiText('搜索…'), 'aria-label': uiText('搜索智能体') }))),
+            shown.length ? h('div', { className: 'qnc-studio-agent-grid' }, shown.map(item => {
+              const isFav = favorites.includes(item.id)
+              const dateShort = item.publishedAt ? fmtShortDate(item.publishedAt) : ''
+              const metaText = [item.version, dateShort].filter(Boolean).join(' · ')
+              const summaryText = item.description || uiText('已保存的医学智能体')
+              const openDetail = event => {
+                agentDetailOpener.current = event.currentTarget
+                setAgentDetail(item)
+              }
+              return h('article', {
+                key: item.id,
+                className: 'qnc-studio-agent-card',
+                tabIndex: 0,
+                role: 'button',
+                'aria-label': `${item.name} ${uiText('详情')}`,
+                onClick: openDetail,
+                onKeyDown: event => {
+                  if (event.target !== event.currentTarget) return
+                  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetail(event) }
+                },
+              },
+                h('div', { className: 'qnc-agent-card-top' },
+                  h('span', { className: 'qnc-agent-card-title', title: item.name }, item.name),
+                  h('button', {
+                    type: 'button',
+                    className: 'qnc-studio-favorite',
+                    'aria-label': `${isFav ? uiText('取消收藏智能体') : uiText('收藏智能体')} ${item.name}`,
+                    'aria-pressed': isFav,
+                    onClick: event => {
+                      event.stopPropagation()
+                      savePreferences(history, isFav ? favorites.filter(id => id !== item.id) : [...favorites, item.id])
+                    },
+                  }, h(CreatorIcon, { name: isFav ? 'starFilled' : 'star', size: 14 }))),
+                h('p', { className: 'qnc-agent-card-summary', title: summaryText }, summaryText),
+                h('div', { className: 'qnc-agent-card-foot' },
+                  h('span', { className: 'qnc-agent-card-meta' }, metaText),
+                  h('button', {
+                    type: 'button',
+                    className: 'qnc-agent-use-btn',
+                    disabled: commonMissing.length > 0 || busy,
+                    onClick: event => { event.stopPropagation(); startAgent(item) },
+                  }, uiText('使用'), h(CreatorIcon, { name: 'arrowRight', size: 12 }))))
+            })) : null,
+            data && !shown.length ? h('section', { className: 'qnc-studio-empty' },
+              h(CreatorIcon, { name: filter === 'favorites' && !query ? 'star' : 'book', size: 26 }),
+              h('h2', null, query ? uiText('没有匹配的智能体') : filter === 'favorites' ? uiText('还没有收藏的智能体') : uiText('从第一个智能体开始')),
+              h('p', null, (query || filter === 'favorites') ? uiText('试试更换关键词或清空筛选条件') : uiText('点右上方「新建智能体」或在工作台直接描述课题')),
+              (query || filter === 'favorites')
+                ? h('button', { type: 'button', className: 'qnc-btn-outline', onClick: () => { setQuery(''); setFilter('all') } }, uiText('清空筛选'))
+                : h('button', { type: 'button', className: 'qnc-studio-primary', onClick: () => onRoute({ tab: 'home', view: 'workbench' }) }, uiText('前往工作台'))) : null,
+            !query && filter === 'all' && draftExperiments.length ? h('section', { className: 'qnc-drafts-section' },
+              h('button', {
+                type: 'button',
+                className: 'qnc-drafts-toggle',
+                'aria-expanded': draftsOpen,
+                onClick: () => setDraftsOpen(v => !v),
+              },
+                h(CreatorIcon, { name: 'chevronRight', size: 13 }),
+                uiText('未保存的创造记录'),
+                h('span', { className: 'qnc-drafts-count' }, draftExperiments.length)),
+              draftsOpen ? h('div', { className: 'qnc-drafts-card' }, draftExperiments.map(item => h('div', { key: item.id, className: 'qnc-draft-row' },
+                h('button', {
+                  type: 'button',
+                  className: 'qnc-draft-main-btn',
+                  onClick: () => { setDetailBeforeRecords(null); setSelectedId(item.id); setRecords(true) },
+                },
+                  h('span', { className: 'qnc-draft-main-left' },
+                    h('strong', null, item.name),
+                    h('span', { className: 'qnc-draft-plain-status' }, creatorDraftStatus(item))),
+                  h('span', { className: 'qnc-draft-chev', 'aria-hidden': true }, h(CreatorIcon, { name: 'chevronRight', size: 13 }))),
+                h('button', {
+                  type: 'button',
+                  className: 'qnc-draft-trash',
+                  disabled: hidingDraftId === item.id,
+                  title: uiText('删除未保存记录'),
+                  'aria-label': `${uiText('删除未保存记录')} ${item.name}`,
+                  onClick: () => hideDraftExperiment(item),
+                }, h(CreatorIcon, { name: 'trash', size: 13 }))))) : null) : null)) : null,
         legacy ? h(LegacyAgentsTab, { entries: props.entries, focusProfile: props.focusProfile, onLinkPicker: props.onLinkPicker, onStartAgent: startAgent, canStartAgent: !commonMissing.length }) : null,
-        !library && !legacy ? h(React.Fragment, null,
-          h('div', { className: 'qnc-studio-session-tools' },
-            h('div', { className: 'qnc-session-left' },
-              data ? h(StudioWorkspaceControl, {
-                defaultRoot: defaultWorkspace,
-                activeRoot: activeWorkspace,
-                isCustom: isCustomWorkspace,
-                sessionCwd: connectedSessionCwd,
-                sessionNonBlank: connectedNonBlank,
-                hostWorkspaces: native.hostWorkspaces,
-                recentWorkspaces: data.recentWorkspaces,
-                canPickDirectory: native.canPickDirectory,
-                busy: workspaceBusy || busy,
-                error: workspaceError,
-                onClearError: () => setWorkspaceError(null),
-                onPickDirectory: props.creatorPickDirectory,
-                onSelectWorkspace: selectWorkspace,
-                onRevealWorkspace: revealWorkspace,
-                onNewTaskInWorkspace: freshTask,
-              }) : null,
-              route.view === 'agent' ? h('span', null, target.name) : null),
-            actual ? h('button', { className: 'qnc-studio-contract', onClick: () => { setSelectedId(actual.id); setRecords(true) } }, actual.mode === 'build' ? (uiText("创建 · ") + (creatorStatus(actual.status)) + "") : (uiText("优化 · ") + (creatorStatus(actual.status)) + " · " + (actual.attempts) + " / " + (actual.maxRounds === null ? uiText('不限') : actual.maxRounds ?? 3) + uiText(" 轮"))) : null,
-            h('div', null, h('button',{ref:componentsButton,'aria-expanded':componentsOpen,onClick:()=>{setAgentInspectorOpen(false);setConversationsOpen(false);setRecords(false);setComponentsOpen(value=>!value)}},uiText('组件准备'),activeComponentCount || configurationComponentCount ? h('span',{className:'qnc-studio-count','aria-label':configurationComponentCount?uiText('有组件需要配置'):uiText('有组件正在准备')},configurationComponentCount || activeComponentCount) : null),h('button', { ref: historyButton, 'aria-expanded': conversationsOpen, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setRecords(false); setConversationsOpen(x => !x) } }, h(CreatorIcon, { name: 'history', size: 15 }), uiText('对话记录')), h('button', { ref: recordsButton, 'aria-expanded': records, onClick: () => { setComponentsOpen(false);setAgentInspectorOpen(false);setConversationsOpen(false); setRecords(x => !x) } }, uiText('版本记录')), h('button', { disabled: busy || !canOpen, onClick: () => freshTask() }, h(CreatorIcon, { name: 'plus', size: 15 }), uiText('新任务')))),
-          target.kind==='creator' && currentVersion ? h('section',{className:'qnc-current-agent','aria-label':uiText('当前智能体')},
-            h('span',{className:'qnc-studio-avatar','aria-hidden':true},h(CreatorIcon,{name:'workflow',size:17})),
-            h('div',{className:'qnc-current-agent-copy'},h('strong',{title:actual.name},actual.name),
-              h('small',null,currentVersion.id,' · ',actual.mode==='optimize'?uiText('当前接受版本'):currentVersion.preflight?.status==='failed'?uiText('启动待检查'):currentVersion.preflight?.status==='deferred'?uiText('API 待验证'):currentVersionTried?uiText('已试用 · 未评测'):latestTask?uiText(trialStatusLabels[latestTask.status] || '结果待核对'):uiText('已安装 · 待试用'),currentSaved?uiText(' · 已保存'):currentSavePending?uiText(' · 待保存'):uiText(' · 未保存'))),
-            h('div',{className:'qnc-current-agent-actions'},
-              h('button',{'aria-expanded':agentInspectorOpen,onClick:()=>{setComponentsOpen(false);setRecords(false);setConversationsOpen(false);setAgentInspectorOpen(value=>!value)}},uiText('详情')),
-              h('button',{disabled:busy,onClick:()=>seedMessage((uiText("使用 ") + (actual.id) + " " + (currentVersion.id) + uiText(" 执行我接下来提供的任务，材料使用我上传的文件。")))},uiText('试用')),
-              currentSaveRequest ? h(React.Fragment,null,
-                h('button',{disabled:busy || !!saving,onClick:()=>decideSave(currentSaveRequest.id,'dismiss')},uiText('暂不保存')),
-                h('button',{className:'qnc-studio-primary','aria-label':uiText('保存到我的智能体'),disabled:busy || !!saving || currentVersion.preflight?.status==='failed' || currentVersion.activation?.status==='failed',onClick:()=>decideSave(currentSaveRequest.id,'confirm')},saving===currentSaveRequest.id?uiText('正在保存…'):uiText('保存'))) : null,
-              !currentSavePending && !currentSaved ? h('button',{disabled:busy || currentVersion.preflight?.status==='failed' || currentVersion.activation?.status==='failed',title:currentVersion.preflight?.status==='failed'?uiText('先修复启动问题并复检'):undefined,onClick:()=>seedMessage((uiText("请为 ") + (actual.id) + " " + (currentVersion.id) + uiText(" 请求保存确认。")))},uiText('保存')) : null)) : null,
-          pendingAuthorizations.map(request=>h(StudioTaskAuthorization,{key:JSON.stringify([request.ownerSessionId,request.requestId]),request,sessionId:connected.reference.sessionId,csrfToken:data.csrfToken,onDecided:authorized})),
-          !componentsOpen?configurationPrompts.map(job=>h(StudioApiConfiguration,{key:configurationPromptKey(job),job,sessionId:connected.reference.sessionId,inline:true,onLater:()=>setConfigurationDismissed(value=>({...value,[configurationPromptKey(job)]:true})),onUpdated:result=>configured(job,result)})):null,
-          currentContinuations.filter(item=>item.ready).map(item=>h('div',{key:item.requestId,className:'qnc-configuration-ready',role:'status'},h('span',null,item.blocked?uiText('需核对上一操作结果'):item.error||(item.kind==='authorization'?uiText('服务已获授权'):uiText('组件已就绪'))),h('button',{disabled:item.blocked || busy || sessionStates[item.ownerSessionId]?.running || sessionStates[item.ownerSessionId]?.phase && sessionStates[item.ownerSessionId]?.phase!=='plain',onClick:()=>continueConfiguration(item)},uiText('继续当前任务')))),
-          missing.length ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, uiText('对话尚未就绪：'), [...new Set(missing)].join('、'), h('button', { onClick: retry, disabled: busy }, uiText('重新连接'))) : null,
-          !connected ? h('div', { className: 'qnc-studio-connecting', role: 'status' }, busy || !data ? h('span', { className: 'qnc-spinner' }) : null, busy || !data ? uiText('正在准备原生输入框…') : uiText('连接后即可开始对话')) :
-            h('div', { className: 'qnc-studio-conversation', 'aria-busy': busy, inert: busy ? '' : undefined },
-              h(CreatorConversationBoundary, { key: `${connected.reference.sessionId}:${connected.number}`, onRetry: retry },
-                h(SessionProvider, { session: connected.reference }, renderSlot(target.kind === 'creator' ? CREATOR_SLOT : AGENT_SLOT, {
-                  expectedPresetId: target.presetId, targetName: target.name, landing: route.view, agents, recent,
-                  defaultWorkspace, activeWorkspace, isCustomWorkspace,
+        !library && !legacy ? h('div', { className: 'qnc-studio-shell' },
+          h(StudioWorkspaceRail, {
+            open: railOpen,
+            onClose: () => toggleRail(false),
+            historyError: historyError?.sessionId === currentSessionId ? historyError.message : null,
+            onRetryHistory: !native.sessionListReady && !busy && (connected || error) ? retryHistory : null,
+            defaultRoot: defaultWorkspace,
+            pendingAuthorizations: data?.pendingAuthorizations,
+            activeRoot: activeWorkspace,
+            recentWorkspaces: data?.recentWorkspaces,
+            conversations: native.sessionListReady && storagePrefix && loadedPrefix === storagePrefix ? conversations : null,
+            currentSessionId,
+            canPickDirectory: native.canPickDirectory,
+            busy: workspaceBusy || busy,
+            convBusy,
+            onNewTask: () => freshTask(),
+            onSelectWorkspace: selectWorkspace,
+            onNewTaskInWorkspace: newTaskInWorkspace,
+            onRevealWorkspace: revealWorkspace,
+            onPickDirectory: props.creatorPickDirectory,
+            onResume: resume,
+            onManage: manageConversation,
+          }),
+          railOpen ? h('div', { className: 'qnc-rail-scrim', 'aria-hidden': true, onClick: () => toggleRail(false) }) : null,
+          h('div', { className: 'qnc-studio-main', 'data-welcome': !sessionStarted ? '1' : undefined },
+            h('div', { className: 'qnc-studio-session-tools', 'data-active-session': sessionStarted || route.view === 'agent' ? '1' : undefined },
+              h('div', { className: 'qnc-session-left' },
+                !railOpen ? h('button', {
+                  type: 'button',
+                  className: 'qnc-rail-icon',
+                  'aria-pressed': false,
+                  title: uiText('展开侧栏'),
+                  'aria-label': uiText('展开侧栏'),
+                  onClick: () => toggleRail(true),
+                }, h(CreatorIcon, { name: 'sidebar', size: 15 })) : null,
+                sessionStarted && data ? h('div', { className: 'qnc-session-crumb' },
+                  h(StudioWorkspaceControl, { ...workspaceControlProps, variant: 'crumb' }),
+                  h('span', { className: 'qnc-session-crumb-sep', 'aria-hidden': true }, '/'),
+                  h('span', { className: 'qnc-session-crumb-title', title: activeSessionTitle }, activeSessionTitle))
+                  : route.view === 'agent' ? h('span', { className: 'qnc-session-crumb-title' }, target.name) : null),
+              h('div', null,
+                ['standard', 'creator', 'agent'].includes(target.kind) && sessionStarted ? h(StudioOptimizationControl, {
+                  sessionId: currentSessionId,
+                  refinement: review,
+                  csrfToken: data?.csrfToken,
                   sessionOptimizationPreferences: currentSessionId ? (data?.optimizationPreferences?.[currentSessionId] ?? null) : null,
                   onSaveOptimizationPreferences: saveOptimizationPreferences,
-                  onManageConversation: manageConversation, convBusy,
-                  onOpenHistory: () => { setComponentsOpen(false); setAgentInspectorOpen(false); setRecords(false); setConversationsOpen(true) },
-                  seed: seed?.key === sessionKey ? seed : null, onSeedConsumed: consumeSeed, onSessionState, onCreate: showCreator, onSelectAgent: startAgent, onResume: resume, switching: busy,
-                }))))) : null,
-        componentPanelVisible ? h('aside',{className:'qnc-studio-side-panel','aria-label':uiText('组件准备')},
-          h('header',{className:'qnc-studio-panel-head'},h('div',null,h('strong',null,uiText('组件准备')),h('small',null,data?.componentJobsError?uiText('状态待核对'):configurationComponentCount?uiText('有组件需要配置'):activeComponentCount?uiText('正在准备 ')+activeComponentCount+uiText(' 个组件'):componentRows.length+uiText(' 个组件'))),h('button',{'aria-label':uiText('关闭组件准备'),onClick:closeComponents},h(CreatorIcon,{name:'close',size:16}))),
-          data?.componentJobsError ? h('p',{className:'qnc-studio-panel-empty'},uiText('记录尚未核对，暂不能判断组件准备状态。')) : componentDisplayRows.length ? h(StudioComponentJobs,{rows:componentDisplayRows,busyId:componentBusy,onAction:componentAction,onBind:bindComponent,sessionId:connected?.reference.sessionId,onConfigured:configured}) : h('p',{className:'qnc-studio-panel-empty'},uiText('当前对话暂无组件准备记录'))) : null,
-        agentInspectorOpen && actual && currentVersion ? h(StudioAgentInspector,{actual,version:currentVersion,task:latestTask,onClose:()=>setAgentInspectorOpen(false),onRecheck:()=>seedMessage((uiText("请对 ") + (actual.id) + " " + (currentVersion.id) + uiText(" 执行 preflight，核对当前启动配置。不要运行病例评测、修改智能体源码或替我保存。")))}) : null,
-        recordPanelVisible ? h(CreatorRecords, { data:recordScope.data, selectedId:recordSelectionId, onSelect: id => { if(recordScope.data.experiments.some(item=>item.id===id)){if(id===recordSelectionId){if(recordDetailError)setDetailReload(value=>value+1);return}setDetail(null);setDetailError(null);setSelectedId(id)} }, detail:recordDetail, detailError:recordDetailError, activeVersionId:recordScope.activeVersionId, onRetryDetail:()=>setDetailReload(value=>value+1), onStartAgent: startAgent, canStartAgent: !commonMissing.length && !busy, onClose: closeRecords,
-          onResumeOwner:library?resumeRecordOwner:undefined,canResumeOwner:canOpen,onSaveVersion:library?saveLibraryVersion:undefined,savingVersionId:librarySaveFlight.current?.scope===recordsContextKey && librarySaveFlight.current.id===recordSelectionId?librarySaving:null,versionSaveNotice:librarySaveNotice?.scope===recordsContextKey && librarySaveNotice.id===recordSelectionId?librarySaveNotice:null,onRefreshVersions:library?refreshLibraryVersions:undefined,libraryActionBusy:busy || !!librarySaving }) : null,
-        conversationsOpen ? h(StudioConversationHistory, { rows: conversations, currentSessionId, defaultWorkspace, onResume: resume, onManage: manageConversation, busyId: convBusy, onClose: closeHistory, loading:historyStatus==='idle'||historyStatus==='loading', error:historyError, onRetry:()=>setHistoryReload(value=>value+1) }) : null,
+                  locked: busy || !currentSessionId || Boolean(sessionStates[currentSessionId]?.phase && sessionStates[currentSessionId].phase !== 'plain'),
+                  variant: 'util',
+                  onError: msg => setError(msg || null),
+                }) : null,
+                quickSave ? h(SaveAgentButton, {key:JSON.stringify([recordsContextKey,quickSave.id,quickSave.versionId,quickSave.digest]),
+                  className:'qnc-util-btn',saving:librarySaving,disabled:!!saving,requiresInstall:quickSave.requiresInstall,
+                  onSave:()=>saveSelectedVersion({...quickSave,scope:recordsContextKey,profile:saveProfileKey,quick:true})}) : null,
+                showRecordsBtn ? h('button', {
+                  ref: recordsButton,
+                  type: 'button',
+                  className: 'qnc-util-btn',
+                  'aria-expanded': recordPanelVisible,
+                  onClick: toggleDrawer,
+                },
+                  h(CreatorIcon, { name: 'layers', size: 14 }),
+                  uiText('版本与组件'),
+                  drawerNotify ? h('span', { className: 'qnc-notify-dot', 'data-tone': drawerNotifyWarn ? 'warn' : undefined, 'aria-hidden': true }) : null) : null,
+                sessionStarted && target.kind === 'standard' ? h('button', {
+                  type: 'button',
+                  className: 'qnc-util-btn',
+                  disabled: busy || !canOpen || !currentSessionId,
+                  'aria-expanded': saveDrawerOpen,
+                  onClick: openSaveDrawer,
+                }, h(CreatorIcon, { name: 'spark', size: 14 }), uiText('保存智能体')) : null,
+                !railOpen && (sessionStarted || route.view === 'agent') ? h('button', { type: 'button', className: 'qnc-util-btn', disabled: busy || !canOpen, onClick: () => freshTask() }, h(CreatorIcon, { name: 'plus', size: 14 }), uiText('新任务')) : null,
+                route.view === 'agent' ? h('button', { type: 'button', className: 'qnc-util-btn', disabled: busy || !canOpen, onClick: () => freshTask(undefined, { toWorkbench: true }) }, uiText('返回工作台')) : null)),
+            startupText ? h('section', { className:'qnc-current-agent', role:'status' },
+              h('div', { className:'qnc-current-agent-copy' },
+                h('strong', null, actual.name, ' · ', startup.versionId),
+                h('small', null, startupJob?.failed && startupJob.operationId===startup.operationId ? uiText('启动检查未完成，请核对原会话和检查记录') : startupText)),
+              h('div', { className:'qnc-current-agent-actions' },
+                startup.phase==='interrupted' && startup.operationId ? h('button', {type:'button',className:'qnc-btn-outline',disabled:busy || !!startupJob?.running,onClick:resumeStartup}, uiText('继续启动检查')) : null,
+                h('button',{type:'button',className:'qnc-btn-outline',onClick:()=>openDrawer('components')},uiText('查看检查')))) :
+            !recordPanelVisible && librarySaveNotice?.scope===recordsContextKey && librarySaveNotice.id===actual?.id
+              ? h('div',{role:'status',className:'qnc-current-agent'},messageText(librarySaveNotice.message),
+                h('button',{type:'button',onClick:()=>setLibrarySaveNotice(null)},uiText('关闭'))) : null,
+            showDecisionBanner ? h('section', { className: 'qnc-current-agent', 'aria-label': uiText('当前智能体') },
+              h('span', { className: 'qnc-studio-avatar', 'aria-hidden': true }, h(CreatorIcon, { name: 'workflow', size: 16 })),
+              h('div', { className: 'qnc-current-agent-copy' },
+                h('strong', { title: actual.name }, actual.name),
+                h('small', null, currentVersion.id, ' · ', currentVersionFailed ? uiText('启动待检查') : uiText('待保存'))),
+              h('div', { className: 'qnc-current-agent-actions' },
+                currentSaveRequest ? h(React.Fragment, null,
+                  h('button', { type: 'button', disabled: busy || !!saving, onClick: () => decideSave(currentSaveRequest.id, 'dismiss') }, uiText('暂不保存')),
+                  h(SaveAgentButton, {key:currentSaveRequest.id,className:'qnc-studio-primary',requiresInstall:currentVersion.application==='temporary',
+                    disabled:busy || !!saving || currentVersionFailed,saving:saving===currentSaveRequest.id,onSave:()=>decideSave(currentSaveRequest.id,'confirm')}))
+                  : h('button', { type: 'button', className: 'qnc-btn-outline', onClick: () => openDrawer('components') }, uiText('查看检查')))) : null,
+            data?.presetWaits?.some(row=>row.sessionId===currentSessionId)
+              ? h('div', { className:'qnc-configuration-ready', role:'status' }, uiText('正在等待共享配置，完成后自动继续。')) : null,
+            pendingAuthorizations.map(request => h(StudioTaskAuthorization, { key: JSON.stringify([request.ownerSessionId, request.requestId]), request, sessionId: connected.reference.sessionId, csrfToken: data.csrfToken, onDecided: authorized })),
+            !(recordPanelVisible && drawerTab === 'components') ? configurationPrompts.map(job => h(StudioApiConfiguration, { key: configurationPromptKey(job), job, sessionId: connected.reference.sessionId, inline: true, onLater: () => setConfigurationDismissed(value => ({ ...value, [configurationPromptKey(job)]: true })), onUpdated: result => configured(job, result) })) : null,
+            currentContinuations.filter(item => item.ready).map(item => h('div', { key: item.requestId, className: 'qnc-configuration-ready', role: 'status' }, h('span', null, item.blocked ? uiText('需核对上一操作结果') : item.error || (item.kind === 'authorization' ? uiText('服务已获授权') : uiText('组件已就绪'))), h('button', { disabled: item.blocked || busy || sessionStates[item.ownerSessionId]?.running || sessionStates[item.ownerSessionId]?.phase && sessionStates[item.ownerSessionId]?.phase !== 'plain', onClick: () => continueConfiguration(item) }, uiText('继续当前任务')))),
+            missing.length ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, uiText('对话尚未就绪：'), [...new Set(missing)].join('、'), h('button', { onClick: retry, disabled: busy }, uiText('重新连接'))) : null,
+            !connected ? h('div', { className: 'qnc-studio-connecting', role: 'status' }, busy || !data ? h('span', { className: 'qnc-spinner' }) : null, busy || !data ? uiText('正在准备原生输入框…') : uiText('连接后即可开始对话')) :
+              h('div', { ref: convHostRef, className: 'qnc-studio-conversation', 'aria-busy': busy, inert: busy ? '' : undefined },
+                h(CreatorConversationBoundary, { key: `${connected.reference.sessionId}:${connected.number}`, onRetry: retry },
+                  h(SessionProvider, { session: connected.reference }, renderSlot(target.kind === 'creator' ? CREATOR_SLOT : AGENT_SLOT, {
+                    expectedPresetId: target.presetId, targetName: target.name, landing: route.view, agents, favorites,
+                    defaultWorkspace, activeWorkspace, isCustomWorkspace, railOpen,
+                    onExpandRail: () => toggleRail(true),
+                    onOpenLibrary: () => onRoute({ tab: 'agents', view: 'library' }),
+                    workspaceControl: data && !sessionStarted ? h(StudioWorkspaceControl, { ...workspaceControlProps, variant: 'dock' }) : null,
+                    optimizationControl: ['standard', 'creator', 'agent'].includes(target.kind) && !sessionStarted ? h(StudioOptimizationControl, {
+                      sessionId: currentSessionId,
+                      refinement: currentSessionId ? data?.taskRefinements?.[currentSessionId] : null,
+                      sessionOptimizationPreferences: currentSessionId ? (data?.optimizationPreferences?.[currentSessionId] ?? null) : null,
+                      onSaveOptimizationPreferences: saveOptimizationPreferences,
+                      locked: busy || !currentSessionId || Boolean(sessionStates[currentSessionId]?.phase && sessionStates[currentSessionId].phase !== 'plain'),
+                      variant: 'dock',
+                      onError: msg => setError(msg || null),
+                    }) : null,
+                    onManageConversation: manageConversation, convBusy,
+                    seed: seed?.key === sessionKey ? seed : null, onSeedConsumed: consumeSeed, onSessionState, onCreate: showCreator, onEnterCreator: () => enterCreatorMode(''), onSelectAgent: startAgent, onResume: resume, switching: busy,
+                  })))),
+            recordPanelVisible ? h(CreatorRecords, {
+              ...recordsDrawerProps,
+              drawerTab,
+              onChangeTab: setDrawerTab,
+              showComponentsTab: true,
+              componentRows: componentDisplayRows,
+              componentJobsError: !!data?.componentJobsError,
+              componentBusy,
+              onComponentAction: componentAction,
+              onBindComponent: bindComponent,
+              onConfigured: configured,
+              sessionId: currentSessionId,
+              currentVersion: drawerVersion,
+              latestTask: latestVersionTask(data, currentSessionId, recordSummary, drawerVersion),
+              onRecheck: drawerVersion ? () => seedMessage((uiText("请对 ") + (recordSummary.id) + " " + (drawerVersion.id) + uiText(" 执行 preflight，核对当前启动配置。不要运行病例评测、修改智能体源码或替我保存。"))) : undefined,
+              needsConfigCount: configurationComponentCount,
+              activeComponentCount,
+            }) : null,
+            saveDrawerOpen && currentSessionId ? h(StudioSaveAgentDrawer, {
+              sessionId: currentSessionId,
+              csrfToken: data?.csrfToken,
+              onClose: () => setSaveDrawerOpen(false),
+              onSaved: agent => {
+                setData(value => value ? { ...value, agents: mergeSavedAgentReceipt(value.agents || [], agent) } : value)
+                setReload(x => x + 1)
+                if (typeof window.CustomEvent === 'function') window.dispatchEvent?.(new window.CustomEvent('qingnang:agents-changed'))
+              },
+            }) : null)) : null,
+        library && recordPanelVisible ? h(CreatorRecords, {
+          ...recordsDrawerProps,
+          onBack: detailBeforeRecords ? () => {
+            const prev = detailBeforeRecords
+            setRecords(false)
+            setDetailBeforeRecords(null)
+            setAgentDetail(agents.find(item => item.id === prev.id) || prev)
+          } : undefined,
+          showComponentsTab: false,
+          onResumeOwner: resumeRecordOwner,
+          canResumeOwner: canOpen && !!recordOwner && !busy && (!librarySaving || libraryApproval?.token.id === recordSelectionId),
+          saveApproval: libraryApproval && libraryApproval.token.scope===recordsContextKey &&
+            libraryApproval.token.profile===saveProfileKey && libraryApproval.token.id===recordSelectionId &&
+            libraryApproval.token.ownerSessionId===recordSummary?.ownerSessionId
+            ? h(SessionProvider, { session: libraryApproval.reference }, renderSlot(AGENT_SLOT, {
+                expectedPresetId: libraryApproval.presetId, approvalOnly: libraryApproval.token,
+              })) : null,
+        }) : null,
         agentDetail ? h('div', { className: 'qnc-studio-detail', role: 'dialog', 'aria-label': uiText('智能体详情') },
-          h('div', { className: 'qnc-studio-page-head' }, h('h2', {ref:agentDetailTitle,tabIndex:-1}, agentDetail.name), h('button', { 'aria-label': uiText('关闭智能体详情'), onClick: closeAgentDetail }, h(CreatorIcon, { name: 'close' }))),
-          agentActionError ? h('div', { className: 'qnc-creator-alert', role: 'alert' }, agentActionError) : null,
-          renamingAgent ? h('div', { className: 'qnc-studio-detail-rename' },
+          h('div', { className: 'qnc-detail-head' },
+            h('h2', { ref: agentDetailTitle, tabIndex: -1 }, agentDetail.name),
+            h('button', { type: 'button', 'aria-label': uiText('关闭智能体详情'), onClick: closeAgentDetail }, h(CreatorIcon, { name: 'close', size: 16 }))),
+          agentActionError ? h('div', { className: 'qnc-creator-alert', role: 'alert', style: { margin: '0 0 12px' } }, agentActionError) : null,
+          renamingAgent ? h('div', { className: 'qnc-inline-box' },
             h('input', { type: 'text', value: renameValue, maxLength: 200, 'aria-label': uiText('智能体名称'), onChange: event => setRenameValue(event.target.value), onKeyDown: event => { if (event.key === 'Enter') renameSavedAgent() } }),
-            h('div', { className: 'qnc-studio-actions' }, h('button', { disabled: !!agentActionBusy, onClick: () => { setRenamingAgent(false); setRenameValue(agentDetail.name); setAgentActionError(null) } }, uiText('取消')), h('button', { className: 'qnc-studio-primary', disabled: !!agentActionBusy || !renameValue.trim(), onClick: renameSavedAgent }, agentActionBusy === 'rename' ? uiText('保存中…') : uiText('保存名称')))) : null,
-          removingAgent ? h('div', { className: 'qnc-studio-detail-confirm' },
+            h('div', { className: 'qnc-studio-actions' },
+              h('button', { type: 'button', className: 'qnc-detail-ghost', disabled: !!agentActionBusy, onClick: () => { setRenamingAgent(false); setRenameValue(agentDetail.name); setAgentActionError(null) } }, uiText('取消')),
+              h('button', { type: 'button', className: 'qnc-studio-primary', style: { height: 30, padding: '0 12px', fontSize: 12 }, disabled: !!agentActionBusy || !renameValue.trim(), onClick: renameSavedAgent }, agentActionBusy === 'rename' ? uiText('保存中…') : uiText('保存名称')))) : null,
+          removingAgent ? h('div', { className: 'qnc-inline-box' },
             h('p', null, uiText('仅从「我的智能体」列表移除，保留底层版本与审计记录。')),
-            h('div', { className: 'qnc-studio-actions' }, h('button', { disabled: !!agentActionBusy, onClick: () => { setRemovingAgent(false); setAgentActionError(null) } }, uiText('取消')), h('button', { className: 'qnc-studio-primary', disabled: !!agentActionBusy, onClick: removeSavedAgent }, agentActionBusy === 'remove' ? uiText('移除中…') : uiText('确认移除')))) : null,
-          h('p', null, agentDetail.description || uiText('已保存的医学智能体')),
-          h('div', { className: 'qnc-studio-tags' }, (agentDetail.tools || []).map(name => h('span', { key: name }, toolLabel(name)))),
-          h('dl', null, h('dt', null, uiText('版本')), h('dd', null, agentDetail.version), h('dt', null, 'Preset'), h('dd', null, agentDetail.presetId), h('dt', null, uiText('验证状态')), h('dd', null, creatorEvidence(agentDetail.evidence))),
-          h('div', { className: 'qnc-studio-actions' }, h('button', { disabled: !!agentActionBusy, onClick: () => { setRemovingAgent(false); setRenamingAgent(value => !value); setRenameValue(agentDetail.name); setAgentActionError(null) } }, uiText('重命名')), h('button', { disabled: !!agentActionBusy, onClick: () => { setRenamingAgent(false); setRemovingAgent(value => !value); setAgentActionError(null) } }, uiText('从列表移除')), h('button', { disabled: !!agentActionBusy, onClick: () => { setSelectedId(agentDetail.id); setAgentDetail(null); setRecords(true) } }, uiText('版本记录')), h('button', { className: 'qnc-studio-primary', disabled: busy || !!agentActionBusy || !!commonMissing.length, onClick: () => startAgent(agentDetail) }, uiText('使用智能体')))) : null)
+            h('div', { className: 'qnc-studio-actions' },
+              h('button', { type: 'button', className: 'qnc-detail-ghost', disabled: !!agentActionBusy, onClick: () => { setRemovingAgent(false); setAgentActionError(null) } }, uiText('取消')),
+              h('button', { type: 'button', className: 'qnc-studio-primary', style: { height: 30, padding: '0 12px', fontSize: 12 }, disabled: !!agentActionBusy, onClick: removeSavedAgent }, agentActionBusy === 'remove' ? uiText('移除中…') : uiText('确认移除')))) : null,
+          h('p', { className: 'qnc-detail-desc' }, agentDetail.description || uiText('已保存的医学智能体')),
+          (agentDetail.tools || []).length ? h('div', { className: 'qnc-studio-tags' }, (agentDetail.tools || []).map(name => h('span', { key: name }, toolLabel(name)))) : null,
+          h('dl', { className: 'qnc-detail-dl' },
+            h('dt', null, uiText('版本')),
+            h('dd', null, h('span', { className: 'qnc-ver-pill' }, agentDetail.version)),
+            h('dt', null, uiText('验证状态')),
+            h('dd', null, h('span', { className: 'qnc-status-pill' }, creatorEvidence(agentDetail.evidence))),
+            agentDetail.publishedAt ? h(React.Fragment, null,
+              h('dt', null, uiText('更新时间')),
+              h('dd', null, fmtDate(agentDetail.publishedAt))) : null),
+          agentDetail.presetId ? h('details', { className: 'qnc-tech-disclosure' },
+            h('summary', null, uiText('技术信息')),
+            h('div', { className: 'qnc-tech-code' }, 'Preset ID: ', agentDetail.presetId)) : null,
+          h('div', { className: 'qnc-detail-primary-row' },
+            h('button', { type: 'button', className: 'qnc-btn-outline', disabled: !!agentActionBusy, onClick: () => { setDetailBeforeRecords(agentDetail); setSelectedId(agentDetail.id); setAgentDetail(null); setRecords(true) } }, uiText('版本记录')),
+            h('button', { type: 'button', className: 'qnc-studio-primary', disabled: busy || !!agentActionBusy || !!commonMissing.length, onClick: () => startAgent(agentDetail) }, uiText('使用智能体'))),
+          h('div', { className: 'qnc-detail-manage-row' },
+            h('button', { type: 'button', className: 'qnc-detail-ghost', disabled: !!agentActionBusy, onClick: () => { setRemovingAgent(false); setRenamingAgent(value => !value); setRenameValue(agentDetail.name); setAgentActionError(null) } }, uiText('重命名')),
+            h('button', { type: 'button', className: 'qnc-detail-ghost qnc-detail-danger', disabled: !!agentActionBusy, onClick: () => { setRenamingAgent(false); setRemovingAgent(value => !value); setAgentActionError(null) } }, uiText('从列表移除')))) : null)
     }
 
 

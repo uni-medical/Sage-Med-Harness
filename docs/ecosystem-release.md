@@ -11,12 +11,18 @@ Install **Sage Med-Harness** in DSH Desktop to use medical components and create
 DSH can install plugins from npm by entering a package name in **Plugins → Add plugin**. The workbench is published as **`sagemed-harness`**:
 
 ```bash
-dsh plugin --profile web add sagemed-harness
+dsh plugin --profile web add --config.package-import-method=copy sagemed-harness
 ```
+
+If you use multiple profiles on one machine, use the copy option above when installing into a new profile. For a local package, replace `sagemed-harness` at the end of the command with the absolute path to the `.tgz` file. Copying keeps pnpm from hard-linking the workbench entry file across profiles. Adding or removing a hard link changes the file’s `ctime`, which can trigger a DSH hot reload and return another workbench to the home screen.
+
+This option applies to one installation. If existing profiles share hard links, finish pending approvals and close the affected workbenches before upgrading or removing a profile. DSH controls how the Desktop interface installs plugins.
 
 `npm install -g sagemed-cli` installs only the standalone CLI, not the workbench.
 
 ### Local installation package
+
+If you receive a `.tgz` and its `.tgz.sha256` file, keep them together and run `sha256sum -c <checksum-file>` from that directory before installing. Release candidates can share a filename, so use the checksum supplied with that specific archive.
 
 **Standalone workbench package:** in a compatible version of DSH, open **Plugins → Add plugin**, enter the absolute path to the standalone `.tgz`, install it, and reload as directed. Workbench search uses the included CLI and catalog by default; no separate CLI installation or directory setting is needed. Existing `catalogDir` and `ecosystemDir` settings that point at a working CLI take precedence; one that points at a CLI too old for this plugin is automatically replaced by the bundled CLI with a notice in the host log. Remove those overrides to use the bundled runtime unconditionally. Download the `.tgz` with `npm pack sagemed-harness`.
 
@@ -108,8 +114,8 @@ Run `node <extracted-folder>/verify.mjs` to check file integrity. Use a long-pat
 
 | Use | Runtime |
 | --- | --- |
-| Workbench plugin | DSH Desktop's Harness; this version supports **DSH 0.2.2** (0.2.2-alpha.2 through 0.2.2; tested on 0.2.2-rc.5). DSH 0.2.3 changed the plugin tool APIs and is not supported yet |
-| Standalone CLI tasks | Separately installed **DSH CLI / SDK 0.2.2-rc.2**; see [setup (Chinese)](metaharness-reference.zh.md#3-安装固定版本的-dsh) |
+| Workbench plugin | 0.1.5 supports Harness 0.2.2-alpha.2 through 0.2.3-alpha.4 and 0.3.0-alpha.1 through 0.3.0-rc.2 with the native tool registry |
+| Standalone CLI tasks | Match DSH CLI and SDK versions. See [setup (Chinese)](metaharness-reference.zh.md#3-安装固定版本的-dsh) |
 
 These environments are configured independently. CLI `--runtime` points to the DSH installation, not the component catalog. Workbench installation may fetch js-yaml from npm. Creation and execution use your configured model; external components connect to their services as needed.
 

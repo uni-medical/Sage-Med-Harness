@@ -10,6 +10,65 @@ import { parse as parseYaml } from 'yaml'
 const json = async file => JSON.parse(await fs.readFile(file, 'utf8'))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
+function checksumLine(archive, sha256) {
+  const name = path.basename(archive)
+  assert(!/[\\\r\n]/.test(name), 'Invalid checksum filename')
+  return `${sha256}  ${name}\n`
+}
+
+// Another process may have removed or replaced a link before rollback.
+async function unlinkOwned(file, owner) {
+  try {
+    const current = await fs.lstat(file, {bigint: true})
+    if (current.dev === owner.dev && current.ino === owner.ino) await fs.unlink(file)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+}
+
+// Both files are staged on the destination filesystem. Publish the archive
+// last so a consumer discovering a new .tgz can already verify its bytes.
+export async function publishStandalone(source, archive) {
+  const sha256 = hash(await fs.readFile(source))
+  const staged = source + '.sha256', checksum = archive + '.sha256'
+  const line = checksumLine(archive, sha256)
+  await using file = await fs.open(staged, 'wx')
+  const owner = await file.stat({bigint: true})
+  try {
+    await file.writeFile(line)
+    // Close before linking so Windows directory listings see the final size.
+    await file.close()
+    await fs.link(staged, checksum)
+    try {
+      await fs.link(source, archive)
+    } catch (error) {
+      await unlinkOwned(checksum, owner)
+      throw error
+    }
+  } finally {
+    await unlinkOwned(staged, owner)
+  }
+  return {archive, checksum, sha256}
+}
+
+export async function verifyStandaloneChecksum(archive) {
+  const checksum = archive + '.sha256'
+  const info = await fs.lstat(checksum).catch(error => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  const sha256 = hash(await fs.readFile(archive))
+  // Older and separately downloaded archives may have no companion file.
+  if (info) {
+    assert(info.isFile(), 'Expected a regular checksum file')
+    const expected = checksumLine(archive, sha256)
+    const message = 'Standalone checksum or filename mismatch'
+    assert(info.size <= Buffer.byteLength(expected) + 1, message)
+    const actual = await fs.readFile(checksum, 'utf8')
+    assert(actual === expected || actual === expected.replace(/\n$/, '\r\n'), message)
+  }
+  return {sha256, checksumVerified: Boolean(info)}
+}
+
 function safeName(name) {
   const clean = name.replace(/\/$/, '')
   assert(clean && !clean.includes('\\') && !clean.includes(':') && !path.posix.isAbsolute(clean), `Unsafe archive path: ${name}`)
@@ -28,7 +87,16 @@ export async function inspectArchive(file, allowed) {
   return seen
 }
 
-export async function stageDependencies(root, core, corePackage, lockType = 'pnpm') {
+// Only the standalone DSH runtime is pruned. Preserve licenses and all
+// module entry points, including yaml/dist/test-events.js.
+export function runtimeDependencyFile(name, file) {
+  if (/(?:\.map|\.d\.[cm]?ts)$/i.test(file)) return false
+  if (/(?:^|\/)(?:\.gitkeep|\.eslintrc\.yml|readme\.md|changelog\.md)$/i.test(file)) return false
+  if (name === 'pend' && file === 'test.js') return false
+  return name !== 'undici' || !/^(?:docs|scripts)\//.test(file)
+}
+
+export async function stageDependencies(root, core, corePackage, lockType = 'pnpm', {runtimeOnly = false} = {}) {
   const dependencies = new Map()
   async function locatePackage(name, parent) {
     const require = createRequire(path.join(parent, 'package.json'))
@@ -43,12 +111,13 @@ export async function stageDependencies(root, core, corePackage, lockType = 'pnp
       directory = next
     }
   }
-  async function copyFiles(source, destination) {
+  async function copyFiles(name, source, destination, prefix = '') {
     await fs.mkdir(destination, { recursive: true })
     for (const entry of (await fs.readdir(source, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
       if (['node_modules', '.git'].includes(entry.name)) continue
       assert(!entry.isSymbolicLink(), `Dependency contains a link: ${entry.name}`)
-      if (entry.isDirectory()) await copyFiles(path.join(source, entry.name), path.join(destination, entry.name))
+      if (runtimeOnly && !runtimeDependencyFile(name, prefix + entry.name)) continue
+      if (entry.isDirectory()) await copyFiles(name, path.join(source, entry.name), path.join(destination, entry.name), prefix + entry.name + '/')
       else { assert(entry.isFile(), 'Only regular dependency files are allowed'); await fs.copyFile(path.join(source, entry.name), path.join(destination, entry.name)) }
     }
   }
@@ -63,7 +132,7 @@ export async function stageDependencies(root, core, corePackage, lockType = 'pnp
     const licenses = (await fs.readdir(source)).filter(file => /^(?:licen[cs]e|copying|notice)(?:\..*)?$/i.test(file))
     assert(licenses.length, `Missing dependency license text: ${name}`)
     dependencies.set(name, { name, version: pkg.version, license: pkg.license ?? 'SEE LICENSE', licenseFiles: licenses })
-    await copyFiles(source, path.join(core, 'node_modules', ...name.split('/')))
+    await copyFiles(name, source, path.join(core, 'node_modules', ...name.split('/')))
     assert(!Object.keys(pkg.optionalDependencies ?? {}).length, `Review optional dependencies first: ${name}`)
     for (const child of Object.keys(pkg.dependencies ?? {}).sort()) await dependency(child, source)
   }

@@ -134,7 +134,25 @@ export function registerBoundClis(ctx, bindings, parentEnv = nativeParentEnv) {
       argv:{type:'array',items:{type:'string'}},
       workspaceAccess:{type:'string',enum:['read-only','write'],description:'Optional. Defaults to read-only. Write is limited to the task workspace and requires native session permission.'},
     }},
-    output:{schema:{type:'object'},render:(_args, value) => [{type:'text',text:JSON.stringify(value)}]},
+    output:{
+      schema:{type:'object'},
+      render:(_args, value) => [{type:'text',text:JSON.stringify(value)}],
+      presentationMeta:(_args, value) => ({
+        ok: value?.ok ?? null,
+        outputStatus: value?.outputStatus ?? null,
+        entryId: value?.entryId ?? binding.entryId,
+        exitCode: value?.exitCode ?? null,
+        spillPath: value?.spillPath ?? null,
+      }),
+    },
+    presentCall: args => ({
+      card: 'terminal',
+      command: [binding.commandName, ...(Array.isArray(args?.argv) ? args.argv : [])].join(' '),
+    }),
+    presentResult: (_args, result) => ({
+      card: 'terminal',
+      exitCode: result?.meta?.exitCode ?? undefined,
+    }),
     isConcurrencySafe:() => false,
     async execute(input, exec) {
       const {argv:args, workspaceAccess = 'read-only'} = checkedArgs(input)
@@ -155,17 +173,20 @@ export function registerBoundClis(ctx, bindings, parentEnv = nativeParentEnv) {
       }
       exec.signal.throwIfAborted()
       const handle = ctx.subprocess.spawn({argv:confined.argv, cwd, signal:exec.signal, env, graceMs:2000,
-        stdio:{stdin:'ignore',stdout:{maxBytes:MAX_STDOUT},stderr:{maxBytes:MAX_STDERR}}})
+        stdio:{stdin:'ignore',stdout:{maxBytes:MAX_STDOUT,spill:{maxBytes:MAX_STDOUT*8}},stderr:{maxBytes:MAX_STDERR}}})
       try {
         const outcome = await handle.done
         exec.signal.throwIfAborted()
         const stdout = handle.collected.stdout.readFrom(0), stderr = handle.collected.stderr.readFrom(0)
+        // A spill path is a retrieval hint. The visible excerpt cannot prove
+        // that the complete output was collected or contains no error.
         const processCompleted = outcome.exitCode === 0 && outcome.signal === null && !stdout.lossy && !stderr.lossy
         const outputStatus = cliOutputStatus(stdout.text)
         return {ok:processCompleted && outputStatus !== 'reported-error' ? (outputStatus === 'returned' ? true : null) : false,
           outputStatus,
           entryId:binding.entryId, exitCode:outcome.exitCode, signal:outcome.signal,
           stdout:stdout.text, stderr:stderr.text, stdoutTruncated:stdout.lossy, stderrTruncated:stderr.lossy,
+          ...(stdout.spillPath ? {spillPath: stdout.spillPath} : {}),
           sandbox:{mode:policy.mode,enforcement:confined.enforcement}}
       } finally {
         handle.terminate()

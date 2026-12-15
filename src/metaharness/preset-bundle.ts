@@ -10,7 +10,7 @@ import {resolveHarnessEntries} from './generate.js'
 import {defaultMechanisms, harnessPersonaPrefix, mechanismNames, type HarnessEntry, type HarnessManifest} from './manifest.js'
 import {atomicWrite, harnessDirectory, loadStoredHarness, withHarnessLock} from './store.js'
 
-const dshRange = '>=0.2.2-alpha.2 <0.2.3-0'
+const dshRange = '>=0.2.2-alpha.2 <=0.2.3-alpha.4 || >=0.3.0-alpha.1 <=0.3.0-rc.2'
 const maxBundleBytes = 16 * 1024 * 1024
 const maxBundleFiles = 8192
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n'

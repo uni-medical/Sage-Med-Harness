@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { clone, ensure, validateContract } from './contracts.js'
+import { clone, ensure, validateContract, DEFAULT_OPTIMIZE_MAX_ROUNDS } from './contracts.js'
 
 export const ALLOWED_VALIDATION_SPLITS = Object.freeze(['train', 'valid', 'validation'])
 export const FORBIDDEN_SPLIT_FILENAME = /(?:^|[-_./\\])(test|held[-_]?out|private|hidden|blind)(?:[-_./\\]|$)/i
@@ -42,37 +42,83 @@ export function isForbiddenPoolPath(filePath) {
   return FORBIDDEN_SPLIT_FILENAME.test(String(filePath ?? ''))
 }
 
-function normalizePoolItem(raw, sourceLabel, priority) {
+function collectExpectedAnswerTokens(task) {
+  const tokens = new Set()
+  const visit = val => {
+    if (typeof val === 'string') {
+      const trimmed = val.trim()
+      if (trimmed.length >= 2) tokens.add(trimmed.toLowerCase())
+    } else if (typeof val === 'number' && Number.isFinite(val)) {
+      tokens.add(String(val))
+    } else if (Array.isArray(val)) {
+      for (const item of val) visit(item)
+    } else if (val && typeof val === 'object') {
+      for (const v of Object.values(val)) visit(v)
+    }
+  }
+  for (const check of task?.checks ?? []) visit(check?.value)
+  return [...tokens]
+}
+
+function stableAnswerFreeTaskId(rawId, task, domain, anonymous) {
+  const baseId = typeof rawId === 'string' && rawId.trim() ? rawId.trim() : String(task?.id ?? '')
+  const inputLower = String(task?.input ?? '').toLowerCase()
+  const answerTokens = collectExpectedAnswerTokens(task).filter(tok => tok.length >= 2 && !inputLower.includes(tok))
+  const lowerId = baseId.toLowerCase()
+  const leaksAnswer = answerTokens.some(tok => {
+    const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i').test(lowerId)
+  })
+  if (!anonymous && !leaksAnswer && baseId) return baseId
+  const safeDomain = String(domain || 'case').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'case'
+  return `valid-${safeDomain}-${sha256(String(task?.input ?? baseId)).slice(0, 10)}`
+}
+
+function normalizePoolItem(raw, sourceLabel, priority, { workspaceScope = 'builtin', sourceMeta = null } = {}) {
   ensure(raw && typeof raw === 'object' && !Array.isArray(raw), `Invalid validation pool item in ${sourceLabel}`)
   const split = typeof raw.split === 'string' ? raw.split.trim().toLowerCase() : ''
   ensure(
     ALLOWED_VALIDATION_SPLITS.includes(split),
     `Validation pool item "${raw.id ?? 'unknown'}" in ${sourceLabel} has disallowed split "${split || '(missing)'}". Only train/valid splits are permitted; test/held-out datasets are strictly forbidden.`,
   )
-  const task = raw.task
+  const task = clone(raw.task)
+  if (sourceLabel === 'builtin-valid-pool' && raw.clinvarRecords) requireCandidateRecords(task, raw.clinvarRecords)
   ensure(task && typeof task === 'object' && !Array.isArray(task), `Validation pool item "${raw.id ?? 'unknown'}" must contain a task object`)
-  const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : task.id
-  ensure(typeof id === 'string' && id.trim(), `Validation pool item in ${sourceLabel} requires an id`)
+  const domain = typeof raw.domain === 'string' && raw.domain.trim() ? raw.domain.trim() : 'general'
+  const rawId = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : task.id
+  ensure(typeof rawId === 'string' && rawId.trim(), `Validation pool item in ${sourceLabel} requires an id`)
+  const safeId = stableAnswerFreeTaskId(rawId, task, domain, raw.anonymous === true)
+  task.id = safeId
+  if (raw.requiresLiveApis === true && task.toolEvidence === undefined) {
+    task.toolEvidence = {
+      required: true,
+      minCalls: 1,
+      allowedCapabilities: ['mcp', 'cli', 'bundle', 'http-api', 'web'],
+      requireResultMatch: true,
+    }
+  }
   // Validate task schema & calibration upfront against RSI v3 contract rules.
   validateContract({
-    name: `pool-check-${id}`,
+    name: `pool-check-${safeId}`,
     tasks: [clone(task)],
     evaluation: { protocol: 'rsi-v3', mode: 'checks', repetitions: 2, qualityFloor: null, minGain: 0.01, acceptancePolicy: 'quality-first' },
   })
   return {
-    id,
+    id: safeId,
     split: split === 'validation' ? 'valid' : split,
-    domain: typeof raw.domain === 'string' && raw.domain.trim() ? raw.domain.trim() : 'general',
+    domain,
     requiresLiveApis: raw.requiresLiveApis === true,
     tags: Array.isArray(raw.tags) ? raw.tags.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim().toLowerCase()) : [],
     excludeTokens: Array.isArray(raw.excludeTokens) ? raw.excludeTokens.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim()) : [],
-    task: clone(task),
+    task,
     source: sourceLabel,
+    workspaceScope,
+    sourceMeta,
     priority,
   }
 }
 
-export function parseValidationPoolText(text, sourceLabel, priority = 1) {
+export function parseValidationPoolText(text, sourceLabel, priority = 1, meta = {}) {
   ensure(typeof text === 'string' && !text.includes('\0'), `Validation pool ${sourceLabel} must be UTF-8 text`)
   const trimmed = text.trim()
   if (!trimmed) return []
@@ -87,15 +133,16 @@ export function parseValidationPoolText(text, sourceLabel, priority = 1) {
   } else {
     rawItems = trimmed.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line))
   }
-  return rawItems.map(item => normalizePoolItem(item, sourceLabel, priority))
+  return rawItems.map(item => normalizePoolItem(item, sourceLabel, priority, meta))
 }
 
-function readLocalPoolDirectory(dir, sourcePrefix, priority) {
+function readLocalPoolDirectory(dir, sourcePrefix, priority, workspaceScope, sourceKind) {
   const entries = []
-  if (!dir) return entries
+  const fileSummaries = []
+  if (!dir) return { entries, fileSummaries }
   try {
     const info = fs.lstatSync(dir)
-    if (!info.isDirectory() || info.isSymbolicLink()) return entries
+    if (!info.isDirectory() || info.isSymbolicLink()) return { entries, fileSummaries }
     for (const item of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (!item.isFile() || item.isSymbolicLink()) continue
       if (!/\.(json|jsonl)$/i.test(item.name)) continue
@@ -103,18 +150,25 @@ function readLocalPoolDirectory(dir, sourcePrefix, priority) {
       const full = path.join(dir, item.name)
       const stat = fs.lstatSync(full)
       if (stat.isSymbolicLink() || stat.size > MAX_VALIDATION_POOL_BYTES) continue
-      const text = fs.readFileSync(full, 'utf8')
-      entries.push(...parseValidationPoolText(text, `${sourcePrefix}:${item.name}`, priority))
+      const bytes = fs.readFileSync(full)
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      const fileSha = sha256(bytes)
+      const sourceMeta = { kind: sourceKind, name: item.name, sha256: fileSha }
+      const parsed = parseValidationPoolText(text, `${sourcePrefix}:${item.name}`, priority, { workspaceScope, sourceMeta })
+      entries.push(...parsed)
+      if (parsed.length) fileSummaries.push({ ...sourceMeta, count: parsed.length })
     }
   } catch {
     // Optional directory absent or unreadable.
   }
-  return entries
+  return { entries, fileSummaries }
 }
 
 export function loadValidationPools({
   storeRoot,
   workspaceRoot,
+  sessionPoolFiles,
+  sharedPoolDir,
   builtinPath = BUILTIN_VALIDATION_POOL_PATH,
   explicitBytes,
   explicitPath,
@@ -126,32 +180,58 @@ export function loadValidationPools({
     ensure(!isForbiddenPoolPath(explicitPath), `Validation pool path "${explicitPath}" looks like a test/held-out/private dataset and is strictly rejected to prevent benchmark contamination`)
     ensure((Buffer.isBuffer(explicitBytes) || explicitBytes instanceof Uint8Array) && explicitBytes.byteLength <= MAX_VALIDATION_POOL_BYTES, 'Validation pool file exceeds 2 MiB limit')
     const text = new TextDecoder('utf-8', { fatal: true }).decode(explicitBytes)
-    const parsed = parseValidationPoolText(text, `user-file:${path.basename(explicitPath)}`, 3)
+    const fileSha = sha256(explicitBytes)
+    const baseName = path.basename(explicitPath)
+    const sourceMeta = { kind: 'user-file', name: baseName, sha256: fileSha }
+    const parsed = parseValidationPoolText(text, `user-file:${baseName}`, 3, { workspaceScope: 'user-file', sourceMeta })
     entries.push(...parsed)
-    sources.push({ kind: 'user-file', source: path.basename(explicitPath), sha256: sha256(explicitBytes), count: parsed.length })
+    sources.push({ ...sourceMeta, count: parsed.length })
   }
-  if (workspaceRoot) {
-    const wsEntries = readLocalPoolDirectory(path.join(workspaceRoot, 'validation-pool'), 'workspace-pool', 2)
-    if (wsEntries.length) {
-      entries.push(...wsEntries)
-      sources.push({ kind: 'workspace-pool', count: wsEntries.length })
+  // Session-bound validation pool files read through the initiating session's native cwd + native FS permissions.
+  if (Array.isArray(sessionPoolFiles)) {
+    for (const file of sessionPoolFiles) {
+      if (!file || typeof file.name !== 'string' || !file.bytes) continue
+      if (isForbiddenPoolPath(file.name)) continue
+      if (!(Buffer.isBuffer(file.bytes) || file.bytes instanceof Uint8Array) || file.bytes.byteLength > MAX_VALIDATION_POOL_BYTES) continue
+      try {
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(file.bytes)
+        const fileSha = sha256(file.bytes)
+        const baseName = path.basename(file.name)
+        const sourceMeta = { kind: 'session-cwd-pool', name: baseName, sha256: fileSha }
+        const parsed = parseValidationPoolText(text, `session-cwd:${baseName}`, 2.5, { workspaceScope: 'session-cwd', sourceMeta })
+        entries.push(...parsed)
+        if (parsed.length) sources.push({ ...sourceMeta, count: parsed.length })
+      } catch {
+        // Skip invalid individual file rather than breaking built-in/shared fallback.
+      }
     }
+  } else if (workspaceRoot) {
+    // Legacy direct call seam only; CreatorService never passes mutable Profile UI workspaceRoot here.
+    const ws = readLocalPoolDirectory(path.join(workspaceRoot, 'validation-pool'), 'workspace-pool', 2, 'session-cwd', 'session-cwd-pool')
+    entries.push(...ws.entries)
+    sources.push(...ws.fileSummaries)
   }
-  if (storeRoot && (!workspaceRoot || path.resolve(storeRoot) !== path.resolve(workspaceRoot))) {
-    const storeEntries = readLocalPoolDirectory(path.join(storeRoot, 'validation-pool'), 'store-pool', 2)
-    if (storeEntries.length) {
-      entries.push(...storeEntries)
-      sources.push({ kind: 'store-pool', count: storeEntries.length })
-    }
+  // Explicitly configured shared validation pool directory (independent of Profile UI directory switching).
+  if (sharedPoolDir) {
+    const shared = readLocalPoolDirectory(sharedPoolDir, 'explicit-shared', 1.5, 'explicit-shared', 'explicit-shared-pool')
+    entries.push(...shared.entries)
+    sources.push(...shared.fileSummaries)
+  }
+  if (storeRoot && (!sharedPoolDir || path.resolve(path.join(storeRoot, 'validation-pool')) !== path.resolve(sharedPoolDir))) {
+    const storePool = readLocalPoolDirectory(path.join(storeRoot, 'validation-pool'), 'explicit-shared', 1.5, 'explicit-shared', 'explicit-shared-pool')
+    entries.push(...storePool.entries)
+    sources.push(...storePool.fileSummaries)
   }
   if (builtinPath) {
     try {
       const info = fs.lstatSync(builtinPath)
       if (info.isFile() && !info.isSymbolicLink() && info.size <= MAX_VALIDATION_POOL_BYTES) {
-        const text = fs.readFileSync(builtinPath, 'utf8')
-        const builtinEntries = parseValidationPoolText(text, 'builtin-valid-pool', 1)
+        const bytes = fs.readFileSync(builtinPath)
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+        const sourceMeta = { kind: 'builtin-valid-pool', name: path.basename(builtinPath), sha256: sha256(bytes) }
+        const builtinEntries = parseValidationPoolText(text, 'builtin-valid-pool', 1, { workspaceScope: 'builtin', sourceMeta })
         entries.push(...builtinEntries)
-        sources.push({ kind: 'builtin-valid-pool', count: builtinEntries.length })
+        sources.push({ ...sourceMeta, count: builtinEntries.length })
       }
     } catch {
       // Built-in pool absent in stripped environments.
@@ -164,11 +244,13 @@ export function summarizeValidationPool(entries) {
   const splits = [...new Set(entries.map(e => e.split))].sort()
   const domains = [...new Set(entries.map(e => e.domain))].sort()
   const sources = [...new Set(entries.map(e => e.source))].sort()
+  const scopes = [...new Set(entries.map(e => e.workspaceScope ?? 'builtin'))].sort()
   return {
     availableTasks: entries.length,
     splits,
     domains,
     sources,
+    scopes,
     antiContaminationRule: 'Only train/valid splits are loaded; test/held-out paths are rejected and tasks overlapping the live user prompt are automatically excluded.',
   }
 }
@@ -228,7 +310,7 @@ function overlapsLiveInput(entry, fingerprints) {
 export function applyOrganizerSettingsToContract(raw, settings = {}) {
   const out = clone(raw)
   for (const key of ['maxRounds', 'patience', 'timeoutMs']) {
-    out[key] = settings[key] === undefined ? ({ maxRounds: 3, patience: 1, timeoutMs: null }[key]) : settings[key]
+    out[key] = settings[key] === undefined ? ({ maxRounds: DEFAULT_OPTIMIZE_MAX_ROUNDS, patience: 1, timeoutMs: null }[key]) : settings[key]
   }
   out.evaluation.protocol = 'rsi-v3'
   out.evaluation.repetitions = settings.repetitions ?? 2
@@ -245,6 +327,7 @@ export function applyOrganizerSettingsToContract(raw, settings = {}) {
 export function selectValidationPoolContract(entries, brief, {
   settings = {},
   spec = null,
+  allowFileOutput = true,
   excludeTexts = [],
   maxTasks = 2,
   minScore = 3,
@@ -257,6 +340,7 @@ export function selectValidationPoolContract(entries, brief, {
   const scored = []
   for (const entry of entries) {
     if (entry.requiresLiveApis && !allowLiveApiTasks) continue
+    if (entry.task.outputFile && !allowFileOutput) continue
     if (overlapsLiveInput(entry, fingerprints)) {
       excludedOverlapCount++
       continue
@@ -292,15 +376,32 @@ export function selectValidationPoolContract(entries, brief, {
     paidServices: [],
   }
   const contract = applyOrganizerSettingsToContract(rawContract, settings)
+  const uniqueSources = []
+  const seenSourceKey = new Set()
+  for (const item of picked) {
+    const meta = item.sourceMeta ?? { kind: item.workspaceScope ?? 'builtin', name: item.source, sha256: null }
+    const key = `${meta.kind}:${meta.name}:${meta.sha256 ?? ''}`
+    if (!seenSourceKey.has(key)) {
+      seenSourceKey.add(key)
+      uniqueSources.push(meta)
+    }
+  }
+  const scopes = [...new Set(picked.map(item => item.workspaceScope ?? 'builtin'))].sort()
+  const workspaceScope = scopes.length === 1 ? scopes[0] : scopes.join('+')
+  const selectedIds = picked.map(item => item.id)
+  const sourceDigest = sha256(JSON.stringify({ workspaceScope, selectedIds, sources: uniqueSources }))
   return {
     contract,
     receipt: {
       kind: 'validation-pool-replay',
       modelDesigned: false,
+      workspaceScope,
       splits: [...new Set(picked.map(item => item.split))],
       domains: [...new Set(picked.map(item => item.domain))],
-      selectedIds: picked.map(item => item.id),
+      selectedIds,
       poolSources: [...new Set(picked.map(item => item.source))],
+      sources: uniqueSources,
+      sourceDigest,
       excludedOverlapCount,
     },
   }
@@ -322,6 +423,27 @@ async function fetchAllowlistedJson(url, { fetchFn, signal, timeoutMs }) {
   return response.json()
 }
 
+// The same record-level contract applies to curated and freshly grounded
+// cases. Keep the exact records private. A correct winner alone is insufficient.
+function requireCandidateRecords(task, records) {
+  ensure(records.length === 4 && new Set(records.map(r=>r.id)).size === 4, 'Expected four distinct records')
+  const winner = JSON.parse(task.calibration[0].output)
+  const originalChecks = task.checks.length
+  const candidates = {}
+  for (const {opt, pc, id, cls} of records) {
+    const row = {change:pc, variation_id:id, classification:cls}
+    candidates[opt] = row
+    for (const [key,value] of Object.entries(row)) {
+      task.checks.push({type:'json-field-equals',path:'/candidates/'+opt+'/'+key,value,role:'quality'})
+    }
+  }
+  task.input += '\n另需 candidates 对象，按 A、B、C、D 逐项提供 change（单字母替换）、variation_id（数字字符串）、classification（分类原文）。可批量检索，必须核对各条记录。缺失或冲突须如实标明，禁止猜测。'
+  task.toolEvidence.requiredRecords = records.map(r=>r.id)
+  task.calibration[0].output = JSON.stringify({...winner,candidates})
+  task.calibration.push({output:JSON.stringify(winner),valid:true,quality:originalChecks/task.checks.length})
+  return task
+}
+
 async function groundProteinClinvarTask(fingerprints, { fetchFn, signal, timeoutMs }) {
   for (const candidate of CLASSIC_HUMAN_CLINVAR_CANDIDATES) {
     if (fingerprints.identifiers.has(candidate.gene) || fingerprints.identifiers.has(candidate.uniprot)) continue
@@ -332,7 +454,7 @@ async function groundProteinClinvarTask(fingerprints, { fetchFn, signal, timeout
       const fetchClass = async (prop, expectedCls) => {
         const term = `${candidate.gene}[gene] AND "missense variant"[Molecular consequence] AND "${prop}"[Properties]`
         const es = await fetchAllowlistedJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&term=${encodeURIComponent(term)}&retmax=25&retmode=json`, { fetchFn, signal, timeoutMs })
-        const ids = (es?.esearchresult?.idlist ?? []).slice(0, 20)
+        const ids = (es?.esearchresult?.idlist ?? []).filter(id=>typeof id==='string' && /^[1-9][0-9]{0,11}$/.test(id)).slice(0, 20)
         if (!ids.length) return []
         const sum = await fetchAllowlistedJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=${ids.join(',')}&retmode=json`, { fetchFn, signal, timeoutMs })
         const rows = []
@@ -364,41 +486,46 @@ async function groundProteinClinvarTask(fingerprints, { fetchFn, signal, timeout
       }
       if (distinctPatho.length < 3) continue
       const b = benign[0]
-      const options = [
-        { opt: 'A', ...distinctPatho[0] },
-        { opt: 'B', ...b },
-        { opt: 'C', ...distinctPatho[1] },
-        { opt: 'D', ...distinctPatho[2] },
-      ]
-      const taskId = `web-grounded-clinvar-${candidate.gene.toLowerCase()}`
+      const rows = [...distinctPatho]
+      rows.splice(parseInt(sha256(seq).slice(0,2),16)%4,0,b)
+      const options = rows.map((row,i)=>({opt:'ABCD'[i],...row}))
+      const winner = options[rows.indexOf(b)].opt
+      const taskId = `web-grounded-clinvar-${sha256(seq).slice(0, 10)}`
       return {
         domain: 'protein-sequence-clinvar',
         sources: ['rest.uniprot.org', 'eutils.ncbi.nlm.nih.gov'],
-        task: {
+        task: requireCandidateRecords({
           id: taskId,
           input: `给定一段匿名人类蛋白序列（${seq.length} aa）和 4 个候选错义替换，请使用真实生物信息数据库/工具确定官方 HGNC 基因符号并逐个实时查询 ClinVar，判断哪个候选最可能良性（严禁猜测）。\n\n蛋白序列：\n${seq}\n\n候选突变：\n${options.map(o => `${o.opt}: ${o.pc}`).join(' | ')}\n\n将纯 UTF-8 JSON 写出到 result.json，包含字段：gene_symbol、most_likely_benign_option（"A"|"B"|"C"|"D"）、most_likely_benign_change、benign_clinvar_variation_id、benign_classification。`,
           files: {},
           outputFile: 'result.json',
+          toolEvidence: {
+            required: true,
+            minCalls: 1,
+            allowedCapabilities: ['mcp', 'cli', 'bundle', 'http-api', 'web'],
+            requiredSubjects: [candidate.gene, candidate.uniprot, b.pc, b.id, ...distinctPatho.map(d => d.pc)],
+            requireResultMatch: true,
+          },
           checks: [
             { type: 'json-field-equals', path: '/gene_symbol', value: candidate.gene, role: 'quality' },
-            { type: 'json-field-equals', path: '/most_likely_benign_option', value: 'B', role: 'quality' },
+            { type: 'json-field-equals', path: '/most_likely_benign_option', value: winner, role: 'quality' },
             { type: 'json-field-equals', path: '/most_likely_benign_change', value: b.pc, role: 'quality' },
             { type: 'json-field-equals', path: '/benign_clinvar_variation_id', value: b.id, role: 'quality' },
             { type: 'json-field-equals', path: '/benign_classification', value: 'Benign', role: 'quality' },
           ],
           calibration: [
             {
-              output: JSON.stringify({ gene_symbol: candidate.gene, most_likely_benign_option: 'B', most_likely_benign_change: b.pc, benign_clinvar_variation_id: b.id, benign_classification: 'Benign' }),
+              output: JSON.stringify({ gene_symbol: candidate.gene, most_likely_benign_option: winner, most_likely_benign_change: b.pc, benign_clinvar_variation_id: b.id, benign_classification: 'Benign' }),
               valid: true,
               quality: 1,
             },
             {
-              output: JSON.stringify({ gene_symbol: 'UNKNOWN', most_likely_benign_option: 'A', most_likely_benign_change: distinctPatho[0].pc, benign_clinvar_variation_id: distinctPatho[0].id, benign_classification: 'Pathogenic' }),
+              output: JSON.stringify({ gene_symbol: 'UNKNOWN', most_likely_benign_option: options.find(o=>o.id===distinctPatho[0].id).opt, most_likely_benign_change: distinctPatho[0].pc, benign_clinvar_variation_id: distinctPatho[0].id, benign_classification: 'Pathogenic' }),
               valid: true,
               quality: 0,
             },
           ],
-        },
+        }, options),
       }
     } catch {
       continue
@@ -428,10 +555,17 @@ async function groundClinicalTrialsTask(fingerprints, { fetchFn, signal, timeout
         domain: 'clinicaltrials-lookup',
         sources: ['clinicaltrials.gov'],
         task: {
-          id: `web-grounded-ctgov-${nctId.toLowerCase()}`,
+          id: `web-grounded-ctgov-${sha256(nctId).slice(0, 10)}`,
           input: `Use real ClinicalTrials.gov database tools/APIs (do not guess from memory) to retrieve the official study record for ${nctId} and write valid UTF-8 JSON to result.json with exact fields:\n- nct_id: string\n- overall_status: string (official ClinicalTrials.gov v2 uppercase token, e.g. COMPLETED)\n- primary_phase: string (first phase token from designModule.phases, e.g. PHASE3)\n- enrollment_count: integer`,
           files: {},
           outputFile: 'result.json',
+          toolEvidence: {
+            required: true,
+            minCalls: 1,
+            allowedCapabilities: ['mcp', 'cli', 'bundle', 'http-api', 'web'],
+            requiredSubjects: [nctId],
+            requireResultMatch: true,
+          },
           checks: [
             { type: 'json-field-equals', path: '/nct_id', value: nctId, role: 'quality' },
             { type: 'json-field-equals', path: '/overall_status', value: status, role: 'quality' },

@@ -6,7 +6,6 @@
 | --- | --- |
 | Package / 包 | `sagemed-cli@0.2.0` |
 | Published / 发布日期 | 2026-12-02 |
-| Publisher / 发布账号 | `wxxw` |
 | CLI source / CLI 源码 | [`20e0894aaf55d6ea5faa002a8288e28f128098e1`](https://github.com/uni-medical/Sage-Med-Harness/commit/20e0894aaf55d6ea5faa002a8288e28f128098e1) |
 | Runtime / 运行环境 | Node.js `>=24.9.0` |
 | Archive / 发布包 | [`sagemed-cli-0.2.0.tgz`](https://registry.npmjs.org/sagemed-cli/-/sagemed-cli-0.2.0.tgz) |

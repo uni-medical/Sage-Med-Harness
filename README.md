@@ -77,18 +77,18 @@ Install and enable `sagemed-harness` using the native plugin manager, check the 
 
 ### Option 1: DSH Agent Workbench
 
-Requires **Node.js 24.9+** and **DSH Harness `0.2.2`** (`0.2.2-alpha.2`–`0.2.2-rc.5`). The standalone plugin bundles the CLI and catalog, so search works right after installation.
+Workbench 0.1.5 supports DSH Harness `0.2.2-alpha.2` through `0.2.3-alpha.4` and `0.3.0-alpha.1` through `0.3.0-rc.2`. For standalone DSH, use Node.js `^24.22.3 || >=26.13.1` from Harness 0.2.3-alpha.2 onward and Node.js 24.9+ for earlier supported versions. The standalone plugin bundles the CLI and catalog.
 
 1. **Install `sagemed-harness`**
    - **DSH Desktop:** Open **Plugins → Add plugin**, enter `sagemed-harness`, install, and restart when prompted.
    - **DSH Web / CLI:**
      ```bash
-     dsh plugin --profile web add sagemed-harness
+     dsh plugin --profile web add --config.package-import-method=copy sagemed-harness
      ```
 2. **Open and run**
    - Click **Sage Med-Harness** in the DSH sidebar, describe your medical task or select components from **Components** / **Capability Atlas**, try the agent in conversation, and save it to **My Agents**.
 
-[Workbench installation & offline bundle guide](docs/ecosystem-release.md#install-the-agent-workbench)
+[Workbench installation, checksum and offline bundle guide](docs/ecosystem-release.md#install-the-agent-workbench)
 
 ---
 

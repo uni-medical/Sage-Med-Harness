@@ -12,7 +12,7 @@ import { createMarketLoader } from './lib/market.js'
 import { ProfileStore } from './lib/profiles.js'
 import { Rsi } from './lib/rsi.js'
 import { legacyStateUnavailable } from './lib/legacy-state.js'
-import { mountCreatorHost, mountCreatorTools } from './lib/creator/host.js'
+import { mountCreatorHost, mountCreatorTools, mountStandardTools } from './lib/creator/host.js'
 import { CLI_SETUP_MESSAGE } from './lib/cli-readiness.js'
 import { resolveRuntimeDirs } from './lib/runtime-dirs.js'
 
@@ -51,6 +51,23 @@ function mountLegacyStore(load, kind) {
 
 export async function apply(ctx, config = {}) {
   if (config.creatorOnly) return mountCreatorTools(ctx, config.serviceKey)
+  if (config.standardOnly) return mountStandardTools(ctx, config.serviceKey)
+  if (config.silenceHostContext) {
+    // Silence host dev/surface context in isolated medical presets without modifying Host plugins.
+    const offs = []
+    const sp = typeof ctx?.get === 'function' ? ctx.get('systemPrompt') : ctx?.systemPrompt
+    if (sp) {
+      const orderOf = (fn, key, fallback) => { try { return typeof sp[fn] === 'function' ? sp[fn](key) : fallback } catch { return fallback } }
+      for (const [name, secKey, ctxKey, secFb, ctxFb] of [
+        ['harness:source', 'HARNESS_SOURCE', 'HARNESS_SOURCE', 10000, 200],
+        ['app:web-surface', 'WEB_SURFACE', 'WEB_SURFACE', 10100, 210],
+      ]) {
+        if (typeof sp.section === 'function') offs.push(sp.section({ name, order: orderOf('getSectionOrder', secKey, secFb), interpolate: false, text: '' }))
+        if (typeof sp.context === 'function') offs.push(sp.context({ name, order: orderOf('getContextOrder', ctxKey, ctxFb), interpolate: false, text: '' }))
+      }
+    }
+    return () => { for (const off of offs.reverse()) { try { off?.() } catch { /* noop */ } } }
+  }
   if (config && config.personaOnly) {
     // persona-scope mount (agent preset): only guidance text, no global registrations
     const off = ctx.systemPrompt.section({

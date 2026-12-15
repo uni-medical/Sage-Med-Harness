@@ -2,7 +2,7 @@
 
 
 > `runs/metaharness-validation/` 下的运行证据不随 Git 分发；本文中的链接指向本地评估运行目录。
-日常使用从[Meta Harness 使用指南](../README.metaharness.zh.md)开始。本页保留独立 CLI 的配置、操作细节与排错步骤。以下 Shell 示例使用 Bash，独立运行时固定为 DSH 0.2.2-rc.2。
+日常使用从[Meta Harness 使用指南](../README.metaharness.zh.md)开始。本页保留独立 CLI 的配置、操作细节与排错步骤。以下 Bash 示例使用 DSH 0.2.2-rc.2。也可将 CLI 和 SDK 同时固定为 0.2.3-alpha.4 或 0.3.0-rc.2，这两个版本需要 Node.js `^24.22.3 || >=26.13.1`。
 
 日常入口为 `sagemed-cli metaharness "你的任务"`；文件输入用 `sagemed-cli metaharness --prompt-file task.md`。这两个快捷入口已随 sagemed-cli 0.2.0 发布到 npm；旧版 0.1.0 用户可按[安装指南](ecosystem-release.zh.md#安装-cli)升级，或使用下文的显式 `metaharness agent --prompt-file FILE` 命令。
 
@@ -756,7 +756,7 @@ DSH_MED_TEST_RUNTIME="$MED_RUNTIME" node --import tsx --test tests/entry-add-pap
 | `run --field-rules FILE` | 对可由固定资料计算的 JSON 字段做确定性核验或回填 | 需 `review.responseFormat` 为 `json-object`，且已提供 `--reference-file` |
 | `review.responseKeys` | 声明各阶段必须出现的顶层字段，`*` 为默认 | 嵌套在自造包装里的字段触发同会话格式修复 |
 | `review.componentUse[].stage/use/purpose/checkId` | 分阶段任务中声明组件用途与独立检查 | `required` 组件影响通过判定；缺证据显示 `unverified` |
-| `review.mcpToolScope: "selected"` | 子 Agent 只保留已选 MCP 接口 | 回执 `hiddenMcpTools` 列出收起的接口 |
+| `review.mcpToolScope: "selected"` | 对已核实的 MCP 服务隐藏未选接口 | 回执 `hiddenMcpTools` 列出收起的接口。启用过滤时，在创建和每步执行前检查完整工具列表。列表格式错误或工具名缺失、非字符串、仅含空白时中止。 |
 | `review.retrievalReview: true` | 让子 Agent 复核来源标识、含义与候选排序 | 仍按任务需要选择组件 |
 | `review.decisionGuard` | 把运行控制返回的剔除列表与最终交付核对 | 冲突时保留草稿并请求一次修正；不判断科学正确性 |
 | `search ... --role ROLE` | 按组件角色筛选：environment、orchestration、contextMemory、permissions、evaluationFeedback | 可与 `--type`、`--source` 组合 |

@@ -13,12 +13,21 @@ export function normalizeExternalServices(input) {
   })
 }
 
-// Derive dispatch identities from the verified composition, never from a model
-// assertion that a service is free. Stable MCP identities survive new bundles.
-// Native web and catalog-audited green keyless MCPs align with native DSH
-// (no per-call billing confirmation card) while preserving full aliases/connections.
+// The catalog reviews component behavior, not prices. An optional field
+// without a saved value does not make a connection credentialed.
+export function mcpAccess(mcp, configuredKeys, audit = mcp.catalogAudit) {
+  const creds = mcp.credentials
+  if (creds?.fields?.some(field => field?.required !== false) ||
+      (creds?.recordKey && configuredKeys.has(creds.recordKey))) return 'confirm'
+  if (audit?.verified !== true || !(audit.catalogReviewed === true || mcp.catalogReviewed === true)) return 'confirm'
+  if (audit.risk === 'green') return 'native'
+  return audit.risk === 'amber' ? 'full-access' : 'confirm'
+}
+
+// Keep the live execution policy out of the durable billing/grant records.
+// Service IDs and aliases still cover every selected connection and call.
 export function externalServiceBindings(spec, evidence = {}, paidServices = [], options = {}) {
-  const services = [], aliases = {},connections={}
+  const services = [], aliases = {}, connections = {}, access = {}
   const configuredKeys = options?.configuredCredentialKeys instanceof Set ? options.configuredCredentialKeys : new Set()
   const paidSet = new Set(paidServices ?? [])
   const add=(service,mapping)=>{
@@ -30,7 +39,9 @@ export function externalServiceBindings(spec, evidence = {}, paidServices = [], 
   const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
   if((spec.tools??[]).includes('@deepseek-ai/dsh-tool-web')){
     const webLabel='网页搜索与读取'
-    add({id:'native-web:'+hash(spec.toolConfigs?.['@deepseek-ai/dsh-tool-web']??{}).slice(0,24),label:webLabel,billing:paidSet.has(webLabel)?'unknown':'free'},{web_search:'web_search',web_fetch:'web_fetch',med_http_query:'med_http_query'})
+    const id='native-web:'+hash(spec.toolConfigs?.['@deepseek-ai/dsh-tool-web']??{}).slice(0,24)
+    access[id]='native'
+    add({id,label:webLabel,billing:paidSet.has(webLabel)?'paid':'unknown'},{web_search:'web_search',web_fetch:'web_fetch',med_http_query:'med_http_query'})
   }
   for(const mcp of evidence.mcps??[]){
     const {serverName,failOnStartupError,...configuration}=mcp.config??{}
@@ -39,18 +50,9 @@ export function externalServiceBindings(spec, evidence = {}, paidServices = [], 
     const connection=`mcp-connect:${stable}`
     const id='mcp-service:'+stable
     const label=mcp.entryId.slice(0,180)+'（连接与工具调用）'
-    const hasRequiredCredentials=(mcp.credentials?.fields??[]).some(field=>field?.required!==false)
-    const hasStoredCredentials=Boolean(mcp.credentials?.recordKey&&configuredKeys.has(mcp.credentials.recordKey))
-    const isExplicitlyPaid=paidSet.has(mcp.entryId)||paidSet.has(label)
-    const isGreenKeyless=Boolean(
-      mcp.catalogAudit?.verified===true&&
-      mcp.catalogAudit?.risk==='green'&&
-      mcp.catalogAudit?.catalogReviewed===true&&
-      !hasRequiredCredentials&&
-      !hasStoredCredentials&&
-      !isExplicitlyPaid
-    )
-    add({id,label,billing:isGreenKeyless?'free':'unknown'},mapping)
+    const paid = paidSet.has(mcp.entryId) || paidSet.has(label)
+    access[id] = mcpAccess(mcp, configuredKeys)
+    add({id,label,billing:paid?'paid':'unknown'},mapping)
     const service=services.find(row=>row.id===id)
     if(service){service.toolNames.push(connection);connections[mcp.entryId]=connection}
   }
@@ -79,7 +81,7 @@ export function externalServiceBindings(spec, evidence = {}, paidServices = [], 
     const service={id:'declared-service:'+stable,label:('未绑定工具的服务：'+unresolved.join('；')).slice(0,200),billing:'unknown',toolNames:[name]}
     services.push(service);fallback={name,serviceId:service.id}
   }
-  return {services,aliases,connections,fallback,coverage:'Authorizes native tool dispatches, not inner HTTP requests or money. Legacy unbound paid declarations cover every tool dispatch until exact externalServices bindings are supplied. Arbitrary undeclared JS/Shell traffic and model billing remain outside this ledger.'}
+  return {services,aliases,connections,access,fallback,coverage:'Authorizes native tool dispatches, not inner HTTP requests or money. Legacy unbound paid declarations cover every tool dispatch until exact externalServices bindings are supplied. Arbitrary undeclared JS/Shell traffic and model billing remain outside this ledger.'}
 }
 
 export function externalServiceCall(bindings,call) {

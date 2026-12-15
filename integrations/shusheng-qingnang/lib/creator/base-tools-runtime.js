@@ -983,8 +983,24 @@ export async function executeMedHttpQuery(args, exec, deps = {}) {
     throw normalizeTransportError(err, timeoutSignal, exec?.signal);
   }
 
+function decodeUtf8Safe(buffer, truncated) {
+  if (!truncated || buffer.length === 0) return buffer.toString('utf8');
+  let end = buffer.length;
+  let tail = 0;
+  while (tail < 4 && end - tail > 0 && (buffer[end - 1 - tail] & 0xC0) === 0x80) tail++;
+  if (end - 1 - tail >= 0) {
+    const lead = buffer[end - 1 - tail];
+    const seqLen = (lead & 0x80) === 0 ? 1
+      : (lead & 0xE0) === 0xC0 ? 2
+      : (lead & 0xF0) === 0xE0 ? 3
+      : (lead & 0xF8) === 0xF0 ? 4 : 1;
+    if (tail + 1 < seqLen) end -= (tail + 1);
+  }
+  return buffer.subarray(0, end).toString('utf8');
+}
+
   const contentType = resHeaders.get('content-type') || '';
-  const text = buffer.toString('utf8');
+  const text = decodeUtf8Safe(buffer, truncated);
   let parsedJson;
   if (!truncated && (contentType.toLowerCase().includes('json') || text.trim().startsWith('{') || text.trim().startsWith('['))) {
     try { parsedJson = JSON.parse(text); } catch {}
@@ -1045,7 +1061,14 @@ export function registerBaseTools(ctx, config = {}, deps = {}) {
       output: {
         schema: {type: 'object'},
         render: (_args, value) => [{type: 'text', text: JSON.stringify(value)}],
+        presentationMeta: (args, value) => ({
+          ok: Boolean(value?.ok),
+          code: value?.code ?? null,
+          filesCount: (Array.isArray(args?.files) ? args.files.length : 0) + (Array.isArray(args?.fileSpecs) ? args.fileSpecs.length : 0),
+        }),
       },
+      presentCall: () => ({card: 'generic', label: 'med_calc'}),
+      presentResult: (_args, result) => ({card: 'generic', label: result?.meta?.ok ? 'med_calc · ok' : `med_calc · ${result?.meta?.code || 'error'}`}),
       async execute(args, exec) {
         if (exec?.signal?.aborted) {
           throw normalizeTransportError(exec.signal.reason ?? Object.assign(new Error('Calculation aborted.'), {code: 'ABORT_ERR'}), null, exec.signal);
@@ -1138,7 +1161,7 @@ export function registerBaseTools(ctx, config = {}, deps = {}) {
         });
         return runIsolatedCalc(code, payloadJson, timeoutMs, exec?.signal);
       },
-    }));
+    }, deps.registration));
   }
 
   if (enableHttp) {
@@ -1163,7 +1186,27 @@ export function registerBaseTools(ctx, config = {}, deps = {}) {
       output: {
         schema: {type: 'object'},
         render: (_args, value) => [{type: 'text', text: JSON.stringify(value)}],
+        presentationMeta: (args, value) => {
+          let finalHost = null;
+          try { finalHost = new URL(value?.finalUrl || args?.url || '').hostname || null; } catch {}
+          return {
+            ok: Boolean(value?.ok),
+            status: value?.status ?? null,
+            finalHost,
+            contentType: typeof value?.contentType === 'string' ? value.contentType.split(';', 1)[0].trim() : '',
+            truncated: Boolean(value?.truncated),
+          };
+        },
       },
+      presentCall: args => {
+        let host = '';
+        try { host = new URL(args?.url || '').hostname; } catch {}
+        return {card: 'generic', label: `${args?.method || 'GET'} ${host}`.trim()};
+      },
+      presentResult: (_args, result) => ({
+        card: 'generic',
+        label: result?.meta?.finalHost ? `${result.meta.finalHost} · ${result.meta.status ?? 'ok'}` : 'med_http_query',
+      }),
       async execute(args, exec) {
         const effectiveArgs = args && typeof args === 'object'
           ? {
@@ -1173,7 +1216,7 @@ export function registerBaseTools(ctx, config = {}, deps = {}) {
           : args;
         return executeMedHttpQuery(effectiveArgs, exec, deps);
       },
-    }));
+    }, deps.registration));
   }
 
   return () => {

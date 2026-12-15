@@ -24,6 +24,22 @@ test('an unknown executable keeps protocol and startup unverified until there is
   assert.equal(installed.business.status,'unverified')
 })
 
+test('a completed transport can still explicitly report a failed MCP operation',()=>{
+  const name='mcp__fixture__lookup',entryId='mcp:fixture/lookup'
+  const observed=value=>observeToolResult({name},{isError:false,content:[{type:'text',text:JSON.stringify(value)}]})
+  for(const output of [{error:'private details'},{status:'error'},{status:'failed'},{success:false},{ok:false}]){
+    const observation=observed(output)
+    assert.deepEqual(observation,{reportedOutcome:'failure',businessVerified:false})
+    const diagnostic=taskDiagnostics({entries:[{id:entryId}]},{evidence:{toolSet:[{name}]},toolCalls:[{name,status:'completed',observation}]},
+      {mcps:[{entryId,publicTools:[name]}]})
+    assert.equal(diagnostic.bindings[0].status,'mcp-tool-failure')
+    assert.equal(diagnostic.toolCoverage[0].reportedFailures,1)
+  }
+  assert.equal(observed({status:'ok',error:null,data:[{status:'failed'}]}),undefined)
+  assert.equal(observed({note:'error, failed'}),undefined)
+  for (const content of [{},false,[null],undefined]) assert.equal(observeToolResult({name},{content}),undefined)
+})
+
 test('native errors outrank tool content and unverified CLI output stays unverified throughout the receipt', () => {
   const toolCall = {name:'mcp__fixture__lookup'}
   const output = value => [{type:'text',text:JSON.stringify(value)}]

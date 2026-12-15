@@ -301,10 +301,16 @@ function searchPage(window, id, offset) {
   const {queryId, entries, auditCoverage} = window
   const cursorAt = index => id && index < entries.length ? `${id}.${index}` : null
   const page = {projection: 'compact-search', queryId, auditCoverage, candidateCount: entries.length, returnedCount: 0, entries: [], nextCursor: null}
+  // Page boundaries stay stable if an installation appears or disappears
+  // between reads. Budget the actual entry ID and a SHA-256 operation ID.
+  let bindingBytes=0
   for (const entry of entries.slice(offset, offset + SEARCH_PAGE_SIZE)) {
+    if (/^(skill|mcp|cli):/.test(entry.id)) {
+      bindingBytes+=Buffer.byteLength(JSON.stringify({preparedBinding:{entryId:entry.id,operationId:'0'.repeat(64)}}))-1
+    }
     const next = offset + page.returnedCount + 1
     const candidate = {...page, returnedCount: page.returnedCount + 1, entries: [...page.entries, entry], nextCursor: cursorAt(next)}
-    if (Buffer.byteLength(JSON.stringify(candidate)) <= SEARCH_PAGE_BYTES) Object.assign(page, candidate)
+    if (Buffer.byteLength(JSON.stringify(candidate)) + bindingBytes <= SEARCH_PAGE_BYTES) Object.assign(page, candidate)
     else if (page.entries.length) break
     else Object.assign(page, {...candidate, entries: [{id: entry.id, type: entry.type, details: 'inspect-required'}]})
   }
@@ -341,6 +347,37 @@ export function createSearchPages() {
     },
     clear() { windows.clear() },
   }
+}
+
+// Bindings are live installation facts. Look them up after reading any
+// cached catalog view, and keep them out of that cache.
+export async function withPreparedBindings(result, jobs, signal, request) {
+  const lookup=async id=>{
+    signal?.throwIfAborted()
+    jobs.signal.throwIfAborted()
+    const binding=await jobs.preparedBinding(id).catch(()=>undefined)
+    signal?.throwIfAborted()
+    jobs.signal.throwIfAborted()
+    return binding
+  }
+  if (result.status!=='completed') return result
+  if (result.data?.projection!=='compact-search') {
+    const entryId=request?.defaultInterfaceInspection ? request.inspectEntry :
+      request?.install?.dryRun && result.adapter?.supported ? request.install.entryId : undefined
+    if (!entryId) return result
+    const preparedBinding=await lookup(entryId)
+    if (!preparedBinding) return result
+    return {...result,preparedBinding,
+      next:'Use preparedBinding unchanged with the matching spec.entries ID. Import rechecks it. Use the actual mounted interface for calls. No new installation or local source scan is needed.'}
+  }
+  const page=structuredClone(result.data)
+  for (const entry of page.entries) {
+    const binding=await lookup(entry.id)
+    if (!binding) continue
+    entry.preparedBinding=binding
+    if (Buffer.byteLength(JSON.stringify(page))>SEARCH_PAGE_BYTES) delete entry.preparedBinding
+  }
+  return {...result,data:page}
 }
 
 function auditSummary(entry, market, detailed = false, runtimeOptions = {}) {
@@ -440,7 +477,7 @@ export function discoveryView(result, request, {market} = {}) {
       if (request.view === 'full') return {...result, next: 'No static interface is recorded for this Entry.'}
       return {...result, interfaceStatus: 'no-static-contract',
         next: 'No static interface is recorded at this catalog snapshot. ' + selection +
-          ' If an exact parameter still matters, inspect the live contract when mounted or locate the specific source. Adding --json does not change the contract.'}
+          ' Check the live contract on the mounted tool. Adding --json does not change the contract.'}
     }
     return result
   }

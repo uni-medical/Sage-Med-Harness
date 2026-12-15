@@ -5,10 +5,12 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { createBundle, normalizeSpec } from '../integrations/shusheng-qingnang/lib/creator/bundles.js'
+import { modelReceipt } from '../integrations/shusheng-qingnang/lib/creator/tools.js'
 import { CREATOR_PROMPT, creatorPresets } from '../integrations/shusheng-qingnang/lib/creator/preset.js'
 import { CreatorService } from '../integrations/shusheng-qingnang/lib/creator/service.js'
 import { createInstallationJobs } from '../integrations/shusheng-qingnang/lib/creator/installation-jobs.js'
 import {
+  designPrompt,
   CRITIC_VIOLATION_CATEGORIES,
   sanitizeCriticPublicFeedback,
   checkCohortDomainToolCoverage,
@@ -22,6 +24,12 @@ import {
   groundPublicBenchmarkFromBrief,
   isForbiddenPoolPath,
 } from '../integrations/shusheng-qingnang/lib/creator/validation-pool.js'
+import {decide} from '../integrations/shusheng-qingnang/lib/creator/evaluation.js'
+import {executeMedHttpQuery} from '../integrations/shusheng-qingnang/lib/creator/base-tools-runtime.js'
+import {needsDiagnosis,trajectoryInput} from '../integrations/shusheng-qingnang/lib/creator/trajectory-review.js'
+import {parseRubric} from '../integrations/shusheng-qingnang/lib/creator/evaluation-v3.js'
+import {scoreText} from '../integrations/shusheng-qingnang/lib/creator/scoring.js'
+import {evaluateCellToolEvidence} from '../integrations/shusheng-qingnang/lib/creator/tool-evidence.js'
 import { REVIEWER_ID } from '../integrations/shusheng-qingnang/lib/creator/contracts.js'
 
 const SNAPSHOT = {
@@ -199,7 +207,8 @@ test('3. Disjoint med_cli installs run concurrently (up to 4), bridge onto nativ
     const nativeJobs = {
       start(spec) {
         const id = `med-install-${nativeStarted.length + 1}`
-        const hooks = spec.run()
+        assert.equal(typeof spec.owner, 'string', 'owner must be a session id string')
+        const hooks = spec.run({ id, append() {}, updateProgress() {} })
         nativeStarted.push({ id, spec, hooks })
         return id
       },
@@ -251,7 +260,7 @@ test('3. Disjoint med_cli installs run concurrently (up to 4), bridge onto nativ
     for (const resolve of resolvers.values()) resolve()
     const outcomes = await Promise.all(nativeStarted.map(item => item.hooks.done))
     assert.equal(outcomes.length, 4)
-    assert.ok(outcomes.every(o => typeof o.output === 'string' && o.detail.includes('operationId=')))
+    assert.ok(outcomes.every(o => typeof o.result === 'string' && o.detail.includes('operationId=')))
     await jobs.dispose()
   } finally {
     await fs.rm(tmp, { recursive: true, force: true })
@@ -330,7 +339,7 @@ test('4. RSI info boundary omits raw output on evaluate, Critic returns sanitize
     assert.equal(baseEval.attempt.domainToolCoverage.zeroDomainCoverage, true)
     assert.match(baseEval.next, /ZERO mounted domain tools/i)
 
-    // 2. Critic block #1: actionable categories + sanitized publicFeedback (redacting SECRET_TOKEN), e.status stays 'ready'!
+    // 2. Critic block #1: deterministic fixed categories + controller-verified diff refs (zero Critic free text), e.status stays 'ready'!
     for (let round = 1; round <= 3; round++) {
       const staged = await service.execute({
         action: 'stage',
@@ -342,8 +351,10 @@ test('4. RSI info boundary omits raw output on evaluate, Critic returns sanitize
       const evalRes = await service.execute({ action: 'evaluate', experimentId: created.experimentId, versionId: staged.version.id }, exec)
       assert.equal(evalRes.status, 'ready', 'Healthy accepted v1 must NOT flip experiment status to attention-required on Critic block')
       assert.deepEqual(evalRes.critic.violationCategories, ['benchmark-literal-priming', 'undeclared-unrelated-edit'])
-      assert.equal(evalRes.critic.publicFeedback.includes(SECRET_TOKEN), false, 'Private check token must be redacted from Critic publicFeedback')
-      assert.ok(evalRes.critic.publicFeedback.includes('[redacted-benchmark-token]'))
+      assert.equal(evalRes.critic.publicFeedback.includes(SECRET_TOKEN), false, 'Private check token must never cross Critic publicFeedback')
+      assert.equal(evalRes.critic.publicFeedback.includes('section 5'), false, 'Critic free-form prose must never cross publicFeedback')
+      assert.ok(Array.isArray(evalRes.critic.verifiedDiffRefs) && evalRes.critic.verifiedDiffRefs.some(r => r.field === 'instructions' && r.line === 1))
+      assert.ok(evalRes.critic.publicFeedback.includes('[benchmark-literal-priming]'))
       if (round < 3) assert.equal(evalRes.stopReason, 'candidate-review-blocked')
       else assert.equal(evalRes.stopReason, 'candidate-review-blocked-limit')
     }
@@ -395,17 +406,21 @@ test('5. Validation pool replays non-overlapping train/valid tasks (0 LLM evalua
     /disallowed split "test"/i,
   )
 
-  // 5c. Live-API MCPH1 brief replays GJB2 + TP53 valid tasks; GJB2 brief auto-excludes GJB2; text-only agent skips live-API tasks
+  // 5c. Live-API MCPH1 brief replays anonymous answer-free valid tasks; GJB2 brief auto-excludes GJB2; text-only agent skips live-API tasks
   const liveSpec = { tools: ['files', 'web'], mcps: [] }
   const mcph1Match = selectValidationPoolContract(loaded.entries, '给定一段匿名人类蛋白序列（MCPH1），确定官方 HGNC 基因名并实时查询 ClinVar 判断哪个错义突变最可能良性', { spec: liveSpec })
   assert.ok(mcph1Match)
   assert.equal(mcph1Match.receipt.kind, 'validation-pool-replay')
-  assert.deepEqual(mcph1Match.contract.tasks.map(t => t.id).sort(), ['valid-seq-clinvar-gjb2-01', 'valid-seq-clinvar-tp53-01'])
+  assert.equal(mcph1Match.contract.tasks.length, 2)
+  assert.ok(mcph1Match.contract.tasks.every(t => /^valid-protein-sequence-clinvar-[a-f0-9]{10}$/.test(t.id)), 'Anonymous tasks must use answer-free deterministic hash IDs')
+  assert.equal(JSON.stringify(mcph1Match.contract.tasks.map(t => t.id)).toLowerCase().includes('gjb2'), false)
+  assert.equal(JSON.stringify(mcph1Match.contract.tasks.map(t => t.id)).toLowerCase().includes('tp53'), false)
 
   const gjb2Match = selectValidationPoolContract(loaded.entries, '查询 GJB2 匿名蛋白序列和 ClinVar 错义变异良性判断', { spec: liveSpec })
   assert.ok(gjb2Match)
   assert.equal(gjb2Match.receipt.excludedOverlapCount, 1)
-  assert.deepEqual(gjb2Match.contract.tasks.map(t => t.id), ['valid-seq-clinvar-tp53-01'])
+  assert.equal(gjb2Match.contract.tasks.length, 1)
+  assert.equal(gjb2Match.contract.tasks[0].id.toLowerCase().includes('tp53'), false)
 
   const textOnlySpec = { tools: [] }
   const textOnlyClinvar = selectValidationPoolContract(loaded.entries, 'Evaluate protein sequence to ClinVar benign variant verification', { spec: textOnlySpec })
@@ -487,7 +502,12 @@ test('5. Validation pool replays non-overlapping train/valid tasks (0 LLM evalua
     }, exec)
     assert.equal(reviewerCalls, 0)
     assert.equal(webExp.contractSource.kind, 'web-grounded-public-db')
-    assert.equal(webExp.contract.tasks[0].id, 'web-grounded-clinvar-pah')
+    const grounded=service.store.get(webExp.experimentId).contract.tasks[0]
+    assert.equal(grounded.toolEvidence.requiredRecords.length,4)
+    assert.equal(grounded.checks.filter(c=>c.path.startsWith('/candidates/')).length,12)
+    assert.ok(grounded.calibration[2].quality<1)
+    assert.match(webExp.contract.tasks[0].id, /^web-grounded-clinvar-[a-f0-9]{10}$/)
+    assert.equal(webExp.contract.tasks[0].id.toLowerCase().includes('pah'), false)
 
     // Standalone grounder excludes PAH if PAH is in the user's live prompt
     const groundedSkip = await groundPublicBenchmarkFromBrief('Query PAH protein sequence and ClinVar variants', { fetchFn: mockFetch })
@@ -501,8 +521,149 @@ test('6. CREATOR_PROMPT stays slim (<10KB), enforces role boundaries, user langu
   assert.ok(Buffer.byteLength(CREATOR_PROMPT, 'utf8') < 10000, `CREATOR_PROMPT too large: ${Buffer.byteLength(CREATOR_PROMPT, 'utf8')} bytes`)
   assert.match(CREATOR_PROMPT, /单题就地精修/)
   assert.match(CREATOR_PROMPT, /validationPoolPath/)
-  assert.match(CREATOR_PROMPT, /严禁在 run_task 之前用 pwsh/)
-  assert.match(CREATOR_PROMPT, /Start-Sleep/)
-  assert.match(CREATOR_PROMPT, /instructionsPatch/)
+  assert.match(CREATOR_PROMPT, /严禁在 run_task 之前替智能体/)
+  assert.doesNotMatch(CREATOR_PROMPT, /pwsh|Start-Sleep/)
+  assert.doesNotMatch(CREATOR_PROMPT,/autoDiagnosis|instructionsPatch/)
+  const install=mode=>modelReceipt({action:'install',experimentId:'test'},{
+    mode,id:'v1',application:'temporary',preflight:{status:'passed'}
+  }).next
+  assert.match(install('optimize'),/autoDiagnosis/)
+  assert.match(install('optimize'),/instructionsPatch/)
+  assert.doesNotMatch(install('build'),/evaluate|autoDiagnosis|instructionsPatch/)
+  assert.match(CREATOR_PROMPT,/普通任务直接交付/)
+  assert.match(CREATOR_PROMPT,/保存条件只约束后续保存/)
   assert.match(CREATOR_PROMPT, /全程语言跟随用户/)
+})
+
+test('only compatible output channels can be selected for a new comparison',()=>{
+  const task={id:'sum',input:'Return the total',files:{},outputFile:null,
+    checks:[{type:'equals',value:'8',role:'quality'}],calibration:[{output:'8',valid:true,quality:1},{output:'7',valid:true,quality:0}]}
+  const entries=loadValidationPools({builtinPath:null,explicitPath:'valid.json',explicitBytes:Buffer.from(JSON.stringify(
+    [task,{...task,id:'write',outputFile:'report.txt'}].map(row=>({id:row.id,task:row,split:'valid',domain:'counting',tags:['total','counting']}))
+  ))}).entries
+  const select=allowFileOutput=>selectValidationPoolContract(entries,'total counting',{allowFileOutput})
+  assert.equal(select(true).contract.tasks.length,2)
+  assert.deepEqual(select(false).contract.tasks.map(t=>t.outputFile),[null])
+  assert.equal(select(true).contract.tasks.length,2)
+  const messageOnly=designPrompt('total counting',{},false)
+  assert.match(messageOnly,/outputFile:null/)
+  assert.doesNotMatch(messageOnly,/prefer an explicit independent outputFile/)
+})
+
+test('Record evidence requires all selected records, including when one API call returns a batch',async()=>{
+  const entries=loadValidationPools({builtinPath:BUILTIN_VALIDATION_POOL_PATH}).entries
+  const {contract}=selectValidationPoolContract(entries,'HGNC protein sequence ClinVar variants',{spec:{tools:['web']}})
+  assert.equal(contract.tasks.length,2)
+  for (const task of contract.tasks) {
+    const answer=JSON.parse(task.calibration[0].output)
+    const score=()=>scoreText(task,JSON.stringify(answer),contract.evaluation).quality
+    assert.equal(score(),1)
+    delete answer.candidates.D.classification
+    assert.ok(score()<1)
+    delete answer.candidates
+    assert.ok(score()<0.5)
+    const ids=task.toolEvidence.requiredRecords
+    const batch=keys=>({result:{uids:keys,...Object.fromEntries(keys.map(uid=>[uid,{uid}]))}})
+    const url='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id='+ids.join(',')
+    const envelope=json=>({ok:true,status:200,truncated:false,finalUrl:url,json})
+    const run=(bodies,name='med_http_query')=>evaluateCellToolEvidence({task,contract:{capabilityBindings:{web:true}},
+      run:{toolCalls:bodies.map((body,i)=>({callId:'c'+i,name,status:'completed',settled:true,isError:false,
+        privateEvidence:{argumentsText:JSON.stringify(ids),resultText:typeof body==='string'?body:JSON.stringify(body)}}))}})
+    assert.equal(run([envelope(batch(ids))]).passed,true)
+    assert.equal(run(ids.map(uid=>envelope(batch([uid])))).passed,true)
+    const missing=batch(ids)
+    missing.result[ids[0]]={uid:ids[0],error:'unavailable'}
+    for (const invalid of [batch([ids[0],ids[0]]),batch(ids.slice(1)),missing,
+      {result:{uids:ids}}, {result:{related:batch(ids)}}, {error:'invalid',...batch(ids)}]) {
+      assert.ok(run([envelope(invalid)]).reasons.includes('incomplete-record-coverage'))
+    }
+    for (const bad of [{ok:false},{truncated:true},{status:403},{finalUrl:url.replace('clinvar','pubmed')}]) {
+      assert.equal(run([{...envelope(batch(ids)),...bad}]).passed,false)
+    }
+    const accessions=ids.map(id=>'VCV'+id.padStart(9,'0'))
+    const xml='<VariationArchiveSet>'+accessions.map(a=>'<VariationArchive Accession="'+a+'" Version="2"/>').join('')+'</VariationArchiveSet>'
+    const response=async text=>executeMedHttpQuery({url,maxBytes:1024},{},{
+      lookup:async()=>[{address:'93.184.216.34',family:4}],fetch:async()=>new Response(text,{status:200})})
+    assert.equal(run([await response(xml)]).passed,true)
+    assert.equal(run(accessions.map(a=>'ClinVar record '+a+'.2'),'web_fetch').passed,true)
+    assert.equal(run(accessions.map(a=>'https://example.org/?query='+a),'web_fetch').passed,false)
+    assert.equal(run([{records:ids.map(id=>({id}))}],'web_fetch').passed,false)
+    const partial=await response(JSON.stringify(batch(ids))+' '.repeat(1100))
+    assert.equal(partial.truncated,true)
+    assert.ok(!Object.hasOwn(partial,'json'))
+    assert.equal(run([partial]).passed,false)
+  }
+})
+
+test('Rubric credit requires evidence from the actual output',()=>{
+  const review={criteria:[{id:'trace',role:'quality',description:'Cite the source'}]}
+  const judge=(passed,evidence)=>parseRubric(JSON.stringify({criteria:[{id:'trace',passed,reason:'Test',evidence}]}),review,'Source A')
+  assert.throws(()=>judge(true,[]),/quote/)
+  assert.throws(()=>judge(true,['invented']),/quote/)
+  assert.equal(judge(true,['Source A']).quality,1)
+  assert.equal(judge(false,[]).quality,0)
+})
+
+test('Workbench reuses sourced checks without dispatching an evaluator or converting checks into gates',async()=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'sagemed-coverage-'))
+  try {
+    let calls=0
+    const {ctx,runtime}=makeMockHarness({root,onRun:async()=>{calls++;throw new Error('unexpected reviewer')}})
+    const service=new CreatorService(ctx,{root,runtime,parseYaml:async t=>JSON.parse(t),publicGrounderFetch:null})
+    const design=()=>service.designEvaluation({id:'v1',bundle:{digest:'test',spec:{tools:['web']}}},
+      {evaluationSource:'pool',requestId:'coverage',evaluationBrief:'HGNC protein sequence ClinVar variants with traceability'},
+      {agent:{session:{id:'coverage'}},optimizationPolicy:{source:'workbench'},optimizationPreferences:{maxRounds:1}})
+    const first=await design()
+    assert.equal(first.status,'prepared')
+    assert.equal(first.contract.evaluation.mode,'checks')
+    assert.ok(first.contract.tasks.every(t=>t.checks.every(c=>c.role==='quality')&&t.toolEvidence.requiredRecords.length===4))
+    assert.equal((await design()).contractDigest,first.contractDigest)
+    assert.equal(calls,0)
+  } finally {await fs.rm(root,{force:true,recursive:true})}
+})
+
+test('Only valid candidates can win. Restored validity is a gain even when the score barely changes',()=>{
+  const ev={protocol:'rsi-v3',qualityFloor:null,minGain:0.01,acceptancePolicy:'quality-first'}
+  const score=(valid,quality,tokens=300,values=[quality,quality])=>({
+    valid,quality,tokens,complete:true,modelFingerprint:'m',cohortDigest:'same',elapsedMs:100,
+    evidence:{required:true,passed:true},repetitionQuality:values.map((quality,repetition)=>({quality,repetition}))
+  })
+  const parent=score(false,1)
+  assert.equal(decide(parent,score(true,1),ev).accepted,true)
+  assert.equal(decide(score(false,0.995),score(true,1),ev).accepted,true)
+  assert.equal(decide(score(true,0.995),score(true,1),ev).outcome,'inconclusive')
+  for(const candidate of [score(false,1,200),{...score(false,1),elapsedMs:10},score(true,0.9),
+    {...score(true,1),evidence:{required:true,passed:false}}]){
+    assert.equal(decide(parent,candidate,ev).accepted,false)
+  }
+  assert.equal(decide(score(false,0.5),score(false,1,100),ev).accepted,false)
+  assert.equal(decide(score(false,0.5),score(true,0.6),{...ev,qualityFloor:0.9}).accepted,false)
+  assert.equal(decide(score(false,0.5),score(true,0.5,300,[0.6,0.4]),ev).outcome,'inconclusive')
+})
+
+test('Only evidence of an issue triggers automatic diagnosis. Repeats are compared within a run',()=>{
+  const call={name:'query',status:'completed',privateEvidence:{argumentsText:'{"id":1}'}}
+  const run=(calls,summary={},zero=false)=>needsDiagnosis({candidateSummary:{valid:true,quality:1,...summary},
+    candidate:[{run:{toolCalls:calls}},{run:{toolCalls:calls}}],domainToolCoverage:{zeroDomainCoverage:zero}})
+  assert.equal(run([call]),false)
+  assert.equal(run([call,call]),true)
+  assert.equal(run([call,{...call,privateEvidence:{argumentsText:'{"id":2}'}}]),false)
+  assert.equal(run([{...call,status:'failed'}]),true)
+  assert.equal(run([{...call,observation:{connectionStatus:'failed'}}]),true)
+  assert.equal(run([call],{},true),true)
+  for(const s of [{valid:false},{quality:0.99},{evidence:{passed:false}}]) assert.equal(run([call],s),true)
+})
+
+test('Public diagnosis preserves the decision and marks duplicate native requests without exposing payloads',()=>{
+  const request=JSON.stringify({query:'private-marker'})
+  const attempt={id:'baseline',followUp:{action:'no-proposal',requestId:'r',secret:'private-marker'},
+    candidate:[{taskId:'t',run:{toolCalls:[request,request,undefined,undefined,request.padEnd(4096),request.padEnd(4096)]
+      .map(argumentsText=>({name:'tool',privateEvidence:{argumentsText}}))}}]}
+  assert.deepEqual(publicAttempt(attempt).followUp,{action:'no-proposal',requestId:'r'})
+  const {input}=trajectoryInput({contract:{tasks:[{id:'t',input:'test'}]}},attempt)
+  const calls=input.cells[0].calls
+  assert.equal(calls[1].duplicateOf,calls[0].ref)
+  assert.ok(calls.slice(2).every(c=>c.duplicateOf===null))
+  assert.ok(calls.every(c=>c.argumentDigest===null))
+  assert.doesNotMatch(JSON.stringify(input),/private-marker/)
 })
