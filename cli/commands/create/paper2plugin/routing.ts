@@ -346,6 +346,8 @@ export function makeRoutingPlan(raw: Record<string, unknown>, context: RoutingCo
       seen.add(dep.id)
       if (r.type === 'requires') requires.push(dep.id)
     }
+    const tools = entries.filter(t => t.id !== i.id && t.decision !== 'skip' && t.type !== 'skill')
+      .map(t => (t.type==='cli' ? 'bin:' : 'tool:') + t.id)
     const resources = new Set([...sources.keys(), ...bins.map(b => b.ref), ...entries.flatMap(t => [
       'item:' + t.id, ...(t.type === 'cli' ? ['bin:' + t.id] : t.type === 'mcp' || t.type === 'dsh-plugin' ? ['tool:' + t.id] : []),
     ]), ...(i.mechanism ? ['hook:' + i.mechanism.hook] : [])])
@@ -356,14 +358,15 @@ export function makeRoutingPlan(raw: Record<string, unknown>, context: RoutingCo
       assert.fail(reason)
     }
     for (const d of i.declarations) if (!resources.has(d.resourceRef)) {
+      if (d.kind === 'external-tool') return unverified('unknown resource ' + d.resourceRef + '。' + i.id +
+        ' 的 external-tool 不能指向 Skill 或未选目标。只能绑定可调用的 ' + JSON.stringify(tools) +
+        '，同步核对 toolRefs 和 item: 关系。没有满足要求的入口时，将依赖该调用的功能标为 skip。')
       return unverified('unknown resource ' + d.resourceRef + '。' + i.id +
         ' 的 ' + d.kind + ' 应引用证明该行为的材料或实际目标，不能填服务名称。可选 ' +
         JSON.stringify([...resources].filter(ref=>!ref.startsWith('catalog:') || entries.some(t=>t.reuseRef===ref))))
     }
     for (const ref of i.skill?.toolRefs ?? []) {
       const target = byRef('item:' + ref.slice(ref.indexOf(':') + 1))
-      const tools = entries.filter(t => t.id !== i.id && t.decision !== 'skip' && t.type !== 'skill')
-        .map(t => (t.type==='cli' ? 'bin:' : 'tool:') + t.id)
       if (!target || !seen.has(target.id) || !tools.includes(ref)) {
         return unverified('missing tool relation ' + ref + '。' + i.id + ' 不能调用自身、Skill 或未选定的候选。仅可绑定 ' +
           JSON.stringify(tools) + ' 中有可见入口且存在 item:目标id 关系的项。内部步骤不填 toolRefs。必需外部能力缺失时请 skip。')

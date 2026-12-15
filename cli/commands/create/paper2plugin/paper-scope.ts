@@ -16,17 +16,17 @@ export const methodScope =
 // Apply the same boundary at selection, planning and independent preflight.
 export const executionScope =
   modelScope +
-  '从本功能的真实输入逐步推到输出。当前模型可直接按已给值计算，无需为模型自己的推理声明外部工具或索取第三方凭据。' +
-  '先核对数据从哪里来。若按原方法，使用者已经提供了可直接阅读的完整候选集合、记录或对话，按明示规则在其中查找、分类、逐层筛选、计数或比对可由当前模型完成。' +
-  '原文称之为检索、解析器、Agent 或评分器，不能单凭这些名称认定需要独立服务。若必须实时获取未提供的数据、查询外部库、用专用索引或权重、与独立参与方交互，必须核实相应入口，不能改成由用户预先提供其产物。' +
-  '对混合流程逐步核对。训练、外部检索、持久状态、外部数据和实际工具调用等必要条件必须逐一落实。仅能描述规则、预期未来配置或需要用户额外交付中间产物都算缺口。'
+  '逐步核对三件事。① 输入从哪里来？只承认用户确实持有或前一步实际能产出的数据。不可把尚未得到的中间结果交给用户补做。' +
+  '② 从这些输入到输出的规则是否明确？必需条件、判据或参数没有依据时，写明缺少的规则，不得编造，也不要把信息缺口说成缺少工具。' +
+  '③ 该步骤是否必须访问输入以外的对象或改变外部状态？使用者已经提供了可直接阅读的完整材料且规则明确时，可以在材料内查找、筛选、计数、比较或推理。' +
+  '原文中的步骤名称、示例脚本、服务配置或实验品牌都不能单独证明存在这项依赖。必须获取外部结果、运行指定程序、使用专用权重或隔离环境、持久化状态时，逐一核对实际可用入口。'
 
 export const requestedScope =
   '以用户明确指定的输入、输出与边界为准，材料提供做法。不要重算用户已给的中间值，或额外增加未请求的上游工作、数据、外部依赖和训练。' +
   '若用户仅要求实现材料中的方法，则从原文推导方法实际需要的输入、处理、运行条件和交付结果。不能把本次规划工作本身列为功能。'
 
 // The model selects an excerpt. Only the original source slice may enter a saved need.
-// Excerpt IDs are local to a model prompt. Saved proposals contain source text only.
+// Batches share one numbering for the selected material. Saved proposals contain source text only.
 export function methodPassages(windows: MaterialWindow[], sources: Map<string,string>) {
   const passages: Array<{sourceRef:string; quote:string}> = []
   for (const {sourceRef,ranges} of windows) {
@@ -49,7 +49,8 @@ export function methodPassages(windows: MaterialWindow[], sources: Map<string,st
   return passages
 }
 
-export function readMethodNeeds(raw: Record<string, unknown>, passages: ReturnType<typeof methodPassages>, sources: Map<string,string>) {
+export function readMethodNeeds(raw: Record<string, unknown>, passages: ReturnType<typeof methodPassages>, sources: Map<string,string>,
+  range = {left:0,right:passages.length}) {
   assert(Object.keys(raw).length===1 && Array.isArray(raw.needs), '仅返回 needs 数组')
   assert(raw.needs.length>0,'材料中没有可定位的运行方法。请提供包含输入、操作、输出的原文或实现。')
   assert(raw.needs.length<=40,'请合并同一流程中的内部步骤，最多 40 个独立功能')
@@ -58,13 +59,15 @@ export function readMethodNeeds(raw: Record<string, unknown>, passages: ReturnTy
     const {passageId, passageIds, ...rest} = item as Record<string,unknown>
     const ids = Object.hasOwn(item,'passageIds') ? passageIds : [passageId]
     assert(!Object.hasOwn(rest,'evidence') && !(Object.hasOwn(item,'passageIds') && Object.hasOwn(item,'passageId')) &&
-      Array.isArray(ids) && ids.length >= 1 && ids.length <= 4 && new Set(ids).size === ids.length,
+      Array.isArray(ids) && ids.length >= 1 && ids.length <= passages.length && new Set(ids).size === ids.length,
       'needs[' + index + '].passageIds 仅填 1 到 4 个互异编号，不另填 passageId 或 evidence。请同步检查其余项')
     const proofs = ids.map(id => {
-      assert(Number.isSafeInteger(id) && passages[id], 'needs[' + index + '].passageIds 只能选已有整数编号 0 到 ' + (passages.length-1))
+      assert(Number.isSafeInteger(id) && id>=range.left && id<range.right && passages[id], 'needs[' + index + '].passageIds 只能选本批原文编号 ' + range.left + ' 到 ' + (range.right-1))
       return passages[id]!
     })
-    return {rest,proofs}
+    // IDs are ranked by the model. Validate the entire list, then retain only
+    // the four highest-ranked passages. Never repair an unknown or duplicate ID.
+    return {rest, proofs:proofs.slice(0,4)}
   })
   const needs = readNeeds({needs:evidence.map(({rest,proofs}) => ({...rest,evidence:proofs[0]}))}, sources)
   for (const [i,need] of needs.entries()) {
