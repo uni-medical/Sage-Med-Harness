@@ -23,7 +23,7 @@
 
 <p align="center"><a href="#agent-workbench">Agent workbench</a> · <a href="#quick-start">Quick start</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">Explore the catalog</a> · <a href="#documentation">Documentation</a></p>
 
-Sage Med-Harness brings together over 9,000 medical **Skills, MCP servers, CLI tools, and DSH plugins**. Use the **DSH Agent Workbench** to build and reuse agents in conversation, or work from the terminal with **sagemed-cli**.
+Sage Med-Harness unifies 10,000+ medical **Skills, MCP servers, CLI tools, and DSH plugins**, making these capabilities discoverable, inspectable, composable, and reusable. With the **DSH Agent Workbench** and **sagemed-cli**, agents assemble components on demand for real-world medical tasks and evolve through execution feedback.
 
 <p align="center"><img src="assets/readme/ecosystem.en.svg" width="1040" alt="Give the agent a task: discover capabilities, assemble and install components, execute, and improve with feedback." /></p>
 
@@ -41,7 +41,11 @@ Sage Med-Harness brings together over 9,000 medical **Skills, MCP servers, CLI t
 
 ## Agent workbench
 
-Open **Sage Med-Harness** in the DeepSeek Harness (DSH) sidebar and describe a research task. The workbench finds relevant components and combines them into an agent you can try in the same conversation. Refine the agent with feedback, then save it to **My Agents** for future tasks.
+Built on DeepSeek Harness. Open **Sage Med-Harness** in the DSH sidebar to **create, run, improve, and reuse medical agents through conversation**:
+
+- **Create on demand:** Describe a task, discover and combine the components it needs, and run the agent in the same conversation.
+- **Improve with feedback:** Refine prompts, skills, and tool workflows. When comparative optimization is enabled, test versions on the same tasks, retain valid improvements, and roll back unsuccessful changes.
+- **Save and reuse:** Save agents you want to keep to **My Agents**, reuse them in future tasks, and build your own library of medical agents.
 
 | Agent workbench |
 | :---: |
@@ -51,44 +55,40 @@ Open **Sage Med-Harness** in the DeepSeek Harness (DSH) sidebar and describe a r
 | Component catalog | Capability atlas |
 | :---: | :---: |
 | <a href="assets/readme/catalog.en.png"><img src="assets/readme/catalog.en.png" alt="Component catalog: find capabilities, review quality information, and add them to a task." /></a> | <a href="assets/readme/atlas.en.png"><img src="assets/readme/atlas.en.png" alt="Capability atlas: explore dependencies, complements, alternatives, and co-occurrence." /></a> |
-| Find components, review their quality cards, and add them to a task. | Explore dependencies, complements, alternatives, and co-occurrence in an interactive graph. |
+| Browse 10,000+ components, inspect quality cards, and add them to a task. | Explore dependencies, complements, alternatives, and co-occurrence in an interactive graph. |
 
 ## Quick start
 
 ### Prompts for AI Agents
 
-**Install the workbench in DSH**
+**Install the CLI and run a task:**
+
+```text
+Install sagemed-cli globally (`npm install -g sagemed-cli`) and verify it works, then run `sagemed-cli metaharness "<describe your medical task>"` to discover and compose verified medical components for the task. If a required capability is missing, draft it with `sagemed-cli create "<requirement>" --from <local-pdf-or-PMCID-or-GitHub-URL>` and show me the review summary before running `create build` or `install`.
+```
+
+**Install the workbench plugin in DSH:**
 
 ```text
 Install and enable `sagemed-harness` using the native plugin manager, check the installation receipt, and tell me whether a restart is required.
-```
-
-**Install the standalone CLI for terminal use**
-
-```text
-Install sagemed-cli globally (`npm install -g sagemed-cli`) and verify it works. Run `sagemed-cli metaharness "<describe your medical task>"` to find and combine suitable components. If a capability is missing, draft it with `sagemed-cli create "<requirement>" --from <local-pdf-or-PMCID-or-GitHub-URL>`. Show me the review summary and wait for my approval before running `create build` or `install`.
 ```
 
 ---
 
 ### Option 1: DSH Agent Workbench
 
-The workbench includes the CLI and component catalog. **No separate CLI installation is required.**
-
-Workbench 0.1.5 supports DSH Harness `0.2.2-alpha.2` through `0.2.3-alpha.4` and `0.3.0-alpha.1` through `0.3.0-rc.2`.
+Requires **Node.js 24.9+** and **DSH Harness `0.2.2`** (`0.2.2-alpha.2`–`0.2.2-rc.5`). The standalone plugin bundles the CLI and catalog, so search works right after installation.
 
 1. **Install `sagemed-harness`**
    - **DSH Desktop:** Open **Plugins → Add plugin**, enter `sagemed-harness`, install, and restart when prompted.
    - **DSH Web / CLI:**
      ```bash
-     dsh plugin --profile web add --config.package-import-method=copy sagemed-harness
+     dsh plugin --profile web add sagemed-harness
      ```
 2. **Open and run**
    - Click **Sage Med-Harness** in the DSH sidebar, describe your medical task or select components from **Components** / **Capability Atlas**, try the agent in conversation, and save it to **My Agents**.
 
-For standalone Harness, use Node.js `^24.22.3 || >=26.13.1` starting with Harness `0.2.3-alpha.2`, or Node.js 24.9+ for earlier supported versions.
-
-[Workbench installation, checksum and offline bundle guide](docs/ecosystem-release.md#install-the-agent-workbench)
+[Workbench installation & offline bundle guide](docs/ecosystem-release.md#install-the-agent-workbench)
 
 ---
 

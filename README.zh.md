@@ -23,7 +23,7 @@
 
 <p align="center"><a href="#智能体工作台">智能体工作台</a> · <a href="#快速开始">快速开始</a> · <a href="https://uni-medical.github.io/sage-med-harness-homepage/">浏览生态</a> · <a href="#文档">文档</a></p>
 
-书生·青囊（Sage Med-Harness）汇集近万种医学组件，涵盖 **Skill、MCP、CLI 和 DSH 插件**。你可以在 **DSH 智能体工作台**中通过对话构建和复用智能体，也可以在终端使用 **sagemed-cli**。
+书生·青囊（Sage Med-Harness）汇集万级医学 **Skill、MCP、CLI 和 DSH 插件**，让医学能力可以被发现、理解、组合与复用。依托 **DSH 智能体工作台** 与 **sagemed-cli**，智能体从真实医学任务出发，按需装配组件，在执行反馈中持续演进。
 
 <p align="center"><img src="assets/readme/ecosystem.zh.svg" width="1040" alt="给出任务，Agent 检索医学能力、组合安装、执行任务，并依据反馈改进。" /></p>
 
@@ -41,7 +41,11 @@
 
 ## 智能体工作台
 
-在 DeepSeek Harness（DSH）侧边栏打开 **Sage Med-Harness**，描述你的研究任务。工作台会将合适的组件组合成智能体。你可以在当前对话中试用并提出修改意见，满意后保存到「我的智能体」，下次直接复用。
+基于 DeepSeek Harness，打开侧边栏的 **Sage Med-Harness**，从一个任务出发，在对话中**创建、运行、改进并复用医学智能体**：
+
+- **按需创建**：描述任务，检索和组合所需组件，在当前对话中直接运行。
+- **持续改进**：按反馈调整提示词、技能和工具流程。开启对比优化时，在同批任务上验证新旧版本，保留有效提升，回退无效改动。
+- **保存复用**：将满意的智能体保存到「我的智能体」，后续任务直接使用，也可继续改进，积累自己的医学智能体库。
 
 | 智能体工作台 |
 | :---: |
@@ -51,44 +55,40 @@
 | 组件生态 | 能力星图 |
 | :---: | :---: |
 | <a href="assets/readme/catalog.zh.png"><img src="assets/readme/catalog.zh.png" alt="组件生态：检索组件、查看质量信息并接入任务。" /></a> | <a href="assets/readme/atlas.zh.png"><img src="assets/readme/atlas.zh.png" alt="能力星图：探索依赖、配套、替代与共现关系。" /></a> |
-| 查找组件、查看质量卡并将组件带入任务。 | 在交互图谱中探索组件依赖、配套、替代与共现关系。 |
+| 浏览万级组件、查看质量信息并带入任务。 | 在交互图谱中探索组件依赖、配套、替代与共现关系。 |
 
 ## 快速开始
 
 ### 给 AI Agent 的快捷指令
 
-**在 DSH 中安装工作台**
+**安装 CLI 并执行任务：**
+
+```text
+帮我全局安装 sagemed-cli（npm install -g sagemed-cli）并确认可用；然后用 `sagemed-cli metaharness "<填写你的医学任务>"` 自动检索并组合已验证的医学组件执行任务。如遇目录缺失的能力，先用 `sagemed-cli create "<需求描述>" --from <本地PDF / PMCID / GitHub仓库URL>` 生成草稿并把审阅摘要发我确认，再执行 `create build` 与 `install`。
+```
+
+**在 DSH 中安装工作台插件：**
 
 ```text
 请通过原生插件管理器安装并启用 sagemed-harness，核对安装回执，并告诉我是否需要重启。
-```
-
-**在终端中安装并使用独立 CLI**
-
-```text
-请全局安装 sagemed-cli（npm install -g sagemed-cli）并确认可用。用 `sagemed-cli metaharness "<填写你的医学任务>"` 检索并组合适合任务的医学组件。如缺少所需能力，请用 `sagemed-cli create "<需求描述>" --from <本地 PDF / PMCID / GitHub 仓库 URL>` 生成草稿，等我确认审阅摘要后再运行 `create build` 和 `install`。
 ```
 
 ---
 
 ### 方式一：DSH 智能体工作台
 
-工作台已内置 CLI 和组件目录，**无需另装 CLI**。
-
-工作台 0.1.5 支持 DSH Harness `0.2.2-alpha.2` 至 `0.2.3-alpha.4`，以及 `0.3.0-alpha.1` 至 `0.3.0-rc.2`。
+需要 **Node.js 24.9+** 与 **DSH Harness `0.2.2`**（`0.2.2-alpha.2`–`0.2.2-rc.5`）。独立包内置 CLI 与组件目录，装完即可检索。
 
 1. **安装 `sagemed-harness`**
    - **DSH Desktop**：打开 **Plugins → Add plugin**，输入 `sagemed-harness` 安装并按提示重启。
    - **DSH Web / CLI**：
      ```bash
-     dsh plugin --profile web add --config.package-import-method=copy sagemed-harness
+     dsh plugin --profile web add sagemed-harness
      ```
 2. **打开并开始使用**
    - 点击侧边栏的 **Sage Med-Harness**，输入研究任务或从 **组件生态** / **能力星图** 选择组件带入，在对话中试用并保存到「我的智能体」。
 
-独立运行 Harness 时，`0.2.3-alpha.2` 及以后的兼容版本需要 Node.js `^24.22.3 || >=26.13.1`，更早的兼容版本需要 Node.js 24.9 以上。
-
-[工作台安装、校验文件与离线生态包指南](docs/ecosystem-release.zh.md#安装智能体工作台)
+[工作台安装与离线生态包指南](docs/ecosystem-release.zh.md#安装智能体工作台)
 
 ---
 
