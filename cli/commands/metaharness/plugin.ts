@@ -29,9 +29,15 @@ export function toolOutputSummary(value: unknown) {
     interrupted: o.interrupted?.slice(0, 10), retryEntryIds: o.retryEntryIds?.slice(0, 10),
     checks: o.checks.slice(0, 10).map((r: any) => ({entryId: r.entryId, trust: r.trust, status: r.check.status, reason: r.check.reason, report: r.check.report, reportPath: (r.evidenceRoot ?? o.inventoryRoot) && r.check.report ? join(r.evidenceRoot ?? o.inventoryRoot, r.check.report) : undefined})), nextStep: o.diagnostic ? '仅诊断，索引、已绑定检查和准入状态未更新。passed 不是 Formal。冻结检查后省略 --diagnostic 重新执行 check，才可晋级。失败先读取 reportPath。' : '已完成项保留回执。retryEntryIds 仅列中断项，稍后只重试这些 ID。真实行为失败先读取 reportPath，完整结果见 fullOutputPath，勿删除共享锁。'}
   if (o.draft) return {
-    completed: o.completed, ready: o.ready, status: o.status,
+    completed: o.completed, ready: o.ready, status: o.status, blockedReason: o.blockedReason,
+    ...(o.generation ? {generation: o.generation} : {}),
+    ...(o.routingPlan ? {pending: o.routingPlan.pending, targets: o.routingPlan.items.map(({id, type, role, decision, requires, expected}: import('../create/paper2plugin/routing.js').Target) =>
+      ({id, type, role, decision, requires, expected, result: o.outcomes?.find((r: any) => r.id === id)?.outcome,
+        reason: o.outcomes?.find((r: any) => r.id === id)?.reason})), admissions: o.admissions} : {}),
+    ...(o.jointCheck ? {readyCount: o.readyCount, totalCount: o.totalCount, usableEntryIds: o.usableEntryIds, jointCheck: o.jointCheck} : {}),
     ...(o.plugins ? {plugins: o.plugins} : {}),
-    ...(Array.isArray(o.repairs) ? {repairs: o.repairs.map(({initialEntryId, entryId, status, reportPath, reason}) => ({initialEntryId, entryId, status, reportPath, reason})), interruptedRepairs: o.interruptedRepairs} : {}),
+    ...(Array.isArray(o.repairs) ? {repairs: o.repairs.map(({initialEntryId, entryId, status, reportPath, reason, proposalAttempts, actualRechecks, checksCorrections}) =>
+      ({initialEntryId, entryId, status, reportPath, reason, proposalAttempts, actualRechecks, checksCorrections})), checksDisputes: o.checksDisputes, interruptedRepairs: o.interruptedRepairs} : {}),
     error: o.error ?? o.draft.error,
     draft: {draftId: o.draft.draftId, revision: o.draft.revision, status: o.draft.status},
     review: {phase: o.review?.phase, digest: o.review?.digest},
@@ -41,11 +47,12 @@ export function toolOutputSummary(value: unknown) {
     verificationError: o.draft.localInventory?.verificationError,
     ...(o.mechanisms ? {mechanisms: o.mechanisms.mechanisms.map((m: Record<string, unknown>) => ({role: m.role, status: m.status, outcome: m.outcome, entryId: m.entryId}))} : {}),
     nextActions: o.nextActions, materialFileCount: o.materialFiles?.length ?? 0,
-    nextStep: o.ready ? '准入通过。按 nextActions 检查本次返回的 Formal Entry。' : o.completed ? '已登记。失败时读取 installationChecks.reportPath，按 nextActions 复查或修订。' : o.status === 'review-required' ? '等待采纳。读取 fullOutputPath 中的 review.entries 和 materialFiles，审阅后按 nextActions 调用 create build。' : '读取 error 和 fullOutputPath，按实际状态及 nextActions 处理。'
+    nextStep: o.next ?? (o.ready ? '准入通过。按 nextActions 检查本次返回的 Formal Entry。' : o.completed ? '已登记。失败时读取 installationChecks.reportPath，按 nextActions 复查或修订。' : o.status === 'draft' ? '等待采纳。读取 fullOutputPath 中的 review.entries 和 materialFiles，审阅后按 nextActions 调用 create build。' : '读取 error 和 fullOutputPath，按实际状态及 nextActions 处理。')
   }
   const summary: Record<string, unknown> = {}
   if (typeof o.kind === 'string' && o.kind.startsWith('create-')) Object.assign(summary, {
     kind: o.kind, status: o.status, ready: o.ready, plugins: o.plugins, unavailable: o.unavailable?.slice(0, 10),
+    ...(o.kind === 'create-checks' ? {generated: o.generated, buildArgs: o.buildArgs, out: o.out, sha256: o.sha256} : {}),
     ...(o.kind === 'create-repair' ? {entryId: o.entryId, initialEntryId: o.initialEntryId, reportPath: o.reportPath, reason: o.reason} : {}),
     ...(o.kind === 'create-install' ? {entryId: o.entryId, installation: {status: o.installation?.status, profile: o.installation?.plan?.profile, installedPath: o.installation?.installedPath}} : {}),
   })
@@ -125,13 +132,13 @@ export function toolOutputSummary(value: unknown) {
 export function apply(ctx: ToolContext, config: {root?: string}): void {
   const root = harnessStoreRoot(config.root)
   const hostStartedAtMs = performance.now()
-  ctx.tools.register({name: 'med_cli', description: '医学能力与 Meta Harness 工具，args 是 dsh-med 后的 argv。先调用 ["metaharness","guidance"]。支持 search、inspect、neighbors、create（draft/review/revise/build/history）、metaharness、check --scope entry 和 check --scope metaharness --id ID。Preset 试跑按回执修订并重验，最多五轮。独立检查用 check --scope entry --id ENTRY_ID --checks FILE，复查可省略 --checks 复用冻结检查。独立审阅可加 --diagnostic 测试检查代码，不绑定策略或改变准入；正式晋级须省略 --diagnostic 重新检查。执行前在 YAML review 评估执行编排、上下文与记忆、权限治理、评价反馈。可改参数或替换兼容 Plugin，包括 ReAct 控制实现。执行后必须反馈质量与效率，并明确 revise 或 stop，最多一轮修订。主 Agent 的压缩问题由主 Profile 处理。超长结果保存在 fullOutputPath，读取该文件或用 show --section 定向查看。通过本工具执行 run，保留部署环境。create draft --paper 默认按四维生成独立机制 Plugin，审阅 fullOutputPath 中的证据和源码后调用 create build 或 create revise。completed 只表示登记完成，ready 才表示准入通过。', parameters: {type: 'object', properties: {args: {type: 'array', items: {type: 'string'}, minItems: 1, maxItems: 40}}, required: ['args'], additionalProperties: false}, output: {schema: {}, render: (_args: unknown, value: unknown) => [{type: 'text', text: JSON.stringify(value)}]}, execute: async (value: unknown) => {
+  ctx.tools.register({name: 'med_cli', description: '医学能力与 Meta Harness 工具，args 是 dsh-med 后的 argv。先调用 ["metaharness","guidance"]。支持 search、inspect、neighbors、install（含 install verify / install repair）、create（draft/review/revise/checks/build/history）、metaharness、check --scope entry 和 check --scope metaharness --id ID。Preset 试跑按回执修订并重验，最多五轮。独立检查用 install verify ENTRY_ID --checks FILE（兼容 check --scope entry --id ENTRY_ID --checks FILE），复查可省略 --checks 复用冻结检查。独立审阅可加 --diagnostic 测试检查代码，不绑定策略或改变准入；正式晋级须省略 --diagnostic 重新检查。执行前在 YAML review 评估执行编排、上下文与记忆、权限治理、评价反馈。可改参数或替换兼容 Plugin，包括 ReAct 控制实现。执行后必须反馈质量与效率，并明确 revise 或 stop，最多一轮修订。主 Agent 的压缩问题由主 Profile 处理。超长结果保存在 fullOutputPath，读取该文件或用 show --section 定向查看。通过本工具执行 run，保留部署环境。create draft --paper 默认按四维生成独立机制 Plugin，审阅 fullOutputPath 中的证据和源码后调用 create build 或 create revise。completed 只表示登记完成，ready 才表示准入通过。', parameters: {type: 'object', properties: {args: {type: 'array', items: {type: 'string'}, minItems: 1, maxItems: 40}}, required: ['args'], additionalProperties: false}, output: {schema: {}, render: (_args: unknown, value: unknown) => [{type: 'text', text: JSON.stringify(value)}]}, execute: async (value: unknown) => {
     const input = (value as {args?: unknown})?.args
     assert(Array.isArray(input) && input.length >= 1 && input.length <= 40 && input.every(s => typeof s === 'string' && s.length <= 24000), 'invalid med_cli args')
     assert(!(input[0] === 'metaharness' && input[1] === 'paper2plugin'), 'publication and literature operations use create')
     const args: string[] = input[0] === 'metaharness' ? ['metaharness', ...normalizeHarnessArgs(input.slice(1))] : input
     const checkScope = args[0] === 'check' && args[1] === '--scope' ? args[2] : undefined
-    assert(['search', 'inspect', 'neighbors', 'metaharness', 'create'].includes(args[0] ?? '') || checkScope === 'entry' || checkScope === 'metaharness', 'command is not part of med_cli')
+    assert(['search', 'inspect', 'neighbors', 'install', 'metaharness', 'create'].includes(args[0] ?? '') || checkScope === 'entry' || checkScope === 'metaharness', 'command is not part of med_cli')
     if (checkScope === 'metaharness') assert(args.length === 5 && args[3] === '--id', 'use check --scope metaharness --id ID with the configured runtime')
     assert(!(args[0] === 'metaharness' && args[1] === 'setup'), 'deployment setup belongs to the operator')
     const executesSession = args[0] === 'metaharness' && ['run', 'agent'].includes(args[1] ?? '')
@@ -140,7 +147,10 @@ export function apply(ctx: ToolContext, config: {root?: string}): void {
     const creates = args[0] === 'create'
     const builds = creates && args[1] === 'build'
     const repairsPaper = creates && (args[1] === 'repair' || builds && args.some(arg => arg === '--repair' || arg === '--repair-rounds' || arg.startsWith('--repair-rounds=')))
-    const entryChecks = args[0] === 'check' || creates && args[1] === 'check' ? Math.max(1, args.filter(arg => arg === '--id' || arg.startsWith('--id=')).length) : 0
+    const isInstallVerify = args[0] === 'install' && ['verify', 'check'].includes(args[1] ?? '')
+    const entryChecks = args[0] === 'check' || isInstallVerify || creates && args[1] === 'check'
+      ? Math.max(1, args.filter(arg => arg === '--id' || arg.startsWith('--id=')).length)
+      : 0
     const sessionSettings = executesSession ? await loadSettings(root) : null
     const sessionTimeout = sessionSettings ? effectiveHarnessTimeout(sessionSettings.timeoutMs) : null
     const reserveMs = sessionTimeout === null ? 0 : sessionTimeout >= 900000 ? 180000 : Math.floor(sessionTimeout * 0.1)

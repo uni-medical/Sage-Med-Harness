@@ -75,7 +75,8 @@ export function planCli(input) {
       request.searchCursor = argv[2]
       return request
     }
-    options(1, { '--type': 'value', '--source': 'value', '--role': 'value', '--limit': 'value' }, 1)
+    const found = options(1, { '--type': 'value', '--source': 'value', '--role': 'value', '--limit': 'value', '--json': 'flag' }, 1)
+    if (found.has('--json')) request.argv = argv.filter(token => token !== '--json')
     request.searchRecord = true
   } else if (command === 'inspect' || command === 'neighbors') {
     const shared = { '--query': 'value', '--limit': 'value', '--max-bytes': 'value', '--next': 'value', '--json': 'flag' }

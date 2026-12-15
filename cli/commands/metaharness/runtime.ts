@@ -33,7 +33,7 @@ const SDK_STARTUP_TIMEOUT_MS = 60_000
 export const hostCompactionConfig = {thresholdRatio: 0.75, headroomTokens: 16384, maxTokens: 8192, retainTokens: 8192, compactionRetries: 1, maxOverflowRetries: 1}
 
 /** 数据：生效压缩配置与模型输出预算；算法：装配前核算实际触发阈值与可压缩空间，防止子会话发生压缩风暴。 */
-export function validateChildCompactionConfig(config: Record<string, unknown>, maxTokens: number, contextWindow = DEFAULT_CONTEXT_WINDOW): {thresholdTokens: number; retainTokens: number; compactableHeadroom: number} {
+export function validateChildCompactionConfig(config: Record<string, unknown>, maxTokens: number, contextWindow = Math.max(DEFAULT_CONTEXT_WINDOW, maxTokens * 2)): {thresholdTokens: number; retainTokens: number; compactableHeadroom: number} {
   const messageBudget = contextWindow - maxTokens
   assert(messageBudget > 0, `compaction pre-flight failed: maxTokens (${maxTokens}) >= contextWindow (${contextWindow})`)
   const headroomTokens = config.headroomTokens === undefined ? 65536 : config.headroomTokens
@@ -56,6 +56,7 @@ export function validateChildCompactionConfig(config: Record<string, unknown>, m
 
 /** 数据：主 Profile 的原生插件映射；算法：显式限制压缩输出和预留，不修改子 Harness 或禁用压缩。 */
 export async function hostCompactionPatch(settings: HarnessSettings) {
+  validateChildCompactionConfig(hostCompactionConfig, settings.maxTokens, settings.contextWindow)
   const rows = await nativeRows(settings, 'sdk'), id = rows.get('@deepseek-ai/dsh-compaction-basic')
   assert(id, 'host base profile is missing compaction-basic')
   return [{id, config: {...hostCompactionConfig}}]
@@ -92,7 +93,8 @@ export async function runtimePaths(settings: Pick<HarnessSettings, 'runtime'>) {
 }
 /** 数据：明确模型部署；算法：只生成凭据引用和固定模型目录，不写密钥。 */
 export function modelPatch(settings: HarnessSettings, minimal = false): object[] {
-  const row = {id: 'llm-pi-ai', name: '@deepseek-ai/dsh-llm-pi-ai', config: {providers: {'medical-model': {apiKeyEnv: settings.keyEnv, api: 'openai-completions', baseURL: settings.baseUrl, defaultMaxTokens: settings.maxTokens, defaultContextWindow: 131072, retryPolicy: {mode: 'normal', maxRetries: 0}, models: [{id: settings.model, reasoningEfforts: false, contextWindow: 131072, maxTokens: settings.maxTokens}], compat: {supportsDeveloperRole: false, supportsStore: false, maxTokensField: 'max_tokens'}}}}}
+  const effectiveWindow = settings.contextWindow ?? Math.max(DEFAULT_CONTEXT_WINDOW, settings.maxTokens * 2)
+  const row = {id: 'llm-pi-ai', name: '@deepseek-ai/dsh-llm-pi-ai', config: {providers: {'medical-model': {apiKeyEnv: settings.keyEnv, api: 'openai-completions', baseURL: settings.baseUrl, defaultMaxTokens: settings.maxTokens, defaultContextWindow: effectiveWindow, retryPolicy: {mode: 'normal', maxRetries: 0}, models: [{id: settings.model, reasoningEfforts: false, contextWindow: effectiveWindow, maxTokens: settings.maxTokens}], compat: {supportsDeveloperRole: false, supportsStore: false, maxTokensField: 'max_tokens'}}}}}
   return [minimal ? {insert: [row]} : row]
 }
 /** 数据：原生基线；算法：选择官方 Bundle，拒绝把未知 Profile 当作已支持组合。 */
@@ -169,7 +171,7 @@ export async function mechanismPatch(h: HarnessManifest, settings: HarnessSettin
     } else if (name === '@deepseek-ai/dsh-compaction-basic' && id) {
       const effective: JsonObject = {...hostCompactionConfig, ...(config ?? {})}
       if (config && 'retainRatio' in config && !('retainTokens' in config)) delete effective.retainTokens
-      validateChildCompactionConfig(effective, settings.maxTokens)
+      validateChildCompactionConfig(effective, settings.maxTokens, settings.contextWindow)
       patches.push({id, config: effective})
     } else if (id) {if (config) patches.push({id, config})}
     else inserts.push({id: 'med-mechanism-' + snapshotDigest(name).slice(0, 12), name: await moduleName(name, root), ...(config ? {config} : {})})

@@ -16,7 +16,11 @@
 | `quality.json` | 静态安全审计、六维评估与安装观察汇总 |
 | `display-metadata.json` | 标准化展示领域、标签与界面呈现字段 |
 | `reference.json.gz` | 公开市场参考快照（含 provenance 与评估绑定） |
-| `market-snapshots/` | 工作台市场视图快照与绑定文件：`catalog.json`、`market-metadata.json`、`market-v6-capabilities.json`、`market-card-bindings.json`、`market-install-bindings.json`、`meta.json` |
+| `market-snapshots/` | 工作台市场视图快照与绑定文件：`catalog.json`、`market-metadata.json`、`market-v6-capabilities.json`、`market-card-bindings.json`、`market-install-bindings.json`、`market-duplicate-bindings.json`、`meta.json` |
+
+`market-duplicate-bindings.json` — 第 3 版记录同仓库去重数量和跨仓库镜像来源。来源按现用卡片 ID 关联，通过快照摘要校验。归档来源仅供展示，不保留可查询的旧 ID。
+
+市场列表保留每个已发布的 Skill 版本。同仓库、同名但调用声明或配套文件不同的版本可分别检索，必要时使用来源路径区分。
 
 ## 打包边界
 

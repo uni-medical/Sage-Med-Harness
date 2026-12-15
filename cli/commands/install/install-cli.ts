@@ -1,8 +1,4 @@
 // LOCKED: false
-import { createHash } from 'node:crypto'
-import { mkdir, rm } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { join, parse as parsePath, resolve } from 'node:path'
 import { loadCatalog } from '../../core/catalog/catalog.js'
 import { entryInstallRequest, findEntry, isEntryId } from '../../core/catalog/entry-index.js'
 import type { CatalogUnitEntry } from '../../core/catalog/entry-index.js'
@@ -20,17 +16,25 @@ import {
   type SystemLayerInstallRecord,
   type UserInstallOverrideRow,
   type UserInstallOverrideSpec,
-  type UserInstallQaObservation,
-  type UserInstallStageStatus,
 } from '../../core/catalog/user-install-overrides.js'
+import {
+  buildEntryInstallOptions,
+  findMissingRequiredEnvRefs,
+  isTransientInstallFailure,
+  readEntryChecks,
+  redactInstallDiagnostic,
+  resolveCatalogMcpToolName,
+  runStagedInstallAndVerify,
+  shouldDeferCredentialGatedStartup,
+  withInstallSandbox,
+  type StagedInstallAndVerifyResult,
+} from '../../core/installer/engine/install-execution.js'
 import { PACKAGE_ROOT } from '../../core/shared/paths.js'
-import { installComponent, listInstalledComponents, uninstallComponent } from '../../core/installer/engine/index.js'
-import type { RemoteMcpHeaderBinding } from '../../core/installer/engine/index.js'
+import { listInstalledComponents, uninstallComponent, type InstallOptions } from '../../core/installer/engine/index.js'
 import type { ComponentType } from '../../core/catalog/marketplace-types.js'
 import { loadEntrySupport, excludedRepositoryReason } from '../../core/catalog/entry-support.js'
 import { configurationGuidance } from './configuration-guidance.js'
-import { isOmicverseRegistryEntry } from '../../core/installer/runtime/omicverse-mcp-source.js'
-import { isFhirDslEntry } from '../../core/installer/adapters/fhir-dsl-runtime.js'
+import { runAdhocContractCheck, type AdhocContractCheckReport } from './install-contract-check.js'
 import { installationHelp } from '../../bin/cli-routing.js'
 
 const TYPES = new Set<ComponentType>(['dsh-plugin', 'skill', 'mcp', 'cli'])
@@ -49,6 +53,8 @@ interface ParsedOptions {
   stripComponents?: number
   serverName?: string
   sandbox?: string
+  checks?: string
+  diagnostic: boolean
   headerEnvs: string[]
   headerPrefixes: string[]
   json: boolean
@@ -59,7 +65,7 @@ interface ParsedOptions {
 }
 
 function parseOptions(args: string[]): ParsedOptions {
-  const options: ParsedOptions = { types: [], headerEnvs: [], headerPrefixes: [], json: false, dryRun: false, installOnly: false, noUserPath: false, allowUnreviewed: false }
+  const options: ParsedOptions = { types: [], diagnostic: false, headerEnvs: [], headerPrefixes: [], json: false, dryRun: false, installOnly: false, noUserPath: false, allowUnreviewed: false }
   for (let index = 0; index < args.length; index += 1) {
     const option = args[index]!
     if (option === '--json') options.json = true
@@ -67,9 +73,10 @@ function parseOptions(args: string[]): ParsedOptions {
     else if (option === '--install-only') options.installOnly = true
     else if (option === '--no-user-path') options.noUserPath = true
     else if (option === '--allow-unreviewed') options.allowUnreviewed = true
+    else if (option === '--diagnostic') options.diagnostic = true
     else if (option === '--list') options.list = true
     else if (option === '--status') { if (args[index + 1] === undefined || args[index + 1]!.startsWith('--')) throw new Error('--status requires an installation id'); options.status = args[++index]! }
-    else if (['--type', '--profile', '--skill', '--bin', '--asset', '--entrypoint', '--version', '--sha256', '--strip-components', '--server-name', '--sandbox', '--header-env', '--header-prefix'].includes(option)) {
+    else if (['--type', '--profile', '--skill', '--bin', '--asset', '--entrypoint', '--version', '--sha256', '--strip-components', '--server-name', '--sandbox', '--checks', '--header-env', '--header-prefix'].includes(option)) {
       const value = args[index + 1]
       if (value === undefined || value.startsWith('--')) throw new Error(`${option} requires a value`)
       index += 1
@@ -93,40 +100,12 @@ function parseOptions(args: string[]): ParsedOptions {
       }
       else if (option === '--server-name') options.serverName = value
       else if (option === '--sandbox') options.sandbox = value
+      else if (option === '--checks') options.checks = value
       else if (option === '--header-env') options.headerEnvs.push(value)
       else if (option === '--header-prefix') options.headerPrefixes.push(value)
     } else throw new Error(`unknown option: ${option}`)
   }
   return options
-}
-
-function assignment(value: string, option: string): [string, string] {
-  const equals = value.indexOf('=')
-  if (equals <= 0) throw new Error(`${option} requires Header=value`)
-  return [value.slice(0, equals), value.slice(equals + 1)]
-}
-
-function remoteHeaderBindings(options: ParsedOptions): RemoteMcpHeaderBinding[] | undefined {
-  if (options.headerEnvs.length === 0 && options.headerPrefixes.length === 0) return undefined
-  const prefixes = new Map<string, string>()
-  for (const value of options.headerPrefixes) {
-    const [name, prefix] = assignment(value, '--header-prefix')
-    const key = name.toLowerCase()
-    if (prefixes.has(key)) throw new Error(`duplicate --header-prefix for ${name}`)
-    prefixes.set(key, prefix)
-  }
-  const seen = new Set<string>()
-  const bindings = options.headerEnvs.map(value => {
-    const [name, valueFromEnv] = assignment(value, '--header-env')
-    const key = name.toLowerCase()
-    if (seen.has(key)) throw new Error(`duplicate --header-env for ${name}`)
-    seen.add(key)
-    const prefix = prefixes.get(key)
-    prefixes.delete(key)
-    return { name, valueFromEnv, ...(prefix === undefined ? {} : { prefix }) }
-  })
-  if (prefixes.size > 0) throw new Error(`--header-prefix has no matching --header-env: ${[...prefixes.keys()].join(', ')}`)
-  return bindings
 }
 
 export async function installCommand(argv: string[]): Promise<void> {
@@ -135,6 +114,19 @@ export async function installCommand(argv: string[]): Promise<void> {
     return
   }
   const [first, ...rest] = argv
+  if (first === 'verify' || first === 'check') {
+    return (await import('./install-verify-cli.js')).installVerifyCommand(rest)
+  }
+  if (first === 'repair' || first === 'receipt') {
+    return (await import('./install-repair-cli.js')).userInstallRepairCommand(rest)
+  }
+  if (!first!.startsWith('--') && rest.includes('--repair')) {
+    return (await import('./install-repair-cli.js')).userInstallRepairCommand([
+      'run',
+      first!,
+      ...rest.filter(token => token !== '--repair'),
+    ])
+  }
   const isFlagOnly = first!.startsWith('--')
   const source = isFlagOnly ? '' : first!
   const args = isFlagOnly ? argv : rest
@@ -145,8 +137,8 @@ export async function installCommand(argv: string[]): Promise<void> {
     const target = options.status ?? ''
     if (options.list && source !== '') throw new Error('install --list does not take a component id; use --status ID for one installation')
     if (options.status === undefined && options.types.length > 0) throw new Error('install --list does not take --type')
-    for (const k of ['profile', 'skill', 'bin', 'asset', 'entrypoint', 'version', 'sha256', 'stripComponents', 'serverName', 'sandbox'] as const) if (options[k] !== undefined) throw new Error(`install ${options.list ? '--list' : '--status'} does not take --${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`)
-    if (options.headerEnvs.length || options.headerPrefixes.length || options.dryRun || options.installOnly || options.noUserPath || options.allowUnreviewed) throw new Error(`install ${options.list ? '--list' : '--status'} only accepts --json`)
+    for (const k of ['profile', 'skill', 'bin', 'asset', 'entrypoint', 'version', 'sha256', 'stripComponents', 'serverName', 'sandbox', 'checks'] as const) if (options[k] !== undefined) throw new Error(`install ${options.list ? '--list' : '--status'} does not take --${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`)
+    if (options.diagnostic || options.headerEnvs.length || options.headerPrefixes.length || options.dryRun || options.installOnly || options.noUserPath || options.allowUnreviewed) throw new Error(`install ${options.list ? '--list' : '--status'} only accepts --json`)
     const report = await listInstalledComponents(options.status === undefined ? {} : { id: target })
     if (options.json) { process.stdout.write(`${JSON.stringify(report, null, 2)}\n`); return }
     process.stdout.write(`dsh home: ${report.dshHome}\n`)
@@ -159,14 +151,53 @@ export async function installCommand(argv: string[]): Promise<void> {
     if (report.unreadable.length > 0) process.exitCode = 2
     return
   }
-  if (!source) throw new Error('install requires an Entry ID or source locator (or --list / --status ID)')
+  if (!source) throw new Error('install requires an Entry ID or source locator (or verify / repair / --list / --status ID)')
+  if (options.diagnostic) {
+    return (await import('./install-verify-cli.js')).installVerifyCommand([
+      source,
+      '--diagnostic',
+      ...(options.checks ? ['--checks', options.checks] : []),
+      ...(options.sandbox ? ['--sandbox', options.sandbox] : []),
+      ...(options.profile ? ['--profile', options.profile] : []),
+      ...(options.installOnly ? ['--install-only'] : []),
+      ...(options.json ? ['--json'] : []),
+    ])
+  }
+  if (
+    options.checks !== undefined
+    && /^dsh-plugin:user\/added\/[a-f0-9]{24}$/.test(source)
+    && options.profile === undefined
+  ) {
+    return (await import('./install-verify-cli.js')).installVerifyCommand([
+      source,
+      '--checks',
+      options.checks,
+      ...(options.json ? ['--json'] : []),
+    ])
+  }
+  let admissionCheckSummary: unknown
+  if (
+    options.checks !== undefined
+    && !options.dryRun
+    && /^(?:dsh-plugin|skill|mcp):user\/added\/[a-f0-9]{24}$/.test(source)
+  ) {
+    const { checkUserEntryInstallations } = await import('../create/user-entry-install-check.js')
+    const [checked] = await checkUserEntryInstallations([source], undefined, undefined, {
+      force: true,
+      checks: await readEntryChecks(options.checks),
+    })
+    admissionCheckSummary = checked
+    if (!checked || checked.check.status !== 'passed') {
+      throw new Error(`3-stage admission check failed for ${source}: ${checked?.check.reason ?? 'verification failed'}`)
+    }
+  }
   let entry: CatalogUnitEntry | undefined
   let officialEntry: CatalogUnitEntry | undefined
   let systemLayerRecord: SystemLayerInstallRecord | undefined
   let userOverride: UserInstallOverrideRow | undefined
   let resolvedSource = source
   let entryRequest: ReturnType<typeof entryInstallRequest> | undefined
-  let generatedOptions: Record<string, unknown> = {}
+  let generatedOptions: Partial<Pick<InstallOptions, 'type' | 'generatedSkillArtifact' | 'generatedPluginArtifact' | 'generatedMcpArtifact'>> = {}
   let generatedEntry = false
   if (isEntryId(source)) {
     const {loadOfficialCliEntryIndex} = await import('../../core/catalog/cli-inventory.js')
@@ -215,52 +246,36 @@ export async function installCommand(argv: string[]): Promise<void> {
       entryRequest = entryInstallRequest(officialEntry.install !== undefined ? officialEntry : entry)
       resolvedSource = entryRequest.source
     }
-    if (entry.trust === 'candidate' && !options.allowUnreviewed && !options.dryRun) {
-      const repairHint = ` Run 'sagemed-cli-dev repair run ${entry.id}' to iteratively repair and promote it to formal.`
-      throw new Error(`this component is currently candidate (not formal); inspect the dry-run plan, repeat with --allow-unreviewed, or repair it.${repairHint}`)
+    const isAutoDemotedOfficialFormal = officialEntry.trust === 'formal'
+      && userOverride?.trust === 'candidate'
+      && userOverride?.autoDemoted === true
+    if (entry.trust === 'candidate' && !isAutoDemotedOfficialFormal && !options.allowUnreviewed && !options.dryRun) {
+      throw new Error(`this component is currently candidate (official=${officialEntry.trust}, user=${userOverride?.trust ?? 'none'}); inspect with 'sagemed-cli install repair status ${entry.id}', repair locally with 'sagemed-cli install repair run ${entry.id}' (or 'sagemed-cli-dev repair run ${entry.id}'), or repeat with --allow-unreviewed`)
     }
   }
   const hasExplicitCliOverrides = options.skill !== undefined || options.bin !== undefined || options.asset !== undefined
     || options.entrypoint !== undefined || options.version !== undefined || options.sha256 !== undefined
     || options.stripComponents !== undefined || options.serverName !== undefined
     || options.headerEnvs.length > 0 || options.headerPrefixes.length > 0
-  const savedInstall = userOverride?.install
-  const hasUsableUserFallback = savedInstall !== undefined && Object.keys(savedInstall).length > 0
+  const savedUserSpec = userOverride?.install
+  const hasUsableUserFallback = savedUserSpec !== undefined && Object.keys(savedUserSpec).length > 0
   const trySystemFirst = entry === undefined || generatedEntry
     || (!hasExplicitCliOverrides && (systemLayerRecord?.systemReady === true || !hasUsableUserFallback))
-  const catalogMcpTool = entry?.type === 'mcp' && entry.sourceName !== undefined
-    && (/^[A-Za-z0-9_-]{1,80}$/.test(entry.sourceName) || isOmicverseRegistryEntry(entry) || isFhirDslEntry(entry)) ? entry.sourceName : undefined
+  const catalogMcpTool = resolveCatalogMcpToolName(entry)
 
-  let sandboxRoot: string | undefined
-  let sandboxDshHome: string | undefined
-  const savedEnv = new Map<string, string | undefined>()
-  if (options.sandbox !== undefined && !options.dryRun) {
-    sandboxRoot = resolve(options.sandbox)
-    if (parsePath(sandboxRoot).root === sandboxRoot || sandboxRoot === resolve(process.cwd())) {
-      throw new Error('--sandbox must point to a dedicated directory, not a filesystem root or current checkout')
-    }
-    sandboxDshHome = join(sandboxRoot, 'dsh-home')
-    const sandboxTmp = join(sandboxRoot, 'tmp')
-    const sandboxCache = join(sandboxRoot, 'cache')
-    await rm(sandboxRoot, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 })
-    await mkdir(sandboxDshHome, { recursive: true })
-    await mkdir(sandboxTmp, { recursive: true })
-    await mkdir(sandboxCache, { recursive: true })
-    const envOverrides: Record<string, string> = {
-      TMP: sandboxTmp, TEMP: sandboxTmp,
-      PIP_CACHE_DIR: join(sandboxCache, 'pip'),
-      UV_CACHE_DIR: join(sandboxCache, 'uv'),
-      npm_config_cache: join(sandboxCache, 'npm'),
-    }
-    for (const [k, v] of Object.entries(envOverrides)) {
-      savedEnv.set(k, process.env[k])
-      process.env[k] = v
-    }
-  }
+  const missingRequiredEnvRefs = findMissingRequiredEnvRefs(entry)
+  const deferCredentialGatedStartup = shouldDeferCredentialGatedStartup({
+    dryRun: options.dryRun,
+    installOnly: options.installOnly,
+    entry,
+    pluginSpecSpecifier: systemLayerRecord?.pluginSpecSpecifier ?? undefined,
+    resolvedSource,
+    missingEnvRefs: missingRequiredEnvRefs,
+  })
 
   const explicitOverrideSpec: UserInstallOverrideSpec | undefined = hasExplicitCliOverrides
     ? {
-        ...(savedInstall ?? {}),
+        ...(savedUserSpec ?? {}),
         ...(options.types[0] === undefined ? {} : { type: options.types[0] }),
         ...(options.profile === undefined ? {} : { profile: options.profile }),
         ...(options.skill === undefined ? {} : { skill: options.skill }),
@@ -275,186 +290,241 @@ export async function installCommand(argv: string[]): Promise<void> {
         ...(options.headerPrefixes.length === 0 ? {} : { headerPrefixes: [...options.headerPrefixes] }),
         ...(options.installOnly ? { installOnly: true } : {}),
       }
-    : savedInstall
+    : savedUserSpec
 
-  const buildCall = (layer: 'system' | 'user', savedSpec?: UserInstallOverrideSpec) => {
-    const effectiveOptions: ParsedOptions = {
-      ...options,
-      types: options.types.length > 0 ? options.types : (layer === 'user' && savedSpec?.type ? [savedSpec.type] : []),
-      ...(options.profile === undefined && layer === 'user' && savedSpec?.profile !== undefined ? { profile: savedSpec.profile } : {}),
-      ...(options.skill === undefined && layer === 'user' && savedSpec?.skill !== undefined ? { skill: savedSpec.skill } : {}),
-      ...(options.bin === undefined && layer === 'user' && savedSpec?.bin !== undefined ? { bin: savedSpec.bin } : {}),
-      ...(options.asset === undefined && layer === 'user' && savedSpec?.asset !== undefined ? { asset: savedSpec.asset } : {}),
-      ...(options.entrypoint === undefined && layer === 'user' && savedSpec?.entrypoint !== undefined ? { entrypoint: savedSpec.entrypoint } : {}),
-      ...(options.version === undefined && layer === 'user' && savedSpec?.version !== undefined ? { version: savedSpec.version } : {}),
-      ...(options.sha256 === undefined && layer === 'user' && savedSpec?.sha256 !== undefined ? { sha256: savedSpec.sha256 } : {}),
-      ...(options.stripComponents === undefined && layer === 'user' && savedSpec?.stripComponents !== undefined ? { stripComponents: savedSpec.stripComponents } : {}),
-      ...(options.serverName === undefined && layer === 'user' && savedSpec?.serverName !== undefined ? { serverName: savedSpec.serverName } : {}),
-      headerEnvs: options.headerEnvs.length > 0 ? options.headerEnvs : (layer === 'user' ? (savedSpec?.headerEnvs ?? []) : []),
-      headerPrefixes: options.headerPrefixes.length > 0 ? options.headerPrefixes : (layer === 'user' ? (savedSpec?.headerPrefixes ?? []) : []),
-      installOnly: options.installOnly || (layer === 'user' && savedSpec?.installOnly === true),
-    }
-    const targetSource = layer === 'user' && savedSpec?.source !== undefined ? savedSpec.source : resolvedSource
-    const serverName = effectiveOptions.serverName ?? entryRequest?.serverName
-    const headerBindings = remoteHeaderBindings(effectiveOptions)
-    const verificationMode: 'installation' | 'startup' = effectiveOptions.installOnly ? 'installation' : 'startup'
-    return {
-      targetSource,
-      verificationMode,
-      installOptions: {
-        ...generatedOptions,
-        ...(effectiveOptions.types[0] === undefined && entryRequest === undefined ? {} : { type: effectiveOptions.types[0] ?? entryRequest!.type }),
-        ...(effectiveOptions.profile === undefined && entryRequest?.profile === undefined ? {} : { profile: effectiveOptions.profile ?? entryRequest!.profile }),
-        ...(effectiveOptions.skill === undefined ? {} : { skill: effectiveOptions.skill }),
-        ...(effectiveOptions.bin === undefined ? {} : { bin: effectiveOptions.bin }),
-        ...(effectiveOptions.asset === undefined ? {} : { asset: effectiveOptions.asset }),
-        ...(effectiveOptions.entrypoint === undefined ? {} : { entrypoint: effectiveOptions.entrypoint }),
-        ...(effectiveOptions.version === undefined ? {} : { version: effectiveOptions.version }),
-        ...(effectiveOptions.sha256 === undefined ? {} : { sha256: effectiveOptions.sha256 }),
-        ...(effectiveOptions.stripComponents === undefined ? {} : { stripComponents: effectiveOptions.stripComponents }),
-        ...(serverName === undefined ? {} : { serverName }),
-        ...(entryRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: entryRequest.mcpToolSelection }),
-        ...(entryRequest?.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: entryRequest.mcpExpectedTool }),
-        ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
-        ...(headerBindings === undefined ? {} : { headerBindings }),
-        dryRun: effectiveOptions.dryRun,
-        ...(process.env.SAGEMED_INSTALL_BUDGET_MS === undefined ? {} : { budgetMs: Number(process.env.SAGEMED_INSTALL_BUDGET_MS) }),
-        ...(process.env.SAGEMED_INSTALL_PROGRESS !== '1' ? {} : {
-          progress: ({ phase }: { phase: string }) => { process.stderr.write(`${JSON.stringify({ installProgress: phase })}\n`) },
-        }),
-        verificationMode,
-        allowUnreviewed: effectiveOptions.allowUnreviewed || (generatedEntry && entry?.trust === 'formal') || (layer === 'user' && userOverride?.trust === 'formal'),
-        ...(entry === undefined ? {} : { entryTrust: layer === 'system' ? (officialEntry?.trust ?? entry.trust) : entry.trust }),
-        configureUserPath: !effectiveOptions.noUserPath && sandboxRoot === undefined,
-        ...(sandboxDshHome !== undefined ? { dshHome: sandboxDshHome } : effectiveOptions.noUserPath ? {dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh'))} : {}),
+  const buildInstallCall = (layer: 'system' | 'user', sandboxDshHome: string | undefined, savedSpec?: UserInstallOverrideSpec) =>
+    buildEntryInstallOptions({
+      resolvedSource,
+      layer,
+      entry,
+      officialEntry,
+      entryRequest,
+      savedSpec,
+      cliFlags: {
+        type: options.types[0],
+        profile: options.profile,
+        skill: options.skill,
+        bin: options.bin,
+        asset: options.asset,
+        entrypoint: options.entrypoint,
+        version: options.version,
+        sha256: options.sha256,
+        stripComponents: options.stripComponents,
+        serverName: options.serverName,
+        headerEnvs: options.headerEnvs,
+        headerPrefixes: options.headerPrefixes,
+        installOnly: options.installOnly,
+        dryRun: options.dryRun,
+        noUserPath: options.noUserPath,
+        allowUnreviewed: options.allowUnreviewed,
       },
-    }
-  }
+      generatedOptions,
+      generatedEntry,
+      userOverrideTrust: userOverride?.trust,
+      allowCatalogOverride: layer !== 'system' || hasExplicitCliOverrides,
+      deferCredentialGatedStartup,
+      sandboxDshHome,
+      emitProgressStderr: true,
+    })
 
   let installLayer: 'system' | 'user-fallback' | 'user-explicit' = hasExplicitCliOverrides ? 'user-explicit' : (trySystemFirst ? 'system' : 'user-fallback')
   let systemLayerFailure: string | undefined
-  let activeVerificationMode: 'installation' | 'startup' = options.installOnly ? 'installation' : 'startup'
+  let activeVerificationMode: 'installation' | 'startup' = (options.installOnly || deferCredentialGatedStartup) ? 'installation' : 'startup'
   let finalTargetSource = resolvedSource
-  const shouldAutoDemote = !options.dryRun && officialEntry !== undefined && entry?.trust === 'formal' && process.env.DSH_MED_DISABLE_AUTO_DEMOTE !== '1'
+  const canAutoDemote = !options.dryRun && !generatedEntry && officialEntry !== undefined && officialEntry.trust === 'formal' && process.env.DSH_MED_DISABLE_AUTO_DEMOTE !== '1'
 
-  const toStage = (value: string | undefined, fallback: UserInstallStageStatus): UserInstallStageStatus =>
-    (['passed', 'failed', 'timeout', 'configure', 'unverified', 'skipped', 'not-applicable', 'not-run'] as const).includes(value as UserInstallStageStatus)
-      ? (value as UserInstallStageStatus)
-      : fallback
-
-  const outcomeToQa = (result: Awaited<ReturnType<typeof installComponent>>, layer: InstallReceiptLayer, verificationMode: 'installation' | 'startup'): UserInstallQaObservation => ({
-    layer,
-    status: result.status === 'installed' ? 'installed' : result.status === 'configure' ? 'configure' : 'failed',
-    observedAt: new Date().toISOString(),
-    verificationMode,
-    installation: toStage(result.stages?.installation.status, result.status === 'installed' ? 'passed' : 'failed'),
-    activation: toStage(result.stages?.activation.status, result.status === 'installed' ? 'passed' : 'unverified'),
-    startup: toStage(result.stages?.startup.status, result.status === 'installed' ? 'passed' : 'failed'),
-    ...(result.installationId === undefined ? {} : { installationId: result.installationId }),
-    ...(result.installedPath === undefined ? {} : { installedPath: result.installedPath }),
-    receiptSha256: createHash('sha256').update(JSON.stringify({
-      entryId: entry?.id ?? source,
+  let adhocContractReport: AdhocContractCheckReport | undefined
+  const attachAdhocChecks = options.checks !== undefined && admissionCheckSummary === undefined
+  const runCall = (layer: InstallReceiptLayer, call: ReturnType<typeof buildInstallCall>) =>
+    runStagedInstallAndVerify({
+      entryId: entry?.id ?? call.targetSource,
+      targetSource: call.targetSource,
+      installOptions: call.installOptions,
       layer,
-      status: result.status,
-      installationId: result.installationId ?? null,
-      resolvedSource: result.plan.resolvedSource,
-      stages: result.stages ?? null,
-      tools: result.tools ?? null,
-    })).digest('hex'),
-    ...(result.tools?.length ? { tools: result.tools } : {}),
-    ...(result.error === undefined ? {} : { error: result.error.slice(0, 4000) }),
-  })
+      verificationMode: call.verificationMode,
+      credentialGatedStartupDeferred: deferCredentialGatedStartup,
+      missingEnvRefs: missingRequiredEnvRefs,
+      contractCheck: attachAdhocChecks
+        ? async ({ outcome: stageOutcome, installedPath }) => {
+            adhocContractReport = await runAdhocContractCheck({
+              checksPath: options.checks!,
+              entryId: entry?.id ?? call.targetSource,
+              type: stageOutcome.plan.type,
+              installedPath,
+              role: entry?.harness?.role,
+              harness: entry?.harness,
+            })
+            return {
+              passed: adhocContractReport.passed,
+              value: adhocContractReport,
+              ...(adhocContractReport.passed
+                ? {}
+                : {
+                    detail:
+                      adhocContractReport.runtime.diagnostic
+                      ?? adhocContractReport.integration?.diagnostic
+                      ?? 'Stage 3 independent contract verification failed',
+                  }),
+            }
+          }
+        : undefined,
+    })
 
-  let outcome: Awaited<ReturnType<typeof installComponent>>
-  try {
+  const sandboxRun = await withInstallSandbox(options.sandbox, options.dryRun, async sandboxDshHome => {
+    let verified!: StagedInstallAndVerifyResult<AdhocContractCheckReport>
     if (trySystemFirst) {
-      const sysCall = buildCall('system')
+      const sysCall = buildInstallCall('system', sandboxDshHome)
       activeVerificationMode = sysCall.verificationMode
       finalTargetSource = sysCall.targetSource
       try {
-        outcome = await installComponent(sysCall.targetSource, sysCall.installOptions)
-        if (!options.dryRun && !generatedEntry && officialEntry && outcome.status !== 'installed' && outcome.status !== 'configure' && hasUsableUserFallback) {
-          systemLayerFailure = outcome.error ?? `system-layer install returned ${outcome.status}`
-          const userCall = buildCall('user', savedInstall)
+        verified = await runCall('system', sysCall)
+        if (!options.dryRun && !generatedEntry && officialEntry && verified.outcome.status !== 'installed' && verified.outcome.status !== 'configure' && hasUsableUserFallback) {
+          systemLayerFailure = redactInstallDiagnostic(verified.outcome.error ?? `system-layer install returned ${verified.outcome.status}`)
+          const userCall = buildInstallCall('user', sandboxDshHome, savedUserSpec)
           activeVerificationMode = userCall.verificationMode
           finalTargetSource = userCall.targetSource
           installLayer = 'user-fallback'
-          outcome = await installComponent(userCall.targetSource, userCall.installOptions)
+          verified = await runCall('user', userCall)
         }
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
+        const message = redactInstallDiagnostic(error)
         if (!options.dryRun && !generatedEntry && officialEntry && hasUsableUserFallback && !/already exists/i.test(message)) {
           systemLayerFailure = message
-          const userCall = buildCall('user', savedInstall)
+          const userCall = buildInstallCall('user', sandboxDshHome, savedUserSpec)
           activeVerificationMode = userCall.verificationMode
           finalTargetSource = userCall.targetSource
           installLayer = 'user-fallback'
-          outcome = await installComponent(userCall.targetSource, userCall.installOptions)
+          try {
+            verified = await runCall('user', userCall)
+          } catch (fallbackError) {
+            const fallbackMsg = redactInstallDiagnostic(fallbackError)
+            if (canAutoDemote && !/already exists/i.test(fallbackMsg) && !isTransientInstallFailure(fallbackMsg)) {
+              const demoted = await recordUserInstallDemotion({
+                entry: officialEntry!,
+                officialTrust: officialEntry!.trust,
+                reason: `system failed (${systemLayerFailure.slice(0, 250)}); user fallback failed: ${fallbackMsg.slice(0, 250)}`,
+                qa: {
+                  layer: 'user',
+                  status: 'failed',
+                  observedAt: new Date().toISOString(),
+                  verificationMode: activeVerificationMode,
+                  installation: 'failed',
+                  activation: 'not-run',
+                  startup: 'not-run',
+                  error: fallbackMsg,
+                },
+                install: savedUserSpec,
+                incrementAttempt: true,
+                autoDemoted: true,
+              }).catch(() => undefined)
+              if (demoted) {
+                throw new Error(`${fallbackMsg} (demoted to candidate in ${demoted.path}; run 'sagemed-cli install repair run ${officialEntry!.id}' or 'sagemed-cli-dev repair run ${officialEntry!.id}' to iteratively repair and restore formal)`)
+              }
+            }
+            throw fallbackError
+          }
         } else {
+          if (canAutoDemote && !/already exists/i.test(message)) {
+            if (isTransientInstallFailure(message)) {
+              process.stderr.write(`warning: transient network/timeout failure for ${officialEntry!.id}; official formal status preserved — retry directly\n`)
+            } else {
+              const demoted = await recordUserInstallDemotion({
+                entry: officialEntry!,
+                officialTrust: officialEntry!.trust,
+                reason: `system-layer install failed: ${message.slice(0, 400)}`,
+                qa: {
+                  layer: 'system',
+                  status: 'failed',
+                  observedAt: new Date().toISOString(),
+                  verificationMode: activeVerificationMode,
+                  installation: 'failed',
+                  activation: 'not-run',
+                  startup: 'not-run',
+                  error: message,
+                },
+                incrementAttempt: true,
+                autoDemoted: true,
+              }).catch(() => undefined)
+              if (demoted) {
+                throw new Error(`${message} (demoted to candidate in ${demoted.path}; run 'sagemed-cli install repair run ${officialEntry!.id}' or 'sagemed-cli-dev repair run ${officialEntry!.id}' to iteratively repair and restore formal)`)
+              }
+            }
+          }
           throw error
         }
       }
     } else {
-      const userCall = buildCall('user', savedInstall)
+      const userCall = buildInstallCall('user', sandboxDshHome, savedUserSpec)
       activeVerificationMode = userCall.verificationMode
       finalTargetSource = userCall.targetSource
-      outcome = await installComponent(userCall.targetSource, userCall.installOptions)
-    }
-  } catch (error) {
-    if (shouldAutoDemote && officialEntry !== undefined) {
-      const message = error instanceof Error ? error.message : String(error)
-      if (!/already exists/i.test(message)) {
-        const qa: UserInstallQaObservation = {
-          layer: installLayer === 'system' ? 'system' : 'user',
-          status: 'failed',
-          observedAt: new Date().toISOString(),
-          verificationMode: activeVerificationMode,
-          installation: 'failed',
-          activation: 'not-run',
-          startup: 'not-run',
-          error: message.slice(0, 4000),
+      try {
+        verified = await runCall('user', userCall)
+      } catch (error) {
+        const message = redactInstallDiagnostic(error)
+        if (canAutoDemote && !/already exists/i.test(message)) {
+          if (isTransientInstallFailure(message)) {
+            process.stderr.write(`warning: transient network/timeout failure for ${officialEntry!.id}; official formal status preserved — retry directly\n`)
+          } else {
+            const demoted = await recordUserInstallDemotion({
+              entry: officialEntry!,
+              officialTrust: officialEntry!.trust,
+              reason: `user-layer install failed: ${message.slice(0, 400)}`,
+              qa: {
+                layer: 'user',
+                status: 'failed',
+                observedAt: new Date().toISOString(),
+                verificationMode: activeVerificationMode,
+                installation: 'failed',
+                activation: 'not-run',
+                startup: 'not-run',
+                error: message,
+              },
+              ...(explicitOverrideSpec === undefined ? {} : { install: explicitOverrideSpec }),
+              incrementAttempt: true,
+              autoDemoted: true,
+            }).catch(() => undefined)
+            if (demoted) {
+              throw new Error(`${message} (demoted to candidate in ${demoted.path}; run 'sagemed-cli install repair run ${officialEntry!.id}' or 'sagemed-cli-dev repair run ${officialEntry!.id}' to iteratively repair and restore formal)`)
+            }
+          }
         }
-        const { path: overridesPath } = await recordUserInstallDemotion({
+        throw error
+      }
+    }
+    return verified
+  })
+  const { outcome, qa, transientFailure: stagedTransientFailure, stageSummary } = sandboxRun.value
+  if (adhocContractReport !== undefined && !adhocContractReport.passed) {
+    process.exitCode = 2
+  }
+
+  let autoDemoted = false
+  let autoPromoted = false
+  let transientFailure = false
+  let updatedUserOverride: UserInstallOverrideRow | undefined = userOverride
+  if (!options.dryRun && !generatedEntry && officialEntry && entry) {
+    if (outcome.status !== 'installed' && outcome.status !== 'configure') {
+      if (stagedTransientFailure) {
+        transientFailure = true
+      } else if (canAutoDemote) {
+        const redactedOutcomeError = qa.error ?? redactInstallDiagnostic(outcome.error ?? 'verification did not pass')
+        const reason = systemLayerFailure
+          ? `system install failed (${systemLayerFailure.slice(0, 250)}); user fallback returned ${outcome.status}: ${redactedOutcomeError.slice(0, 250)}`
+          : `install returned ${outcome.status}: ${redactedOutcomeError.slice(0, 400)}`
+        const demoted = await recordUserInstallDemotion({
           entry: officialEntry,
           officialTrust: officialEntry.trust,
-          reason: systemLayerFailure
-            ? `system failed (${systemLayerFailure.slice(0, 250)}); user fallback failed: ${message.slice(0, 250)}`
-            : `auto-demoted after real install failure: ${message.slice(0, 500)}`,
+          reason,
           qa,
           ...(explicitOverrideSpec === undefined ? {} : { install: explicitOverrideSpec }),
           incrementAttempt: true,
+          autoDemoted: true,
         })
-        throw new Error(`${message} (demoted to candidate in ${overridesPath}; run 'sagemed-cli-dev repair run ${officialEntry.id}' to iteratively repair and restore formal)`)
-      }
-    }
-    throw error
-  } finally {
-    for (const [k, v] of savedEnv) {
-      if (v === undefined) delete process.env[k]
-      else process.env[k] = v
-    }
-    if (sandboxRoot !== undefined) {
-      await rm(sandboxRoot, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 }).catch(() => undefined)
-    }
-  }
-  let demotedInfo: { demotedToCandidate: true; userOverridesPath: string; repairCommand: string } | undefined
-  if (!options.dryRun && !generatedEntry && officialEntry !== undefined) {
-    const qa = outcomeToQa(outcome, installLayer === 'system' ? 'system' : 'user', activeVerificationMode)
-    if (shouldAutoDemote && outcome.status !== 'installed' && outcome.status !== 'configure') {
-      const { path: overridesPath } = await recordUserInstallDemotion({
-        entry: officialEntry,
-        officialTrust: officialEntry.trust,
-        reason: `auto-demoted after install returned ${outcome.status}: ${(outcome.error ?? 'configuration required').slice(0, 500)}`,
-        qa,
-        ...(explicitOverrideSpec === undefined ? {} : { install: explicitOverrideSpec }),
-        incrementAttempt: true,
-      })
-      demotedInfo = {
-        demotedToCandidate: true,
-        userOverridesPath: overridesPath,
-        repairCommand: `sagemed-cli-dev repair run ${officialEntry.id}`,
+        updatedUserOverride = demoted.row
+        autoDemoted = true
       }
     } else if (outcome.status === 'installed' && isPassingUserInstallQa(qa) && (installLayer !== 'system' || userOverride?.trust === 'candidate')) {
+      const wasCandidate = userOverride?.trust === 'candidate'
       const promoted = await recordUserInstallPromotion({
         entry: officialEntry,
         officialTrust: officialEntry.trust,
@@ -463,38 +533,68 @@ export async function installCommand(argv: string[]): Promise<void> {
         ...(explicitOverrideSpec === undefined ? {} : { install: explicitOverrideSpec }),
         action: 'promote',
       })
-      userOverride = promoted.row
+      updatedUserOverride = promoted.row
+      if (wasCandidate) autoPromoted = true
     }
   }
+  const effectiveTrust = updatedUserOverride?.trust ?? entry?.trust
   const support = entry === undefined ? undefined : loadEntrySupport(entry)
-  if (options.json) process.stdout.write(`${JSON.stringify(entry === undefined ? outcome : { ...outcome,
+  const repairGuidance = !options.dryRun && entry !== undefined && (autoDemoted || (outcome.status !== 'installed' && outcome.status !== 'configure' && !transientFailure))
+    ? {
+        inspectCommand: `sagemed-cli install repair status ${entry.id} --json`,
+        verifyCommand: `sagemed-cli install verify ${entry.id} --json`,
+        demoteCommand: `sagemed-cli install repair demote ${entry.id} --reason "<failure reason>"`,
+        repairCommand: `sagemed-cli install repair run ${entry.id} --profile default`,
+        userOverridesPath: defaultUserInstallOverridesPath(),
+      }
+    : undefined
+  if (options.json) process.stdout.write(`${JSON.stringify(entry === undefined ? {
+    ...outcome,
+    ...(adhocContractReport === undefined ? {} : { stageSummary, contractCheck: adhocContractReport }),
+  } : { ...outcome,
     installLayer,
-    ...(sandboxRoot === undefined ? {} : { sandboxCleaned: true }),
+    ...(sandboxRun.sandboxCleaned ? { sandboxCleaned: true } : {}),
+    ...(admissionCheckSummary === undefined ? {} : { admissionCheck: admissionCheckSummary }),
+    ...(adhocContractReport === undefined ? {} : { stageSummary, contractCheck: adhocContractReport }),
+    ...(deferCredentialGatedStartup && outcome.status === 'installed' ? { credentialGatedStartupDeferred: true, missingRequiredEnvRefs } : {}),
+    ...(transientFailure ? { transientFailure: true } : {}),
+    ...(autoDemoted ? { autoDemotedToCandidate: true, demotedToCandidate: true } : {}),
+    ...(autoPromoted ? { autoPromotedToFormal: true } : {}),
     ...(systemLayerFailure === undefined ? {} : { systemLayerFailure }),
     ...(systemLayerRecord === undefined ? {} : { systemLayer: systemLayerRecord }),
     ...(support === undefined ? {} : { configuration: support.configuration, configurationGuidance: configurationGuidance(support.configuration) }),
-    ...(demotedInfo === undefined ? {} : demotedInfo),
-    ...(userOverride === undefined ? {} : { userInstallOverride: { trust: userOverride.trust, officialTrust: userOverride.officialTrust, install: userOverride.install ?? null, overridesPath: defaultUserInstallOverridesPath() } }),
-    entry: { id: entry.id, provider: entry.provider, officialTrust: officialEntry?.trust ?? entry.trust, trust: userOverride?.trust ?? entry.trust, installSource: finalTargetSource,
+    ...(repairGuidance === undefined ? {} : { repairGuidance }),
+    ...(updatedUserOverride === undefined ? {} : { userInstallOverride: { ...updatedUserOverride, install: updatedUserOverride.install ?? null, overridesPath: defaultUserInstallOverridesPath() } }),
+    entry: {
+      id: entry.id,
+      provider: entry.provider,
+      officialTrust: officialEntry?.trust ?? entry.trust,
+      effectiveTrust: effectiveTrust ?? entry.trust,
+      trust: effectiveTrust ?? entry.trust,
+      installSource: finalTargetSource,
       ...(entry.install?.requiredEnvRefs?.length ? { requiredEnvRefs: entry.install.requiredEnvRefs } : {}),
       ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
       ...(options.dryRun ? { source: { repository: entry.source.repository, revision: entry.source.revision } } : {}),
-      ...(support === undefined ? {} : { installationObservation: support.installationObservation }) },
+      ...(support === undefined ? {} : { installationObservation: support.installationObservation }),
+    },
   }, null, 2)}\n`)
   else {
-    if (entry !== undefined) process.stdout.write(`entry: ${entry.id}\nprovider: ${entry.provider}\nlayer: ${installLayer}\n`)
+    if (entry !== undefined) process.stdout.write(`entry: ${entry.id}\nprovider: ${entry.provider}\nlayer: ${installLayer} (official=${officialEntry?.trust}, effective=${effectiveTrust})\n`)
     if (systemLayerFailure !== undefined) process.stdout.write(`system-fallback-reason: ${systemLayerFailure}\n`)
     if (entry?.install?.requiredEnvRefs?.length) process.stdout.write(`required-api-env: ${entry.install.requiredEnvRefs.join(', ')}\n`)
-    if (userOverride !== undefined) process.stdout.write(`user-override: trust=${userOverride.trust} (official=${userOverride.officialTrust}; file=${defaultUserInstallOverridesPath()})\n`)
+    if (deferCredentialGatedStartup && outcome.status === 'installed') {
+      process.stdout.write(`startup: requires-credentials (missing: ${missingRequiredEnvRefs.join(', ')}) — installed and activated locally; configure these env vars before invoking at runtime\n`)
+    }
+    if (updatedUserOverride !== undefined) process.stdout.write(`user-override: trust=${updatedUserOverride.trust} (official=${updatedUserOverride.officialTrust}; file=${defaultUserInstallOverridesPath()})\n`)
     process.stdout.write(`${outcome.status}: ${outcome.plan.type} ${outcome.plan.resolvedSource}\n`)
     if (outcome.plan.profile !== undefined) process.stdout.write(`profile: ${outcome.plan.profile}\n`)
     if (outcome.installedPath !== undefined) process.stdout.write(`installed: ${outcome.installedPath}\n`)
     if (outcome.installationId !== undefined) process.stdout.write(`installation-id: ${outcome.installationId}\n`)
-    if (outcome.stages !== undefined) process.stdout.write(`verification: installation=${outcome.stages.installation.status}; activation=${outcome.stages.activation.status}; startup=${outcome.stages.startup.status}; business=${outcome.stages.business.status}\n`)
+    if (outcome.stages !== undefined) process.stdout.write(`verification: installation=${outcome.stages.installation.status}; activation=${outcome.stages.activation.status}; startup=${outcome.stages.startup.status}; business=${outcome.stages.business.status}${adhocContractReport ? `; contract=${stageSummary.stage3_contract}` : ''}\n`)
     if (outcome.status === 'configure' && outcome.error !== undefined) process.stdout.write(`configuration-required: ${outcome.error}\n`)
-    if (demotedInfo !== undefined) {
-      process.stderr.write(`demoted: ${entry!.id} marked candidate in ${demotedInfo.userOverridesPath}\n`)
-      process.stderr.write(`repair: ${demotedInfo.repairCommand}\n`)
+    if (autoDemoted) {
+      process.stderr.write(`demoted: ${entry!.id} marked candidate in ${defaultUserInstallOverridesPath()}\n`)
+      process.stderr.write(`repair: sagemed-cli install repair run ${entry!.id} (alias: sagemed-cli-dev repair run ${entry!.id})\n`)
     }
     if (support !== undefined && (outcome.status === 'configure' || options.dryRun)) {
       for (const line of configurationGuidance(support.configuration)) process.stdout.write(`${line}\n`)

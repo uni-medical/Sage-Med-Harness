@@ -4,8 +4,14 @@ import {randomUUID, createHash} from 'node:crypto'
 import {mkdir, writeFile, lstat, stat, readFile, readdir, unlink, readlink} from 'node:fs/promises'
 import type {Stats} from 'node:fs'
 import {join, resolve, basename} from 'node:path'
-import {installComponent, planInstall, type InstallOptions, type InstallOutcome} from '../../core/installer/engine/index.js'
-import {entryInstallRequest} from '../../core/catalog/entry-index.js'
+import {installComponent, planInstall, type InstallOutcome} from '../../core/installer/engine/index.js'
+import {
+  assertSecretFreeInstallSource,
+  buildEntryInstallOptions,
+  redactInstallDiagnostic,
+  runStagedInstallAndVerify,
+} from '../../core/installer/engine/install-execution.js'
+import {entryInstallRequest, type EntryInstallRequest} from '../../core/catalog/entry-index.js'
 import {generatedSkillArtifact, generatedSkillSource} from './generated-skill-install.js'
 import {GeneratedPluginVerificationError, generatedPluginArtifact, generatedPluginSource} from './generated-plugin-install.js'
 import {generatedMcpArtifact, generatedMcpSource} from './generated-mcp-install.js'
@@ -14,7 +20,7 @@ import {defaultUserInventoryRoot, saveUserInstallationCheck, type UserInstallati
 import * as userInventory from '../../core/catalog/user-inventory.js'
 import {my_logger} from '../../core/shared/my-logger.js'
 import {ConfigureRequiredError} from '../../core/installer/engine/source-fallback.js'
-import {missingIndependentCheckReason, independentCheckPolicy, runIndependentCheck, type IndependentObservation} from './user-entry-independent-check.js'
+import {missingIndependentCheckReason, independentCheckPolicy, runIndependentCheck, verifiedCommandPaths, type IndependentObservation} from './user-entry-independent-check.js'
 import {materializeUserPlugin} from './user-plugin-files.js'
 import {formalInventoryRoot, isFormalAdmission} from '../../core/catalog/formal-inventory.js'
 import {atomicWrite} from '../metaharness/store.js'
@@ -23,12 +29,8 @@ import {atomicWrite} from '../metaharness/store.js'
 const loadUserInventoryContents = userInventory.loadUserInventoryContents ?? userInventory.loadUserInventory
 export type PluginRepairStage = 'plugin-verification' | 'independent-behavior' | 'independent-integration'
 
-/** 数据：实际错误；算法：只持久化去掉当前进程凭据和控制字符的诊断，不保存密钥。 */
-export function installationDiagnostic(error: unknown): string {
-  let value = error instanceof Error ? error.message : String(error)
-  for (const [name, secret] of Object.entries(process.env)) if (/(?:KEY|TOKEN|SECRET|PASSWORD)$/.test(name) && secret && secret.length >= 8) value = value.split(secret).join('[redacted]')
-  return value.replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 4000)
-}
+/** 数据：实际错误；算法：复用统一安装验证流水线的凭据脱敏函数，不保存密钥或原始控制字符。 */
+export const installationDiagnostic = redactInstallDiagnostic
 
 /** 数据：本用户 Node 检查协议的锁 inode；算法：检查活跃进程的文件描述符，不能用隔离环境中的 PID 推断锁已释放。 */
 async function assertCheckLockClosed(identity: Stats): Promise<{nodeProcesses: number; unobservableNonNodeProcesses: number[]}> {
@@ -171,38 +173,77 @@ export async function checkUserEntryInstallations(
       try {
         const artifact = row.entry.type === 'skill' && (!row.entry.install || row.entry.install.source.startsWith('user-skill:')) ? generatedSkillArtifact(row) : undefined
         const plugin = row.entry.type === 'dsh-plugin' && (!row.entry.install || row.entry.install.source.startsWith('user-plugin:')) ? generatedPluginArtifact(row) : undefined
-        const mcp=row.entry.type==='mcp'&&row.materials.some(m=>m.source==='mcp.json')?generatedMcpArtifact(row):undefined
-        const request = artifact ? {type: 'skill' as const, source: generatedSkillSource(artifact)} : plugin ? {type: 'dsh-plugin' as const, source: generatedPluginSource(plugin)} : mcp ? {type:'mcp' as const,source:generatedMcpSource(mcp)} : entryInstallRequest(row.entry)
-        for (const [name, secret] of Object.entries(process.env)) if (/(?:KEY|TOKEN|SECRET|PASSWORD)$/.test(name) && secret && secret.length >= 8) assert(!request.source.includes(secret), 'installation source must reference credentials rather than contain their values')
+        const mcp = row.entry.type === 'mcp' && row.materials.some(m => m.source === 'mcp.json') ? generatedMcpArtifact(row) : undefined
+        const request: EntryInstallRequest = artifact
+          ? {type: 'skill', source: generatedSkillSource(artifact)}
+          : plugin
+            ? {type: 'dsh-plugin', source: generatedPluginSource(plugin)}
+            : mcp
+              ? {type: 'mcp', source: generatedMcpSource(mcp)}
+              : entryInstallRequest(row.entry)
+        assertSecretFreeInstallSource(request.source)
         check.source = request.source
         if (strict && !policy) {preconditionOnly = true; throw Error(missingIndependent)}
-        const options: InstallOptions = {...request, dshHome: home, profile: 'entry-add-check', allowUnreviewed: true, entryTrust: 'candidate', verificationMode: 'startup', configureUserPath: false, ...(artifact ? {generatedSkillArtifact: artifact} : {}), ...(plugin ? {generatedPluginArtifact: plugin} : {}),...(mcp?{generatedMcpArtifact:mcp}:{})}
+        const useProfile = request.type === 'dsh-plugin' || Boolean(artifact || plugin || mcp)
+        const {installOptions: options} = buildEntryInstallOptions({
+          resolvedSource: request.source,
+          layer: 'system',
+          entryRequest: request,
+          cliFlags: {
+            type: request.type,
+            profile: useProfile ? (request.profile ?? 'entry-add-check') : undefined,
+            allowUnreviewed: true,
+          },
+          generatedOptions: {
+            ...(artifact ? {generatedSkillArtifact: artifact} : {}),
+            ...(plugin ? {generatedPluginArtifact: plugin} : {}),
+            ...(mcp ? {generatedMcpArtifact: mcp} : {}),
+          },
+          entryTrustOverride: 'candidate',
+          explicitDshHome: home,
+          configureUserPath: false,
+          mcpValidationProfile: !useProfile && request.type === 'mcp' ? 'entry-add-check' : undefined,
+        })
         logger.info('checking', {entryId: id})
-        const plan = await services.plan(request.source, options)
-        if (!artifact && !plugin && !mcp) assert(plan.revision === row.entry.source.revision, 'installation plan does not match the declared immutable source revision')
-        outcome = await services.install(request.source, options)
-        if (outcome.status === 'configure') {check.status = 'configure'; throw Error(outcome.error ?? 'installation requires configuration')}
-        assert(outcome.status === 'installed' && outcome.installationId && outcome.installedPath && outcome.stages, 'installer did not produce an actual installation receipt')
-        assert(outcome.plan.resolvedSource === plan.resolvedSource && outcome.plan.revision === plan.revision, 'source changed between install planning and completion')
-        assert(outcome.plan.requestedSource === request.source && (outcome.stages.installation.status === 'passed' || outcome.stages.startup.status === 'passed'), 'no successful installation/startup observation')
-        const installedTools=outcome.tools ?? outcome.plan.details.tools ?? []
-        if (row.entry.type === 'mcp') assert(mcp ? mcp.launch.tools.every(t=>installedTools.includes(t)) : installedTools.includes(row.entry.sourceName ?? row.entry.selection ?? row.entry.name), 'installed MCP did not expose the declared Entry tool')
-        receiptPath = join(home, 'dsh-med', 'receipts', outcome.installationId + '.json')
-        const bytes = await readIntakeFile(receiptPath, false), receipt = JSON.parse(bytes!.toString('utf8'))
-        assert(receipt.schemaVersion === 2 && receipt.installationId === outcome.installationId && receipt.installedPath === outcome.installedPath && receipt.plan.requestedSource === request.source, 'actual installation receipt mismatch')
-        receiptSha256 = createHash('sha256').update(bytes!).digest('hex')
-        if (strict) await writeFile(join(directory,'receipt.json'),bytes!,{flag:'wx'})
-        if (policy) {
-          independentCheck = await runIndependentCheck(parent, row, outcome.installedPath, policy)
-          const result = independentCheck.integration?.passed === false ? independentCheck.integration.result : independentCheck.result
-          if (plugin && !independentCheck.passed) repairStage = independentCheck.integration ? 'independent-integration' : 'independent-behavior'
-          assert(independentCheck.passed, 'independent DSH behavior/integration check failed (exit ' + result.exitCode + '): ' + (result.stderr ? result.stderr.slice(0, 1600) : result.stdout.slice(-1600)) + '; see ' + join(root, report))
-        }
-        check.status = 'passed'; check.installationId = outcome.installationId; check.installedPath = outcome.installedPath
+        await runStagedInstallAndVerify({
+          entryId: id,
+          targetSource: request.source,
+          installOptions: options,
+          layer: 'user',
+          verificationMode: 'startup',
+          expectedPlanRevision: !artifact && !plugin && !mcp ? row.entry.source.revision : undefined,
+          strictReceipt: true,
+          expectedMcpTools: row.entry.type === 'mcp'
+            ? (mcp ? mcp.launch.tools : [row.entry.sourceName ?? row.entry.selection ?? row.entry.name])
+            : undefined,
+          services,
+          onOutcome: o => { outcome = o },
+          onDiskReceipt: async r => {
+            receiptPath = r.receiptPath
+            receiptSha256 = r.sha256
+            if (strict) await writeFile(join(directory, 'receipt.json'), r.bytes, {flag: 'wx'})
+          },
+          contractCheck: policy
+            ? async ({installedPath}) => {
+                independentCheck = await runIndependentCheck(parent, row, installedPath, policy, await verifiedCommandPaths(root, row, inventory.entries))
+                const result = independentCheck.integration?.passed === false ? independentCheck.integration.result : independentCheck.result
+                if (plugin && !independentCheck.passed) repairStage = independentCheck.integration ? 'independent-integration' : 'independent-behavior'
+                if (independentCheck.passed) return {passed: true, value: independentCheck}
+                return {
+                  passed: false,
+                  value: independentCheck,
+                  error: new assert.AssertionError({
+                    message: 'independent DSH behavior/integration check failed (exit ' + result.exitCode + '): ' + (result.stderr ? result.stderr.slice(0, 1600) : result.stdout.slice(-1600)) + '; see ' + join(root, report),
+                  }),
+                }
+              }
+            : undefined,
+        })
+        check.status = 'passed'; check.installationId = outcome!.installationId!; check.installedPath = outcome!.installedPath!
         check.reason = policy ? '原生安装、独立行为与最小集成任务通过，集成使用确定性模型适配器；真实模型与科学效果另行验证' : '实际安装检查通过；不代表业务运行或科学验证通过'
       } catch (error) {
         if (error instanceof ConfigureRequiredError) check.status = 'configure'
-        if (error instanceof GeneratedPluginVerificationError) repairStage = 'plugin-verification'
+        if (error instanceof GeneratedPluginVerificationError || (row.entry.type === 'dsh-plugin' && !preconditionOnly && !repairStage)) repairStage = 'plugin-verification'
         check.reason = installationDiagnostic(error)
       }
       const document = {_locked: false, kind: verification.diagnostic ? 'dsh-med-user-entry-diagnostic' : 'dsh-med-user-entry-install-check', ...(strict ? {admissionVersion: 2, receiptFile:'receipt.json'} : {}), entryId: id, entryVersion: row.version, status: check.status, preconditionOnly, source: check.source, checkedAt: check.checkedAt, reason: check.reason, outcome, receiptPath, receiptSha256, ...(policy ? {independentPolicy: policy} : {}), ...(independentCheck ? {independentCheck} : {}), ...(repairStage ? {repairStage} : {})}

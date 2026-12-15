@@ -14,7 +14,7 @@ export async function installedMcpTool(name: string, source: {repository: string
   return raw ? publicMcpName(serverName, raw) : undefined
 }
 
-function publicMcpName(serverName: string, raw: string) {
+export function publicMcpName(serverName: string, raw: string) {
   const joined = `mcp__${serverName}__${raw}`
   const normalized = joined.replace(/[^A-Za-z0-9_-]/g, '_')
   if (normalized === joined && joined.length <= 64) return joined

@@ -82,7 +82,7 @@ Build the repository, configure DSH and the model via `metaharness setup`, expor
 node docs/examples/metaharness/paper2plugin-repair-demo.mjs --out runs/paper2plugin-repair-demo
 ```
 
-The demo intentionally triggers a plugin self-test failure and an independent integration failure. Both cases choose `accept-with-repair` from `create review`, attach the independent check path, and invoke `create build`. It checks the default five-round cap, check-file digest, real agent-turn replay, returned Formal ID after repair, and receipt for installing into a named DSH Profile. Repair uses the configured model API, while independent integration runs a real DSH turn with deterministic model responses.
+The demo intentionally triggers a plugin self-test failure and an independent integration failure. Both cases choose `accept-with-repair` from `create review`, attach the independent check path, and invoke `create build`. It checks the default limit of ten rechecks, check-file digest, real agent-turn replay, returned Formal ID after repair, and receipt for installing into a named DSH Profile. Repair uses the configured model API, while independent integration runs a real DSH turn with deterministic model responses.
 
 Each run uses an isolated inventory and Profile. `run-*/summary.json` under the output directory summarizes the failure stage, repair rounds, model usage, and Formal Entry ID, while per-step JSON files preserve raw receipts. Exits `0` when both cases pass and `2` on failure.
 

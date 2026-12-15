@@ -17,16 +17,11 @@ export async function entryEffects(request, {inventory, native}) {
   if (!request.entry) return;
   const entry = request.entry;
   const draft = entry.id ? await native.loadEntryAddDraft(entry.id, join(inventory, 'drafts')) : null;
-  if (draft && ['submitting', 'submission-unknown'].includes(draft.status)) return {
-    status: 'recovery-required', operationPerformed: false, draftId: entry.id,
-    next: 'Inspect create history ID and reconcile the service receipt before resuming, building or revising this draft.',
-    executable: false, runtimeVerified: false,
-  };
   if (entry.accept) {
     const digest = draft.status === 'produced' ? native.entryAddAcceptanceDigest(draft) : native.entryAddReviewDigest(draft);
     assert(entry.accept === digest, 'Stale --accept digest; review the current native Entry materials and use its current review.digest');
   }
-  const submitted = draft && ['produced', 'production-incomplete'].includes(draft.status);
+  const submitted = draft?.status === 'produced';
   const admission = draft?.status === 'produced' && !entry.feedback && (entry.accept || draft.additionApprovedDigest && draft.localInventory?.status === 'added');
   const paper = entry.paper || !!draft?.paper;
   // A feedback revision always calls the configured model, even when the parent
@@ -34,7 +29,7 @@ export async function entryEffects(request, {inventory, native}) {
   const imported = entry.paper ? entry.suppliedImplementation : typeof draft?.paper?.module === 'string';
   const model = entry.searchModel || paper && !admission && !entry.accept && (!submitted || entry.feedback) &&
     (entry.feedback || !!draft?.feedback?.length || !imported);
-  request.entryEffect = admission ? 'admit' : model ? 'generate' : entry.accept && draft?.status === 'awaiting-confirmation' ? 'produce' : 'draft';
+  request.entryEffect = admission ? 'admit' : model ? 'generate' : 'draft';
   if (admission) {
     const reused = draft.receipt?.reuseEntryIds ?? [];
     const entries = draft.receipt?.entries ?? [];
@@ -53,15 +48,6 @@ export async function entryEffects(request, {inventory, native}) {
     request.modelGeneration = true;
     request.research = false;
     request.approvalReason = (entry.externalPapers ? 'Fetch open literature or public HTTPS sources and generate' : 'Generate or revise') + ' paper-derived Entries with the configured DSH-Med model service. This can incur cost.';
-  } else if (request.entryEffect === 'produce') {
-    request.research = true;
-    request.approvalReason = 'Submit exactly the reviewed frozen Entry production materials to the configured research/production service. This may incur cost. The returned Entries require a new component review before admission; it does not save an Agent.';
-  } else if (!paper && draft?.apiUrl && (entry.feedback || draft.status === 'research-needed')) {
-    // Native resume prefers saved.apiUrl, and feedback inherits parent.apiUrl.
-    // An empty API config/environment cannot make those operations offline.
-    request.entryEffect = 'research';
-    request.research = true;
-    request.approvalReason = 'Continue research using the service frozen in the draft. Resume or feedback can use its configured credential reference and incur cost. Use create history ID for a read-only view.';
   } else if (paper) {
     // Supplying reviewed code/tests captures bytes locally; it is not a paid build.
     request.research = false;

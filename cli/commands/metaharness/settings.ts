@@ -1,5 +1,6 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
+import {parseDocument} from 'yaml'
 import {join, resolve} from 'node:path'
 import {mkdir} from 'node:fs/promises'
 import {randomUUID, createHash} from 'node:crypto'
@@ -7,24 +8,42 @@ import {readIntakeFile, assertIntakePath} from '../../core/shared/fs-lock.js'
 import {atomicWrite, harnessStoreRoot} from './store.js'
 import {identifier, object, text} from './manifest.js'
 
-export interface HarnessSettings {schemaVersion: 1; runtime: string; home: string; profile: string; baseUrl: string; model: string; keyEnv: string; maxTokens: number; timeoutMs: number}
+export interface HarnessSettings {schemaVersion: 1; runtime: string; home: string; profile: string; baseUrl: string; model: string; keyEnv: string; maxTokens: number; contextWindow?: number; timeoutMs: number}
 /** 数据：部署配置；算法：保存环境变量名，不接收或保存密钥值。 */
 export function parseSettings(value: unknown): HarnessSettings {
-  const s = object(value, ['schemaVersion', 'runtime', 'home', 'profile', 'baseUrl', 'model', 'keyEnv', 'maxTokens', 'timeoutMs'])
+  const s = object(value, ['schemaVersion', 'runtime', 'home', 'profile', 'baseUrl', 'model', 'keyEnv', 'maxTokens', 'contextWindow', 'timeoutMs'])
   assert(s.schemaVersion === 1, 'invalid settings version')
   for (const key of ['runtime', 'home']) assert(resolve(text(s[key], key, 4000)) === s[key], key + ' must be absolute')
   identifier(s.profile); text(s.model, 'model', 200)
   const url = new URL(text(s.baseUrl, 'base URL', 2000))
   assert(['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash, 'invalid model URL')
   assert(typeof s.keyEnv === 'string' && /^[A-Z][A-Z0-9_]{0,99}$/.test(s.keyEnv), 'keyEnv must be an environment variable name')
-  assert(Number.isSafeInteger(s.maxTokens) && Number(s.maxTokens) >= 256 && Number(s.maxTokens) <= 65536, 'invalid maxTokens')
+  assert(Number.isSafeInteger(s.maxTokens) && Number(s.maxTokens) >= 256 && Number(s.maxTokens) <= 262144, 'invalid maxTokens')
+  if (s.contextWindow !== undefined) assert(Number.isSafeInteger(s.contextWindow) && Number(s.contextWindow) > Number(s.maxTokens)
+    && Number(s.contextWindow) <= 16_777_216, 'invalid contextWindow: must exceed maxTokens')
   assert(Number.isSafeInteger(s.timeoutMs) && (s.timeoutMs === 0 || Number(s.timeoutMs) >= 1000 && Number(s.timeoutMs) <= 3600000), 'invalid timeoutMs: use 0 for unlimited')
   return s as unknown as HarnessSettings
 }
 /** 数据：统一目录；算法：读取有界无密钥部署配置。 */
 export async function loadOptionalSettings(root?: string): Promise<HarnessSettings | undefined> {
   const bytes = await readIntakeFile(join(harnessStoreRoot(root), '_settings.json'), true, 16000)
-  return bytes === undefined ? undefined : parseSettings(JSON.parse(bytes.toString('utf8')))
+  if (bytes === undefined) return
+  const settings = parseSettings(JSON.parse(bytes.toString('utf8')))
+  if (settings.contextWindow !== undefined) return settings
+  // Older stores cannot persist a separate context window. Only inherit limits from the exact configured model.
+  const patch = await readIntakeFile(join(settings.home, 'profiles', settings.profile, 'cordis.patch.yml'), true, 2 * 1024 * 1024)
+  if (!patch) return settings
+  const doc = parseDocument(patch.toString('utf8'))
+  if (doc.errors.length) return settings
+  const rows: unknown = doc.toJS({maxAliasCount: 100})
+  if (!Array.isArray(rows)) return settings
+  const provider = rows.find(row => row?.id === 'llm-pi-ai')?.config?.providers?.['medical-model']
+  if (provider?.baseURL !== settings.baseUrl || provider.apiKeyEnv !== settings.keyEnv || !Array.isArray(provider.models)) return settings
+  const model = provider.models.find((m: {id?: unknown} | null) => m?.id === settings.model)
+  if (!model || model.contextWindow === undefined || model.maxTokens === undefined) return settings
+  // Preserve the shape and digest of stores whose profile still uses the generated default.
+  if (model.contextWindow === Math.max(131072, settings.maxTokens * 2) && model.maxTokens === settings.maxTokens) return settings
+  return parseSettings({...settings, contextWindow: model.contextWindow, maxTokens: model.maxTokens})
 }
 
 export async function loadSettings(root?: string): Promise<HarnessSettings> {
@@ -40,7 +59,59 @@ export async function saveSettings(value: HarnessSettings, root?: string) {
   return s
 }
 export interface ModelUsage {inputTokens: number; outputTokens: number; totalTokens: number; cachedInputTokens: number | null}
-const maximumModelBytes = 4 * 1024 * 1024
+const maximumModelBytes = 16 * 1024 * 1024
+
+let activeModelCalls = 0
+const modelWaitQueue: Array<() => void> = []
+function maxConcurrentModelCalls(): number {
+  const raw = Number(process.env.DSH_MED_MODEL_CONCURRENCY)
+  return Number.isSafeInteger(raw) && raw >= 1 && raw <= 32 ? raw : 4
+}
+async function withModelConcurrencySlot<T>(fn: () => Promise<T>): Promise<T> {
+  const limit = maxConcurrentModelCalls()
+  if (activeModelCalls >= limit) await new Promise<void>(resolveSlot => modelWaitQueue.push(resolveSlot))
+  activeModelCalls++
+  try {return await fn()}
+  finally {
+    activeModelCalls--
+    modelWaitQueue.shift()?.()
+  }
+}
+
+function parseRetryDelayMs(headers: Headers, attempt: number): number {
+  const retryAfter = headers.get('retry-after')?.trim()
+  if (retryAfter) {
+    const secs = Number(retryAfter)
+    if (Number.isFinite(secs) && secs > 0) return Math.min(secs * 1000, 90_000)
+    const dateMs = Date.parse(retryAfter)
+    if (Number.isFinite(dateMs) && dateMs > Date.now()) return Math.min(dateMs - Date.now(), 90_000)
+  }
+  for (const h of ['x-ratelimit-reset-requests', 'x-ratelimit-reset-tokens', 'x-ratelimit-reset']) {
+    const val = headers.get(h)?.trim()
+    if (!val) continue
+    const secs = Number(val.replace(/s$/i, ''))
+    if (Number.isFinite(secs) && secs > 0 && secs <= 300) return Math.min(secs * 1000, 90_000)
+  }
+  const base = Math.min(2000 * 2 ** Math.min(attempt - 1, 5), 60_000)
+  return Math.round(base * (0.75 + Math.random() * 0.5))
+}
+
+/** 从服务端 HTTP 400/422 错误文本中识别 max_tokens / 上下文窗口超限并自动下调输出预算，使大默认 maxTokens 跨不同模型服务端普适可用。 */
+export function negotiateSmallerMaxTokens(status: number, errorBody: string, currentMaxTokens: number): number | undefined {
+  if ((status !== 400 && status !== 422) || currentMaxTokens <= 4096) return undefined
+  if (!/max_tokens|max_completion_tokens|maximum context length|context_length|output.?token|completion.?token/i.test(errorBody)) return undefined
+  const ctxMatch = /maximum context length is (\d+)[^\d]+(?:\d+[^\d]+)?(\d+)\s+in the messages/i.exec(errorBody)
+  if (ctxMatch?.[1] && ctxMatch?.[2]) {
+    const avail = Number(ctxMatch[1]) - Number(ctxMatch[2]) - 512
+    if (avail >= 2048 && avail < currentMaxTokens) return avail
+  }
+  const rangeMatch = /(?:<=?|at most|maximum[^\d]{0,20}|between\s+\d+\s+and)\s*(\d{3,7})/i.exec(errorBody)
+  if (rangeMatch?.[1]) {
+    const cap = Number(rangeMatch[1])
+    if (Number.isSafeInteger(cap) && cap >= 1024 && cap < currentMaxTokens) return cap
+  }
+  return Math.max(4096, Math.floor(currentMaxTokens / 2))
+}
 
 /** 数据：模型响应流；算法：限制实际解压后字节数，越界立即取消读取。 */
 async function readModelResponse(response: Response): Promise<string> {
@@ -77,40 +148,75 @@ export function effectiveHarnessTimeout(configured: number, inherited = inherite
   return inherited === null ? configured : configured === 0 ? inherited : Math.min(configured, inherited)
 }
 
-export async function callHarnessModel(prompt: string, settings: HarnessSettings, root?: string): Promise<{content: string; usage: ModelUsage}> {
+export interface ModelCallOptions {temperature?: number; enableThinking?: boolean}
+
+export async function callHarnessModel(prompt: string, settings: HarnessSettings, root?: string, callOptions?: ModelCallOptions): Promise<{content: string; usage: ModelUsage}> {
   const key = process.env[settings.keyEnv]; assert(key, 'missing model credential environment variable: ' + settings.keyEnv)
+  const temperature = callOptions?.temperature ?? 0
+  assert(typeof temperature === 'number' && Number.isFinite(temperature) && temperature >= 0 && temperature <= 1.5, 'invalid model temperature')
   const timeout = effectiveHarnessTimeout(settings.timeoutMs)
   const deadline = timeout === 0 ? null : Date.now() + timeout
   const endpoint = settings.baseUrl.replace(/\/$/, '') + '/chat/completions'
-  const payload = JSON.stringify({model: settings.model, messages: [{role: 'user', content: prompt}], temperature: 0, max_tokens: settings.maxTokens, stream: false, .../^deepseek/i.test(settings.model) ? {thinking: {type: 'disabled'}} : {}})
-  const retryableStatuses = new Set([429, 502, 503, 504])
-  const maxAttempts = 4
-  let response!: Response
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const remaining = deadline === null ? 0 : deadline - Date.now()
-    if (deadline !== null && remaining <= 0) throw new Error('The operation was aborted due to timeout')
-    response = await fetch(endpoint, {method: 'POST', redirect: 'error', ...(deadline === null ? {} : {signal: AbortSignal.timeout(remaining)}), headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key}, body: payload})
-    if (response.ok) break
-    const retryAfterSec = Number(response.headers.get('retry-after'))
-    await response.body?.cancel().catch(() => undefined)
-    if (!retryableStatuses.has(response.status) || attempt === maxAttempts) break
-    const backoffMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? Math.min(retryAfterSec * 1000, 30_000) : Math.min(2000 * 2 ** (attempt - 1), 16_000)
-    if (deadline !== null && Date.now() + backoffMs >= deadline) break
-    await new Promise(resolveDelay => setTimeout(resolveDelay, backoffMs))
-  }
-  assert(response.ok, 'model request failed with HTTP ' + response.status)
-  const data = JSON.parse(await readModelResponse(response)), choice = data.choices?.[0], content = choice?.message?.content
-  const u = object(data.usage)
-  for (const key of ['prompt_tokens', 'completion_tokens', 'total_tokens']) assert(Number.isSafeInteger(u[key]) && Number(u[key]) >= 0, 'model omitted actual token usage')
-  const cached = data.usage.prompt_tokens_details?.cached_tokens ?? data.usage.prompt_cache_hit_tokens
-  const inputTokens = Number(u.prompt_tokens)
-  const cachedInputTokens = Number.isSafeInteger(cached) && cached >= 0 && cached <= inputTokens ? Number(cached) : null
-  const usage = {inputTokens, outputTokens: Number(u.completion_tokens), totalTokens: Number(u.total_tokens), cachedInputTokens}
-  const directory = join(harnessStoreRoot(root), '_model-calls'); await assertIntakePath(directory); await mkdir(directory, {recursive: true})
-  const finishReason = choice?.finish_reason
-  await atomicWrite(join(directory, randomUUID() + '.json'), JSON.stringify({model: settings.model, promptDigest: createHash('sha256').update(prompt).digest('hex'), usage, finishReason, content: content ?? null, reasoningCharacters: choice?.message?.reasoning_content?.length ?? 0, createdAt: new Date().toISOString()}, null, 2) + '\n')
-  assert(!['length', 'content_filter', 'tool_calls', 'function_call'].includes(finishReason), 'model did not complete the requested text (' + finishReason + '); response and usage are saved in _model-calls')
-  assert(typeof content === 'string' && content.trim(), 'model returned no content; finish reason: ' + finishReason + '. Actual usage is saved in _model-calls')
-  text(content, 'model content', 3 * 1024 * 1024)
-  return {content, usage}
+  const isDeepseek = /^deepseek/i.test(settings.model)
+  const retryableStatuses = new Set([408, 409, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524])
+  // 12 次带随机抖动的指数退避（总容忍窗口约 6–8 分钟），彻底吸收并发批跑时的分钟级 RPM/TPM 限流与网关瞬断。
+  const maxAttempts = 12
+  return withModelConcurrencySlot(async () => {
+    let effectiveMaxTokens = settings.maxTokens
+    let useThinking = Boolean(callOptions?.enableThinking)
+    let response!: Response
+    let rawBody = ''
+    const perAttemptCapMs = 300_000
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const remaining = deadline === null ? perAttemptCapMs : deadline - Date.now()
+      if (deadline !== null && remaining <= 0) throw new Error('The operation was aborted due to timeout')
+      const attemptTimeoutMs = Math.min(remaining, perAttemptCapMs)
+      const thinkingPatch = isDeepseek && !useThinking ? {thinking: {type: 'disabled'}} : {}
+      const payload = JSON.stringify({model: settings.model, messages: [{role: 'user', content: prompt}], temperature, max_tokens: effectiveMaxTokens, stream: false, ...thinkingPatch})
+      try {
+        response = await fetch(endpoint, {method: 'POST', redirect: 'error', signal: AbortSignal.timeout(attemptTimeoutMs), headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key}, body: payload})
+        if (response.ok) {
+          rawBody = await readModelResponse(response)
+          break
+        }
+      } catch (fetchError) {
+        const overallExpired = deadline !== null && Date.now() >= deadline - 50
+        if (overallExpired || attempt === maxAttempts) throw fetchError
+        // 超长上下文开启深度思考在非流式网关易触发反向代理空闲读超时；自动降级关闭思考以在 60-90s 内快速收敛。
+        if (useThinking) useThinking = false
+        const backoffMs = Math.round(Math.min(2000 * 2 ** Math.min(attempt - 1, 5), 45_000) * (0.75 + Math.random() * 0.5))
+        if (deadline !== null && Date.now() + backoffMs >= deadline) throw fetchError
+        await new Promise(resolveDelay => setTimeout(resolveDelay, backoffMs))
+        continue
+      }
+      const errSnippet = await readModelResponse(response).catch(() => '')
+      if (useThinking && [408, 502, 504, 524].includes(response.status)) useThinking = false
+      const smaller = negotiateSmallerMaxTokens(response.status, errSnippet, effectiveMaxTokens)
+      if (smaller !== undefined && attempt < maxAttempts) {
+        effectiveMaxTokens = smaller
+        continue
+      }
+      if (!retryableStatuses.has(response.status) || attempt === maxAttempts) {
+        assert(response.ok, 'model request failed with HTTP ' + response.status + (errSnippet ? ': ' + errSnippet.replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').replace(/[\u0000-\u001f]/g, ' ').slice(0, 240) : ''))
+      }
+      const backoffMs = parseRetryDelayMs(response.headers, attempt)
+      if (deadline !== null && Date.now() + backoffMs >= deadline) break
+      await new Promise(resolveDelay => setTimeout(resolveDelay, backoffMs))
+    }
+    assert(response.ok, 'model request failed with HTTP ' + response.status)
+    const data = JSON.parse(rawBody), choice = data.choices?.[0], content = choice?.message?.content
+    const u = object(data.usage)
+    for (const keyName of ['prompt_tokens', 'completion_tokens', 'total_tokens']) assert(Number.isSafeInteger(u[keyName]) && Number(u[keyName]) >= 0, 'model omitted actual token usage')
+    const cached = data.usage.prompt_tokens_details?.cached_tokens ?? data.usage.prompt_cache_hit_tokens
+    const inputTokens = Number(u.prompt_tokens)
+    const cachedInputTokens = Number.isSafeInteger(cached) && cached >= 0 && cached <= inputTokens ? Number(cached) : null
+    const usage = {inputTokens, outputTokens: Number(u.completion_tokens), totalTokens: Number(u.total_tokens), cachedInputTokens}
+    const directory = join(harnessStoreRoot(root), '_model-calls'); await assertIntakePath(directory); await mkdir(directory, {recursive: true})
+    const finishReason = choice?.finish_reason
+    await atomicWrite(join(directory, randomUUID() + '.json'), JSON.stringify({model: settings.model, promptDigest: createHash('sha256').update(prompt).digest('hex'), maxTokensRequested: effectiveMaxTokens, usage, finishReason, content: content ?? null, reasoningCharacters: choice?.message?.reasoning_content?.length ?? 0, createdAt: new Date().toISOString()}, null, 2) + '\n')
+    assert(!['length', 'content_filter', 'tool_calls', 'function_call'].includes(finishReason), 'model did not complete the requested text (' + finishReason + '); response and usage are saved in _model-calls')
+    assert(typeof content === 'string' && content.trim(), 'model returned no content; finish reason: ' + finishReason + '. Actual usage is saved in _model-calls')
+    text(content, 'model content', 12 * 1024 * 1024)
+    return {content, usage}
+  })
 }

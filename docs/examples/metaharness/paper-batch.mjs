@@ -4,13 +4,13 @@ import {mkdir, readFile, writeFile, rename, copyFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {dirname, resolve, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {capturePaper} from '../../dist/paper2plugin/index.js'
-import {loadSettings} from '../../dist/metaharness/settings.js'
-import {defaultUserInventoryRoot} from '../../dist/inventory/user-inventory.js'
-import {run} from '../../dist/shared/process.js'
-import {my_logger} from '../../dist/shared/my-logger.js'
+import {capturePaper} from '../../../dist/commands/create/paper2plugin/index.js'
+import {loadSettings} from '../../../dist/commands/metaharness/settings.js'
+import {defaultUserInventoryRoot} from '../../../dist/core/catalog/user-inventory.js'
+import {run} from '../../../dist/core/shared/process.js'
+import {my_logger} from '../../../dist/core/shared/my-logger.js'
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const options = new Map()
 for (let i = 2; i < process.argv.length; i += 2) {
   const key = process.argv[i], value = process.argv[i + 1]
@@ -49,12 +49,12 @@ async function processDocument(item) {
   const directory = join(out, String(item.number).padStart(2, '0'))
   await mkdir(directory, {recursive: true})
   if (!item.artifact) {
-    await save(join(directory, stage + '.json'), {number:item.number,stage,status:'source-unavailable',finishedAt:new Date().toISOString(),reason:item.status ?? 'no PDF artifact'})
+    await save(join(directory, stage + '.json'), {number:item.number,stage,status:'blocked',finishedAt:new Date().toISOString(),reason:item.status ?? 'no PDF artifact'})
     logger.warning('source_unavailable', {number:item.number}); return
   }
   assert(item.artifact.format === 'pdf' || item.artifact.path?.toLowerCase().endsWith('.pdf'), 'source must have a PDF artifact')
   const path = join(directory, stage + '.json'), prior = await readJson(path)
-  const retryable = stage === 'generate' ? prior?.error && prior.draftId : prior?.status === 'registration-blocked'
+  const retryable = stage === 'generate' ? prior?.error && prior.draftId : prior?.status === 'registration-blocked' || prior?.status === 'blocked' && prior?.registrationFailed
   const retry = options.get('--retry-failed') === 'yes' && prior?.finishedAt && retryable
   if (prior?.finishedAt && !retry) {logger.info('already_finished', {number: item.number, stage}); return}
   const attempt = (prior?.attempt ?? (prior ? 1 : 0)) + 1
@@ -90,16 +90,16 @@ async function processDocument(item) {
   await save(path, {number: item.number, stage, attempt, args, startedAt})
   logger.info('started', {number: item.number, name: item.name, stage})
   try {
-    const result = await run([process.execPath, join(repo, 'dist/dsh-med.js'), ...args], {cwd: repo, env, timeoutMs: 0, maxOutputBytes: 32 * 1024 * 1024})
+    const result = await run([process.execPath, join(repo, 'dist/bin/sagemed-cli.js'), ...args], {cwd: repo, env, timeoutMs: 0, maxOutputBytes: 32 * 1024 * 1024})
     await writeFile(join(directory, stage + '.stdout.json'), result.stdout)
     await writeFile(join(directory, stage + '.stderr.log'), result.stderr)
     let output = null
     try {output = JSON.parse(result.stdout)} catch {}
     if (output) await save(join(directory, stage + '.output.json'), output)
-    await save(path, {number: item.number, stage, attempt, args, startedAt, finishedAt: new Date().toISOString(), exitCode: result.exitCode, status: output?.status ?? 'invalid-output', draftId: output?.draft?.draftId ?? null, ready: output?.ready ?? false, mechanisms: output?.mechanisms ?? null, error: output?.error ?? null})
+    await save(path, {number: item.number, stage, attempt, args, startedAt, finishedAt: new Date().toISOString(), exitCode: result.exitCode, status: output?.status ?? 'blocked', blockedReason: output?.blockedReason, readyCount: output?.readyCount, totalCount: output?.totalCount, registrationFailed: output?.draft?.localInventory?.status === 'registration-blocked', draftId: output?.draft?.draftId ?? null, ready: output?.ready ?? false, mechanisms: output?.mechanisms ?? null, error: output?.error ?? null})
     logger.info('finished', {number: item.number, stage, exitCode: result.exitCode, status: output?.status})
   } catch (error) {
-    await save(path, {number: item.number, stage, args, startedAt, finishedAt: new Date().toISOString(), error: error.message.replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]')})
+    await save(path, {number: item.number, stage, args, startedAt, finishedAt: new Date().toISOString(), status: 'blocked', error: error.message.replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]')})
     logger.warning('failed', {number: item.number, stage})
   }
 }

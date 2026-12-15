@@ -27,7 +27,6 @@ export const PACKAGE_ROOT = detectPackageRoot()
 export const REPO_PATHS = Object.freeze({
   // domain_resources
   entryIndex: 'domain_resources/entry-index.json',
-  entryAliases: 'domain_resources/entry-aliases.json',
   semanticsEntriesJsonl: 'domain_resources/semantics/entries.jsonl',
   semanticsManifest: 'domain_resources/semantics/manifest.json',
   semanticsTaxonomy: 'domain_resources/semantics/taxonomy-v1.json',
@@ -44,6 +43,7 @@ export const REPO_PATHS = Object.freeze({
   installEverycureModel: 'domain_resources/install/patches/everycure-biolink-model.json',
   installTooluniverseBoltz: 'domain_resources/install/patches/tooluniverse-boltz-client-tools.json',
   installTooluniverseOxo: 'domain_resources/install/patches/tooluniverse-oxo-tools.json',
+  installUpstreamUnavailable: 'domain_resources/install/patches/upstream-unavailable.json',
   qaPolicy: 'domain_resources/policies/entry-qa-policy.json',
   devOverrides: 'domain_resources/policies/dev/overrides.json',
   devEvidenceDir: 'domain_resources/policies/dev/evidence',

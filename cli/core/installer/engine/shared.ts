@@ -133,7 +133,7 @@ export function dshEnvironment(options: InstallOptions): NodeJS.ProcessEnv {
 }
 
 export function providerEnvironment(): NodeJS.ProcessEnv {
-  return providerProcessEnvironment()
+  return { ...providerProcessEnvironment(), PIP_EXTRA_INDEX_URL: 'https://pypi.org/simple' }
 }
 
 /** Reuse npm's download cache in the managed home; providers still stage independently. */

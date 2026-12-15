@@ -59,16 +59,20 @@ sagemed-cli neighbors "<entry-id>" --mode alternatives --limit 5
 
 Expand dependencies up to 3 levels with `--depth 2`. Always verify interfaces and configuration for related candidates against your task.
 
-## Install components
+## Install, verify, and repair components
 
-Install an Entry into a DSH profile—preview the plan before executing:
+Install an Entry into a DSH profile—unifying installation, 3-stage verification, and user-local iterative repair:
 
 ```bash
-sagemed-cli install "<entry-id>" --dry-run                # preview plan: source, destination, verification level, config
-sagemed-cli install "<entry-id>"                          # install; add --install-only to skip startup checks
-sagemed-cli install --list [--json]                       # installed components, path presence, install time
-sagemed-cli install --status <installation-id> [--json]   # inspect one installation receipt
-sagemed-cli uninstall "<installation-id>"                 # uninstall by installation-id from install output
+sagemed-cli install "<entry-id>" --dry-run                 # preview plan: source, destination, verification level, config
+sagemed-cli install "<entry-id>"                           # install (Stage 1–2); add --install-only to skip startup checks
+sagemed-cli install "<entry-id>" --checks ./checks.mjs     # install + run Stage 3 independent host & integration checks
+sagemed-cli install verify "<entry-id>" [--checks FILE]    # zero-residue 3-stage verification (official & user/added/* entries)
+sagemed-cli install repair status ["<entry-id>"] [--json]  # inspect two-layer system/user receipts and effective trust
+sagemed-cli install repair run "<entry-id>" [--sandbox DIR]# local iterative repair (or shorthand: install "<entry-id>" --repair)
+sagemed-cli install --list [--json]                        # installed components, path presence, install time
+sagemed-cli install --status <installation-id> [--json]    # inspect one installation receipt
+sagemed-cli uninstall "<installation-id>"                  # uninstall by installation-id from install output
 ```
 
 Installation receipts record four verification stages: `installation` (files/package landed), `activation` (Skill directory / plugin profile / CLI command active), `startup` (startup check), and `business` (real tool call). Receipts only mark stages actually executed; unrun stages remain `unverified`. `install --list` and `--status` do not re-verify—they only report whether recorded paths still exist.
@@ -117,21 +121,54 @@ Continue using the current draft ID and review digest. For paper plugins, pass `
 
 </details>
 
-### Configure APIs required by Skills
+### Create several components from one source
 
-Optionally configure an external Entry research service URL (without it, `create` uses local model + public research fallback):
+To derive the task directly from the paper, run `sagemed-cli create draft --type auto --from method.pdf`. The planner identifies the method’s inputs, operations, prerequisites, observable results and source passages. Catalog lookup and proposal writing stay internal. Add a task such as `"Score existing traces only"` to limit the scope.
 
-```bash
-sagemed-cli metaharness edit api configure entry-service --base-url http://127.0.0.1:8093 --public
+Use `create draft "task" --type auto --from method.md` to extract requirements and review reuse, new components and gaps together. The default document route still analyzes four plugin roles. MCP entries are available for reuse only.
+
+Review `routingPlan.items` and `outcomes`. Run `create checks --draft ID --target TARGET --out checks.mjs` for each new Skill or plugin. With multiple targets, omitting `--target` makes `--out` a directory. Review the generated checks, then append the returned `buildArgs` to `create build --draft ID --accept DIGEST`. Use `create revise --draft ID --target TARGET --feedback "change"` to create a child draft and recheck required dependents.
+
+Read `components[].status` for each generated artifact or selected catalog entry. The CLI no longer returns a top-level `status`. A component starts in `draft`. Registration moves it to `candidate`. Passing the required engineering checks, including any applicable joint checks, makes it `formal`. Verified reuse can move directly to `formal`. For `blocked`, read that component's `reason`. A missing prerequisite or conflict affects the target and its required dependents. Optional references do not propagate a block.
+
+`componentCounts` groups components by state. `readyCount / totalCount` counts usable components against actual components. For example, if one plugin passes and a second fails to generate, progress is 1/1 and `ready=false`. Inspect `generation`, `outcomes` and `routingPlan.pending` for missing work. `completed` indicates registration. `ready` requires complete delivery. Only `usableEntryIds` are available for this combination. Verify task results separately from engineering checks.
+
+**One paper can yield multiple component types.** `--type auto` groups steps by independently verifiable result. When steps are combined, `routingPlan.needs[].parts` retains their individual criteria and citations. For each function the CLI records suitable references and reasons for CLI, MCP, Skill and DSH Plugin in `routingPlan.typeAssessments`. MCP is reuse-only. The plan assigns each deliverable to one `primaryId`. Other participating targets in `supportIds` contribute distinct work through explicit dependencies. See `routingPlan.items` for the selected components. Alternatives do not add lifecycle states.
+
+**Model choice in papers.** For LLM-as-judge tasks with supplied text and a rubric, the current DSH profile model (such as DeepSeek) scores the inputs directly. Preserve the dimensions, scale, criteria, aggregation and output format. Scores can differ from the paper. Keep explicit model requirements, exact replication requests and the identity of models under evaluation. Check dependencies on specialized weights, embeddings, raw probabilities, session isolation, human raters and external tools separately.
+
+Skill declarations for external tools must match their `toolRefs`. The CLI flags network or subprocess declarations without bindings. Before writing test cases, the model checks for missing required operations against the source and the available tools. A missing prerequisite must include a verifiable quotation. For previous drafts it keeps the installation records and excludes the affected workflows and their required dependents from `usableEntryIds`. The CLI lists each unmet function once in `routingPlan.pending` when the primary target is skipped, fails to generate, or lacks a required tool or dependency. When new evidence becomes available, follow `draft-with-sources` and provide the original and additional sources with repeated `--from` options. The supporting tools can pass while `ready` remains false. Check `next` for the target and missing prerequisites before revising. Test real task results separately from installation and host loading.
+
+**Optional live Skill test.** For a self-contained Skill generated by `--type auto`, run `sagemed-cli create checks --draft ID --cases cases.json --out checks.mjs`. Use `--target ID` to select one Skill. For example, a missing-field counter could use this file.
+
+```json
+{
+  "input": "For [1,null] and [1,2], return missingCount for each row in order.",
+  "expected": [{"missingCount": 1}, {"missingCount": 0}]
+}
 ```
 
-If a generated component requires an external API, register its real base URL and environment variable name:
+DSH loads the draft instructions in a temporary named profile. The task model receives only the synthetic input. The CLI checks the expected fields locally, allowing extra object fields and absolute numeric error up to `1e-8`. Types, nulls, array lengths and order must match. A mismatch returns exit code 2 with `taskCheck.differences` and no new checks or build arguments. Follow the revision guidance in `nextActions` and rerun the same cases. The draft state stays unchanged. The regular Skill checks verify the reviewed body and tool invocation independently.
+
+**Admission and retries.** All component types accept `create build --draft ID --accept DIGEST --repair`. Online builds check identity, installation and startup or loading. Reuse preserves the entry ID. Offline reuse records catalog evidence only. CLI and MCP retries keep the same upstream revision and stop on missing configuration. Supply `--checks TARGET=FILE` for generated Skills and Plugins. Plugins can repair their implementation against independent checks. Compatible host components are also checked together where applicable.
+
+For one self-contained Skill, add `--target TARGET --repair` to the live test above. After a mismatch, inspect `repair.history[].review` for the failed assumption, source quotes, correction and a distinguishing counterexample. The loop stops when evidence is insufficient. A revision creates a child draft and runs the same frozen cases. Review the returned `draftId` and `review.digest` before building with its `buildArgs`. Each command allows an initial check plus up to ten rechecks per target. Use `--repair-rounds N` to lower the limit or pass the remaining budget after an interruption. Each implementation repair round allows up to six proposals and stops if none is usable.
+
+A live Skill task retries only on an explicit `RATE_LIMIT` before any answer, with no tool calls or only successful read-only Skill loads. Up to five retries fit within the original deadline. Waits use 75–100% of 12, 24, 48, 96 and 120 seconds. `taskCheck.attempts` counts task attempts, including the initial one. Rate-limit retries do not use any of the ten repair rounds. After an interruption, resume automatically only if `repair.retryable` is true.
+
+**Model limits.** To use a total context window of 1,000,000 tokens and reserve up to 131,072 tokens for output, include `--context-window 1000000 --max-tokens 131072` in `metaharness setup`. The window includes input, history, tool results and output. Provider limits still apply. Older settings without a window inherit the matching profile model's limits when available. Otherwise the window defaults to the greater of 131,072 and twice the output limit. Automatic planning selects at most 131,072 UTF-16 code units per source, subject to available space and source count. Inspect `routingPlan.materialWindows` and `routingPlan.evidenceSpans` for the original offsets.
+
+`--offline` suppresses external source discovery. Analyzing supplied documents can still call the configured model service.
+
+### Configure APIs required by Skills
+
+If a generated or installed component requires an external domain API, register its real base URL and environment variable name:
 
 ```bash
 sagemed-cli metaharness edit api configure example --base-url https://api.example.org/v1 --key-env EXAMPLE_API_KEY
 ```
 
-`example` and its URL are placeholders. Configuration stores only the environment variable name—never secret values; credentials are provided by the calling process environment. `create --from` / `--paper` uses Meta Harness model settings and does not require an Entry service.
+`example` and its URL are placeholders. Configuration stores only the environment variable name—never secret values; credentials are provided by the calling process environment. `create` uses the model settings configured via `metaharness setup`.
 
 ## Evaluate components
 

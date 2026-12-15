@@ -820,7 +820,8 @@ export async function resolveMcpImports(root,selections=[],parseYaml) {
       || ['borzoi','compass','chrombpnet','boltz','enformer','tangram','scanvi','cell2location','singler','slingshot','monocle3'].includes(reviewedToolUniverseDataPlan(record.data.plan)?.id)
     const config = useNativeStartupTimeout
       ? {...snapshot.config,startupTimeoutMs:process.platform==='win32'?240_000:120_000} : snapshot.config
-    results.push({...snapshot,config,...(credentials?{credentials}:{}),operationId:selected.operationId})
+    const catalogReviewed = record.data.plan?.verification === 'catalog-reviewed' && !record.data.plan?.requiresAllowUnreviewed
+    results.push({...snapshot,config,...(credentials?{credentials}:{}),catalogReviewed,operationId:selected.operationId})
   }
   return results
 }

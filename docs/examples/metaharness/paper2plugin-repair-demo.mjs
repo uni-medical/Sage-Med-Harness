@@ -4,16 +4,16 @@ import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
-import {installationDiagnostic} from '../../dist/authoring/user-entry-install-check.js'
-import {assertIntakePath, intakeHash, readIntakeFile} from '../../dist/entry/entry-intake-state.js'
-import {loadSettings, parseSettings} from '../../dist/metaharness/settings.js'
-import {atomicWrite} from '../../dist/metaharness/store.js'
-import {run} from '../../dist/shared/process.js'
+import {installationDiagnostic} from '../../../dist/commands/create/user-entry-install-check.js'
+import {assertIntakePath, intakeHash, readIntakeFile} from '../../../dist/core/shared/fs-lock.js'
+import {loadSettings, parseSettings} from '../../../dist/commands/metaharness/settings.js'
+import {atomicWrite} from '../../../dist/commands/metaharness/store.js'
+import {run} from '../../../dist/core/shared/process.js'
 
 const {values} = parseArgs({options: {out: {type: 'string'}, settings: {type: 'string'}}})
-assert(values.out, 'Usage: node examples/metaharness/paper2plugin-repair-demo.mjs --out DIRECTORY [--settings FILE]')
-const repo = fileURLToPath(new URL('../../', import.meta.url))
-const fixture = (...parts) => join(repo, 'examples', 'metaharness', 'context', ...parts)
+assert(values.out, 'Usage: node docs/examples/metaharness/paper2plugin-repair-demo.mjs --out DIRECTORY [--settings FILE]')
+const repo = fileURLToPath(new URL('../../../', import.meta.url))
+const fixture = (...parts) => join(repo, 'docs', 'examples', 'metaharness', 'context', ...parts)
 const settings = values.settings ? parseSettings(JSON.parse((await readIntakeFile(resolve(values.settings), false, 16000)).toString('utf8'))) : await loadSettings()
 assert(process.env[settings.keyEnv], 'Export the configured model credential variable: ' + settings.keyEnv)
 
@@ -27,7 +27,7 @@ const env = {...process.env, DSH_HOME: home, DSH_MED_METAHARNESS_HOME: join(outp
 const save = (path, data) => atomicWrite(path, JSON.stringify(data, null, 2) + '\n')
 
 async function step(directory, name, args) {
-  const result = await run([process.execPath, join(repo, 'dist/dsh-med.js'), ...args], {cwd: directory, env, timeoutMs: 0, maxOutputBytes: 32 * 1024 * 1024})
+  const result = await run([process.execPath, join(repo, 'dist/bin/sagemed-cli.js'), ...args], {cwd: directory, env, timeoutMs: 0, maxOutputBytes: 32 * 1024 * 1024})
   const reportPath = join(directory, name + '.json')
   const diagnostic = installationDiagnostic(result.stderr)
   let data
@@ -63,7 +63,7 @@ async function verifyCase(example) {
     }
     const draft = await step(directory, 'draft', ['create', 'draft', '验证 DSH 证据上下文的真实修复 ' + example.name,
       '--paper', example.paper, '--role', 'contextMemory', '--module', implementation, '--tests', fixture('tests.mjs')])
-    assert.equal(draft.data.status, 'review-required', 'draft did not reach review; see ' + draft.reportPath)
+    assert.equal(draft.data.status, 'draft', 'draft did not reach review; see ' + draft.reportPath)
     const review = await step(directory, 'review', ['create', 'review', '--draft', draft.data.draft.draftId])
     assert.equal(review.data.review.digest, draft.data.review.digest, 'review changed the frozen draft digest')
     const action = review.data.nextActions.find(item => item.action === 'accept-with-repair')
@@ -74,13 +74,13 @@ async function verifyCase(example) {
     observation.candidateEntryId = candidate
     const repair = build.data.repairs?.[0]
     observation.maxRounds = repair?.maxRounds
-    observation.rounds = repair?.rounds?.length ?? 0
+    observation.rounds = repair?.actualRechecks ?? 0
     observation.modelUsage = repair?.rounds?.flatMap(round => round.usage ? [round.usage] : []) ?? []
     observation.repairReport = repair?.reportPath
     observation.repairStatus = repair?.status
     observation.repairReason = repair?.reason
     assert.equal(repair?.rounds?.[0]?.stage, example.failureStage, 'expected admission failure was not observed; see ' + build.reportPath)
-    assert.equal(repair.maxRounds, 5, 'default repair limit must be five rounds')
+    assert.equal(repair.maxRounds, 10, 'default repair limit must be ten rechecks')
     assert(build.exitCode === 0 && build.data.ready, 'repair did not reach Formal (' + (repair.reason ?? repair.status) + '); see ' + build.reportPath)
     assert(observation.modelUsage.some(usage => usage.totalTokens > 0), 'missing actual repair model usage')
 

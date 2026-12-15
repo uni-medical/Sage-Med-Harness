@@ -1,7 +1,7 @@
 // LOCKED: false
 import {cp, mkdtemp, mkdir, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {delimiter, join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {run} from '../../core/shared/process.js'
 import type assert from 'node:assert/strict'
@@ -51,7 +51,7 @@ export async function assertNativeAgentHandle(value: any, registry: any, asserti
 }
 
 /** 数据：固定插件与原生运行时；算法：独立启动真实 DSH Profile，以实际服务执行机制断言，始终清理临时宿主。 */
-export async function probeGeneratedMechanism(directory: string, modules: string, independent?: {path: string; entryId: string; role: string; phase?: 'runtime' | 'integration'; type?: 'dsh-plugin' | 'skill' | 'mcp'}, harness?: EntryHarness) {
+export async function probeGeneratedMechanism(directory: string, modules: string, independent?: {path: string; entryId: string; role: string; phase?: 'runtime' | 'integration'; commandPaths?: string[]; type?: 'dsh-plugin' | 'skill' | 'mcp'}, harness?: EntryHarness) {
   const home = await mkdtemp(join(tmpdir(), 'med-mechanism-'))
   try {
     const profile = join(home, 'profiles', 'probe')
@@ -62,6 +62,7 @@ export async function probeGeneratedMechanism(directory: string, modules: string
     const moduleUrl = (name: string) => pathToFileURL(join(modules, '@deepseek-ai', name, 'lib', 'index.js')).href
     const script = `
       import assert from 'node:assert/strict';
+      import {readFileSync} from 'node:fs';
       const {runProfile} = await import(${JSON.stringify(pathToFileURL(join(modules, '@deepseek-ai/dsh/lib/profile-boot.js')).href)});
       const {createLaunchEnvironmentSnapshot} = await import(${JSON.stringify(moduleUrl('dsh-launch-environment'))});
       const app = await runProfile({environment:createLaunchEnvironmentSnapshot([{source:'process',values:process.env}]), profile:'probe', patchFiles:${JSON.stringify(independent?.type === 'skill' ? [] : [independent?.type==='mcp'?directory:join(directory, 'cordis.patch.yml')])}, args:[]});
@@ -86,7 +87,34 @@ export async function probeGeneratedMechanism(directory: string, modules: string
         };
         return value && typeof value === 'object' && !path ? observe(value, label) : value;
       }});
-      const check = new Proxy(assert, {apply(target,self,args){count++;return Reflect.apply(target,self,args)},get(target,key){const value=Reflect.get(target,key);return typeof value==='function'? (...args)=>{count++;return Reflect.apply(value,target,args)}:value}});
+      // 经 Proxy 转发的 assert.ok 无消息时，Node 只能显示 Reflect.apply(...)。补充检查文件中实际失败的断言源码行，供修复诊断。
+      const annotate = (error) => {
+        try {
+          if (!error || error.code !== 'ERR_ASSERTION' || error.dshMedAnnotated) return error;
+          error.dshMedAnnotated = true;
+          for (const line of String(error.stack || '').split('\\n')) {
+            if (line.includes('[eval') || line.includes('node:')) continue;
+            const m = /(file:[^\\s)]+?):(\\d+):(\\d+)/.exec(line);
+            if (!m) continue;
+            const source = readFileSync(new URL(m[1]), 'utf8').split('\\n')[Number(m[2]) - 1];
+            if (source !== undefined) {
+              const note = '\\n    failing check line ' + m[2] + ': ' + source.trim().slice(0, 300);
+              error.message += note;
+              if (typeof error.stack === 'string') error.stack = error.stack.replace(/\\n    at /, note + '\\n    at ');
+            }
+            break;
+          }
+        } catch {}
+        return error;
+      };
+      const guarded = (fn, self, args) => {
+        count++;
+        try {
+          const out = Reflect.apply(fn, self, args);
+          return out && typeof out.then === 'function' ? out.catch(error => {throw annotate(error)}) : out;
+        } catch (error) {throw annotate(error)}
+      };
+      const check = new Proxy(assert, {apply(target,self,args){return guarded(target,self,args)},get(target,key){const value=Reflect.get(target,key);return typeof value==='function'? (...args)=>guarded(value,target,args):value}});
       let exitCode = 0;
       try {
         ${harness?.replaces?.includes('@deepseek-ai/dsh-agent-loop') ? `
@@ -131,6 +159,6 @@ export async function probeGeneratedMechanism(directory: string, modules: string
       finally {await app.shutdown.shutdown(exitCode)}
     `
     const electronNode = process.env.ELECTRON_RUN_AS_NODE === '1' || 'electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {}
-    return await run([process.execPath, '--input-type=module', '-e', script], {cwd: home, env: {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1', ...electronNode}, timeoutMs: 120000, maxOutputBytes: 2 * 1024 * 1024})
+    return await run([process.execPath, '--input-type=module', '-e', script], {cwd: home, env: {PATH: [...independent?.commandPaths ?? [], process.env.PATH].filter(Boolean).join(delimiter), LANG: 'C.UTF-8', DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1', ...electronNode}, timeoutMs: 120000, maxOutputBytes: 2 * 1024 * 1024})
   } finally {await rm(home, {recursive: true, force: true})}
 }

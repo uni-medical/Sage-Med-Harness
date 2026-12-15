@@ -1,11 +1,11 @@
 // LOCKED: false
-import {dirname, resolve} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {resolve} from 'node:path'
 import {access} from 'node:fs/promises'
 import {editEntry, parseEntryEditPatch} from '../../core/catalog/entry-edit-policy.js'
 import {run} from '../../core/shared/process.js'
 import {PACKAGE_ROOT} from '../../core/shared/paths.js'
 import {addUserEntries, type UserEntry} from '../../core/catalog/user-inventory.js'
+import {completedReuse, verifyWithRecovery} from './paper2plugin/admission-loop.js'
 import {checkUserEntryInstallations, installationDiagnostic} from './user-entry-install-check.js'
 
 export const entryEditHelp = `dsh-med metaharness edit：Entry 编辑与 API 配置
@@ -29,38 +29,6 @@ export const entryEditFullHelp = `${entryEditHelp}
 
 API 配置只保存地址与密钥环境变量名；公开 API 使用 --public。
 `
-/** 数据：原 API 地址；算法：统一验证预览和提交的服务地址，不发送请求。 */
-export function originalEntryApiUrl(base: string): URL {
-  const url = new URL(base)
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/' || (url.protocol === 'http:' && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))) throw Error('Entry API requires an HTTPS origin or loopback HTTP origin without embedded credentials')
-  return url
-}
-
-/** 数据：原 HTTP API 地址与显式请求；算法：复用 produce/promote/available 协议，不复制生产和准入逻辑。 */
-export async function callOriginalEntryApi(base: string, action: 'produce' | 'promote' | 'available' | 'research', input?: unknown, token?: string): Promise<unknown> {
-  const url = originalEntryApiUrl(base)
-  url.pathname = '/entries/' + action
-  let response: Response
-  // 数据：研究之间可能有较长的本地检索；算法：请求完成即关闭连接，避免同步检索后复用已过期的空闲连接，不自动重发生产。
-  try {response = await fetch(url, {method: action === 'available' ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(300_000), headers: {'content-type': 'application/json', connection: 'close', ...(token ? {authorization: 'Bearer ' + token} : {})}, ...(action === 'available' ? {} : {body: JSON.stringify(action === 'produce' || action === 'research' ? {input} : {stable_id: input})})})}
-  catch (error) {
-    const details: string[] = []
-    for (let current = error, depth = 0; current instanceof Error && depth < 4; current = current.cause, depth++) details.push(((current as Error & {code?: string}).code ?? current.name) + ': ' + current.message)
-    const message = details.join('；').replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').replace(/[\x00-\x1f]/g, ' ').slice(0, 1000)
-    throw new Error('Entry 服务连接失败（' + url.origin + '，' + action + '）：' + message, {cause: error})
-  }
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({})) as {error?: string}
-    throw Error('Entry API HTTP ' + response.status + (typeof detail.error === 'string' ? ': ' + detail.error.replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').replace(/[\x00-\x1f]/g, ' ').slice(0, 400) : ''))
-  }
-  const text = await response.text()
-  if (text.length > 16 * 1024 * 1024) throw Error('Entry API response exceeds 16 MiB')
-  let value: unknown
-  try {value = JSON.parse(text)} catch {throw new Error('Entry 服务返回非 JSON（' + action + '，HTTP ' + response.status + '）')}
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('invalid Entry API response')
-  return value
-}
-
 /** 数据：Entry 操作、ID 与展示字段；算法：update 无字段时只读当前值，有字段时写入旁路策略并自动记录操作。 */
 export async function entryEditCommand(args: string[]): Promise<void> {
   if (!args.length || args.length === 1 && ['--help','-h','--help-all'].includes(args[0]!)) {process.stdout.write(args[0] === '--help-all' || args[1] === '--help-all' ? entryEditFullHelp : entryEditHelp);return}
@@ -91,7 +59,7 @@ export async function entryEditCommand(args: string[]): Promise<void> {
   process.stdout.write(process.stdout.isTTY ? `已${action === 'update' ? '修改' : action === 'exclude' ? '取消搜索' : '恢复搜索'}：${ids[0]}\n` : JSON.stringify(result,null,2)+'\n')
 }
 
-/** 数据：catalog 维护参数；算法：仅转发晋级与恢复，不承接日常编辑。 */
+/** 数据：catalog 维护参数；算法：仅承接本地 intake 工作区恢复，不维护外部生产服务。 */
 export async function entryMaintenanceCommand(args: string[]): Promise<void> {
   const [action,...rest] = args, options = new Map<string,string>(), positional: string[] = []; let apply = false
   for (let index = 0; index < rest.length; index++) {
@@ -99,14 +67,11 @@ export async function entryMaintenanceCommand(args: string[]): Promise<void> {
     if (key === '--json') continue
     if (key === '--apply') {if (apply) throw Error('duplicate --apply'); apply = true;continue}
     if (!key.startsWith('--')) {positional.push(key);continue}
-    if (!['--workspace','--intake-cli','--api-url','--token-env','--id'].includes(key) || options.has(key)) throw Error('unknown or duplicate maintenance option: ' + key)
+    if (!['--workspace','--intake-cli'].includes(key) || options.has(key)) throw Error('unknown or duplicate maintenance option: ' + key)
     const value = rest[++index];if (!value || value.startsWith('--')) throw Error(key + ' requires a value');options.set(key,value)
   }
   const required = (key: string): string => {const value = options.get(key);if (!value) throw Error('requires ' + key);return value}
-  const allowed = (keys: string[]) => {for (const key of options.keys()) if (!keys.includes(key)) throw Error(String(action) + ' does not accept ' + key)}
-  let result: unknown
   if (action === 'recover') {
-    allowed(['--workspace','--intake-cli'])
     if (!apply || positional.length) throw Error('recover requires --apply and --workspace')
     const intakeCli = options.get('--intake-cli')
     if (!intakeCli) throw Error('recover requires --intake-cli pointing at the original intake CLI')
@@ -115,14 +80,7 @@ export async function entryMaintenanceCommand(args: string[]): Promise<void> {
     const outcome = await run([process.execPath,entry,'recover','--workspace',required('--workspace')],{cwd:process.cwd(),timeoutMs:300000,maxOutputBytes:64*1024*1024})
     process.stdout.write(outcome.stdout);process.stderr.write(outcome.stderr);process.exitCode=outcome.exitCode;return
   }
-  if (action === 'promote') {
-    allowed(['--api-url','--token-env','--id'])
-    if (apply || positional.length) throw Error('API maintenance does not accept --apply or positional values')
-    const token = options.get('--token-env')
-    if (token && (!/^[A-Z][A-Z0-9_]*$/.test(token) || !process.env[token])) throw Error('token environment reference is invalid or unset')
-    result = await callOriginalEntryApi(required('--api-url'),action,required('--id'),token ? process.env[token] : undefined)
-  } else throw Error('unknown maintenance operation')
-  process.stdout.write(JSON.stringify(result,null,2)+'\n')
+  throw Error('unknown maintenance operation')
 }
 
 /** 数据：新增操作回执；算法：仅把实际用户集合登记成功且有 Entry ID 的结果判为完成。 */
@@ -136,8 +94,30 @@ export function entryAddResult(raw: unknown): Record<string, unknown> & {complet
   return {...result, completed, added, reused, next}
 }
 
-/** 数据：已返回的生产回执和冻结材料；算法：只追加本地用户集合，登记失败保留明确状态，重试登记不重复调用生产 API。 */
-export async function registerProducedEntries(receipt: unknown, materials?: unknown, origin: UserEntry['origin'] = 'production-api', admissionChecks?: Buffer) {
+// The catalog snapshot establishes identity. Online builds must also observe the selected runtime.
+export async function verifyReuse(id: string, rounds: number, offline = false) {
+  if (offline || process.env.DSH_MED_OFFLINE === '1') {
+    return {passed:true, verification:{source:'catalog' as const, actualRechecks:0, failures:[] as string[]}}
+  }
+  const {verifyOfficialCatalogEntries, runEntryChecks} = await import('../install/install-verify-cli.js')
+  const result = await verifyWithRecovery(rounds, async () => {
+    if (id.includes(':user/added/')) {
+      const checked = await runEntryChecks([id])
+      return {passed:checked.ready && checked.checks[0]?.trust === 'formal', reason:checked.interrupted[0]?.reason || checked.checks[0]?.check.reason}
+    }
+    const checked = await verifyOfficialCatalogEntries([id], {installOnly:false, diagnostic:false})
+    const row = checked.checks[0]
+    return {passed:checked.passed && row?.effectiveTrust === 'formal' && completedReuse(row.stageSummary), stages:row?.stageSummary,
+      reason:checked.interrupted[0]?.reason || (row?.qa as {error?:string} | undefined)?.error ||
+        (row?.stageSummary.stage2_probe === 'requires-credentials' ? '缺少必要配置，启动验证尚未完成' : undefined)}
+  }, result => result.passed ? undefined : result.reason || '复用组件安装或启动检查未通过')
+  return {passed:result.value.passed, verification:{source:'installation' as const,
+    actualRechecks:result.actualRechecks, failures:result.failures,
+    ...('stages' in result.value && result.value.stages ? {stages:result.value.stages} : {})}}
+}
+
+/** 数据：已生成的组件回执和冻结材料；算法：只追加本地用户集合，登记失败保留明确状态，重试登记不重复生成。 */
+export async function registerProducedEntries(receipt: unknown, materials?: unknown, origin: UserEntry['origin'] = 'paper', admissionChecks?: Buffer | Map<string, Buffer>, rounds = 0, offline = false) {
   try {
     const reuse = (receipt as {reuseEntryIds?: unknown})?.reuseEntryIds
     if (reuse !== undefined) {
@@ -147,16 +127,32 @@ export async function registerProducedEntries(receipt: unknown, materials?: unkn
       const snapshot = await (await import('../search/search-cli.js')).loadSearchSnapshot()
       if (!snapshot.entries.some(entry => entry.id === reuse[0] && entry.trust === 'formal' && entry.searchable && !entry.planned)) throw Error('reused Entry is no longer searchable Formal')
       await snapshot.assertCurrent()
-      return {status:'added',entryIds:reuse as string[],addedEntryIds:[] as string[],reusedEntryIds:reuse as string[],installationChecks:[],digest:snapshot.snapshotId}
+      const {passed, verification} = await verifyReuse(reuse[0], rounds, offline)
+      if (!passed) throw Error(verification.failures.at(-1))
+      return {status:'added',verification,entryIds:reuse as string[],addedEntryIds:[] as string[],reusedEntryIds:reuse as string[],installationChecks:[],digest:snapshot.snapshotId}
     }
     const rows = (receipt as {entries?: unknown[]})?.entries, needsRelations = Array.isArray(rows) && rows.some(row => row && typeof row === 'object' && Array.isArray((row as {relations?: unknown}).relations) && ((row as {relations: unknown[]}).relations.length > 0))
     const registry = needsRelations ? await (await import('../../core/catalog/cli-inventory.js')).loadCliCapabilityRegistry() : undefined
     const added = await addUserEntries(receipt, {apply: true, origin, materials, ...(registry ? {registry} : {})})
     try {
-      return {...added, installationChecks: await checkUserEntryInstallations(added.entryIds, undefined, undefined, admissionChecks ? {checks: admissionChecks} : {reuseFailed: true})}
+      const installationChecks = []
+      for (const id of added.entryIds) {
+        const checks = admissionChecks instanceof Map ? admissionChecks.get(id) : admissionChecks
+        if (admissionChecks instanceof Map && !checks) continue
+        // Plugins consume the same budget in repairPaperPlugin against their frozen host checks.
+        const limit = id.startsWith('dsh-plugin:') ? 0 : rounds
+        const result = await verifyWithRecovery(limit, async round => {
+          const [row] = await checkUserEntryInstallations([id], undefined, undefined,
+            {...(checks ? {checks} : {}), force:round > 0, reuseFailed:!checks && !rounds})
+          if (!row) throw Error('missing installation check ' + id)
+          return row
+        }, row => row.check.status === 'passed' ? undefined : row.check.reason)
+        installationChecks.push({...result.value, actualRechecks:result.actualRechecks, failures:result.failures})
+      }
+      return {...added, installationChecks}
     } catch (error) {
       return {...added, verificationError: '安装检查未完成：' + installationDiagnostic(error) + '。Entry 保留原状态，恢复本草稿重试检查，不重复生成。'}
     }
   }
-  catch (error) {return {status: 'registration-blocked', reason: error instanceof Error ? error.message : String(error), next: '保留原回执，恢复添加会话查看原因并改进；不要重复生产请求。'}}
+  catch (error) {return {status: 'registration-blocked', reason: error instanceof Error ? error.message : String(error), next: '保留原回执，恢复添加会话查看原因并改进；不要重复生成。'}}
 }

@@ -1,9 +1,9 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
 import {createHash, randomUUID} from 'node:crypto'
-import {join, resolve} from 'node:path'
+import {dirname, join, resolve} from 'node:path'
 import {mkdir, writeFile} from 'node:fs/promises'
-import {readIntakeFile} from '../../core/shared/fs-lock.js'
+import {intakeChild, readIntakeFile} from '../../core/shared/fs-lock.js'
 import {atomicWrite} from '../metaharness/store.js'
 import {loadSettings} from '../metaharness/settings.js'
 import {runtimePaths} from '../metaharness/runtime.js'
@@ -50,11 +50,38 @@ export async function independentCheckPolicy(parent: string, row: UserEntry, con
 }
 
 /** 数据：固定检查模块和真实安装；算法：在独立 DSH Profile 中执行宿主断言，无模型密钥、不使用生成测试替代独立检查。 */
-export async function runIndependentCheck(parent: string, row: UserEntry, installed: string, policy: CheckPolicy): Promise<IndependentObservation> {
+export async function verifiedCommandPaths(root: string, row: UserEntry, inventory: UserEntry[]) {
+  const paths = new Set<string>(), bins = new Set<string>()
+  if (row.entry.type !== 'skill') return []
+  for (const relation of row.relations.filter(r => r.type === 'requires' && r.to.startsWith('cli:user/added/'))) {
+    const dep = inventory.find(e => e.id === relation.to)
+    const check = dep?.installationCheck
+    assert(dep && dep.entry.type === 'cli' && dep.entry.trust === 'formal' && dep.entry.source.revision === relation.target.source.revision &&
+      dep.entry.source.repository === relation.target.source.repository && dep.entry.componentId === relation.target.componentId &&
+      check?.status === 'passed' && check.entryVersion === dep.version, 'required CLI changed or unavailable ' + relation.to)
+    const name = dep.entry.selection
+    assert(name && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(name) && !bins.has(name), 'invalid or ambiguous required command')
+    bins.add(name)
+    const path = intakeChild(root, check.report)
+    const bytes = (await readIntakeFile(path, false, 16 * 1024 * 1024))!
+    assert(sha(bytes) === check.reportSha256, 'required CLI report changed')
+    const report = JSON.parse(bytes.toString('utf8'))
+    const details = report.outcome?.plan?.details
+    const bin = join(dirname(path), 'home', 'dsh-med', 'bin')
+    const shim = join(bin, process.platform === 'win32' ? name + '.cmd' : name)
+    assert(report.entryId === dep.id && report.entryVersion === dep.version && report.status === 'passed' &&
+      details?.commandName === name && details.shimPath === shim && sha((await readIntakeFile(shim, false, 1024 * 1024))!) === details.shimSha256,
+      'missing or changed required CLI launcher ' + name)
+    paths.add(bin)
+  }
+  return [...paths]
+}
+
+export async function runIndependentCheck(parent: string, row: UserEntry, installed: string, policy: CheckPolicy, commandPaths: string[] = []): Promise<IndependentObservation> {
   const runtime = await runtimePaths(await loadSettings()), path = resolve(parent, policy.file)
   assert(sha((await readIntakeFile(path, false, 2 * 1024 * 1024))!) === policy.sha256, 'independent check source changed')
   // A repaired version runs its own bundle while the frozen checker can still select the original logical Entry.
-  const parameters = {path, entryId: policy.subjectEntryId ?? row.id, role: row.entry.harness?.role ?? 'environment', type: row.entry.type as 'skill' | 'dsh-plugin' | 'mcp'}
+  const parameters = {path, commandPaths, entryId: policy.subjectEntryId ?? row.id, role: row.entry.harness?.role ?? 'environment', type: row.entry.type as 'skill' | 'dsh-plugin' | 'mcp'}
   const result = await probeGeneratedMechanism(installed, runtime.modules, {...parameters, phase: 'runtime'}, row.entry.harness)
   const observation = probeObservation(result)
   let passed = observedBehavior(result, observation)

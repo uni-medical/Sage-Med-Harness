@@ -5,14 +5,14 @@ export const organizedHelp = `sagemed-cli：发现、理解、连接、安装、
   1. sagemed-cli search QUERY                  发现组件（支持 --type、--role、--limit）
   2. sagemed-cli inspect ID                    查看详情、接口、配置与证据
   3. sagemed-cli neighbors ID                  探索依赖、上下游、替代与互补关系
-  4. sagemed-cli install ID|SOURCE             预览、安装、查看回执（--list/--status）与 uninstall 卸载
+  4. sagemed-cli install ID|SOURCE             安装、三阶段验证（verify / --checks）、本地修复（repair / --repair）与回执管理
   5. sagemed-cli metaharness "任务"            按任务发现、装配、运行与迭代（含 metaharness check）
   6. sagemed-cli create "需求" [--from ...]    从需求、论文、PMCID 或仓库创造可验证插件
   7. sagemed-cli evaluate                      六维质量评估并生成质量卡片
 
 子命令帮助：sagemed-cli <命令> --help
 完整参数：sagemed-cli --help-all
-维护与开发命令（catalog / repair / check-entry / forge / run-tool / run-api）：sagemed-cli-dev --help
+仓库维护命令（catalog / repair sync-official / forge / run-tool / run-api）：sagemed-cli-dev --help
 `
 
 export const organizedFullHelp = `${organizedHelp}
@@ -31,8 +31,10 @@ export const organizedFullHelp = `${organizedHelp}
 3. neighbors（连接）
   sagemed-cli neighbors ID [--mode dependencies|producers|consumers|alternatives|complements|relations] [--depth 1..3] [--limit 1..50]
 
-4. install / uninstall（安装与卸载）
-  sagemed-cli install ID|SOURCE [--profile NAME] [--dry-run] [--install-only] [--allow-unreviewed] [--json]
+4. install / uninstall（统一安装、三阶段验证与本地循环修复）
+  sagemed-cli install ID|SOURCE [--profile NAME] [--checks FILE] [--repair] [--sandbox DIR] [--dry-run] [--install-only] [--allow-unreviewed] [--json]
+  sagemed-cli install verify ID [--checks FILE] [--diagnostic] [--sandbox DIR] [--json]
+  sagemed-cli install repair status|run|demote|promote|reset [ID] [--json]
   sagemed-cli install --list [--json]
   sagemed-cli install --status INSTALLATION_ID [--json]
   sagemed-cli uninstall INSTALLATION_ID [--dry-run] [--json]
@@ -60,8 +62,8 @@ export const devHelp = `sagemed-cli-dev：维护者与开发辅助命令
   sagemed-cli-dev catalog rebind [--apply] [--json]   重绑定派生能力/接口索引摘要
   sagemed-cli-dev catalog recover [--apply] [--json]  恢复未完成的目录或补录事务
   sagemed-cli-dev catalog promote ...                 晋级已验证产物
-  sagemed-cli-dev repair status|run|demote|promote    用户侧 Formal/Candidate 切换与安装循环修复
-  sagemed-cli-dev check-entry --id ID [--checks FILE] 离线检查单个用户组件的三层准入证据
+  sagemed-cli-dev repair sync-official ID [--apply]   将已验证的用户安装回执同步回官方 entry-qa-policy.json（兼容全套 repair 子命令）
+  sagemed-cli-dev check-entry --id ID [--checks FILE] 兼容别名（等价于 sagemed-cli install verify --id ID --json）
   sagemed-cli-dev forge github|build|verify|ecosystem 目录锻造与生态提取工具
   sagemed-cli-dev run-tool --installed-manifest ...   直接调用已安装工具进行调试
   sagemed-cli-dev run-api NAME --path PATH ...        调用已配置的个人 HTTP API
@@ -111,27 +113,33 @@ export const inspectHelp = `sagemed-cli inspect：读取详情、配置、来源
   sagemed-cli inspect --evidence EVIDENCE_ID [TO_ID] [--json]
 `
 
-export const installationHelp = `sagemed-cli install / uninstall：安装、回执与卸载
+export const installationHelp = `sagemed-cli install / uninstall：统一安装、三阶段验证（Install & Verify）、本地修复与卸载
   sagemed-cli install ID|SOURCE [--type TYPE --profile NAME --skill NAME --bin NAME]
               [--asset ID --entrypoint PATH --version VERSION --sha256 SHA --strip-components N]
               [--server-name NAME --header-env Header=ENV --header-prefix Header=PREFIX]
-              [--sandbox DIR --no-user-path --install-only --dry-run --allow-unreviewed --json]
-  sagemed-cli uninstall INSTALLATION_ID [--dry-run --json]
+              [--checks FILE --diagnostic --repair --sandbox DIR]
+              [--no-user-path --install-only --dry-run --allow-unreviewed --json]
+  sagemed-cli install verify ID [--id ID ...] [--checks FILE] [--diagnostic] [--sandbox DIR] [--json]
+  sagemed-cli install repair status|run|demote|promote|reset [ID] [...] [--json]
   sagemed-cli install --list [--json]            列出已安装组件、路径存在状态与安装时间
-  sagemed-cli install --status INSTALLATION_ID   查看单个安装回执
---list 和 --status 读取 DSH_HOME/dsh-med/receipts 回执。任务 Harness 使用 metaharness assemble 装配。
+  sagemed-cli install --status INSTALLATION_ID   查看单个已安装组件的磁盘回执
+  sagemed-cli uninstall INSTALLATION_ID [--dry-run --json]
+
+说明：
+  - verify（别名 check）统一支持用户新增组件（user/added/* 三层准入）与官方目录组件（零残留沙箱三阶段校验）。
+  - repair（别名 receipt）管理用户本地双层安装回执与循环修复（官方只读文件保持不变；维护者回写官方策略用 sagemed-cli-dev repair sync-official）。
+  - --list 和 --status 读取 DSH_HOME/dsh-med/receipts 回执。任务 Harness 使用 metaharness assemble 装配。
 `
 
 export const catalogValidationHelp = `sagemed-cli-dev catalog validate [--json]
 只读校验当前目录索引、安装规格与 Entry QA 门禁。修改派生绑定使用 catalog rebind/recover。
 `
 
-export const catalogHelp = `sagemed-cli-dev catalog：目录校验、维护与产物晋级
+export const catalogHelp = `sagemed-cli-dev catalog：目录校验与派生绑定维护
   sagemed-cli-dev catalog validate [--json]
   sagemed-cli-dev catalog rebind [--apply] [--json]
   sagemed-cli-dev catalog recover --apply [--json]
   sagemed-cli-dev catalog recover --scope intake --workspace FILE --apply
-  sagemed-cli-dev catalog promote --api-url URL --id ID [--token-env NAME] [--json]
 `
 
 export type PublicCliRoute =
@@ -164,7 +172,21 @@ export function resolvePublicCliRoute(argv: string[]): PublicCliRoute {
     if (args[0] === 'uninstall') return { kind: 'uninstall', args: args.slice(1) }
     return { kind: 'metaharness', args }
   }
-  if (['catalog', 'repair', 'forge', 'check-entry', 'run-tool', 'run-api'].includes(command)) {
+  if (command === 'check' && args[0] === '--scope' && args[1] === 'entry') {
+    const rest = args.slice(2)
+    const addJson = !rest.includes('--help') && !rest.includes('-h') && !rest.includes('--json')
+    return { kind: 'install', args: ['verify', ...(addJson ? ['--json'] : []), ...rest] }
+  }
+  if (command === 'check' && args[0] === '--scope' && args[1] === 'metaharness') {
+    return { kind: 'metaharness', args: ['check', ...args.slice(2)] }
+  }
+  if (command === 'repair' || command === 'receipt') {
+    throw Error(`'${command}' is unified under 'sagemed-cli install repair ...' (for maintainer sync-official, run 'sagemed-cli-dev repair sync-official ...')`)
+  }
+  if (command === 'check-entry') {
+    throw Error(`'check-entry' is unified under 'sagemed-cli install verify <ENTRY_ID> [--checks FILE]'`)
+  }
+  if (['catalog', 'forge', 'run-tool', 'run-api'].includes(command)) {
     throw Error(`'${command}' is a maintainer command; run 'sagemed-cli-dev ${command} ...'`)
   }
   throw Error(`unknown command '${command}'. Run 'sagemed-cli --help' for the 7 public commands.`)

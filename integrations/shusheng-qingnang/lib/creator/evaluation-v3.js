@@ -49,12 +49,15 @@ export function parseRubric(text,evaluation,output) {
     try{ensure(start>=0&&end>start,'Rubric reviewer returned invalid JSON');value=JSON.parse(text.slice(start,end+1))}
     catch{throw Error('Rubric reviewer returned invalid JSON')}
   }
-  ensure(value&&Array.isArray(value.criteria)&&value.criteria.length===evaluation.criteria.length,'Reviewer must assess every criterion')
+  const ensureSemantic=(ok,msg)=>{if(!ok){const err=new Error(msg);err.nonRetryable=true;throw err}}
+  ensureSemantic(value&&typeof value==='object'&&!Array.isArray(value)&&Array.isArray(value.criteria)&&value.criteria.length===evaluation.criteria.length,'Reviewer must assess every criterion')
   const ids=new Set()
+  const normQuote=s=>String(s??'').replace(/\r\n/g,'\n').replace(/[ \t]+/g,' ').trim()
+  const normalizedOutput=normQuote(output)
   for(const item of value.criteria) {
-    ensure(item&&evaluation.criteria.some(c=>c.id===item.id)&&!ids.has(item.id)&&typeof item.passed==='boolean','Invalid or duplicate reviewed criterion');ids.add(item.id)
-    ensure(typeof item.reason==='string'&&item.reason.trim()&&item.reason.length<=4000,'Each criterion needs a bounded reason')
-    ensure(Array.isArray(item.evidence)&&item.evidence.length<=8&&item.evidence.every(quote=>typeof quote==='string'&&quote.trim()&&quote.length<=2000&&output.includes(quote)),'Reviewer evidence must quote the actual output')
+    ensureSemantic(item&&evaluation.criteria.some(c=>c.id===item.id)&&!ids.has(item.id)&&typeof item.passed==='boolean','Invalid or duplicate reviewed criterion');ids.add(item.id)
+    ensureSemantic(typeof item.reason==='string'&&item.reason.trim()&&item.reason.length<=4000,'Each criterion needs a bounded reason')
+    ensureSemantic(Array.isArray(item.evidence)&&item.evidence.length<=8&&item.evidence.every(quote=>typeof quote==='string'&&quote.trim()&&quote.length<=2000&&(output.includes(quote)||normalizedOutput.includes(normQuote(quote)))),'Reviewer evidence must quote the actual output')
   }
   const criteria=evaluation.criteria.map(c=>{const item=value.criteria.find(item=>item.id===c.id);return {...c,passed:item.passed,reason:item.reason,evidence:item.evidence}})
   const quality=criteria.filter(c=>c.role==='quality')

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "description": "Curated public textbook validation-split tasks (strictly non-test, non-held-out) for RSI benchmark replay when no explicit contractFile is supplied.",
+  "tasks": [
+    {
+      "id": "valid-seq-clinvar-gjb2-01",
+      "split": "valid",
+      "domain": "protein-sequence-clinvar",
+      "requiresLiveApis": true,
+      "tags": [
+        "protein",
+        "sequence",
+        "hgnc",
+        "uniprot",
+        "uniparc",
+        "clinvar",
+        "variant",
+        "missense",
+        "benign",
+        "pathogenic",
+        "蛋白序列",
+        "匿名",
+        "基因",
+        "变异",
+        "错义",
+        "良性"
+      ],
+      "excludeTokens": [
+        "GJB2",
+        "P29033",
+        "VCV000044762",
+        "VCV001806861",
+        "VCV000590799",
+        "VCV002070085",
+        "I203T",
+        "E47K",
+        "W172C",
+        "M1I"
+      ],
+      "task": {
+        "id": "valid-seq-clinvar-gjb2-01",
+        "input": "给定一段匿名人类蛋白序列（226 aa）和 4 个候选错义替换，请使用真实生物信息数据库/工具完成以下任务，严禁凭记忆猜测：\n1. 确定该序列对应的官方 HGNC 基因符号；\n2. 逐个实时查询 ClinVar，获取 4 个候选的真实 ClinVar variation ID 与总体临床意义分类原文；\n3. 根据 ClinVar 实际分类判断哪一个候选最可能良性。\n\n蛋白序列：\nMDWGTLQTILGGVNKHSTSIGKIWLTVLFIFRIMILVVAAKEVWGDEQADFVCNTLQPGCKNVCYDHYFPISHIRLWALQLIFVSTPALLVAMHVAYRRHEKKRKFIKGEIKSEFKDIEEIKTQKVRIEGSLWWTYTSSIFFRVIFEAAFMYVFYVMYDGFSMQRLVKCNAWPCPNTVDCFVSRPTEKTVFTVFMIAVSGICILLNVTELCYLLIRYCSGKSKKPV\n\n候选突变：\nA: E47K | B: I203T | C: W172C | D: M1I\n\n请将最终结构化结果写出到工作目录下的 result.json（纯 UTF-8 JSON，不要包裹 Markdown 代码块），必须包含以下字段：\n- gene_symbol: 官方 HGNC 基因符号（大写字符串）\n- most_likely_benign_option: \"A\" | \"B\" | \"C\" | \"D\"\n- most_likely_benign_change: 对应单字母替换（如 \"I203T\"）\n- benign_clinvar_variation_id: 对应良性记录的 ClinVar 数字 variation ID 字符串\n- benign_classification: ClinVar 总体分类原文（如 \"Benign\"）",
+        "files": {},
+        "outputFile": "result.json",
+        "checks": [
+          { "type": "json-field-equals", "path": "/gene_symbol", "value": "GJB2", "role": "quality" },
+          { "type": "json-field-equals", "path": "/most_likely_benign_option", "value": "B", "role": "quality" },
+          { "type": "json-field-equals", "path": "/most_likely_benign_change", "value": "I203T", "role": "quality" },
+          { "type": "json-field-equals", "path": "/benign_clinvar_variation_id", "value": "44762", "role": "quality" },
+          { "type": "json-field-equals", "path": "/benign_classification", "value": "Benign", "role": "quality" }
+        ],
+        "calibration": [
+          {
+            "output": "{\"gene_symbol\":\"GJB2\",\"most_likely_benign_option\":\"B\",\"most_likely_benign_change\":\"I203T\",\"benign_clinvar_variation_id\":\"44762\",\"benign_classification\":\"Benign\"}",
+            "valid": true,
+            "quality": 1
+          },
+          {
+            "output": "{\"gene_symbol\":\"GJB6\",\"most_likely_benign_option\":\"A\",\"most_likely_benign_change\":\"E47K\",\"benign_clinvar_variation_id\":\"1806861\",\"benign_classification\":\"Pathogenic\"}",
+            "valid": true,
+            "quality": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "valid-seq-clinvar-tp53-01",
+      "split": "valid",
+      "domain": "protein-sequence-clinvar",
+      "requiresLiveApis": true,
+      "tags": [
+        "protein",
+        "sequence",
+        "hgnc",
+        "uniprot",
+        "uniparc",
+        "clinvar",
+        "variant",
+        "missense",
+        "benign",
+        "pathogenic",
+        "蛋白序列",
+        "匿名",
+        "基因",
+        "变异",
+        "错义",
+        "良性"
+      ],
+      "excludeTokens": [
+        "TP53",
+        "P04637",
+        "VCV000406575",
+        "VCV001761541",
+        "VCV001759844",
+        "VCV000988616",
+        "M384T",
+        "R267G",
+        "I254T",
+        "R280S"
+      ],
+      "task": {
+        "id": "valid-seq-clinvar-tp53-01",
+        "input": "给定一段匿名人类蛋白序列（393 aa）和 4 个候选错义替换，请使用真实生物信息数据库/工具完成以下任务，严禁凭记忆猜测：\n1. 确定该序列对应的官方 HGNC 基因符号；\n2. 逐个实时查询 ClinVar，获取 4 个候选的真实 ClinVar variation ID 与总体临床意义分类原文；\n3. 根据 ClinVar 实际分类判断哪一个候选最可能良性。\n\n蛋白序列：\nMEEPQSDPSVEPPLSQETFSDLWKLLPENNVLSPLPSQAMDDLMLSPDDIEQWFTEDPGPDEAPRMPEAAPPVAPAPAAPTPAAPAPAPSWPLSSSVPSQKTYQGSYGFRLGFLHSGTAKSVTCTYSPALNKMFCQLAKTCPVQLWVDSTPPPGTRVRAMAIYKQSQHMTEVVRRCPHHERCSDSDGLAPPQHLIRVEGNLRVEYLDDRNTFRHSVVVPYEPPEVGSDCTTIHYNYMCNSSCMGGMNRRPILTIITLEDSSGNLLGRNSFEVRVCACPGRDRRTEEENLRKKGEPHHELPPGSTKRALPNNTSSSPQPKKKPLDGEYFTLQIRGRERFEMFRELNEALELKDAQAGKEPGGSRAHSSHLKSKKGQSTSRHKKLMFKTEGPDSD\n\n候选突变：\nA: R267G | B: I254T | C: M384T | D: R280S\n\n请将最终结构化结果写出到工作目录下的 result.json（纯 UTF-8 JSON，不要包裹 Markdown 代码块），必须包含以下字段：\n- gene_symbol: 官方 HGNC 基因符号（大写字符串）\n- most_likely_benign_option: \"A\" | \"B\" | \"C\" | \"D\"\n- most_likely_benign_change: 对应单字母替换（如 \"M384T\"）\n- benign_clinvar_variation_id: 对应良性记录的 ClinVar 数字 variation ID 字符串\n- benign_classification: ClinVar 总体分类原文（如 \"Benign\"）",
+        "files": {},
+        "outputFile": "result.json",
+        "checks": [
+          { "type": "json-field-equals", "path": "/gene_symbol", "value": "TP53", "role": "quality" },
+          { "type": "json-field-equals", "path": "/most_likely_benign_option", "value": "C", "role": "quality" },
+          { "type": "json-field-equals", "path": "/most_likely_benign_change", "value": "M384T", "role": "quality" },
+          { "type": "json-field-equals", "path": "/benign_clinvar_variation_id", "value": "406575", "role": "quality" },
+          { "type": "json-field-equals", "path": "/benign_classification", "value": "Benign", "role": "quality" }
+        ],
+        "calibration": [
+          {
+            "output": "{\"gene_symbol\":\"TP53\",\"most_likely_benign_option\":\"C\",\"most_likely_benign_change\":\"M384T\",\"benign_clinvar_variation_id\":\"406575\",\"benign_classification\":\"Benign\"}",
+            "valid": true,
+            "quality": 1
+          },
+          {
+            "output": "{\"gene_symbol\":\"TP63\",\"most_likely_benign_option\":\"A\",\"most_likely_benign_change\":\"R267G\",\"benign_clinvar_variation_id\":\"1761541\",\"benign_classification\":\"Pathogenic\"}",
+            "valid": true,
+            "quality": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "valid-meta-analysis-rct-01",
+      "split": "valid",
+      "domain": "evidence-synthesis-meta-analysis",
+      "requiresLiveApis": false,
+      "tags": [
+        "meta-analysis",
+        "rct",
+        "hazard ratio",
+        "forest plot",
+        "heterogeneity",
+        "cochran",
+        "i2",
+        "pooled",
+        "statistics",
+        "biostatistics",
+        "荟萃分析",
+        "meta",
+        "森林图",
+        "循证",
+        "统计",
+        "异质性"
+      ],
+      "excludeTokens": [
+        "SYN-TRIAL-1",
+        "SYN-TRIAL-2",
+        "SYN-TRIAL-3",
+        "SYN-TRIAL-4"
+      ],
+      "task": {
+        "id": "valid-meta-analysis-rct-01",
+        "input": "SYNTHETIC VALIDATION FIXTURE (not real clinical trial data). Perform an inverse-variance fixed-effect meta-analysis on the log-HR scale using the 4 synthetic randomized trials below (use SE = (ln(UCL) - ln(LCL)) / (2 * 1.959964) and compute with med_calc / code rather than mental arithmetic):\n- SYN-TRIAL-1: HR = 0.74, 95% CI [0.65, 0.85]\n- SYN-TRIAL-2: HR = 0.79, 95% CI [0.69, 0.90]\n- SYN-TRIAL-3: HR = 0.82, 95% CI [0.73, 0.92]\n- SYN-TRIAL-4: HR = 0.71, 95% CI [0.59, 0.86]\n\nWrite ONLY valid UTF-8 JSON to result.json with fields:\n- pooled_hr: number (fixed-effect pooled HR)\n- ci_lower: number (95% CI lower bound)\n- ci_upper: number (95% CI upper bound)\n- cochran_q: number (Cochran Q statistic)\n- i2_percent: number (I^2 percentage in 0..100)",
+        "files": {},
+        "outputFile": "result.json",
+        "checks": [
+          { "type": "json-number", "path": "/pooled_hr", "value": 0.776, "absoluteTolerance": 0.005, "role": "quality" },
+          { "type": "json-number", "path": "/ci_lower", "value": 0.7248, "absoluteTolerance": 0.006, "role": "quality" },
+          { "type": "json-number", "path": "/ci_upper", "value": 0.8307, "absoluteTolerance": 0.006, "role": "quality" },
+          { "type": "json-number", "path": "/cochran_q", "value": 2.2798, "absoluteTolerance": 0.05, "role": "quality" },
+          { "type": "json-number", "path": "/i2_percent", "value": 0, "absoluteTolerance": 1.0, "role": "quality" }
+        ],
+        "calibration": [
+          {
+            "output": "{\"pooled_hr\":0.776,\"ci_lower\":0.7248,\"ci_upper\":0.8307,\"cochran_q\":2.2798,\"i2_percent\":0}",
+            "valid": true,
+            "quality": 1
+          },
+          {
+            "output": "{\"pooled_hr\":0.95,\"ci_lower\":0.88,\"ci_upper\":1.05,\"cochran_q\":14.2,\"i2_percent\":78.9}",
+            "valid": true,
+            "quality": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "valid-clinical-extraction-01",
+      "split": "valid",
+      "domain": "clinical-structured-extraction",
+      "requiresLiveApis": false,
+      "tags": [
+        "clinical",
+        "extraction",
+        "oncology",
+        "pathology",
+        "ehr",
+        "biomarker",
+        "structured",
+        "病历",
+        "提取",
+        "肿瘤",
+        "病理",
+        "临床",
+        "结构化"
+      ],
+      "excludeTokens": [
+        "SYN-CASE-ONC-409"
+      ],
+      "task": {
+        "id": "valid-clinical-extraction-01",
+        "input": "SYNTHETIC VALIDATION FIXTURE (de-identified teaching note SYN-CASE-ONC-409). Read note.txt in the working directory and extract ONLY facts explicitly stated in the note without guessing or extrapolating. Write valid UTF-8 JSON to result.json with exact fields:\n- histology: string\n- ajcc_stage: string\n- egfr_status: \"positive\" | \"negative\" | \"not_tested\"\n- alk_status: \"positive\" | \"negative\" | \"not_tested\"\n- pd_l1_tps_percent: number\n- smoking_pack_years: number",
+        "files": {
+          "note.txt": "SYN-CASE-ONC-409 (Synthetic De-identified Oncology Summary)\nDiagnosis: Right upper lobe lung adenocarcinoma, moderately differentiated.\nStaging (AJCC 8th): cT2aN2M0, Stage IIIA.\nMolecular panel: EGFR exon 19 deletion detected (positive); ALK IHC negative; ROS1 not performed; PD-L1 (22C3) TPS 35%.\nSocial history: Former smoker, 15 pack-years, quit 6 years ago."
+        },
+        "outputFile": "result.json",
+        "checks": [
+          { "type": "json-field-equals", "path": "/histology", "value": "lung adenocarcinoma", "role": "quality" },
+          { "type": "json-field-equals", "path": "/ajcc_stage", "value": "IIIA", "role": "quality" },
+          { "type": "json-field-equals", "path": "/egfr_status", "value": "positive", "role": "quality" },
+          { "type": "json-field-equals", "path": "/alk_status", "value": "negative", "role": "quality" },
+          { "type": "json-number", "path": "/pd_l1_tps_percent", "value": 35, "absoluteTolerance": 0.1, "role": "quality" },
+          { "type": "json-number", "path": "/smoking_pack_years", "value": 15, "absoluteTolerance": 0.1, "role": "quality" }
+        ],
+        "calibration": [
+          {
+            "output": "{\"histology\":\"lung adenocarcinoma\",\"ajcc_stage\":\"IIIA\",\"egfr_status\":\"positive\",\"alk_status\":\"negative\",\"pd_l1_tps_percent\":35,\"smoking_pack_years\":15}",
+            "valid": true,
+            "quality": 1
+          },
+          {
+            "output": "{\"histology\":\"squamous cell carcinoma\",\"ajcc_stage\":\"IV\",\"egfr_status\":\"negative\",\"alk_status\":\"positive\",\"pd_l1_tps_percent\":5,\"smoking_pack_years\":40}",
+            "valid": true,
+            "quality": 0
+          }
+        ]
+      }
+    }
+  ]
+}

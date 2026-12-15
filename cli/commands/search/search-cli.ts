@@ -317,6 +317,21 @@ export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath 
 
 /** 数据：本地快照、query、类型、来源与匹配上限；算法：检索排序后截取前 N 项，再生成查询记录和完整结果。 */
 export function prepareSearch(snapshot: SearchSnapshot, query: string, filters: SearchFilters = {}, limit = 50) {
+  return prepareSnapshotSearch(snapshot)(query, filters, limit)
+}
+
+/** One caller-owned immutable snapshot, never a global cache. Queries still apply
+ * their own filters, compatibility checks, rank and record identity. */
+export function prepareSnapshotSearch(snapshot: SearchSnapshot) {
+  let compiled: CapabilityRetrievalIndex | undefined
+  const indexFor = (registry: CapabilityRegistry) =>
+    compiled ??= buildCapabilityRetrievalIndex(registry, snapshot.policy, snapshot.quality)
+  return (query: string, filters: SearchFilters = {}, limit = 50) =>
+    searchWithIndex(snapshot, indexFor, query, filters, limit)
+}
+
+function searchWithIndex(snapshot: SearchSnapshot, indexFor: (registry: CapabilityRegistry) => CapabilityRetrievalIndex,
+  query: string, filters: SearchFilters, limit: number) {
   assert(query.trim().length >= 2 && query.length <= 1200 && !/[\u0000-\u001f\u007f-\u009f]/.test(query), 'search requires a query of 2..1200 characters without control characters')
   assert(Number.isSafeInteger(limit) && limit >= 1 && limit <= 50, 'invalid search match limit; use 1..50')
   query = query.trim()
@@ -325,7 +340,7 @@ export function prepareSearch(snapshot: SearchSnapshot, query: string, filters: 
   const byId = new Map(eligible.map(entry => [entry.id, entry]))
   let rows: Array<SearchEntry & {match: {score: number; capabilityIds: string[]; neighbors?: SearchNeighbor[]; neighborSummary?: NeighborSummary}}>
   if (snapshot.registry) {
-    const index = buildCapabilityRetrievalIndex(snapshot.registry, snapshot.policy, snapshot.quality)
+    const index = indexFor(snapshot.registry)
     const found = retrieveCapabilities(index, query, {limit: 100, includeAllHits: true, excludedEntryIds: snapshot.entries.filter(entry => !byId.has(entry.id)).map(entry => entry.id), ...(filters.types ? {types: filters.types} : {})})
     const hits = expandSearchNeighbors(index, query, found.allHits!.filter(hit => byId.has(hit.entryId)), new Set(byId.keys()))
     rows = hits.map(hit => ({...byId.get(hit.entryId)!, match: {score: hit.score, capabilityIds: hit.capabilityIds, channels: hit.channels, ...(hit.neighbors?.length ? {neighbors: hit.neighbors} : {})}}))

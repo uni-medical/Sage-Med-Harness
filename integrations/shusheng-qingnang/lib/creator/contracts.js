@@ -38,7 +38,8 @@ export function validateContract(input) {
     t.checks ??= []
     ensure(Array.isArray(t.checks) && t.checks.length <= 50, 'Invalid checks')
     for (const check of t.checks) validateCheck(check)
-    if(t.outputFile!==undefined)safeRelative(t.outputFile)
+    ensure(t.outputFile===undefined||t.outputFile===null||typeof t.outputFile==='string','Invalid outputFile')
+    if(typeof t.outputFile==='string')safeRelative(t.outputFile)
     t.files ??= {}
     ensure(t.files && typeof t.files === 'object' && !Array.isArray(t.files), 'Invalid fixture files')
     ensure(Object.keys(t.files).length <= 100, 'Too many fixture files')
@@ -55,7 +56,7 @@ export function validateContract(input) {
         ensure(item.sha256 === undefined || /^[a-f0-9]{64}$/i.test(item.sha256), 'Invalid attachment SHA-256')
       }
     }
-    if(t.outputFile!==undefined)ensure(!['materials.json',...Object.keys(t.files),...(t.attachments??[]).map(a=>a.name)].some(name=>name.toLowerCase()===t.outputFile.toLowerCase()),'Scored output cannot be an input fixture or material manifest')
+    if(typeof t.outputFile==='string')ensure(!['materials.json',...Object.keys(t.files),...(t.attachments??[]).map(a=>a.name)].some(name=>name.toLowerCase()===t.outputFile.toLowerCase()),'Scored output cannot be an input fixture or material manifest')
   }
   c.evaluation ??= { mode: 'checks' }
   ensure(c.evaluation.targetScore===undefined&&c.targetScore===undefined,'Target-score stopping is not supported; use maxRounds and patience')

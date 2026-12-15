@@ -38,7 +38,8 @@ jobs:
         working-directory: integrations/shusheng-qingnang
         run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
       - name: Run full deterministic CLI and workbench test suite
-        run: node --import tsx --test cli/tests/test-*.mjs
+        shell: bash
+        run: node --import tsx --test --test-timeout=180000 cli/tests/test-*.mjs
       - name: Build the standalone workbench package
         run: npm run release:standalone -- --out "${{ runner.temp }}/sagemed-standalone"
       - name: Extract and execute the packaged CLI without a host or configuration

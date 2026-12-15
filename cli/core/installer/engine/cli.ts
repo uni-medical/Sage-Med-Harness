@@ -494,6 +494,32 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
     }
     return undefined
   }
+  const inspectNpm = async (declaredBin?: string): Promise<SourceFallbackPin | undefined> => {
+    const npmManifest = await readManifest('package.json')
+    const packageJson = npmManifest?.text
+    if (packageJson !== undefined) {
+      const identity = packageJsonSourceIdentity(packageJson)
+      if (identity?.name !== undefined && identity.version !== undefined) {
+        if (declaredBin && !identity.bins?.includes(declaredBin)) {
+          const bin = JSON.parse(packageJson).bin
+          if (typeof bin !== 'string' || identity.name.split('/').at(-1) !== declaredBin) return
+        }
+        const preferredBin = declaredFallbackBin('npm', identity.name, identity.version, identity.bins ?? [])
+        return {
+          repository: `${github.owner}/${github.repo}`,
+          revision: github.revision,
+          ...(npmManifest!.directory === undefined ? {} : { directory: npmManifest!.directory }),
+          packageName: identity.name,
+          version: identity.version,
+          kind: 'npm',
+          sourceManifest: npmManifest!.path,
+          sourceEvidence: { [npmManifest!.path]: createHash('sha256').update(packageJson).digest('hex') },
+          ...(locator.bin !== undefined ? { bin: locator.bin } : preferredBin !== undefined ? { bin: preferredBin } : identity.bin === undefined ? {} : { bin: identity.bin }),
+        }
+      }
+    }
+    return undefined
+  }
   const inspectCargo = async (): Promise<SourceFallbackPin | undefined> => {
     const cargoToml = await tryGithubRaw(fetcher, github, `${prefix}Cargo.toml`)
     if (cargoToml !== undefined) {
@@ -524,6 +550,11 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
     const identity = pyprojectProjectIdentity(pyproject)
     if (identity.name !== undefined && (identity.version === undefined || isExactPythonVersion(identity.version))) {
       const scripts = pyprojectConsoleScripts(pyproject).filter(name => !FRAMEWORK_CONSOLE_SCRIPTS.has(name.toLowerCase()))
+      // A Python library must not hide an explicitly requested npm executable.
+      if (type === 'cli' && locator.bin && !scripts.includes(locator.bin)) {
+        const npm = await inspectNpm(locator.bin)
+        if (npm) return npm
+      }
       const scriptBlock = /\[project\.scripts\]([\s\S]*?)(?:\n\[|\s*$)/.exec(pyproject)?.[1] ?? ''
       const declarations = [...scriptBlock.matchAll(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=\s*["']([^"']+)["']/gm)].map(match => ({ name: match[1], target: match[2] }))
       const preferredBin = type === 'mcp'
@@ -567,25 +598,8 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
       }
     }
   }
-  const npmManifest = await readManifest('package.json')
-  const packageJson = npmManifest?.text
-  if (packageJson !== undefined) {
-    const identity = packageJsonSourceIdentity(packageJson)
-    if (identity?.name !== undefined && identity.version !== undefined) {
-      const preferredBin = declaredFallbackBin('npm', identity.name, identity.version, identity.bins ?? [])
-      return {
-        repository: `${github.owner}/${github.repo}`,
-        revision: github.revision,
-        ...(npmManifest!.directory === undefined ? {} : { directory: npmManifest!.directory }),
-        packageName: identity.name,
-        version: identity.version,
-        kind: 'npm',
-        sourceManifest: npmManifest!.path,
-        sourceEvidence: { [npmManifest!.path]: createHash('sha256').update(packageJson).digest('hex') },
-        ...(locator.bin !== undefined ? { bin: locator.bin } : preferredBin !== undefined ? { bin: preferredBin } : identity.bin === undefined ? {} : { bin: identity.bin }),
-      }
-    }
-  }
+  const npm = await inspectNpm()
+  if (npm) return npm
   const setupCfg = await tryGithubRaw(fetcher, github, `${prefix}setup.cfg`)
   if (setupCfg !== undefined) {
     const identity = pyprojectProjectIdentity(setupCfg)

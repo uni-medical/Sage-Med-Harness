@@ -130,10 +130,19 @@ export async function run(argv: readonly string[], options: { cwd: string; env?:
         // hide or replace taskkill. Await it before reporting the timeout.
         const taskkill = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe')
         termination = new Promise(done => {
+          const schedulePipeDestroy = (): void => {
+            // Orphaned descendants on Windows whose intermediate parent already exited are missed by taskkill /T
+            // and can hold inherited stdio handles open indefinitely; destroy pipes if 'close' does not fire promptly.
+            forceTimer = setTimeout(() => {
+              child.stdout!.destroy()
+              child.stderr!.destroy()
+            }, 1_000)
+          }
           const killer = spawn(taskkill, ['/pid', String(child.pid), '/T', '/F'], { shell: false, windowsHide: true, stdio: 'ignore' })
           killer.once('error', error => {
             terminationError = `process tree cleanup failed: ${error.message}`
             child.kill()
+            schedulePipeDestroy()
             done()
           })
           killer.once('close', code => {
@@ -141,6 +150,7 @@ export async function run(argv: readonly string[], options: { cwd: string; env?:
               terminationError ||= `process tree cleanup failed with exit code ${code}`
               child.kill()
             }
+            schedulePipeDestroy()
             done()
           })
         })

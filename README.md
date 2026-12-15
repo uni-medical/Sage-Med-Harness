@@ -152,7 +152,7 @@ sagemed-cli create "Wrap this repository as a component" --from https://github.c
 
 This walkthrough uses the repository's synthetic evidence example with a [built CLI (Chinese)](docs/metaharness.zh.md#2-安装-cli) and a [configured DSH runtime and model (Chinese)](docs/metaharness.zh.md#4-配置模型与永久插件).
 
-**1. Generate a draft:** `review-required` and exit code 2 mean the draft is ready for review; read `draft.draftId` from the output.
+**1. Generate a draft**  The `draft` status and exit code 2 indicate that review is pending. Read `draft.draftId` from the output.
 
 ```bash
 SAMPLE=docs/examples/metaharness/context
@@ -162,7 +162,7 @@ sagemed-cli create 'Implement the evidence context in the method note. Preserve 
   --from "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
 ```
 
-**2. Review, verify, and install:** replace `DRAFT_ID` and `DIGEST` with values from `review`; `--repair` retries failed admissions up to 5 rounds against the frozen checks; once `ready=true`, take `ENTRY_ID` from `plugins[0].entryId`.
+**2. Review, verify, and install**  Replace `DRAFT_ID` and `DIGEST` with values from `review`. A draft normally moves from `draft` to `candidate` to `formal`. Missing prerequisites or conflicts produce `blocked`. The `--repair` option allows up to 10 rechecks. Once the status is `formal`, take `ENTRY_ID` from `plugins[0].entryId`.
 
 ```bash
 sagemed-cli create review --draft DRAFT_ID > "$OUT/review.json"

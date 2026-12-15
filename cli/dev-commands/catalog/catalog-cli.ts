@@ -27,22 +27,26 @@ export async function catalogCommand(args: string[]): Promise<void> {
     if (installTargets.length !== entryIndex.counts.installTargets) throw new Error('Entry Index install-target count does not match the formal catalog')
     const qaIneligible = entryIndex.entries.filter(entry => entry.trust === 'formal' && qaPolicy.records[entryQaIdentity(entry)]?.eligible !== true).map(entry => entry.id)
     if (qaIneligible.length > 0) throw new Error(`Entry QA policy rejected ${qaIneligible.length} Formal entries (e.g. ${qaIneligible.slice(0, 3).join(', ')})`)
+    let qaCredentialGatedFormal = 0
+    for (const formalEntry of entryIndex.entries) {
+      if (formalEntry.trust !== 'formal') continue
+      const qaRecord = qaPolicy.records[entryQaIdentity(formalEntry)]
+      if (qaRecord?.startup === 'requires-credentials') {
+        if (!formalEntry.install?.requiredEnvRefs?.length || formalEntry.install.installability !== 'configure') {
+          throw new Error(`Formal Entry ${formalEntry.id} uses requires-credentials QA without required_env_refs and configure installability`)
+        }
+        qaCredentialGatedFormal += 1
+      }
+    }
     const contract = { countingUnit: entryIndex.countingUnit, mcpUnit: entryIndex.mcpUnit, providerIsEntry: entryIndex.providerIsEntry, installTargetIsEntry: entryIndex.installTargetIsEntry }
-    const qaSummary = { formalEntriesVerified: entryIndex.counts.formalEntries, policyRecords: Object.keys(qaPolicy.records).length }
+    const qaSummary = { formalEntriesVerified: entryIndex.counts.formalEntries, credentialGatedFormal: qaCredentialGatedFormal, policyRecords: Object.keys(qaPolicy.records).length }
     const warnings = entryIndex.revisionMismatches.length === 0 ? [] : [`${entryIndex.revisionMismatches.length} component/catalog revision mismatches were isolated from Formal trust`]
     if (json) {
-      process.stdout.write(`${JSON.stringify({ valid: true, contract, counts: entryIndex.counts, provenance: entryIndex.provenance, specializedMcpInventories: entryIndex.specializedMcpInventories, revisionMismatches: entryIndex.revisionMismatches, qaPolicy: qaSummary, warnings }, null, 2)}\n`)
+      process.stdout.write(`${JSON.stringify({ valid: true, contract, counts: entryIndex.counts, qaVerifiedFormal: entryIndex.counts.formalEntries, qaCredentialGatedFormal, provenance: entryIndex.provenance, specializedMcpInventories: entryIndex.specializedMcpInventories, revisionMismatches: entryIndex.revisionMismatches, qaPolicy: qaSummary, warnings }, null, 2)}\n`)
     } else {
-      process.stdout.write(`catalog valid: ${entryIndex.counts.entries.toLocaleString('en-US')} Entries (${entryIndex.counts.formalEntries.toLocaleString('en-US')} formal / ${entryIndex.counts.candidateEntries.toLocaleString('en-US')} candidate); ${entryIndex.counts.installTargets.toLocaleString('en-US')} install targets; MCP ${entryIndex.counts.mcp.toolEntries.toLocaleString('en-US')} Tool Entries across ${entryIndex.counts.mcp.providers.toLocaleString('en-US')} Providers; ${entryIndex.counts.mcp.specializedProviders.toLocaleString('en-US')} specialized Providers; QA policy verified ${qaSummary.formalEntriesVerified.toLocaleString('en-US')} formal entries\n`)
+      process.stdout.write(`catalog valid: ${entryIndex.counts.entries.toLocaleString('en-US')} Entries (${entryIndex.counts.formalEntries.toLocaleString('en-US')} formal / ${entryIndex.counts.candidateEntries.toLocaleString('en-US')} candidate); ${entryIndex.counts.installTargets.toLocaleString('en-US')} install targets; MCP ${entryIndex.counts.mcp.toolEntries.toLocaleString('en-US')} Tool Entries across ${entryIndex.counts.mcp.providers.toLocaleString('en-US')} Providers; ${entryIndex.counts.mcp.specializedProviders.toLocaleString('en-US')} specialized Providers; QA policy verified ${qaSummary.formalEntriesVerified.toLocaleString('en-US')} formal entries (${qaCredentialGatedFormal.toLocaleString('en-US')} credential-gated)\n`)
     }
     return
-  }
-  if (action === 'promote') {
-    if (rest.length === 1 && ['--help', '-h'].includes(rest[0]!)) {
-      process.stdout.write('sagemed-cli-dev catalog promote --api-url URL --id ID [--token-env NAME] [--json]\n调用产物晋级 API，保留审核条件。\n')
-      return
-    }
-    return (await import('../../commands/create/entry-edit-cli.js')).entryMaintenanceCommand(['promote', ...rest])
   }
   if (action === 'recover' && rest.includes('--scope')) {
     const values = [...rest], index = values.indexOf('--scope')

@@ -43,20 +43,20 @@ function validateState(input){
  for(const[id,request]of Object.entries(input.requests)){
   assert(object(request)&&request.id===id&&['pending','approved','rejected'].includes(request.status),'Invalid authorization request record')
   text(request.ownerSessionId,'owner');text(request.experimentId,'experiment');text(request.scopeId,'scope',512)
-  text(request.versionId,'version');integer(request.maxCalls,1,1000,'maximum calls');integer(request.durationMs,1000,3600000,'duration')
+  text(request.versionId,'version');integer(request.maxCalls,1,10000,'maximum calls');integer(request.durationMs,1000,86400000,'duration')
   const services=normalizeAuthorizationServices(request.services)
   assert(signature(services)===request.signature,'Authorization service bindings changed')
   if(request.status==='approved'){
    const boundary=request.approvedBoundary
    keys(boundary,['maxCalls','durationMs','approvedAt','expiresAt'])
-   integer(boundary.maxCalls,1,1000,'approved maximum calls');integer(boundary.durationMs,1000,3600000,'approved duration');time(boundary.approvedAt);time(boundary.expiresAt)
+   integer(boundary.maxCalls,1,10000,'approved maximum calls');integer(boundary.durationMs,1000,86400000,'approved duration');time(boundary.approvedAt);time(boundary.expiresAt)
    assert(boundary.expiresAt===boundary.approvedAt+boundary.durationMs&&request.decidedAt===stamp(boundary.approvedAt),'Invalid approved authorization boundary')
   }
  }
  for(const[id,grant]of Object.entries(input.grants)){
   assert(object(grant)&&grant.id===id&&object(grant.calls)&&grant.source==='human-http','Invalid authorization grant record')
   text(grant.ownerSessionId,'owner');text(grant.experimentId,'experiment');text(grant.scopeId,'scope',512)
-  normalizeAuthorizationServices(grant.services);integer(grant.maxCalls,1,1000,'maximum calls');time(grant.expiresAt)
+  normalizeAuthorizationServices(grant.services);integer(grant.maxCalls,1,10000,'maximum calls');time(grant.expiresAt)
   integer(grant.usedCalls,0,grant.maxCalls,'reserved call count')
   assert(Object.keys(grant.calls).length===grant.usedCalls,'Authorization usage ledger is incomplete')
   const request=input.requests[grant.requestId]
@@ -88,7 +88,7 @@ export function createTaskAuthorization({read,write,now=Date.now,newId=()=>rando
   scopeArgs(args);text(args.versionId,'version')
   const services=charged(normalizeAuthorizationServices(args.services))
   if(!services.length)return{status:'not-required',grantId:null,monetaryLimitEnforced:false}
-  const maxCalls=integer(args.maxCalls??DEFAULT_CALLS,1,1000,'maximum calls'),durationMs=integer(args.durationMs??DEFAULT_DURATION,1000,3600000,'duration')
+  const maxCalls=integer(args.maxCalls??DEFAULT_CALLS,1,10000,'maximum calls'),durationMs=integer(args.durationMs??DEFAULT_DURATION,1000,86400000,'duration')
   const state=load(),at=clock()
   const grant=Object.values(state.grants).find(row=>sameScope(row,args)&&row.expiresAt>at&&Object.keys(row.calls).length<row.maxCalls&&covered(row.services,services))
   if(grant)return{status:'authorized',grantId:grant.id,remainingCalls:grant.maxCalls-Object.keys(grant.calls).length,expiresAt:stamp(grant.expiresAt),monetaryLimitEnforced:false}
@@ -116,7 +116,7 @@ export function createTaskAuthorization({read,write,now=Date.now,newId=()=>rando
    row.status='rejected';row.decidedAt=stamp(at);commit(state)
    return{status:'rejected',requestId:row.id}
   }
-  const maxCalls=integer(args.maxCalls??row.maxCalls,1,1000,'maximum calls'),durationMs=integer(args.durationMs??row.durationMs,1000,3600000,'duration')
+  const maxCalls=integer(args.maxCalls??row.maxCalls,1,10000,'maximum calls'),durationMs=integer(args.durationMs??row.durationMs,1000,86400000,'duration')
   const id='grant-'+text(newId(),'grant nonce',120)
   assert(!Object.hasOwn(state.grants,id),'Duplicate authorization grant nonce')
   const expiresAt=time(at+durationMs)
@@ -142,11 +142,27 @@ export function createTaskAuthorization({read,write,now=Date.now,newId=()=>rando
   commit(state)
   return{grantId:grant.id,callId:args.callId,serviceId:service.id,remainingCalls:grant.maxCalls-used-1,expiresAt:stamp(grant.expiresAt),outcome:'unknown',monetaryLimitEnforced:false}
  }
+ function settle({grantId,toolCalls,now}={}){
+  if(typeof grantId!=='string'||!Array.isArray(toolCalls)||!toolCalls.length)return
+  const state=load(),grant=state.grants[grantId]
+  if(!grant||!grant.calls)return
+  const at=now===undefined?clock():time(now)
+  let changed=false
+  for(const call of toolCalls){
+   if(!call||typeof call.callId!=='string'||!Object.hasOwn(grant.calls,call.callId))continue
+   const nextStatus=call.status==='completed'?'completed':call.dispatchDisposition==='not-dispatched'?'not-dispatched':call.status==='failed'?'failed':null
+   if(nextStatus&&grant.calls[call.callId].status==='outcome-unknown'){
+    grant.calls[call.callId]={...grant.calls[call.callId],status:nextStatus,settledAt:stamp(at)}
+    changed=true
+   }
+  }
+  if(changed)commit(state)
+ }
  function pending(ownerSessionId){
   if(ownerSessionId!==undefined)text(ownerSessionId,'owner')
   return Object.values(load().requests).filter(row=>row.status==='pending'&&(!ownerSessionId||row.ownerSessionId===ownerSessionId)).map(card)
  }
- return{request,decide,consume,pending}
+ return{request,decide,consume,settle,pending}
 }
 
 /** Synchronous native tools.guard adapter. Unknown selected external tools must

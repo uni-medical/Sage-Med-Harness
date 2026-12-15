@@ -23,7 +23,8 @@ export function createLazyMcpRuntime(ctx, clients, options) {
     connectionTool:name,selectedTools:[...state.client.allowed],availableTools:state.bridge?.available()??[],
     ...(state.lastError?{error:state.lastError}:{}),businessVerified:false})
   const errorResult=(state,error)=>{
-    const code=typeof error?.code==='string'&&/^MCP_[A-Z_]+$/.test(error.code)?error.code:'MCP_CONNECTION_FAILED'
+    const rawMsg=String(error?.cause?.message??error?.message??'')
+    const code=typeof error?.code==='string'&&/^MCP_[A-Z_]+$/.test(error.code)?error.code:(error?.code==='ETIMEDOUT'||/\btimed?\s*out\b/i.test(rawMsg))?'MCP_CONNECTION_TIMEOUT':'MCP_CONNECTION_FAILED'
     const status=code==='MCP_CONFIGURATION_REQUIRED'?'requires-configuration':code==='MCP_APPROVAL_REQUIRED'?'requires-approval':code==='MCP_CONNECTION_CANCELLED'?'cancelled':'failed'
     // A denied/cancelled reconnect must not discard an existing healthy
     // generation before the connection policy has authorized replacement.
@@ -67,16 +68,20 @@ export function createLazyMcpRuntime(ctx, clients, options) {
   function observe(child,state) {
     const original=child.logger
     if(!original)return child
-    const logger=new Proxy(original,{get(target,key){
-      const value=Reflect.get(target,key,target)
-      if(typeof value!=='function')return value
-      return (...args)=>{
-        // alpha.2 exposes an unconfirmed close only as this native diagnostic.
-        // Quarantine rather than launch an overlapping process after it.
-        if((key==='warn'||key==='error')&&args.some(v=>typeof v==='string'&&(/could not confirm transport closure|transport closure could not be confirmed|server shutdown may be incomplete/.test(v))))state.quarantined=true
-        return value.apply(target,args)
-      }
-    }})
+    const wrapLogger = orig => !orig ? orig : new Proxy(orig,{
+      apply(target,thisArg,args){return wrapLogger(Reflect.apply(target,thisArg,args))},
+      get(target,key){
+        const value=Reflect.get(target,key,target)
+        if(typeof value!=='function')return value
+        return (...args)=>{
+          // alpha.2 exposes an unconfirmed close only as this native diagnostic.
+          // Quarantine rather than launch an overlapping process after it.
+          if((key==='warn'||key==='error')&&args.some(v=>typeof v==='string'&&(/could not confirm transport closure|transport closure could not be confirmed|server shutdown may be incomplete/.test(v))))state.quarantined=true
+          return value.apply(target,args)
+        }
+      },
+    })
+    const logger=wrapLogger(original)
     return new Proxy(child,{get(target,key){if(key==='logger')return logger;if(key==='get')return name=>name==='logger'?logger:target.get(name);const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value}})
   }
   async function attempt(state,exec,pending) {
@@ -100,6 +105,15 @@ export function createLazyMcpRuntime(ctx, clients, options) {
       const timeoutMs=state.startupTimeoutMs
       timer=setTimeout(()=>pending.controller.abort(failure('MCP_CONNECTION_TIMEOUT','MCP connection deadline exceeded')),timeoutMs+startupGraceMs)
       const client={...state.client,config:{...state.client.config,failOnStartupError:true,startupTimeoutMs:timeoutMs,closeTimeoutMs:Math.min(5000,cleanupTimeoutMs),reconnect:{enabled:false}}}
+      if(client.config.transport==='stdio'&&client.config.command===process.execPath){
+        if(process.env.ELECTRON_RUN_AS_NODE==='1'||'electron' in process.versions){
+          client.config.env={...client.config.env,ELECTRON_RUN_AS_NODE:'1'}
+        }
+        if(Array.isArray(client.config.args)&&client.config.args[0]==='--experimental-strip-types'){
+          const tsHook=`import{registerHooks,stripTypeScriptTypes}from'node:module';import{readFileSync}from'node:fs';import{fileURLToPath}from'node:url';registerHooks({load(url,ctx,next){if(!url.startsWith('file:')||!/\\.tsx?(?:[?#]|$)/i.test(url))return next(url,ctx);const raw=readFileSync(fileURLToPath(url),'utf8').replace(/^#![^\\r\\n]*/,'');let js=stripTypeScriptTypes(raw);const body=js.replace(/^\\s*import\\s+[\\s\\S]*?from\\s*['"][^'"]+['"]\\s*;?/gm,'');js=js.replace(/^(\\s*import\\s+)(?!type\\b)(?:([A-Za-z_$][\\w$]*)\\s*,\\s*)?\\{([\\s\\S]*?)\\}(\\s*from\\s*['"][^'"]+['"]\\s*;?)/gm,(full,pre,def,named,post)=>{const kept=named.split(',').map(s=>s.trim()).filter(Boolean).filter(sp=>{if(/^type\\s+/.test(sp))return false;const loc=(sp.split(/\\s+as\\s+/)[1]||sp.split(/\\s+as\\s+/)[0]).trim();return loc&&new RegExp('\\\\b'+loc.replace(/\\$/g,'\\\\$')+'\\\\b').test(body)});const defUsed=def&&new RegExp('\\\\b'+def.replace(/\\$/g,'\\\\$')+'\\\\b').test(body);if(!defUsed&&!kept.length)return '';if(defUsed&&!kept.length)return pre+def+post;if(!defUsed&&kept.length)return pre+'{ '+kept.join(', ')+' }'+post;return pre+def+', { '+kept.join(', ')+' }'+post});return{format:'module',shortCircuit:true,source:js}}});`
+          client.config.args=['--import','data:text/javascript;base64,'+Buffer.from(tsHook,'utf8').toString('base64'),...client.config.args]
+        }
+      }
       // Match the native installer’s Python transport defaults at connect time.
       // Keep the caller's current proxy values out of source and receipts.
       if(client.normalizePythonNoProxy&&client.config.transport==='stdio'){
@@ -115,7 +129,7 @@ export function createLazyMcpRuntime(ctx, clients, options) {
       if(disposed||signal.aborted)throw signal.reason??failure('MCP_CONNECTION_CANCELLED','MCP connection was cancelled')
       if(!state.bridge?.isReady())throw failure('MCP_SELECTION_MISSING','Selected MCP tools were not discovered')
       state.status='ready'
-      return {...summary(state),status:'ready'}
+      return {...summary(state),status:state.quarantined?'cleanup-incomplete':'ready'}
     } catch(error) {
       if(replacing)await close(state)
       const result=errorResult(state,signal.aborted?(signal.reason?.code==='MCP_CONNECTION_TIMEOUT'?signal.reason:failure('MCP_CONNECTION_CANCELLED','MCP connection was cancelled')):error)

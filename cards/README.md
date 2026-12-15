@@ -16,7 +16,11 @@ This directory stores display cards, quality evaluation summaries, and market sn
 | `quality.json` | Static security audit, six-dimension quality scores, and installation observations |
 | `display-metadata.json` | Standardized display domains, tags, and UI presentation fields |
 | `reference.json.gz` | Public market reference snapshot (with provenance and evaluation bindings) |
-| `market-snapshots/` | Workbench market view snapshots and bindings: `catalog.json`, `market-metadata.json`, `market-v6-capabilities.json`, `market-card-bindings.json`, `market-install-bindings.json`, `meta.json` |
+| `market-snapshots/` | Workbench market view snapshots and bindings: `catalog.json`, `market-metadata.json`, `market-v6-capabilities.json`, `market-card-bindings.json`, `market-install-bindings.json`, `market-duplicate-bindings.json`, `meta.json` |
+
+`market-duplicate-bindings.json` — Schema v3 records the number of removed same-repository mirrors and cross-repository sources grouped by current card ID. The snapshot hash binds these sources to the catalog. Archived sources have no lookup IDs.
+
+The market lists each published Skill ID separately. Same-name variants with different invocation rules or supporting files remain searchable. Source paths distinguish entries when their titles collide.
 
 ## Packaging Boundary
 

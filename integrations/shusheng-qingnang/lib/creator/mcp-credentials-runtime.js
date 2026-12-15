@@ -72,19 +72,26 @@ export async function connectConfiguredMcp(ctx, config, binding, connect, lifecy
       }
       const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value
     }})
-    const logger=new Proxy(inner.logger,{get(target,key){const value=Reflect.get(target,key,target);return typeof value==='function'?(...args)=>value.apply(target,args.map(v=>redact(v))):value}})
+    const wrapRedactedLogger=orig=>!orig?orig:new Proxy(orig,{
+      apply(target,thisArg,args){return wrapRedactedLogger(Reflect.apply(target,thisArg,args.map(v=>redact(v))))},
+      get(target,key){const value=Reflect.get(target,key,target);return typeof value==='function'?(...args)=>value.apply(target,args.map(v=>redact(v))):value},
+    })
+    const logger=wrapRedactedLogger(inner.logger)
     const prompt=inner.get('systemPrompt')
     const systemPrompt=prompt&&new Proxy(prompt,{get(target,key){
       if(key==='section')return section=>target.section({...section,text:typeof section.text==='function'?(...args)=>redact(section.text(...args)):redact(section.text)})
       const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value
     }})
+    const inertFiber=Object.assign(()=>{},{dispose:()=>{},uid:null})
+    const hasMcpResources=deps=>Array.isArray(deps)?deps.includes('mcpResources'):Boolean(deps&&typeof deps==='object'&&Object.hasOwn(deps,'mcpResources'))
     return new Proxy(inner,{get(target,key){
       if(key==='tools')return tools
       if(key==='logger')return logger
+      if(key==='mcpResources')return undefined
       if(key==='systemPrompt')return systemPrompt
-      if(key==='get')return name=>name==='tools'?tools:name==='logger'?logger:name==='systemPrompt'?systemPrompt:target.get(name)
+      if(key==='get')return name=>name==='tools'?tools:name==='logger'?logger:name==='mcpResources'?undefined:name==='systemPrompt'?systemPrompt:target.get(name)
       // This adapter imports explicitly selected tools only, not resource APIs.
-      if(key==='inject')return (names,callback)=>names.includes('mcpResources')?()=>{}:target.inject(names,child=>callback(protect(child)))
+      if(key==='inject')return (names,callback)=>hasMcpResources(names)?inertFiber:target.inject(names,child=>callback(protect(child)))
       const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value
     }})
   }

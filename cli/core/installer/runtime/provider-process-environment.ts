@@ -21,8 +21,16 @@ export function providerProcessEnvironment(source: NodeJS.ProcessEnv = process.e
     return key === undefined ? undefined : source[key]
   }
   if (sourceControl('GIT_CONFIG_NOSYSTEM') === '1') env.GIT_CONFIG_NOSYSTEM = '1'
-  if (sourceControl('GIT_TERMINAL_PROMPT') === '0') env.GIT_TERMINAL_PROMPT = '0'
   // Fixed controls, never caller-supplied credentials.
+  // Public pinned fetches must never block on interactive terminal or Windows Git Credential Manager GUI/OAuth prompts.
+  env.GIT_TERMINAL_PROMPT = '0'
+  env.GCM_INTERACTIVE = 'never'
+  env.GCM_GUI_PROMPT = 'false'
+  env.GIT_ASKPASS = ''
+  env.SSH_ASKPASS = ''
+  env.GIT_CONFIG_COUNT = '1'
+  env.GIT_CONFIG_KEY_0 = 'credential.helper'
+  env.GIT_CONFIG_VALUE_0 = ''
   env.PYTHONIOENCODING = 'utf-8'
   env.PYTHONUTF8 = '1'
   env.PYTHONDONTWRITEBYTECODE = '1'

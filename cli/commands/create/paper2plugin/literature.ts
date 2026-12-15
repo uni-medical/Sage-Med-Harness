@@ -2,10 +2,14 @@
 import assert from 'node:assert/strict'
 import {DOMParser, type Element, type Node} from '@xmldom/xmldom'
 import {intakeHash} from '../../../core/shared/fs-lock.js'
+import {run} from '../../../core/shared/process.js'
 import {object, text} from '../../metaharness/manifest.js'
-import {callHarnessModel, loadSettings} from '../../metaharness/settings.js'
+import {loadSettings} from '../../metaharness/settings.js'
 import {workflowHttpGet} from '../../../core/shared/workflow-http.js'
-import type {PaperMaterial} from './index.js'
+import {callHarnessModelResilient, extractJsonObject, type PaperMaterial} from './index.js'
+
+import {detectRepoCliManifest, manifestPaths, repoCommands, safeRepoPath} from './repo-manifests.js'
+export {detectRepoCliManifest} from './repo-manifests.js'
 
 const api = 'https://www.ebi.ac.uk/europepmc/webservices/rest/'
 const ncbiEfetchApi = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
@@ -13,6 +17,57 @@ const pmcidPattern = /^PMC[1-9][0-9]{0,11}$/
 const blockTags = new Set(['title', 'p', 'caption', 'list-item', 'tr', 'ref', 'disp-formula', 'sec', 'body', 'back', 'abstract'])
 
 export function isPmcid(value: string): boolean {return pmcidPattern.test(value)}
+
+export function parseDoiInput(value: string): string | undefined {
+  const trimmed = value.trim().replace(/^doi:\s*/i, '').replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
+  return /^10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+$/.test(trimmed) ? trimmed : undefined
+}
+
+export function parseArxivInput(value: string): string | undefined {
+  const trimmed = value.trim()
+  const direct = /^arxiv:\s*(\d{4}\.\d{4,5}(?:v\d+)?)$/i.exec(trimmed)
+  if (direct?.[1]) return direct[1]
+  const urlMatch = /^https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/(\d{4}\.\d{4,5}(?:v\d+)?)(?:\.pdf)?\/?$/i.exec(trimmed)
+  return urlMatch?.[1]
+}
+
+export async function captureDoiOrArxivPaper(rawInput: string, get = workflowHttpGet): Promise<PaperMaterial> {
+  const doi = parseDoiInput(rawInput)
+  if (doi) {
+    const lit = await searchLiterature(`DOI:"${doi}"`, 3, get).catch(() => ({candidates: [] as LiteratureCandidate[]}))
+    const open = lit.candidates.find(c => c.pmcid && c.openFullText) ?? lit.candidates.find(c => c.pmcid)
+    if (open?.pmcid) {
+      try {return await captureOpenPaper(open.pmcid, get)} catch { /* fallback below */ }
+    }
+    const epmcUrl = new URL('search', api)
+    epmcUrl.search = new URLSearchParams({query: `DOI:"${doi}"`, format: 'json', resultType: 'core', pageSize: '1'}).toString()
+    const res = await get(epmcUrl.href, AbortSignal.timeout(15_000))
+    const parsed = JSON.parse(res.bytes.toString('utf8')) as {resultList?: {result?: Array<{title?: string; abstractText?: string; journalTitle?: string; pubYear?: string}>}}
+    const hit = parsed.resultList?.result?.[0]
+    const body = [hit?.title ? `Title: ${hit.title}` : '', `DOI: ${doi}`, hit?.journalTitle ? `Venue: ${hit.journalTitle} (${hit.pubYear ?? ''})` : '', hit?.abstractText ? `\nAbstract:\n${hit.abstractText.replace(/<[^>]+>/g, ' ')}` : ''].filter(Boolean).join('\n')
+    assert(hit?.title && body.length >= 40, `Could not resolve open full text or metadata for DOI ${doi}`)
+    return {name: text(hit.title, 'paper title', 1000), sha256: intakeHash(Buffer.from(body, 'utf8')), text: text(body, 'paper text', 8 * 1024 * 1024), source: `https://doi.org/${doi}`}
+  }
+  const arxivId = parseArxivInput(rawInput)
+  assert(arxivId, 'expected a valid DOI or arXiv identifier')
+  try {
+    const htmlRes = await get(`https://arxiv.org/html/${encodeURIComponent(arxivId)}`, AbortSignal.timeout(20_000))
+    if (htmlRes.status === 200 && /text\/html/i.test(htmlRes.contentType)) {
+      const cleaned = htmlRes.bytes.toString('utf8').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      if (cleaned.length >= 500) {
+        return {name: `arXiv:${arxivId}`, sha256: intakeHash(htmlRes.bytes), text: text(cleaned, 'paper text', 8 * 1024 * 1024), source: `https://arxiv.org/abs/${arxivId}`}
+      }
+    }
+  } catch { /* fallback to arXiv Atom API */ }
+  const atomRes = await get(`https://export.arxiv.org/api/query?id_list=${encodeURIComponent(arxivId)}`, AbortSignal.timeout(15_000))
+  const xml = atomRes.bytes.toString('utf8')
+  const entryBlock = /<entry>([\s\S]*?)<\/entry>/i.exec(xml)?.[1] ?? ''
+  const title = /<title>([\s\S]*?)<\/title>/i.exec(entryBlock)?.[1]?.replace(/\s+/g, ' ').trim() ?? `arXiv:${arxivId}`
+  const summary = /<summary>([\s\S]*?)<\/summary>/i.exec(entryBlock)?.[1]?.replace(/\s+/g, ' ').trim() ?? ''
+  assert(summary.length >= 40, `arXiv:${arxivId} returned no abstract or HTML full text`)
+  const plain = `Title: ${title}\narXiv: ${arxivId}\n\nAbstract:\n${summary}`
+  return {name: text(title, 'paper title', 1000), sha256: intakeHash(Buffer.from(plain, 'utf8')), text: text(plain, 'paper text', 8 * 1024 * 1024), source: `https://arxiv.org/abs/${arxivId}`}
+}
 
 export interface LiteratureCandidate {
   id: string; database: string; title: string; doi: string | null; pmcid: string | null; openFullText: boolean
@@ -106,36 +161,128 @@ export function isPublicHttpsUrl(value: string): boolean {
   } catch { return false }
 }
 
-/** 抓取公开 GitHub 仓库元数据与 README，或公开 HTTPS 网页正文（HTML/Markdown/纯文本），作为 create --from 的只读参考材料。 */
+export interface GitHubRepoProbe extends ReturnType<typeof detectRepoCliManifest> {
+  owner: string; repo: string; repository: string; revision: string | null; subdirectory: string
+  readme: string; manifests: Record<string, string>; samples: Record<string, string>
+  reads: Record<string, string>
+}
+
+const gitSegment = (s: string) => /^[A-Za-z0-9_.-]+$/.test(s) && !/^\.+$/.test(s)
+
+/** 只读探测 GitHub 仓库：优先用 git ls-remote 钉死 40 位不可变 commit（不消耗 GitHub REST 60 次/小时限额），读取 README 与打包清单。 */
+export async function probeGitHubRepoReadOnly(owner: string, repo: string, get = workflowHttpGet, pin?: {revision: string; subdirectory: string}): Promise<GitHubRepoProbe> {
+  assert(gitSegment(owner) && gitSegment(repo), 'invalid GitHub repository path')
+  const repository = `https://github.com/${owner}/${repo}`
+  const subdirectory = pin?.subdirectory ?? ''
+  assert(!pin || /^[0-9a-f]{40}$/.test(pin.revision) && (!subdirectory || safeRepoPath(subdirectory)), 'expected full commit SHA and a safe repository directory')
+  let revision: string | null = pin?.revision ?? null
+  if (!revision && get === workflowHttpGet) {
+    const ls = await run(['git', '-c', 'credential.helper=', 'ls-remote', `${repository}.git`, 'HEAD'], {
+      cwd: process.cwd(),
+      env: {...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GCM_GUI_PROMPT: 'false'},
+      timeoutMs: 15_000,
+      maxOutputBytes: 64 * 1024,
+    }).catch(() => null)
+    const sha = ls?.exitCode === 0 ? ls.stdout.trim().split(/\s+/)[0] : undefined
+    if (sha && /^[0-9a-f]{40}$/i.test(sha)) revision = sha.toLowerCase()
+  }
+  if (!revision) {
+    try {
+      const res = await get('https://api.github.com/repos/' + owner + '/' + repo + '/commits/HEAD', AbortSignal.timeout(15000))
+      const sha = JSON.parse(res.bytes.toString('utf8'))?.sha
+      if (res.status === 200 && typeof sha === 'string' && /^[a-f0-9]{40}$/i.test(sha)) revision = sha.toLowerCase()
+    } catch { /* Do not read floating content after a failed pin. */ }
+  }
+  const manifests: Record<string, string> = {}, samples: Record<string, string> = {}, reads: Record<string, string> = {}
+  let readme = ''
+  if (revision) {
+    const prefix = subdirectory ? subdirectory + '/' : ''
+    const base = 'https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + revision + '/' + prefix
+    const read = async (path: string, limit: number) => {
+      assert(safeRepoPath(path), 'unsafe repository path')
+      try {
+        const res = await get(base + path, AbortSignal.timeout(10000))
+        if (res.status !== 200) return {status: res.status === 404 ? 'missing' : 'unavailable'}
+        if (res.bytes.length > limit) return {status: 'too-large'}
+        const content = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(res.bytes)
+        return {status: intakeHash(res.bytes), content}
+      } catch (error) {
+        return {status: error instanceof Error && /^HTTP 404\b/.test(error.message) ? 'missing' : 'unavailable'}
+      }
+    }
+    // Keep insertion order deterministic regardless of network completion order.
+    const results = await Promise.all(manifestPaths.map(path => read(path, 64000)))
+    for (const [index, path] of manifestPaths.entries()) {
+      const result = results[index]!
+      reads[path] = result.status
+      if (result.content !== undefined) manifests[path] = result.content
+    }
+    for (const path of ['README.md', 'readme.md', 'README.rst', 'README.txt']) {
+      const result = await read(path, 256000)
+      reads[path] = result.status
+      if (result.content) {readme = result.content; break}
+    }
+    // Give each declared command a chance before spending all eight slots on fallback paths.
+    const commands = repoCommands(manifests)
+    const entryPaths = new Set<string>()
+    for (let i = 0; entryPaths.size < 8 && commands.some(c => c.paths[i]); i++) {
+      for (const command of commands) {
+        const path = command.paths[i]
+        if (path) entryPaths.add(path)
+        if (entryPaths.size === 8) break
+      }
+    }
+    const paths = [...entryPaths]
+    try {
+      const listing = await get('https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + prefix + 'examples?ref=' + revision, AbortSignal.timeout(10000))
+      const items: unknown = JSON.parse(listing.bytes.toString('utf8'))
+      if (Array.isArray(items)) {
+        const names = items.flatMap(row => row?.type === 'file' && typeof row.name === 'string' && gitSegment(row.name)
+          && /\.(?:md|txt|py|js|mjs|rs|sh|json|ya?ml)$/i.test(row.name) ? ['examples/' + row.name] : [])
+        paths.push(...names.sort().slice(0, 4))
+      }
+    } catch { /* Examples are optional and never serve as command declarations. */ }
+    const unique = [...new Set(paths)].filter(path => !Object.hasOwn(reads, path))
+    // Preserve the original aggregate source budget while supporting larger entry files.
+    const extras = await Promise.all(unique.map(path => read(path, entryPaths.has(path) ? 128000 : 24000)))
+    let remaining = 8 * 24000
+    for (const [index, path] of unique.entries()) {
+      const result = extras[index]!
+      if (entryPaths.has(path) && result.content !== undefined) {
+        const size = Buffer.byteLength(result.content)
+        if (size > remaining) {reads[path] = 'too-large'; continue}
+        remaining -= size
+      }
+      reads[path] = result.status
+      if (result.content !== undefined) samples[path] = result.content
+    }
+  }
+  return {owner, repo, repository, revision, subdirectory, ...detectRepoCliManifest(manifests), readme, manifests, samples, reads}
+}
+
+/** 抓取公开 GitHub 仓库元数据与 README（及打包清单摘要），或公开 HTTPS 网页正文（HTML/Markdown/纯文本），作为 create --from 的只读参考材料。 */
 export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpGet): Promise<PaperMaterial> {
   assert(isPublicHttpsUrl(rawUrl), 'expected a public HTTPS URL without credentials')
   const url = new URL(rawUrl)
   const gh = url.hostname.toLowerCase() === 'github.com' ? url.pathname.replace(/^\/|\/$/g, '').replace(/\.git$/, '').split('/') : null
   if (gh && gh.length >= 2) {
     const owner = gh[0]!, repo = gh[1]!
-    assert(/^[A-Za-z0-9_.-]+$/.test(owner) && /^[A-Za-z0-9_.-]+$/.test(repo), 'invalid GitHub repository path')
-    const metaUrl = `https://api.github.com/repos/${owner}/${repo}`
-    const metaRes = await get(metaUrl, AbortSignal.timeout(15_000))
-    const meta = JSON.parse(metaRes.bytes.toString('utf8')) as {full_name?: string; description?: string; default_branch?: string; html_url?: string; topics?: string[]}
-    const branch = meta.default_branch || 'main'
-    let readmeText = ''
-    for (const candidate of ['README.md', 'readme.md', 'README.rst', 'README.txt']) {
-      try {
-        const rmRes = await get(`https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(branch)}/${candidate}`, AbortSignal.timeout(15_000))
-        readmeText = rmRes.bytes.toString('utf8')
-        break
-      } catch { /* try next */ }
-    }
+    assert(gh.length === 2 || gh[2] === 'tree' && gh[3] && /^[a-f0-9]{40}$/.test(gh[3]), 'use a repository root or /tree/<full commit SHA>/<directory>')
+    const probe = await probeGitHubRepoReadOnly(owner, repo, get, gh[3] ? {revision: gh[3], subdirectory: gh.slice(4).join('/')} : undefined)
+    assert(probe.revision, 'unable to pin GitHub commit')
+    assert(probe.readme || Object.keys(probe.manifests).length, 'no readable README or package manifest at pinned commit')
+    const manifestBlocks = Object.entries({...probe.manifests, ...probe.samples}).map(([k, v]) => `\n--- ${k} ---\n${v.slice(0, 12000)}`).join('\n')
     const summary = [
-      `Repository: ${meta.full_name ?? `${owner}/${repo}`}`,
-      `URL: ${meta.html_url ?? `https://github.com/${owner}/${repo}`}`,
-      `Default Branch: ${branch}`,
-      meta.description ? `Description: ${meta.description}` : '',
-      meta.topics?.length ? `Topics: ${meta.topics.join(', ')}` : '',
-      readmeText ? `\n--- README ---\n${readmeText}` : '',
+      `Repository: ${owner}/${repo}`,
+      `URL: ${probe.repository}`,
+      probe.revision ? `Pinned Commit: ${probe.revision}` : '',
+      `Packaging: ${probe.manifestKind}${probe.bins.length ? ` (bins: ${probe.bins.join(', ')})` : ''}`,
+      probe.readme ? `\n--- README ---\n${probe.readme}` : '',
+      probe.subdirectory ? 'Directory: ' + probe.subdirectory : '',
+      manifestBlocks,
     ].filter(Boolean).join('\n')
     assert(summary.trim().length > 0, 'GitHub repository has no readable metadata or README')
-    return {name: meta.full_name ?? `${owner}/${repo}`, sha256: intakeHash(Buffer.from(summary, 'utf8')), text: text(summary, 'repository text', 4 * 1024 * 1024), source: meta.html_url ?? url.href}
+    return {name: `${owner}/${repo}`, sha256: intakeHash(Buffer.from(summary, 'utf8')), text: text(summary, 'repository text', 8 * 1024 * 1024), source: probe.repository, repoProbe: probe}
   }
   const response = await get(url.href, AbortSignal.timeout(20_000))
   assert(!/application\/pdf|octet-stream|image\//i.test(response.contentType), 'web source requires HTML, Markdown, or plain text (use local file for PDF)')
@@ -147,16 +294,16 @@ export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpG
   return {name: url.hostname + url.pathname.slice(0, 80), sha256: intakeHash(response.bytes), text: text(body, 'web text', 4 * 1024 * 1024), source: response.url}
 }
 
-/** 用本地配置模型生成检索式，结合现有目录 + Europe PMC/GitHub 只读检索，在无 entry-service 时兜底完成自然语言研究。 */
+/** 用本地配置模型生成检索式，结合现有目录 + Europe PMC/GitHub 只读检索，完成纯自然语言需求的公开材料捕获。 */
 export async function localFallbackResearch(query: string, existingEntries: Array<{id: string; name: string; type: string; description: string}>, get = workflowHttpGet): Promise<{summary: string; sources: Array<{kind: 'paper' | 'repository' | 'documentation'; title: string; url: string}>; materials: PaperMaterial[]}> {
   const settings = await loadSettings()
-  const refined = await callHarnessModel(
-    `你是医学组件调研助手。请把用户需求拆解为：\n1) 一条简短英文学术文献检索式（用于 Europe PMC）\n2) 一条简短英文开源仓库/工具关键词（用于 GitHub 搜索）\n只输出 JSON {"paperQuery":"...","repoQuery":"..."}。\n需求：${text(query, 'task query', 1200)}`,
+  const refined = await callHarnessModelResilient(
+    `你是通用组件调研助手。请把用户需求拆解为：\n1) 一条简短英文学术文献检索式（用于 Europe PMC）\n2) 一条简短英文开源仓库/工具关键词（用于 GitHub 搜索）\n只输出 JSON {"paperQuery":"...","repoQuery":"..."}。\n需求：${text(query, 'task query', 1200)}`,
     settings,
   )
   let paperQuery = query, repoQuery = query
   try {
-    const parsed = JSON.parse(refined.content.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '')) as {paperQuery?: string; repoQuery?: string}
+    const parsed = extractJsonObject(refined.content) as {paperQuery?: string; repoQuery?: string}
     if (typeof parsed.paperQuery === 'string' && parsed.paperQuery.trim()) paperQuery = parsed.paperQuery.trim()
     if (typeof parsed.repoQuery === 'string' && parsed.repoQuery.trim()) repoQuery = parsed.repoQuery.trim()
   } catch { /* fallback to original query */ }
@@ -193,7 +340,7 @@ export async function localFallbackResearch(query: string, existingEntries: Arra
     const topRepo = ghData.items?.[0]
     if (topRepo?.html_url) {
       const mat = await captureWebOrRepoSource(topRepo.html_url, get)
-      materials.push(mat)
+      materials.push({...mat, referenceOnly: true})
       sources.push({kind: 'repository', title: topRepo.full_name ?? mat.name, url: topRepo.html_url})
       notes.push(`已获取 GitHub 参考仓库 ${topRepo.full_name}（★${topRepo.stargazers_count ?? 0}）。`)
     }
@@ -203,6 +350,6 @@ export async function localFallbackResearch(query: string, existingEntries: Arra
 }
 
 export async function literatureQuery(task: string): Promise<string> {
-  const result = await callHarnessModel('把下列组件需求改写为一条可直接交给 Europe PMC 的简短英文文献检索式。聚焦具体方法，用通用学术术语。只输出 JSON {"query":"检索式"}，不得编造论文或引用。\n需求：' + text(task, 'paper task', 1200), await loadSettings())
-  return text(object(JSON.parse(result.content.trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '')), ['query']).query, 'Europe PMC query', 1000).trim()
+  const result = await callHarnessModelResilient('把下列组件需求改写为一条可直接交给 Europe PMC 的简短英文文献检索式。聚焦具体方法，用通用学术术语。只输出 JSON {"query":"检索式"}，不得编造论文或引用。\n需求：' + text(task, 'paper task', 1200), await loadSettings())
+  return text(object(extractJsonObject(result.content), ['query']).query, 'Europe PMC query', 1000).trim()
 }

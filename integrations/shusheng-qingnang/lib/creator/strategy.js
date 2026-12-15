@@ -88,7 +88,11 @@ export function createUsageBoundary(budget = {}) {
       if (budget.maxModelCalls !== undefined && calls >= budget.maxModelCalls) return 'max-model-calls';
       calls++; return null;
     },
-    after(usage) { const value = observed(usage); if (value === null) unknown = true; else tokens += value; },
+    after(usage, {abortedBeforeGeneration = false} = {}) {
+      if (abortedBeforeGeneration) { if (calls > 0) calls--; return; }
+      const value = observed(usage);
+      if (value === null) unknown = true; else tokens += value;
+    },
     snapshot() { return {limits: {...budget}, modelCalls: calls, reportedTokens: tokens, usageKnown: !unknown,
       enforcement: 'between-model-requests', mayOvershootByOneRequest: true, externalToolsIncluded: false, descendantAgentsIncluded: false}; },
   };

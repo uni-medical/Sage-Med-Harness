@@ -103,13 +103,20 @@ async function draftDialogue(io: Dialogue, queries: string[], initial: Map<strin
       io.write('处理完成：' + (current.draft.localInventory && 'entryIds' in current.draft.localInventory ? current.draft.localInventory.entryIds.join('、') : '') + '\n')
       const local = current.draft.localInventory
       if (local && 'reusedEntryIds' in local && local.reusedEntryIds.length) io.write('复用已有 Entry：' + local.reusedEntryIds.join('、') + '（未重复登记）\n')
-      if (local && 'installationChecks' in local) for (const item of local.installationChecks ?? []) io.write(item.entryId + '：' + (item.trust === 'formal' ? 'Formal，安装检查通过' : 'Candidate，安装检查未通过') + '；' + item.check.reason + '\n检查记录：' + item.check.report + '\n')
+      for (const component of current.components) {
+        io.write([component.entryId, component.status, component.reason].filter(Boolean).join(' · ') + '\n')
+        const check = local && 'installationChecks' in local && local.installationChecks?.find(row => row.entryId === component.entryId)
+        if (check) io.write('检查记录：' + check.check.report + '\n')
+      }
       if (local && 'verificationError' in local) io.write(local.verificationError + '\n')
       return {result: entryAddResult(current), exitCode: 0}
     }
     const draft = current.draft
     if (draft.status === 'produced') {
       const reuseIds = (draft.receipt as {reuseEntryIds?: string[]})?.reuseEntryIds
+      if (current.outcomes) for (const item of current.outcomes) {
+        io.write([item.id, item.outcome, item.entryId, item.precheckWarning || item.reason].filter(Boolean).join(' · ') + '\n')
+      }
       if (reuseIds?.length) io.write('将复用现有 Entry：' + reuseIds.join('、') + '（不新增包装层）\n')
       showEntries(io, current.review.entries)
       if (draft.summary) io.write('选择依据：' + draft.summary + '\n')
@@ -144,30 +151,9 @@ async function draftDialogue(io: Dialogue, queries: string[], initial: Map<strin
       if (!current.completed) {const stop = await retryFailure(JSON.stringify(current.draft.localInventory ?? '登记未完成；请核对本轮错误与审阅文件')); if (stop) return stop}
       continue
     }
-    if (['submitting', 'submission-unknown', 'production-incomplete'].includes(draft.status)) {
-      io.write('生产未完成，已保留回执；请核查后继续，不会自动重复请求。\n')
-      const stop = await retryFailure('生产结果不完整或待核查；保留原回执，不自动重发该生产请求'); if (stop) return stop
-      continue
-    }
-    const options = new Map<string, string>([['--draft', draft.draftId]])
-    if (draft.status === 'awaiting-confirmation') {
-      if (!draft.apiUrl) {
-        io.write('Entry 服务未配置，需求已保存；部署时用 dsh-med metaharness edit api configure entry-service 设置服务地址。\n')
-        const stop = await retryFailure('未配置 Entry 服务，暂时无法生成'); if (stop) return stop
-        continue
-      }
-      io.write('材料已齐备，开始生成 Entry。\n')
-      options.set('--confirm', current.review.digest)
-      if (initial.has('--token-env')) options.set('--token-env', initial.get('--token-env')!)
-      await update([], options, true)
-      // 数据：提交前配置或文件校验错误；算法：保留草稿，取得改进理由后开启新一轮，避免无条件重试。
-      if (current.draft.status === 'awaiting-confirmation') {const stop = await retryFailure('生成前校验未通过，见本轮错误'); if (stop) return stop}
-      continue
-    }
     if (draft.summary) io.write('研究进展：' + draft.summary + '\n')
     for (const missing of draft.missing) io.write('尚缺：' + missing + '\n')
     io.write('需求和现有研究记录已自动保存。研究尚未完成，未生成或添加 Entry。\n')
-    if (!draft.apiUrl) io.write('当前未连接研究工具，需由调用 Agent 继续整理；无需你准备 JSON 文件。\n')
     io.write('继续：' + current.resumeCommand + '\n')
     const stop = await retryFailure(draft.missing.join('；') || '研究尚未完成'); if (stop) return {...stop,result:{...stop.result,interactionStatus:stop.result.interactionStatus ?? 'research-needed'}}
   }

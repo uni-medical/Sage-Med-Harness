@@ -17,7 +17,13 @@ export function taskDiagnostics(spec, run, bundled = {}) {
       reportedFailures: calls.filter(c => c.name === name && c.observation?.reportedOutcome === 'failure').length,
       status: !calls.some(c => c.name === name) ? 'untried' : calls.some(c => c.name === name && (c.status !== 'completed' || failedInvocation(c))) ? 'incomplete-or-failed'
         : calls.some(c => c.name === name && unverifiedInvocation(c)) ? 'outcome-unverified' : 'calls-completed', businessVerified: false})),
-    inputAccess: calls.filter(c => c.observation?.inputPath).map(c => ({callId: c.callId, path: c.observation.inputPath, access: c.observation.access, completed: c.status === 'completed', interpretationVerified: false})),
+    inputAccess: calls.flatMap(c => {
+      const paths = [
+        ...(c.observation?.inputPath ? [c.observation.inputPath] : []),
+        ...(Array.isArray(c.observation?.inputPaths) ? c.observation.inputPaths : []),
+      ]
+      return paths.map(p => ({callId: c.callId, path: p, access: c.observation.access, completed: c.status === 'completed', interpretationVerified: false}))
+    }),
     legacyTools: [...visible].filter(isLegacyTool),
     execution: {toolCalls: calls.length, completed: calls.filter(c => c.status === 'completed').length, failed: calls.filter(c => c.status === 'failed').length,
       reportedFailures: calls.filter(c => c.observation?.reportedOutcome === 'failure').length},
@@ -70,7 +76,7 @@ export function taskDiagnostics(spec, run, bundled = {}) {
     }),
     failedTools: calls.filter(c => c.status === 'failed'),
     incompleteTools: calls.filter(c => c.status !== 'failed' && c.status !== 'completed'),
-    sourceObservations: calls.filter(c => c.name === 'web_fetch' && c.observation).map(c => ({callId: c.callId, ...c.observation})),
+    sourceObservations: calls.filter(c => (c.name === 'web_fetch' || c.name === 'med_http_query') && c.observation).map(c => ({callId: c.callId, ...c.observation})),
     modelVerified: run.evidence?.modelVerified === true,
     toolSetFrozen: run.evidence?.toolSetFrozen === true,
     toolContractVerified: run.evidence?.toolContractVerified === true,

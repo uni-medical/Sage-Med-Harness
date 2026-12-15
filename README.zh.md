@@ -152,7 +152,7 @@ sagemed-cli create "参考开源仓库封装组件" --from https://github.com/or
 
 以下使用仓库自带的合成证据示例演示（需先完成 [CLI 构建](docs/metaharness.zh.md#2-安装-cli) 与 [DSH 与模型配置](docs/metaharness.zh.md#4-配置模型与永久插件)）。
 
-**1. 生成草稿**：返回 `review-required` 和退出码 2 表示等待审阅，读取输出中的 `draft.draftId`。
+**1. 生成草稿**　返回 `draft` 和退出码 2 表示等待审阅，读取输出中的 `draft.draftId`。
 
 ```bash
 SAMPLE=docs/examples/metaharness/context
@@ -162,7 +162,7 @@ sagemed-cli create '按方法笔记实现证据上下文，严格保留提示段
   --from "$SAMPLE/method-note.md" --role contextMemory --new-plugin > "$OUT/draft.json"
 ```
 
-**2. 审阅、验收并安装**：将 `DRAFT_ID` 和 `DIGEST` 替换为 `review` 返回值；`--repair` 失败时沿用冻结检查自动修复最多 5 轮；`ready=true` 后取 `plugins[0].entryId` 统一安装。
+**2. 审阅、验收并安装**　用 `review` 返回的 ID 和摘要替换占位符。`--repair` 最多重验 10 次。整稿从 `draft` 经 `candidate` 到 `formal`，条件不足或合装冲突时显示 `blocked`。达到 `formal` 后用 `plugins[0].entryId` 安装。[查看状态转换](docs/cli.zh.md#整稿状态与重验)
 
 ```bash
 sagemed-cli create review --draft DRAFT_ID > "$OUT/review.json"

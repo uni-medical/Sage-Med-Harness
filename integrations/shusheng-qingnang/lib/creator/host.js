@@ -92,7 +92,7 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot, {market} =
   // Other installed plugins may still contribute legacy directory tools.
   // Hide those only in this Creator's sessions; never change their Host state.
   try {
-    service=new CreatorService(ctx,{root:ownedRoot,selfName,runtime:createNativeRuntime(ctx)})
+    service=new CreatorService(ctx,{root:ownedRoot,selfName,runtime:createNativeRuntime(ctx),market})
     service.store.recoverInterrupted()
     ecosystem=createEcosystem(cfg,{root:service.store.root,signal:lifecycle.signal,market,credentials:()=>ctx.get('credentials'),approve:(exec,reason)=>service.approval(exec,reason),configurationAccess:(job,sessionId)=>service.configurationAccess(job,sessionId),configurationResolved:(job,sessionId,access)=>service.configurationResolved(job,sessionId,access)})
     service.ecosystem=ecosystem
@@ -104,7 +104,7 @@ export async function mountCreatorHost(ctx, cfg, selfName, storeRoot, {market} =
       if(typeof off==='function')disposers.push(off)
     }
     disposers.push(ctx.on('agent/created', event => {restrictCreatorDiscovery(ctx, event, disposers, lifecycle.signal); service.attachNativePolicy(event.agent)}))
-    for (const preset of creatorPresets(selfName, key, {editableProfile:!!ctx.get('profileContext')})) disposers.push(await ctx.agentPresets.register(preset))
+    for (const preset of creatorPresets(selfName, key, {editableProfile:!!ctx.get('profileContext'), hasNativeJobs:typeof ctx.get('jobs')?.start==='function'})) disposers.push(await ctx.agentPresets.register(preset))
   } catch (error) {
     try { await dispose() }
     catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Medical Creator Host registration and cleanup failed') }

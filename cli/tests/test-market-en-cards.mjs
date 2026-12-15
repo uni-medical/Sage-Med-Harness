@@ -12,7 +12,7 @@ test('market.detail returns clean English audit cards for lang=en including the 
 
   // Verify displayMetadata is 100% matched against physically deduplicated market-reference
   assert.equal(market.status.displayMetadata.state, 'current')
-  assert.equal(market.status.displayMetadata.matched, 10060)
+  assert.equal(market.status.displayMetadata.matched, market.status.catalogEntries)
   assert.equal(market.status.displayMetadata.rejected, 0)
 
   const cjk = /[\u4e00-\u9fff\u3400-\u4dbf]/
@@ -118,28 +118,28 @@ test('default browse ranking mixes component types and spreads repositories on p
   }
 })
 
-test('market folds only verified true clones (>=10,000 visible) and disambiguates same-title different-content components', () => {
+test('market keeps distinct Skill variants searchable and separates archived mirrors', () => {
   const catalog = new Catalog(fileURLToPath(new URL('../../integrations/shusheng-qingnang/data', import.meta.url)))
   const market = createMarket(catalog)
   const cjk = /[\u4e00-\u9fff\u3400-\u4dbf]/
 
-  // 1. Underlying snapshot is physically deduplicated (10,859 -> 10,060, -799 true clones)
-  assert.equal(market.status.catalogEntries, 10060)
-  assert.equal(market.status.visibleEntries, 10060)
-  assert(market.status.collapsedSameRepoMirrors >= 150, `Expected >=150 same-repo mirror skills collapsed, got ${market.status.collapsedSameRepoMirrors}`)
-  assert(market.status.collapsedTrueClones >= 500, `Expected >=500 verified cross-repo clones folded, got ${market.status.collapsedTrueClones}`)
+  assert.equal(market.status.catalogEntries, 10343)
+  assert.equal(market.status.visibleEntries, market.status.catalogEntries)
+  assert.equal(market.status.collapsedSameRepoMirrors, 49)
+  assert.equal(market.status.collapsedTrueClones, 467)
   const allList = market.list(new URLSearchParams({page: '0'}))
-  assert(allList.total >= 10000, `Expected >=10,000 visible components under Option B, got ${allList.total}`)
   assert.equal(allList.total, market.status.visibleEntries)
 
-  // Backward-compatible detail(id) works for both dropped same-repo mirrors and folded cross-repo clones
-  const droppedMirrorDetail = market.detail('skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-d627580a', 'zh')
-  assert(droppedMirrorDetail, 'Dropped same-repo mirror ID must remain accessible via detail(id)')
-  const foldedCloneDetail = market.detail('skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-computing-other-packages-tooluniverse', 'zh')
-  assert(foldedCloneDetail, 'Folded cross-repo clone ID must remain accessible via detail(id)')
+  const removed = 'skill:anthropics/knowledge-work-plugins/anthropics-knowledge-work-plugins-bio-research-skills-scvi-tools'
+  assert.equal(market.detail(removed, 'zh'), null)
+  assert.equal(market.detail(removed + '-17d5d49b', 'zh'), null)
+  const mirror = market.detail('skill:anthropics/life-sciences/scvi-tools-797ebb41', 'zh').sourceVariants
+    .find(v => v.repo.toLowerCase() === 'anthropics/knowledge-work-plugins')
+  assert.ok(mirror)
+  assert.equal(mirror.id, undefined)
+  assert.equal(mirror.referenceId, undefined)
 
-  // 2. The 7 raw "ToolUniverse" skills collapse true clones (3 mims-harvard paths -> 1; kosmos + lifangda -> 1)
-  // while keeping all 4 genuinely different implementations separate AND giving each a distinct title
+  // The two same-repository variants and both cross-repository variants have distinct contents.
   const tuSkillsList = []
   for (let p = 0; p < 4; p++) {
     const res = market.list(new URLSearchParams({q: 'tooluniverse', type: 'skill', page: String(p)}))
@@ -147,14 +147,22 @@ test('market folds only verified true clones (>=10,000 visible) and disambiguate
     if (p + 1 >= res.pages) break
   }
   const tuExactSkills = tuSkillsList.filter(e => e.name.toLowerCase() === 'tooluniverse')
-  assert.equal(tuExactSkills.length, 4, `Expected 4 distinct ToolUniverse skill implementations, got ${tuExactSkills.length}`)
+  assert.equal(tuExactSkills.length, 6, `Expected 6 distinct ToolUniverse skill implementations, got ${tuExactSkills.length}`)
   assert.equal(tuExactSkills[0].repo.toLowerCase(), 'mims-harvard/tooluniverse', 'Official upstream repo must rank first among ToolUniverse skills')
 
   const kosmosCard = tuExactSkills.find(e => e.repo.toLowerCase() === 'jimmc414/kosmos')
   assert(kosmosCard, 'Expected jimmc414/kosmos ToolUniverse card')
-  assert.equal(kosmosCard.variantCount, 1, 'Expected kosmos card to fold lifangda/claude-plugins as +1 mirror')
-  const kosmosDetail = market.detail(kosmosCard.id, 'zh')
-  assert(kosmosDetail.sourceVariants.some(v => v.repo.toLowerCase() === 'lifangda/claude-plugins'), 'Detail must list lifangda/claude-plugins as mirror variant')
+  const separateIds = [
+    'skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-plugin-skills-tooluniverse-d627580a',
+    'skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-skills-tooluniverse-646ce9ed',
+    'skill:lifangda/claude-plugins/lifangda-claude-plugins-cli-tool-skills-library-scientific-computing-oth-20ba176b',
+    kosmosCard.id,
+  ]
+  for (const id of separateIds) {
+    assert.ok(tuExactSkills.some(e => e.id === id), id)
+    assert.equal(market.detail(id, 'zh')?.nativeEntryId, id)
+  }
+  assert.equal(market.detail(kosmosCard.id, 'zh').sourceVariants.some(v => v.repo.toLowerCase() === 'lifangda/claude-plugins'), false)
 
   // Capability Atlas presentation() also exposes disambiguated_zh / disambiguated_en for same-title different-content components
   const kosmosAtlasRow = catalog.row(kosmosCard.id)
@@ -164,8 +172,8 @@ test('market folds only verified true clones (>=10,000 visible) and disambiguate
 
   const distinctZh = new Set(tuExactSkills.map(e => e.disambiguated_zh))
   const distinctEn = new Set(tuExactSkills.map(e => e.disambiguated_en))
-  assert.equal(distinctZh.size, 4, `Expected 4 distinct ZH disambiguated titles, got ${JSON.stringify([...distinctZh])}`)
-  assert.equal(distinctEn.size, 4, `Expected 4 distinct EN disambiguated titles, got ${JSON.stringify([...distinctEn])}`)
+  assert.equal(distinctZh.size, tuExactSkills.length, `Expected distinct ZH disambiguated titles, got ${JSON.stringify([...distinctZh])}`)
+  assert.equal(distinctEn.size, tuExactSkills.length, `Expected distinct EN disambiguated titles, got ${JSON.stringify([...distinctEn])}`)
   for (const titleEn of distinctEn) assert.doesNotMatch(titleEn, cjk, `CJK leaked in EN disambiguated title: ${titleEn}`)
 
   // 3. Search spacing prevents generic "ToolUniverse" clones from monopolizing the top 6 slots

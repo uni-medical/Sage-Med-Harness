@@ -18,7 +18,7 @@ export const newHarnessHelp = `
 
 单声明操作
   metaharness guidance
-  metaharness setup --runtime DIR --home DIR --profile NAME --base-url URL --model ID --key-env ENV [--timeout-ms N]
+  metaharness setup --runtime DIR --home DIR --profile NAME --base-url URL --model ID --key-env ENV [--context-window N] [--max-tokens N] [--timeout-ms N]
   dsh-med search TEXT
   metaharness generate --id ID --query TEXT [--entry ID] [--gap TEXT] [--instructions-file FILE] [--plan FILE] [--preset ID]
   metaharness show --id ID [--section mechanisms|review|task|environment] [--json]
@@ -126,8 +126,8 @@ export async function singleManifestCommand(args: string[]): Promise<void> {
     const f = parseHarnessFlags(rest, ['id', 'run-id', 'outcome', 'evidence', 'improvement', 'gap', 'failed-entry', 'decision-file', 'evaluation-file'])
     result = await recordHarnessFeedback(f.get('id'), {runId: f.get('run-id'), outcome: f.get('outcome') as 'pass' | 'fail' | 'partial', evidence: f.get('evidence'), improvement: f.get('improvement'), gaps: f.all('gap'), failedEntries: f.all('failed-entry'), ...(f.optional('evaluation-file') ? {evaluation: parseUnambiguousJson(await content(f.get('evaluation-file')))} : {}), ...(f.optional('decision-file') ? {decision: parseUnambiguousJson(await content(f.get('decision-file')))} : {})})
   } else if (action === 'setup') {
-    const f = parseHarnessFlags(rest, ['runtime', 'home', 'profile', 'base-url', 'model', 'key-env', 'max-tokens', 'timeout-ms'])
-    result = await setupHarness({schemaVersion: 1, runtime: resolve(f.get('runtime')), home: resolve(f.get('home')), profile: f.get('profile'), baseUrl: f.get('base-url'), model: f.get('model'), keyEnv: f.get('key-env'), maxTokens: integerFlag(f.get('max-tokens', '32768'), 'max-tokens'), timeoutMs: integerFlag(f.get('timeout-ms', '2400000'), 'timeout-ms')})
+    const f = parseHarnessFlags(rest, ['runtime', 'home', 'profile', 'base-url', 'model', 'key-env', 'max-tokens', 'context-window', 'timeout-ms'])
+    result = await setupHarness({schemaVersion: 1, runtime: resolve(f.get('runtime')), home: resolve(f.get('home')), profile: f.get('profile'), baseUrl: f.get('base-url'), model: f.get('model'), keyEnv: f.get('key-env'), ...(f.optional('context-window') ? {contextWindow: integerFlag(f.get('context-window'), 'context-window')} : {}), maxTokens: integerFlag(f.get('max-tokens', '131072'), 'max-tokens'), timeoutMs: integerFlag(f.get('timeout-ms', '2400000'), 'timeout-ms')})
   } else throw Error('unknown metaharness command')
   process.stdout.write(JSON.stringify(result, null, 2) + '\n')
 }
