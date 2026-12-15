@@ -12,7 +12,7 @@ import type {PaperMaterial} from '../paper2plugin/index.js'
 import {isPaperPlugin, maxPaperRepairRounds, readPaperAdmission, repairPaperPlugin} from '../paper2plugin/repair.js'
 import {entryAddDraftCommand, entryAddQueryCommand, EntryAddDraftOperationError, inspectFormalEntryAction, loadEntryAddDraft, reviseEntryAddDraft} from './entry-add-draft.js'
 import {capturePaperInput, defaultPaperQuery, isPaperPluginDraft} from './entry-add-paper.js'
-import {readEntryChecks} from './entry-check-cli.js'
+import {readEntryChecks} from '../cli/install-execution.js'
 import {entryAddResult} from './entry-edit-cli.js'
 import {parseEntryHarness} from './entry-harness.js'
 import {generatedPluginArtifact, generatedPluginSource} from './generated-plugin-install.js'
@@ -32,7 +32,7 @@ const help = `sagemed-cli create — 从自然语言、论文或仓库创造并�
 不传参考源时：先查现有 Formal 目录；未配 entry-service 时自动用本地模型结合公开文献/仓库检索兜底（加 --offline 仅查本地）。
 论文 Plugin 的 --repair 需配合 --checks FILE，每个插件默认最多修复五轮。
 高级选项：--role ROLE、--replaces PKG,...、--module FILE --tests FILE、--self-checks FILE、--new-plugin、--repair-rounds N。
-安装组件请用 sagemed-cli install <ENTRY_ID> --profile NAME；复查请用 check --scope entry。
+安装组件请用 sagemed-cli install <ENTRY_ID> [--profile NAME]；三阶段复查请用 sagemed-cli install verify <ENTRY_ID> [--checks FILE]（兼容 check --scope entry）；本地安装修复请用 sagemed-cli install repair run <ENTRY_ID>。
 `
 
 const string = {type: 'string'} as const

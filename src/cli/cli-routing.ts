@@ -1,13 +1,14 @@
 // LOCKED: false
 
-export const organizedHelp = `sagemed-cli：发现、使用、创造与评估
+export const organizedHelp = `sagemed-cli：发现、安装、使用、创造与评估
 
   1. sagemed-cli search QUERY                  搜索组件
   2. sagemed-cli inspect ID                    查看详情
   3. sagemed-cli neighbors ID                  探索关系
-  4. sagemed-cli create "需求" [--from FILE|PMC|URL] 从需求、论文或仓库创造组件
-  5. sagemed-cli metaharness "任务"            按任务检索、组合并执行
-  6. sagemed-cli evaluate                      评估组件质量
+  4. sagemed-cli install ID|SOURCE             统一安装、三阶段验证（verify / --checks）与本地修复（repair / --repair）
+  5. sagemed-cli create "需求" [--from FILE|PMC|URL] 从需求、论文或仓库创造组件
+  6. sagemed-cli metaharness "任务"            按任务检索、组合并执行
+  7. sagemed-cli evaluate                      评估组件质量
 
 子命令帮助：sagemed-cli <命令> --help
 高级功能与完整参数：sagemed-cli --help-all（run、check，以及维护开发入口）。
@@ -31,14 +32,22 @@ const detailedHelp = `sagemed-cli：完整帮助（日常、高级及维护功�
   sagemed-cli neighbors ID [--mode dependencies|producers|consumers|alternatives|complements] [--depth N] [--limit N]
   sagemed-cli neighbors ID --mode relations
 
-4. create：创造组件
+4. install / uninstall：统一安装、三阶段验证与用户侧循环修复
+  sagemed-cli install ID|SOURCE [--profile NAME] [--checks FILE] [--repair] [--sandbox DIR] [--dry-run] [--install-only] [--allow-unreviewed] [--json]
+  sagemed-cli install verify ID [--checks FILE] [--diagnostic] [--sandbox DIR] [--json]
+  sagemed-cli install repair status|run|demote|promote|reset [ID] [--json]
+  sagemed-cli install --list [--json]
+  sagemed-cli install --status INSTALLATION_ID [--json]
+  sagemed-cli uninstall INSTALLATION_ID [--dry-run] [--json]
+
+5. create：创造组件
   sagemed-cli create "需求" [--from FILE|PMC_ID|URL] [--search-papers] [--offline]
   sagemed-cli create review --draft ID
   sagemed-cli create revise --draft ID --feedback TEXT
   sagemed-cli create build --draft ID --accept DIGEST [--checks FILE] [--repair]
   sagemed-cli create history [ID]
 
-5. metaharness：组件编辑与智能体组合
+6. metaharness：组件编辑与智能体组合
   sagemed-cli metaharness "任务"
   sagemed-cli metaharness --prompt-file task.md
   sagemed-cli metaharness edit api configure NAME --base-url URL (--key-env ENV | --public)
@@ -172,15 +181,22 @@ export const inspectHelp = `sagemed-cli inspect：读取详情、配置、来源
 read 是原读取入口，继续兼容。
 `
 
-export const installationHelp = `sagemed-cli metaharness：安装与卸载
-  sagemed-cli metaharness install ID|SOURCE [--type TYPE --profile NAME --skill NAME --bin NAME]
+export const installationHelp = `sagemed-cli install / uninstall：统一安装、三阶段验证（Install & Verify）、本地修复与卸载
+  sagemed-cli install ID|SOURCE [--type TYPE --profile NAME --skill NAME --bin NAME]
               [--asset ID --entrypoint PATH --version VERSION --sha256 SHA --strip-components N]
               [--server-name NAME --header-env Header=ENV --header-prefix Header=PREFIX]
-              [--sandbox DIR --no-user-path --install-only --dry-run --allow-unreviewed --json]
-  sagemed-cli metaharness uninstall INSTALLATION_ID [--dry-run --json]
-  sagemed-cli metaharness install --list [--json]            列出已安装组件、安装路径是否仍在、安装时间
-  sagemed-cli metaharness install --status INSTALLATION_ID   查看单个安装回执
---list 和 --status 读取 DSH_HOME/dsh-med/receipts 回执，报告记录的安装状态及路径是否仍存在。任务 Harness 使用 metaharness assemble 装配。
+              [--checks FILE --diagnostic --repair --sandbox DIR]
+              [--no-user-path --install-only --dry-run --allow-unreviewed --json]
+  sagemed-cli install verify ID [--id ID ...] [--checks FILE] [--diagnostic] [--sandbox DIR] [--json]
+  sagemed-cli install repair status|run|demote|promote|reset [ID] [...] [--json]
+  sagemed-cli install --list [--json]            列出已安装组件、安装路径是否仍在、安装时间
+  sagemed-cli install --status INSTALLATION_ID   查看单个已安装组件的磁盘回执
+  sagemed-cli uninstall INSTALLATION_ID [--dry-run --json]
+
+说明：
+  - verify（别名 check）统一支持用户新增组件（user/added/* 三层准入）与官方目录组件（零残留沙箱三阶段校验）。
+  - repair（别名 receipt）管理用户侧双层安装回执与本地循环修复（官方只读基线保持不变；维护者回写官方策略见 --help-all 的 repair sync-official）。
+  - --list 和 --status 读取 DSH_HOME/dsh-med/receipts 回执。任务 Harness 使用 metaharness assemble 装配。
 `
 
 export const catalogValidationHelp = `sagemed-cli catalog validate [--json]

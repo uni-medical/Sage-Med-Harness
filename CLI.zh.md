@@ -9,6 +9,7 @@
 | 找组件 | `sagemed-cli search "任务或关键词"` |
 | 看接口、来源和配置 | `sagemed-cli inspect "<entry-id>"` |
 | 找依赖、上下游和替代组件 | `sagemed-cli neighbors "<entry-id>"` |
+| 安装、三阶段验证与本地修复 | `sagemed-cli install "<entry-id>"` / `install verify` / `install repair` |
 | 让 Agent 完成任务 | `sagemed-cli metaharness "任务"` |
 | 从需求、论文或仓库创造组件 | `sagemed-cli create "需求"` / `create "需求" --from FILE\|PMC_ID\|URL` |
 | 评估组件质量 | `sagemed-cli evaluate run --config run.yaml --live --fetch-sources` |
@@ -59,16 +60,20 @@ sagemed-cli neighbors "<entry-id>" --mode alternatives --limit 5
 
 依赖可用 `--depth 2` 继续展开，最多 3 层。关联候选仍需按任务核对接口与配置。
 
-## 安装组件
+## 安装、验证与本地修复
 
-把 Entry 安装到 DSH Profile，先预览再执行：
+把 Entry 安装到 DSH Profile（统一承接安装、三阶段验证与用户侧双层回执循环修复）：
 
 ```bash
-sagemed-cli install "<entry-id>" --dry-run     # 只看计划：来源、目标、验证级别、需要的配置
-sagemed-cli install "<entry-id>"               # 安装；加 --install-only 跳过启动检查
-sagemed-cli install --list [--json]            # 已安装组件、安装路径是否仍在、安装时间
-sagemed-cli install --status <installation-id> [--json]   # 单个安装回执
-sagemed-cli uninstall "<installation-id>"      # 按 install 输出的 installation-id 卸载
+sagemed-cli install "<entry-id>" --dry-run                 # 预览计划：来源、目标、验证级别、所需环境变量
+sagemed-cli install "<entry-id>"                           # 安装（Stage 1–2）；加 --install-only 跳过启动检查
+sagemed-cli install "<entry-id>" --checks ./checks.mjs     # 安装并在隔离 Profile 执行 Stage 3 独立契约与集成回合验证
+sagemed-cli install verify "<entry-id>" [--checks FILE]    # 零残留沙箱三阶段验证（通吃官方目录 Entry 与 user/added/*）
+sagemed-cli install repair status ["<entry-id>"] [--json]  # 查看系统层与用户层双份回执、信任状态与修复建议
+sagemed-cli install repair run "<entry-id>" [--sandbox DIR]# 本地循环修复并恢复 Formal（也可简写为 install "<entry-id>" --repair）
+sagemed-cli install --list [--json]                        # 已安装组件、安装路径是否仍在、安装时间
+sagemed-cli install --status <installation-id> [--json]    # 单个已安装组件的磁盘回执
+sagemed-cli uninstall "<installation-id>"                  # 按 install 输出的 installation-id 卸载
 ```
 
 安装回执记录四个验证阶段：`installation`（文件/包落地）、`activation`（Skill 目录 / 插件 Profile / CLI 命令激活）、`startup`（启动检查）、`business`（真实调用）。回执只标注实际执行过的阶段，未执行的显示 `unverified`。`install --list` / `--status` 不重新验证，只报告路径是否仍在。

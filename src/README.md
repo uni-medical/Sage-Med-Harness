@@ -6,7 +6,7 @@
 | :--- | :--- |
 | `dsh-med.ts` | Entry point for the `sagemed-cli` and `dsh-med` binaries |
 | `cli.ts` | Entry point for the `biomed-forge` binary |
-| `cli/` | Command routing, legacy command dispatch, and cross-domain command handlers (`api`, `evaluate`, `inspect`/`neighbors`, `run tool`) |
+| `cli/` | Command routing, unified 3-stage `Install & Verify` pipeline (`install-execution.ts`, `install-verify-cli.ts`, `install-contract-check.ts`, `repair-cli.ts`), legacy command dispatch, and cross-domain command handlers (`api`, `evaluate`, `inspect`/`neighbors`, `run tool`) |
 | `search/` | `search` command, query parsing, local search index, capability retrieval and ranking quality |
 | `directory/` | Agentic directory query and discovery (`query`, `discover`) |
 | `catalog/` | Static catalog loading, candidates, revision review, DSH plugin compatibility |

@@ -59,16 +59,20 @@ sagemed-cli neighbors "<entry-id>" --mode alternatives --limit 5
 
 Expand dependencies up to 3 levels with `--depth 2`. Always verify interfaces and configuration for related candidates against your task.
 
-## Install components
+## Install, verify, and repair components
 
-Install an Entry into a DSH profile—preview the plan before executing:
+Install an Entry into a DSH profile—unifying installation, 3-stage verification, and user-local iterative repair:
 
 ```bash
-sagemed-cli install "<entry-id>" --dry-run                # preview plan: source, destination, verification level, config
-sagemed-cli install "<entry-id>"                          # install; add --install-only to skip startup checks
-sagemed-cli install --list [--json]                       # installed components, path presence, install time
-sagemed-cli install --status <installation-id> [--json]   # inspect one installation receipt
-sagemed-cli uninstall "<installation-id>"                 # uninstall by installation-id from install output
+sagemed-cli install "<entry-id>" --dry-run                 # preview plan: source, destination, verification level, config
+sagemed-cli install "<entry-id>"                           # install (Stage 1–2); add --install-only to skip startup checks
+sagemed-cli install "<entry-id>" --checks ./checks.mjs     # install + run Stage 3 independent host & integration checks
+sagemed-cli install verify "<entry-id>" [--checks FILE]    # zero-residue 3-stage verification (official & user/added/* entries)
+sagemed-cli install repair status ["<entry-id>"] [--json]  # inspect two-layer system/user receipts and effective trust
+sagemed-cli install repair run "<entry-id>" [--sandbox DIR]# local iterative repair (or shorthand: install "<entry-id>" --repair)
+sagemed-cli install --list [--json]                        # installed components, path presence, install time
+sagemed-cli install --status <installation-id> [--json]    # inspect one installation receipt
+sagemed-cli uninstall "<installation-id>"                  # uninstall by installation-id from install output
 ```
 
 Installation receipts record four verification stages: `installation` (files/package landed), `activation` (Skill directory / plugin profile / CLI command active), `startup` (startup check), and `business` (real tool call). Receipts only mark stages actually executed; unrun stages remain `unverified`. `install --list` and `--status` do not re-verify—they only report whether recorded paths still exist.

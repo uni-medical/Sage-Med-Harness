@@ -15,3 +15,29 @@ export { normalizeSkillManifest } from './skill-manifest.js'
 export { safeSkillSourcePath } from './skill-source-paths.js'
 export { providerTreeIntegrity } from './shared.js'
 export { planInstall, installComponent, uninstallComponent } from './orchestrate.js'
+export type {
+  BuildEntryInstallOptionsInput,
+  BuiltEntryInstallCall,
+  ContractCheckContext,
+  ContractCheckResult,
+  StagedInstallAndVerifyOptions,
+  StagedInstallAndVerifyResult,
+  VerifiedDiskReceipt,
+} from '../cli/install-execution.js'
+export {
+  assertSecretFreeInstallSource,
+  buildEntryInstallOptions,
+  buildInstallQaObservation,
+  findMissingRequiredEnvRefs,
+  isLocalPackageInstallSource,
+  isTransientInstallFailure,
+  parseRemoteHeaderBindings,
+  readEntryChecks,
+  readVerifiedDiskReceipt,
+  redactInstallDiagnostic,
+  resolveCatalogMcpToolName,
+  runStagedInstallAndVerify,
+  shouldDeferCredentialGatedStartup,
+  toInstallStageStatus,
+  withInstallSandbox,
+} from '../cli/install-execution.js'

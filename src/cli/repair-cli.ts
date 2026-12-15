@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { rename, unlink, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { loadCatalog } from '../catalog/catalog.js'
-import { entryInstallRequest, findEntry, isEntryId, type CatalogUnitEntry } from '../entry/entry-index.js'
 import { loadOfficialCliEntryIndex } from '../catalog/cli-inventory.js'
+import type { ComponentType } from '../catalog/marketplace-types.js'
+import { entryInstallRequest, findEntry, isEntryId, type CatalogUnitEntry } from '../entry/entry-index.js'
+import { assertIntakePath, readIntakeFile, withIntakeFileLock } from '../entry/entry-intake-state.js'
 import { entryQaIdentity, loadEntryQaPolicy, parseEntryQaPolicy, type EntryQaRecord } from '../entry/entry-qa-policy.js'
 import {
   applyUserInstallOverridesToEntry,
@@ -24,23 +25,25 @@ import {
   type UserInstallOverrideSpec,
   type UserInstallQaObservation,
 } from '../entry/user-install-overrides.js'
+import * as userInventory from '../inventory/user-inventory.js'
+import { defaultUserInventoryRoot } from '../inventory/user-inventory.js'
+import { runAdhocContractCheck, type AdhocContractCheckReport } from './install-contract-check.js'
 import {
-  buildInstallQaObservation,
+  buildEntryInstallOptions,
   findMissingRequiredEnvRefs,
-  parseRemoteHeaderBindings,
+  redactInstallDiagnostic,
+  runStagedInstallAndVerify,
   shouldDeferCredentialGatedStartup,
   withInstallSandbox,
 } from './install-execution.js'
-import { installComponent } from '../install/index.js'
-import type { ComponentType } from '../catalog/marketplace-types.js'
-import { isOmicverseRegistryEntry } from '../runtime/omicverse-mcp-source.js'
-import { isFhirDslEntry } from '../adapters/fhir-dsl-runtime.js'
-import { assertIntakePath, readIntakeFile, withIntakeFileLock } from '../entry/entry-intake-state.js'
+import { installVerifyCommand } from './install-verify-cli.js'
 
+const loadUserInventoryContents = userInventory.loadUserInventoryContents ?? userInventory.loadUserInventory
 const TYPES = new Set<ComponentType>(['dsh-plugin', 'skill', 'mcp', 'cli'])
+const USER_ADDED_ID = /^(?:skill|mcp|cli|dsh-plugin):user\/added\/[a-f0-9]{24}$/
 const PACKAGE_ROOT = resolve(dirname(dirname(fileURLToPath(import.meta.url))), '..')
 
-export const repairHelp = `sagemed-cli repair（别名 receipt）：系统层与用户层安装回执、Formal/Candidate 升降级与 AI 循环修复
+export const userInstallRepairHelp = `sagemed-cli install repair（别名 install receipt）：用户侧双层安装回执、Formal/Candidate 升降级与 AI 循环修复
 
 双层分离维护：
   - 系统层（官方只读基线，install 默认优先读取）：
@@ -51,30 +54,33 @@ export const repairHelp = `sagemed-cli repair（别名 receipt）：系统层与
       ~/.dsh-med/user-inventory/install-overrides.json（可通过 DSH_MED_USER_INSTALL_OVERRIDES 覆盖）
 
 子命令：
-  sagemed-cli repair status [ENTRY_ID] [--json]
-      查看系统层三份文件状态、用户层回执/覆写参数、缺失环境变量与 AI 修复上下文。
+  sagemed-cli install repair status [ENTRY_ID] [--json]
+      查看系统层三份文件状态、用户层回执/覆写参数、缺失环境变量与 AI 修复上下文（同时支持官方 Entry 与 user/added/*）。
 
-  sagemed-cli repair demote ENTRY_ID --reason TEXT [--json]
+  sagemed-cli install repair demote ENTRY_ID --reason TEXT [--json]
       在用户层将 Formal 降级为 Candidate 并写入回执（不改动系统层官方文件），供 AI/用户本地修复。
 
-  sagemed-cli repair run ENTRY_ID [安装参数] [--env-ref ENV] [--plan-file FILE] [--sandbox DIR] [--max-rounds N] [--reason TEXT] [--json]
-      执行本地修复循环（用户或 AI 填入本地可用参数并实测）：
-        - 失败或需要配置时写入失败回执并保持 candidate（退出码 2），便于 AI 下一轮调整参数；
-        - 实测安装与启动校验通过（或本地缺 Key 安装激活通过）后自动保存可用参数与回执至用户层，并恢复/晋升为 formal（退出码 0）。
+  sagemed-cli install repair run ENTRY_ID [安装参数] [--checks FILE] [--env-ref ENV] [--plan-file FILE] [--sandbox DIR] [--max-rounds N] [--reason TEXT] [--json]
+      执行统一三阶段本地修复循环（也可简写为 sagemed-cli install ENTRY_ID --repair ...）：
+        - 失败或需要配置时写入脱敏失败回执并保持 candidate（退出码 2），便于下一轮调整参数；
+        - 实测安装与校验（含可选 --checks Stage 3 契约）通过后自动保存可用参数与真实磁盘回执 SHA-256 至用户层，并恢复/晋升为 formal（退出码 0）。
       支持的本地覆写参数：
         --source LOCATOR --type TYPE --profile NAME --skill NAME --bin NAME
         --asset ID --entrypoint PATH --version VERSION --sha256 SHA --strip-components N
         --server-name NAME --header-env Header=ENV --header-prefix Header=PREFIX
-        --env-ref ENV_NAME（可重复，只存变量名不存密钥值） --sandbox DIR --install-only --no-user-path
+        --env-ref ENV_NAME（只存变量名不存密钥值） --checks FILE --sandbox DIR --install-only --no-user-path
 
-  sagemed-cli repair promote ENTRY_ID --reason TEXT [--json]
+  sagemed-cli install repair promote ENTRY_ID --reason TEXT [--json]
       在已有用户层通过实测的安装/启动回执时，将 Candidate 晋升/恢复为 Formal。
 
-  sagemed-cli repair reset ENTRY_ID [--json]
+  sagemed-cli install repair reset ENTRY_ID [--reason TEXT] [--json]
       清除该条目在用户层的覆写与回执，回退到纯系统层官方基线。
+`
 
+export const repairHelp = `${userInstallRepairHelp}
+维护者专用子命令（仅在完整维护入口 sagemed-cli repair 提供）：
   sagemed-cli repair sync-official ENTRY_ID [--apply] [--json]
-      维护者专用：将用户层已实测通过的 formal 回执同步回填到系统层官方 data/entry-qa-policy.json
+      将用户层已实测通过的 formal 回执同步回填到系统层官方 data/entry-qa-policy.json
       （默认只预览；加 --apply 才真正写入，写入后请运行 catalog validate）。
 `
 
@@ -103,6 +109,38 @@ async function statusSubcommand(args: string[]): Promise<void> {
   const overrides = await loadUserInstallOverrides(overridesPath)
 
   if (entryId !== undefined) {
+    if (USER_ADDED_ID.test(entryId)) {
+      const invRoot = defaultUserInventoryRoot()
+      const inv = await loadUserInventoryContents(invRoot)
+      const row = inv.entries.find(item => item.id === entryId)
+      assert(row, `User Entry not found in ${invRoot}: ${entryId}`)
+      const payload = {
+        entryId: row.id,
+        entryKind: 'user-added' as const,
+        userInventoryRoot: invRoot,
+        officialTrust: null,
+        effectiveTrust: row.entry.trust,
+        entryVersion: row.version,
+        installationCheck: row.installationCheck ?? null,
+        aiRepairContext: {
+          needsRepair: row.entry.trust !== 'formal' || row.installationCheck?.status !== 'passed',
+          lastError: row.installationCheck?.status === 'passed' ? null : (row.installationCheck?.reason ?? null),
+          suggestedCommands: {
+            verify: `sagemed-cli install verify ${row.id} [--checks <FILE>]`,
+            install: `sagemed-cli install ${row.id}${row.entry.type === 'dsh-plugin' ? ' --profile default' : ''}`,
+          },
+        },
+      }
+      if (json) process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`)
+      else {
+        process.stdout.write(`entry:           ${row.id} (user-added)\n`)
+        process.stdout.write(`effective-trust: ${row.entry.trust}\n`)
+        process.stdout.write(`check-status:    ${row.installationCheck?.status ?? 'unverified'}\n`)
+        if (row.installationCheck?.reason) process.stdout.write(`check-reason:    ${row.installationCheck.reason}\n`)
+      }
+      return
+    }
+
     const officialEntry = await resolveOfficialEntry(entryId)
     const [catalog, qaPolicy] = await Promise.all([
       loadCatalog(),
@@ -131,8 +169,9 @@ async function statusSubcommand(args: string[]): Promise<void> {
         missingEnvRefs: missingEnvs,
         lastError: userOverride?.qa?.error ?? null,
         suggestedCommands: {
-          demote: `sagemed-cli repair demote ${officialEntry.id} --reason "<local failure reason>"`,
-          repairRun: `sagemed-cli repair run ${officialEntry.id} --profile default`,
+          verify: `sagemed-cli install verify ${officialEntry.id}`,
+          demote: `sagemed-cli install repair demote ${officialEntry.id} --reason "<local failure reason>"`,
+          repairRun: `sagemed-cli install repair run ${officialEntry.id} --profile default`,
           syncOfficial: `sagemed-cli repair sync-official ${officialEntry.id} --apply`,
         },
       },
@@ -210,6 +249,9 @@ async function demoteOrPromoteSubcommand(action: 'demote' | 'promote', args: str
   }
   assert(entryId, `repair ${action} requires an ENTRY_ID`)
   assert(reason, `repair ${action} requires --reason TEXT`)
+  if (USER_ADDED_ID.test(entryId)) {
+    throw new Error(`user/added/* Entries manage trust via 3-stage verification; run 'sagemed-cli install verify ${entryId} [--checks FILE]'`)
+  }
 
   const officialEntry = await resolveOfficialEntry(entryId)
   const overridesPath = defaultUserInstallOverridesPath()
@@ -239,8 +281,8 @@ async function demoteOrPromoteSubcommand(action: 'demote' | 'promote', args: str
     override: outcome.row,
     ...(action === 'demote' ? {
       nextCommands: {
-        inspect: `sagemed-cli repair status ${officialEntry.id} --json`,
-        repair: `sagemed-cli repair run ${officialEntry.id} --profile default`,
+        inspect: `sagemed-cli install repair status ${officialEntry.id} --json`,
+        repair: `sagemed-cli install repair run ${officialEntry.id} --profile default`,
       },
     } : {}),
   }
@@ -248,7 +290,7 @@ async function demoteOrPromoteSubcommand(action: 'demote' | 'promote', args: str
   else {
     process.stdout.write(`${action}: ${payload.entryId} (official=${payload.officialTrust}, effective=${payload.effectiveTrust})\n`)
     process.stdout.write(`user-overrides: ${payload.userOverridesPath}\n`)
-    if (action === 'demote') process.stdout.write(`next: sagemed-cli repair run ${officialEntry.id} --profile default\n`)
+    if (action === 'demote') process.stdout.write(`next: sagemed-cli install repair run ${officialEntry.id} --profile default\n`)
   }
 }
 
@@ -289,6 +331,7 @@ async function resetSubcommand(args: string[]): Promise<void> {
 interface RepairRunOptions {
   entryId: string
   spec: UserInstallOverrideSpec
+  checksPath?: string
   planFile?: string
   sandbox?: string
   maxRounds: number
@@ -299,6 +342,7 @@ interface RepairRunOptions {
 
 function parseRepairRunArgs(args: string[]): RepairRunOptions {
   let entryId: string | undefined
+  let checksPath: string | undefined
   let planFile: string | undefined
   let sandbox: string | undefined
   let maxRounds = 5
@@ -344,6 +388,7 @@ function parseRepairRunArgs(args: string[]): RepairRunOptions {
     else if (token === '--header-prefix') { headerPrefixes.push(takeValue(i, token)); i += 1 }
     else if (token === '--env-ref') { requiredEnvRefs.push(takeValue(i, token)); i += 1 }
     else if (token === '--notes') { spec.notes = takeValue(i, token); i += 1 }
+    else if (token === '--checks') { checksPath = resolve(takeValue(i, token)); i += 1 }
     else if (token === '--plan-file') { planFile = takeValue(i, token); i += 1 }
     else if (token === '--sandbox') { sandbox = takeValue(i, token); i += 1 }
     else if (token === '--max-rounds') {
@@ -364,6 +409,7 @@ function parseRepairRunArgs(args: string[]): RepairRunOptions {
   return {
     entryId,
     spec: validatedSpec,
+    ...(checksPath === undefined ? {} : { checksPath }),
     ...(planFile === undefined ? {} : { planFile }),
     ...(sandbox === undefined ? {} : { sandbox }),
     maxRounds,
@@ -405,6 +451,14 @@ async function loadRepairPlanAttempts(planFile: string): Promise<RepairAttemptPl
 
 async function runSubcommand(args: string[]): Promise<void> {
   const options = parseRepairRunArgs(args)
+  if (USER_ADDED_ID.test(options.entryId)) {
+    return installVerifyCommand([
+      options.entryId,
+      ...(options.checksPath ? ['--checks', options.checksPath] : []),
+      ...(options.json ? ['--json'] : []),
+    ])
+  }
+
   const [officialEntry, catalog, qaPolicy] = await Promise.all([
     resolveOfficialEntry(options.entryId),
     loadCatalog(),
@@ -419,12 +473,7 @@ async function runSubcommand(args: string[]): Promise<void> {
     ? await loadRepairPlanAttempts(options.planFile)
     : [{ spec: options.spec, ...(options.reason === undefined ? {} : { reason: options.reason }) }]
   const plannedAttempts = attempts.slice(0, options.maxRounds)
-
   const officialRequest = officialEntry.install ? entryInstallRequest(officialEntry) : undefined
-  const catalogMcpTool = officialEntry.type === 'mcp' && officialEntry.sourceName !== undefined
-    && (/^[A-Za-z0-9_-]{1,80}$/.test(officialEntry.sourceName) || isOmicverseRegistryEntry(officialEntry) || isFhirDslEntry(officialEntry))
-    ? officialEntry.sourceName
-    : undefined
 
   const roundResults: Array<{
     round: number
@@ -433,6 +482,7 @@ async function runSubcommand(args: string[]): Promise<void> {
     qa: UserInstallQaObservation
     promoted: boolean
     sandboxCleaned?: boolean
+    contractCheck?: AdhocContractCheckReport
   }> = []
 
   let baseSavedSpec: UserInstallOverrideSpec = { ...(existingOverride?.install ?? {}) }
@@ -446,7 +496,6 @@ async function runSubcommand(args: string[]): Promise<void> {
     })
     const targetSource = mergedSpec.source ?? officialRequest?.source
     assert(targetSource, `Entry ${officialEntry.id} has no saved install source; supply --source LOCATOR`)
-    const headerBindings = parseRemoteHeaderBindings(mergedSpec.headerEnvs ?? [], mergedSpec.headerPrefixes ?? [])
     const effectiveEnvRefs = [...new Set([...(officialEntry.install?.requiredEnvRefs ?? []), ...(mergedSpec.requiredEnvRefs ?? [])])]
     const missingEnvRefs = findMissingRequiredEnvRefs({
       ...officialEntry,
@@ -460,57 +509,80 @@ async function runSubcommand(args: string[]): Promise<void> {
       resolvedSource: targetSource,
       missingEnvRefs,
     })
-    const verificationMode: 'installation' | 'startup' = (mergedSpec.installOnly || deferCredentialGatedStartup) ? 'installation' : 'startup'
-    const serverName = mergedSpec.serverName ?? officialRequest?.serverName
-    const profile = mergedSpec.profile ?? officialRequest?.profile
     const targetType = mergedSpec.type ?? officialRequest?.type ?? officialEntry.type
+    let verificationMode: 'installation' | 'startup' = (mergedSpec.installOnly || deferCredentialGatedStartup) ? 'installation' : 'startup'
 
     let qa: UserInstallQaObservation
     let status: 'installed' | 'configure' | 'failed' = 'failed'
     let sandboxCleaned = false
+    let contractReport: AdhocContractCheckReport | undefined
 
     try {
       const roundSandbox = options.sandbox === undefined ? undefined : join(resolve(options.sandbox), `round-${idx + 1}`)
-      const sandboxed = await withInstallSandbox(roundSandbox, false, async sandboxDshHome =>
-        installComponent(targetSource, {
-          type: targetType,
-          ...(profile === undefined ? {} : { profile }),
-          ...(mergedSpec.skill === undefined ? {} : { skill: mergedSpec.skill }),
-          ...(mergedSpec.bin === undefined ? {} : { bin: mergedSpec.bin }),
-          ...(mergedSpec.asset === undefined ? {} : { asset: mergedSpec.asset }),
-          ...(mergedSpec.entrypoint === undefined ? {} : { entrypoint: mergedSpec.entrypoint }),
-          ...(mergedSpec.version === undefined ? {} : { version: mergedSpec.version }),
-          ...(mergedSpec.sha256 === undefined ? {} : { sha256: mergedSpec.sha256 }),
-          ...(mergedSpec.stripComponents === undefined ? {} : { stripComponents: mergedSpec.stripComponents }),
-          ...(serverName === undefined ? {} : { serverName }),
-          ...(officialRequest?.mcpToolSelection === undefined ? {} : { mcpToolSelection: officialRequest.mcpToolSelection }),
-          ...(officialRequest?.mcpExpectedTool === undefined ? {} : { mcpExpectedTool: officialRequest.mcpExpectedTool }),
-          ...(catalogMcpTool === undefined ? {} : { catalogMcpTool }),
-          ...(headerBindings === undefined ? {} : { headerBindings }),
-          dryRun: false,
-          ...(process.env.SAGEMED_INSTALL_BUDGET_MS === undefined ? {} : { budgetMs: Number(process.env.SAGEMED_INSTALL_BUDGET_MS) }),
-          verificationMode,
-          allowUnreviewed: true,
+      const sandboxed = await withInstallSandbox(roundSandbox, false, async sandboxDshHome => {
+        const call = buildEntryInstallOptions({
+          resolvedSource: targetSource,
+          layer: 'user',
+          entry: officialEntry,
+          officialEntry,
+          entryRequest: officialRequest,
+          savedSpec: { ...mergedSpec, source: targetSource, type: targetType },
+          cliFlags: {
+            noUserPath: options.noUserPath,
+            allowUnreviewed: true,
+          },
+          entryTrustOverride: existingOverride?.trust ?? officialEntry.trust,
           allowCatalogOverride: true,
-          entryTrust: existingOverride?.trust ?? officialEntry.trust,
-          configureUserPath: !options.noUserPath && sandboxDshHome === undefined,
-          ...(sandboxDshHome !== undefined ? { dshHome: sandboxDshHome } : options.noUserPath ? { dshHome: resolve(process.env.DSH_HOME ?? join(homedir(), '.dsh')) } : {}),
-        }),
-      )
-      sandboxCleaned = sandboxed.sandboxCleaned
-      const outcome = sandboxed.value
-      status = outcome.status === 'installed' ? 'installed' : outcome.status === 'configure' ? 'configure' : 'failed'
-      qa = buildInstallQaObservation({
-        entryId: officialEntry.id,
-        outcome,
-        layer: 'user',
-        verificationMode,
-        credentialGatedStartupDeferred: deferCredentialGatedStartup,
-        missingEnvRefs,
-        round: idx + 1,
+          deferCredentialGatedStartup,
+          sandboxDshHome,
+        })
+        verificationMode = call.verificationMode
+        return runStagedInstallAndVerify({
+          entryId: officialEntry.id,
+          targetSource: call.targetSource,
+          installOptions: call.installOptions,
+          layer: 'user',
+          verificationMode: call.verificationMode,
+          credentialGatedStartupDeferred: deferCredentialGatedStartup,
+          missingEnvRefs,
+          round: idx + 1,
+          contractCheck: options.checksPath
+            ? async ({ installedPath }) => {
+                contractReport = await runAdhocContractCheck({
+                  checksPath: options.checksPath!,
+                  entryId: officialEntry.id,
+                  type: targetType,
+                  installedPath,
+                  role: officialEntry.harness?.role,
+                  harness: officialEntry.harness,
+                })
+                return {
+                  passed: contractReport.passed,
+                  value: contractReport,
+                  ...(contractReport.passed
+                    ? {}
+                    : {
+                        detail:
+                          contractReport.runtime.diagnostic
+                          ?? contractReport.integration?.diagnostic
+                          ?? 'independent contract check failed',
+                      }),
+                }
+              }
+            : undefined,
+        })
       })
+      sandboxCleaned = sandboxed.sandboxCleaned
+      const { outcome, qa: stagedQa } = sandboxed.value
+      status = stagedQa.status === 'failed'
+        ? 'failed'
+        : outcome.status === 'installed'
+          ? 'installed'
+          : outcome.status === 'configure'
+            ? 'configure'
+            : 'failed'
+      qa = stagedQa
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
       qa = {
         layer: 'user',
         status: 'failed',
@@ -519,7 +591,7 @@ async function runSubcommand(args: string[]): Promise<void> {
         installation: 'failed',
         activation: 'not-run',
         startup: 'not-run',
-        error: message.slice(0, 4000),
+        error: redactInstallDiagnostic(error),
       }
     }
 
@@ -536,6 +608,7 @@ async function runSubcommand(args: string[]): Promise<void> {
       qa,
       promoted: passed,
       ...(sandboxCleaned ? { sandboxCleaned: true } : {}),
+      ...(contractReport === undefined ? {} : { contractCheck: contractReport }),
     })
 
     if (passed) {
@@ -604,7 +677,7 @@ async function runSubcommand(args: string[]): Promise<void> {
     remainingRounds,
     lastError: lastRound?.qa.error ?? 'installation or startup verification did not pass',
     roundResults,
-    nextCommand: `sagemed-cli repair run ${officialEntry.id} --source <WORKING_SOURCE> [--install-only]`,
+    nextCommand: `sagemed-cli install repair run ${officialEntry.id} --source <WORKING_SOURCE> [--install-only]`,
     userOverridesPath: overridesPath,
   }
   if (options.json) process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`)
@@ -717,10 +790,13 @@ async function syncOfficialSubcommand(args: string[]): Promise<void> {
   }
 }
 
-export async function repairCommand(args: string[]): Promise<void> {
+export async function repairCommand(
+  args: string[],
+  { allowMaintainerSyncOfficial = true }: { allowMaintainerSyncOfficial?: boolean } = {},
+): Promise<void> {
   const [sub, ...rest] = args
   if (!sub || ['--help', '-h', '--help-all'].includes(sub)) {
-    process.stdout.write(repairHelp)
+    process.stdout.write(allowMaintainerSyncOfficial ? repairHelp : userInstallRepairHelp)
     return
   }
   if (sub === 'status') return statusSubcommand(rest)
@@ -728,6 +804,12 @@ export async function repairCommand(args: string[]): Promise<void> {
   if (sub === 'promote') return demoteOrPromoteSubcommand('promote', rest)
   if (sub === 'run') return runSubcommand(rest)
   if (sub === 'reset') return resetSubcommand(rest)
-  if (sub === 'sync-official') return syncOfficialSubcommand(rest)
-  throw new Error(`unknown repair subcommand '${sub}'. Run 'sagemed-cli repair --help'.`)
+  if (sub === 'sync-official') {
+    if (!allowMaintainerSyncOfficial) {
+      throw new Error("'sync-official' modifies official repository QA policy and is maintainer-only; run 'sagemed-cli repair sync-official ...'")
+    }
+    return syncOfficialSubcommand(rest)
+  }
+  if (isEntryId(sub)) return statusSubcommand(args)
+  throw new Error(`unknown repair subcommand '${sub}'. Run 'sagemed-cli install repair --help'.`)
 }

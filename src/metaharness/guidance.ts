@@ -13,7 +13,7 @@ export const entryAddReviewGuidance = `当 create draft 返回草稿时，由你
 根据证据选择 nextActions 中的一项，将 args 作为 med_cli 参数。revise 动作需在 args 末尾追加具体修改意见，保留原稿并生成子草稿。
 论文 Plugin 需要多轮修复且已审阅独立验收文件时，使用 accept-with-repair，将文件路径追加到 args 末尾。准入通过后从本次 build 返回的 Formal Entry ID 选择组件。
 --accept 必须使用本次 review.digest。phase=produce 只确认生产材料，返回实际 Entry 后必须重新审阅并确认 phase=add 的摘要。
-采纳后 CLI 登记 Candidate。生成的 Plugin、Skill 和本地 MCP 必须先绑定独立检查，再执行真实安装、独立宿主行为与完整 Agent 集成任务，全部通过才晋级 Formal。缺少独立检查时保持 Candidate，使用 check --scope entry --id ID --checks FILE 继续。completed 只表示登记完成，检查 status、ready 和 installationChecks。配置错误先修复配置再复查，代码错误通过 create revise 提出修改。
+采纳后 CLI 登记 Candidate。生成的 Plugin、Skill 和本地 MCP 必须先绑定独立检查，再执行真实安装、独立宿主行为与完整 Agent 集成任务，全部通过才晋级 Formal。缺少独立检查时保持 Candidate，使用 install verify ID --checks FILE（兼容 check --scope entry --id ID --checks FILE）继续。completed 只表示登记完成，检查 status、ready 和 installationChecks。配置错误先修复配置再复查，代码错误通过 create revise 提出修改。
 通过 med_cli 调用 create --help（支持 draft / review / revise / build / history）。build 接收当前审阅摘要与独立检查文件，并返回通过项的 Formal Entry ID 和制品路径。
 操作出错时读取 error 和已保存草稿。recovery-required 表示生产结果未知，停止并报告，不能盲目重复生成或提交。registration-blocked 应先排除登记原因，再用原稿重试。
 共享锁与事务日志由 CLI 管理，禁止手动删除或覆盖。writer busy 时稍后重试同一命令，不清理 .lock，不终止其他进程。

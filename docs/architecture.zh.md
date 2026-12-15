@@ -34,7 +34,7 @@ flowchart LR
 | `search` | `search/` |
 | `inspect`、`neighbors`、`read` | `cli/organized-directory-cli.ts`、`directory/`、`relations/` |
 | `query`、`discover` | `directory/` |
-| `install`、`uninstall` | `install/`、`runtime/`、`adapters/` |
+| `install`、`uninstall` | `install/`、`cli/install-execution.ts`（统一三阶段 `Install & Verify` 引擎）、`cli/install-verify-cli.ts`、`cli/repair-cli.ts`、`runtime/`、`adapters/` |
 | `create`、`metaharness edit` | `authoring/`、`inventory/`、`entry/` |
 | `metaharness` | `metaharness/` |
 | `evaluate` | `cli/evaluate-cli.ts`，调用固定版本的质检引擎 |
@@ -47,7 +47,7 @@ flowchart LR
 
 **发现与理解。** `search` 在 Formal Entry 上做多通道检索，包括任务相关度、能力词法、名称标签、本体分面与关系邻居。每次查询保存可复核的查询记录。`inspect` 展示接口、配置、来源与质量信息。`neighbors` 读取已发布的关系图，区分依赖、上下游、替代与互补。
 
-**安装。** `install` 先按组件类型生成不可变安装计划，再执行实际安装并写入回执。安装报告分别记录 `installation`、`activation`、`startup` 与 `business` 四个阶段；未执行的阶段报告为未验证。`uninstall` 只依据回执推导要移除的内容，不重新解析远端来源。
+**安装、三阶段验证与本地修复。** 用户侧入口统一收敛至 `sagemed-cli install`（含直接安装、`--checks FILE` Stage 3 契约校验、`install verify` 通吃官方目录 Entry 与 `user/added/*` 的三阶段验证，以及 `install repair` / `--repair` 本地双层回执循环修复），并与 `create build`（`authoring/user-entry-install-check.ts`）统一调用 `cli/install-execution.ts` 的 `runStagedInstallAndVerify`（Stage 1 制品固定与凭据解耦 → Stage 2 激活/启动探测、MCP 工具暴露核验与磁盘 schema-v2 回执 SHA-256 绑定 → Stage 3 可选 `contractCheck` 独立宿主行为与 Agent 集成回合，始终保持 `stages.business` 为 `unverified`）。日常 `install` 默认走健康系统层优先、用户本地覆写（`install-overrides.json`）回退，对瞬时网络抖动免误降级，对确定性失败在用户文件中自动降级为 `candidate` 并支持免 `--allow-unreviewed` 重试自愈或经 `sagemed-cli install repair run <ENTRY_ID>` 修复回填（维护者回写官方策略见 `--help-all` 的 `sagemed-cli repair sync-official`）。`uninstall` 只依据回执推导要移除的内容，不重新解析远端来源。
 
 GitHub 限流使目录布局读取无法继续时，安装器可以通过 Git 检查同一个固定提交。该步骤读取树结构和选定的路径，不签出或运行上游源码。
 
