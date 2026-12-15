@@ -44,7 +44,7 @@ Sage Med-Harness unifies 10,000+ medical **Skills, MCP servers, CLI tools, and D
 Built on DeepSeek Harness. Open **Sage Med-Harness** in the DSH sidebar to **create, run, improve, and reuse medical agents through conversation**:
 
 - **Create on demand:** Describe a task, discover and combine the components it needs, and run the agent in the same conversation.
-- **Improve with feedback:** Refine prompts, skills, and tool workflows. When comparative optimization is enabled, test versions on the same tasks, retain valid improvements, and roll back unsuccessful changes.
+- **Improve with feedback:** Use task feedback to refine prompts, skills, and tool workflows. You can also enable Auto-optimize and manage agent versions.
 - **Save and reuse:** Save agents you want to keep to **My Agents**, reuse them in future tasks, and build your own library of medical agents.
 
 | Agent workbench |
@@ -77,13 +77,13 @@ Install and enable `sagemed-harness` using the native plugin manager, check the 
 
 ### Option 1: DSH Agent Workbench
 
-Requires **Node.js 24.9+** and **DSH Harness `0.2.2`** (`0.2.2-alpha.2`–`0.2.2-rc.5`). The standalone plugin bundles the CLI and catalog, so search works right after installation.
+Workbench **v0.1.5** supports DSH Harness `0.2.2-alpha.2`–`0.2.3-alpha.4` and `0.3.0-alpha.1`–`0.3.0-rc.2`. The CLI and component catalog are built into the workbench.
 
 1. **Install `sagemed-harness`**
-   - **DSH Desktop:** Open **Plugins → Add plugin**, enter `sagemed-harness`, install, and restart when prompted.
+   - **DSH Desktop:** Open **Plugins → Add plugin**, enter `sagemed-harness@0.1.5`, install, and restart when prompted.
    - **DSH Web / CLI:**
      ```bash
-     dsh plugin --profile web add sagemed-harness
+     dsh plugin --profile web add sagemed-harness@0.1.5
      ```
 2. **Open and run**
    - Click **Sage Med-Harness** in the DSH sidebar, describe your medical task or select components from **Components** / **Capability Atlas**, try the agent in conversation, and save it to **My Agents**.
