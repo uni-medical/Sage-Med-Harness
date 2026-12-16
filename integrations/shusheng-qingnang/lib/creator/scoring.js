@@ -36,7 +36,7 @@ export function scoreText(task, text, evaluation={}) {
   let parsed, jsonOK=false
   const finiteJSON=value=>typeof value==='number'?Number.isFinite(value):!value||typeof value!=='object'||Object.values(value).every(finiteJSON)
   const tryJson = raw => { try { const v = JSON.parse(raw); if (finiteJSON(v)) { parsed = v; jsonOK = true; return true } } catch {} return false }
-  if (!tryJson(text)) {
+  if (!tryJson(text) && !evaluation.strictJson) {
     const fenced = String(text ?? '').trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
     if (fenced?.[1]) tryJson(fenced[1])
   }

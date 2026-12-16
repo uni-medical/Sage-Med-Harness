@@ -4,13 +4,13 @@ window.QingnangNativePickerFactory = function (require) {
   const React = require('react')
   const {Menu, Toast, IconAgentPresetOutlineRegular, IconChevronDownOutlineRegular, IconWarningOutlineRegular} = require('@deepseek-ai/dsh-client-ui-primitives')
   const {useState, useEffect, useRef, useSyncExternalStore} = React, h = React.createElement
-  const SLOT = 'conversation.hero.agentPreset', REVIEWER = 'qingnang-creator:reviewer', RETRY = 'qingnang-picker:retry'
+  const SLOT = 'conversation.hero.agentPreset', REVIEWER = 'qingnang-creator:reviewer', CREATOR = 'qingnang-creator:medical-create', RETRY = 'qingnang-picker:retry'
   const copy = (zh, en) => window.QingnangLocale?.get?.() === 'en' ? en : zh
   const builtin = {standard: ['presetStandardName', 'presetStandardDescription'], ptc: ['presetPtcName', 'presetPtcDescription'], minimal: ['presetMinimalName', 'presetMinimalDescription'], cordis: ['presetCordisName', 'presetCordisDescription']}
   const display = (option, t) => option.name === undefined && builtin[option.id]
     ? {name: t(builtin[option.id][0]), description: t(builtin[option.id][1])}
     : {name: option.name ?? option.id, description: option.description}
-  const allowed = (id, saved) => id !== REVIEWER && (!id.startsWith('qn-med:') || saved.has(id))
+  const allowed = (id, saved, current = null) => !id.startsWith('qn-med:ephemeral:') && id !== REVIEWER && (id !== CREATOR || id === current) && (!id.startsWith('qn-med:') || saved.has(id))
 
   function apply(ctx) {
     const slots = ctx.slots
@@ -61,7 +61,7 @@ window.QingnangNativePickerFactory = function (require) {
       useEffect(() => window.QingnangLocale?.subscribe?.(() => setLocale(value => value + 1)), [])
       useEffect(() => { if (state.introduce) introduced() }, [state.introduce, introduced])
       useEffect(() => { setOpen(false) }, [developerTools])
-      const options = state.options.filter(option => allowed(option.id, saved.saved) && (developerTools || !(option.name === undefined && ['ptc', 'minimal'].includes(option.id))))
+      const options = state.options.filter(option => allowed(option.id, saved.saved, state.current) && (developerTools || !(option.name === undefined && ['ptc', 'minimal'].includes(option.id))))
       const chosen = state.options.find(option => option.id === state.current)
       const label = chosen ? display(chosen, t).name : state.current
       const failed = saved.status === 'error' || notice
@@ -78,7 +78,7 @@ window.QingnangNativePickerFactory = function (require) {
           onSelect: id => {
             if (id === RETRY) { retry(); return }
             // Recheck the live saved list: a removal/refresh may race an open menu.
-            if (!options.some(option => option.id === id) || !allowed(id, library.getSnapshot().saved)) return
+            if (!options.some(option => option.id === id) || !allowed(id, library.getSnapshot().saved, state.current)) return
             setOpen(false)
             Promise.resolve().then(() => select(id)).catch(() => { if (alive.current) setNotice('native-selection-failed') })
           },

@@ -1,18 +1,22 @@
 // Smoke a standalone workbench archive without a DSH host or desktop profile.
-// Usage: node scripts/smoke-standalone-package.mjs <standalone.tgz | output-directory>
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 import * as tar from 'tar'
-import { inspectArchive } from '../scripts/release-staging.mjs'
+import { checkReleaseTree } from '../scripts/standalone-audit.mjs'
+import { inspectArchive, verifyStandaloneChecksum } from '../scripts/release-staging.mjs'
 
-const input = path.resolve(process.argv[2] ?? '')
-assert(process.argv.length === 3, 'Usage: node scripts/smoke-standalone-package.mjs <standalone.tgz | output-directory>')
-const info = await fs.stat(input)
+const { values, positionals } = parseArgs({
+  options: { 'require-checksum': { type: 'boolean' } },
+  allowPositionals: true,
+})
+assert(positionals.length === 1 && positionals[0], 'Usage: node cli/tests/smoke-standalone-package.mjs <standalone.tgz | output-directory> [--require-checksum]')
+const input = path.resolve(positionals[0])
+const info = await fs.lstat(input)
 let archive = input
 if (info.isDirectory()) {
   const archives = (await fs.readdir(input, { withFileTypes: true })).filter(entry => entry.isFile() && entry.name.endsWith('.tgz'))
@@ -20,6 +24,8 @@ if (info.isDirectory()) {
   archive = path.join(input, archives[0].name)
 } else assert(info.isFile() && input.endsWith('.tgz'), 'Supply a standalone .tgz or its output directory')
 
+const verification = await verifyStandaloneChecksum(archive)
+if (values['require-checksum']) assert(verification.checksumVerified, `Missing standalone checksum: ${archive}.sha256`)
 const temporary = await fs.mkdtemp(path.join(tmpdir(), 'sagemed-standalone-smoke-'))
 const home = path.join(temporary, 'home')
 const extracted = path.join(temporary, 'archive')
@@ -27,12 +33,13 @@ try {
   await inspectArchive(archive, name => name === 'package' || name.startsWith('package/'))
   await fs.mkdir(extracted, { recursive: true })
   await tar.x({ file: archive, cwd: extracted, strict: true })
+  await checkReleaseTree(path.join(extracted, 'package'))
   const runtime = path.join(extracted, 'package', 'runtime', 'dsh-med')
   const required = [
     'dist/bin/sagemed-cli.js', 'dist/commands/create/create-cli.js', 'dist/core/installer/engine/index.js', 'dist/core/installer/engine/types.js', 'dist/core/installer/engine/shared.js',
     'dist/core/installer/engine/python.js', 'dist/core/installer/engine/github.js', 'dist/core/installer/engine/mcp.js', 'dist/core/installer/engine/cli.js', 'dist/core/installer/engine/literature-bun.js',
     'dist/core/installer/engine/skill.js', 'dist/core/installer/engine/skill-manifest.js', 'dist/core/installer/engine/skill-manifest-repairs.js', 'dist/core/installer/engine/skill-archives.js',
-    'dist/core/installer/engine/orchestrate.js', 'dist/commands/metaharness/preset-bundle.js', 'domain_resources/install/patches/skill-manifest-repairs.json',
+    'dist/core/installer/engine/orchestrate.js', 'dist/commands/metaharness/preset-bundle.js', 'dist/commands/metaharness/mcp-scope.js', 'domain_resources/install/patches/skill-manifest-repairs.json',
   ]
   for (const file of required) assert((await fs.lstat(path.join(runtime, file))).isFile(), `Missing standalone runtime file: ${file}`)
   for (const dataFile of ['dist/indexes/catalog-index.json', 'domain_resources/entry-index.json', 'dist/indexes/search-index.json']) {
@@ -211,7 +218,7 @@ try {
 
   process.stdout.write(`${JSON.stringify({
     result: 'PASS', archive: path.basename(archive),
-    sha256: createHash('sha256').update(await fs.readFile(archive)).digest('hex'),
+    ...verification,
     runtimeFiles: required.length, emptyInstallList: true, emptyCreateHistory: true, pubmedHits: search.total,
     marketInstallBindings: bindings.length, archivedSkillInstalled: true, clickHouseSourcePlanned: true, creatorCliPreparationAvailable: true,
     hostRequired: false, configSupplied: false,

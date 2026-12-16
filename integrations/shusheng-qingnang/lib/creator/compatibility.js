@@ -1,13 +1,31 @@
 // This is an authored/test target, not a measurement of the active remote Host.
 import { inspectSourceContract } from './source-contract.js'
 export const COMPATIBILITY_TARGET = '0.2.2-alpha.2'
-// Range written into generated bundles: the 0.2.2 line only. DSH 0.2.3 replaced the tool APIs Creator depends on (tools.definitions).
-export const COMPATIBILITY_RANGE = '>=0.2.2-alpha.2 <0.2.3-0'
+// Bound generated bundles to the same tested release lines as the workbench.
+export const COMPATIBILITY_RANGE = '>=0.2.2-alpha.2 <=0.2.3-alpha.4 || >=0.3.0-alpha.1 <=0.3.0-rc.2'
 export const SOURCE_BASELINE = 'DSH Desktop app.asar / @deepseek-ai packages 0.2.2-alpha.2'
 export const COMPATIBILITY_EVIDENCE = 'Installed package source audit; live Host activation and real-model trials are separate verification levels.'
 
 export const EVIDENCE_REVISION = 7
 export const isLegacyTool = name => /^qingnang_/.test(name) || name === 'medical_ecosystem'
+
+const BLOCKED_TEAM_TOOLS = new Set([
+  'spawn_teammate',
+  'list_agents',
+  'send_message',
+  'wait_agent',
+  'interrupt_agent',
+  'team_task_create',
+  'team_task_list',
+  'team_task_get',
+  'team_task_update',
+])
+
+export function disabledCreatorToolReason(name) {
+  if (isLegacyTool(name)) return 'Legacy directory tools are disabled; use med_cli.'
+  if (name==='qn_evaluator_run') return 'Legacy evaluator is disabled in Qingnang sessions.'
+  if (BLOCKED_TEAM_TOOLS.has(name)) return 'External agent-team tools are disabled in Qingnang sessions.'
+}
 
 // Derived views only: never migrate a saved definition or historic receipt.
 export function versionReview(version, runs = []) {

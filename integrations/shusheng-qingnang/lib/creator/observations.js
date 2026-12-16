@@ -1,4 +1,32 @@
 import {contentHash} from './artifacts.js'
+import {reportsFailure} from './tool-evidence.js'
+
+// One child, one run. Only complete observations can establish repetition.
+// Keep raw tool output and all caller-supplied strings out of system context.
+export function toolProgress() {
+  const inputs=new WeakMap(), seen=new Map()
+  let advice=''
+  return {
+    input(call,args) { inputs.set(call,contentHash(args)) },
+    output(call,message,text) {
+      if (call.dispatchDisposition==='not-dispatched' || !text || !inputs.has(call) ||
+          !Array.isArray(message?.content) || !message.content.length || !message.content.every(block=>block?.type==='text')) return
+      const obs=call.observation
+      const failed=call.isError || obs?.reportedOutcome==='failure' || obs?.connectionStatus==='failed'
+      const code=obs?.connectionCode ?? obs?.httpStatus
+      const signature=JSON.stringify([call.name,obs?.sourceHost,obs?.mcpEntryId,failed,
+        failed ? code ?? contentHash(text) : [inputs.get(call),contentHash(text)]])
+      const previous=seen.get(signature)
+      if (previous===undefined) {seen.set(signature,call.callId);return}
+      call.observation={...obs,repeatOf:previous,repeatKind:failed?'failure':'unchanged'}
+      advice=failed
+        ? 'A tool returned the same failure signal again. Check what actually failed before issuing further calls. Use a different verified source for the missing fact or report the gap. Do not keep varying queries against a failing service.'
+        : 'A tool returned the same text for the same input. Reuse the observation. Continue only for a specific unanswered requirement or a relevant state change.'
+    },
+    reset() { advice='' },
+    text:()=>advice && advice+' Do not simulate waiting with calculations or requests. Deliver supported results as soon as possible.'
+  }
+}
 
 // A task-scoped tool claim. The artifact audit checks byte identity separately.
 function shellFileSelfCheck(name, result) {
@@ -46,14 +74,28 @@ export function observeToolCall(name, input, artifactChecks = []) {
   return undefined
 }
 
-export function observeToolResult(call, message) {
-  const text = (message?.content ?? []).filter(c => c.type === 'text').map(c => c.text).join('\n')
+export function toolResultText(message) {
+  return Array.isArray(message?.content) ? message.content.filter(block=>block?.type==='text' && typeof block.text==='string').map(block=>block.text).join('\n') : ''
+}
+
+export function observeToolResult(call, message, meta = null, text = toolResultText(message)) {
   const base = {...call.observation}
+  if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+    if (typeof meta.finalHost === 'string' && meta.finalHost) base.sourceHost = meta.finalHost
+    if (typeof meta.spillPath === 'string' && meta.spillPath) base.spillPath = meta.spillPath
+    if (meta.outputStatus === 'protocol-output' && meta.ok === null) {
+      base.reportedOutcome = 'unverified'
+      base.businessVerified = false
+    } else if (!message?.isError && typeof meta.ok === 'boolean') {
+      base.reportedOutcome = meta.ok ? 'success' : 'failure'
+      base.businessVerified = false
+    }
+  }
   if(message?.isError) {
     base.reportedOutcome='failure'
     base.businessVerified=false
   }
-  if(call.name==='read'&&!message?.isError&&text.includes('<type>file</type>')) {
+  if(call.name==='read'&&!message?.isError&&(text.includes('<type>file</type>')||meta?.path)) {
     // Native read envelopes can end at EOF while a single long line was cut.
     // Record the indication, never infer complete reading from tool completion.
     if(/\.\.\. \(line truncated to \d+ chars\)(?:\r?\n|$)/.test(text))base.contentState='truncation-indicated'
@@ -63,6 +105,10 @@ export function observeToolResult(call, message) {
   // independent task validation. Never copy arbitrary error text into receipts.
   if(text.length<=524288) {
     let claimed;try{claimed=JSON.parse(text)}catch{}
+    if (call.name?.startsWith('mcp__') && reportsFailure(claimed)) {
+      base.reportedOutcome='failure'
+      base.businessVerified=false
+    }
     if (!message?.isError && !base.artifactCheck) {
       const fileSelfCheck = shellFileSelfCheck(call.name, claimed)
       if (fileSelfCheck) return {...base, fileSelfCheck, businessVerified:false}
@@ -75,8 +121,10 @@ export function observeToolResult(call, message) {
       base.reportedOutcome='unverified'
       base.businessVerified=false
     } else if(!message?.isError&&claimed&&typeof claimed==='object'&&!Array.isArray(claimed)&&Object.hasOwn(claimed,'ok')&&typeof claimed.ok==='boolean') {
-      base.reportedOutcome=claimed.ok?'success':'failure'
-      base.businessVerified=false
+      if (base.reportedOutcome === undefined) {
+        base.reportedOutcome=claimed.ok?'success':'failure'
+        base.businessVerified=false
+      }
       if(claimed.ok&&!message.isError) {
         const validPath=value=>typeof value==='string'&&value.trim()&&value.length<=4096&&!value.includes('\0')
         if(!base.artifactPath&&Object.hasOwn(claimed,'outputPath')&&validPath(claimed.outputPath)) {
@@ -93,14 +141,22 @@ export function observeToolResult(call, message) {
   if(call.name==='medical_mcp_connect'){
     let result;try{result=JSON.parse(text)}catch{}
     const states=['not-connected','ready','requires-configuration','requires-approval','failed','cancelled','cleanup-incomplete','unknown-component']
-    const value=result?.status==='ok'?result.components?.find(row=>row.entryId===base.mcpEntryId)?.status:result?.status
-    return {...base,connectionStatus:states.includes(value)?value:'unverified'}
+    const component=result?.status==='ok'?result.components?.find(row=>row.entryId===base.mcpEntryId):result
+    const value=component?.status
+    const rawState = meta?.status && states.includes(meta.status) ? meta.status : value
+    const code=meta?.error?.code??component?.error?.code
+    const known=['MCP_RUNTIME_MISSING','MCP_ACCESS_DENIED','MCP_NETWORK_ERROR','MCP_PROCESS_EXITED','MCP_TRANSPORT_CLOSED',
+      'MCP_CONNECTION_TIMEOUT','MCP_SELECTION_MISSING','MCP_SOURCE_CHANGED','MCP_CONNECTION_FAILED']
+    return {...base,connectionStatus:states.includes(rawState)?rawState:'unverified',
+      ...((rawState==='failed' && known.includes(code)) || (rawState==='cleanup-incomplete' && code==='MCP_CLEANUP_UNCONFIRMED')?{connectionCode:code}:{})}
   }
   if (base.artifactCheck) {
     let result
     try { result = JSON.parse(text) } catch {}
-    const fileHash = base.artifactCheck.pathField && !message.isError && typeof result?.artifactSha256 === 'string' && /^[a-f0-9]{64}$/.test(result.artifactSha256) ? result.artifactSha256 : undefined
-    const claimedPass = !message.isError && typeof result?.[base.artifactCheck.passField] === 'boolean' ? result[base.artifactCheck.passField] : null
+    const metaSha = typeof meta?.artifactSha256 === 'string' && /^[a-f0-9]{64}$/.test(meta.artifactSha256) ? meta.artifactSha256 : undefined
+    const fileHash = base.artifactCheck.pathField && !message.isError ? (metaSha ?? (typeof result?.artifactSha256 === 'string' && /^[a-f0-9]{64}$/.test(result.artifactSha256) ? result.artifactSha256 : undefined)) : undefined
+    const claimedPass = !message.isError && typeof result?.[base.artifactCheck.passField] === 'boolean' ? result[base.artifactCheck.passField]
+      : (!message.isError && typeof meta?.[base.artifactCheck.passField] === 'boolean' ? meta[base.artifactCheck.passField] : null)
     const required = base.artifactCheck.requiredCriteria ?? []
     const criteria = required.map(id => {
       const rows = Array.isArray(result?.checks) ? result.checks.filter(c => c?.id === id) : []
@@ -120,6 +176,7 @@ export function observeToolResult(call, message) {
     if (call.name === 'med_http_query' && !message?.isError && text.length <= 524288) {
       try {
         const parsed = JSON.parse(text)
+        if (Number.isInteger(parsed?.status)) base.httpStatus=parsed.status
         if (typeof parsed?.finalUrl === 'string') {
           base.sourceHost = new URL(parsed.finalUrl).hostname
         }

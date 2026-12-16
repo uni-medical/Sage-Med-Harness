@@ -58,7 +58,7 @@ flowchart LR
 
 - **发现与理解**：`search` 在 Formal Entry 上做多通道检索（任务相关度、能力词法、名称标签、本体分面与关系邻居），并绑定 `entry-index.json`、`entries.jsonl` 与 `graph/capabilities/index.json` 的摘要。`inspect` 展示接口、配置、来源材料与证据。`neighbors` 读取 `graph/relations/` 与能力图，区分依赖、上下游、替代与互补。
 - **安装、准入与循环修复（统一 `sagemed-cli install` 命令面 + 三阶段 `Install & Verify` 引擎）**：用户侧命令面统一收敛至 `sagemed-cli install`（含直接安装、`--checks FILE` Stage 3 契约校验、`install verify` 通吃官方目录 Entry 与 `user/added/*` 的三阶段验证，以及 `install repair` / `--repair` 本地双层回执循环修复），并与 `create build`（`user-entry-install-check.ts`）统一调用 `cli/core/installer/engine/install-execution.ts` 的 `runStagedInstallAndVerify`（Stage 1 制品固定、凭据解耦与隔离沙箱 → Stage 2 激活/启动探测、MCP 工具暴露核验与磁盘 schema-v2 回执 SHA-256 绑定 → Stage 3 可选 `contractCheck` 独立宿主行为与 Agent 集成回合，始终保持 `stages.business` 为 `unverified`）。日常 `install` 默认走健康系统层优先、用户本地覆写（`install-overrides.json`）回退，对瞬时网络抖动免误降级，对确定性失败在用户文件中自动降级为 `candidate` 并支持免 `--allow-unreviewed` 重试自愈或经 `sagemed-cli install repair run <ENTRY_ID>` 修复回填（官方文件保持只读，仅维护者可经 `sagemed-cli-dev repair sync-official <ENTRY_ID> --apply` 回写官方策略）。`uninstall` 仅依据回执移除受管资产。具体组件的固定版本与运行时适配细节见 [组件安装适配说明](../domain_resources/install/NOTES.zh.md)。
-- **创造组件**：`create` 统一承接需求调研、本地文档、开放全文与 GitHub 仓库（参考权威流程规范 [tests/paper2component/README.md](../tests/paper2component/README.md)），先登记为 Candidate；经统一 `Install & Verify` 流水线（`cli` 通过 Stage 1–2，`skill` / 本地 `mcp` / `dsh-plugin` 通过 Stage 1–3）验收通过后晋级 Formal。
+- **创造组件**：`create` 统一承接需求调研、本地文档、开放全文与 GitHub 仓库（参考权威流程规范 [tests/paper2component/logic/README.md](../tests/paper2component/logic/README.md)），先登记为 Candidate；经统一 `Install & Verify` 流水线（`cli` 通过 Stage 1–2，`skill` / 本地 `mcp` / `dsh-plugin` 通过 Stage 1–3）验收通过后晋级 Formal。
 - **Meta Harness**：`metaharness` 以单份声明描述环境与机制组件，支持 `generate` / `assemble` / `run` / `check` / `edit`；`metaharness check` 在临时 Profile 中做试跑校验，每条试跑链最多五轮。
 - **质量评估**：`evaluate` 校验 `integrations/qc-kit/release.json` 固定的评估引擎摘要，围绕六维生成带理由和证据的质量卡。
 
@@ -83,8 +83,8 @@ flowchart LR
 | `pnpm run build` | 编译 `cli/` 至 `dist/` 并生成 `dist/indexes/{catalog-index,search-index}.json` |
 | `node dist/bin/sagemed-cli-dev.js catalog validate` | 校验静态目录、安装目标与 Entry QA 门禁 |
 | `node --import tsx --test --test-timeout=180000 cli/tests/test-*.mjs` | 运行全部确定性单元与集成测试集 |
-| `npm run release:standalone -- --out DIR` | 构建工作台 standalone 独立包 |
-| `node cli/tests/smoke-standalone-package.mjs DIR` | 在无宿主、无配置环境中解包并冒烟验证 CLI 与工作台 |
+| `npm run release:standalone -- --out DIR` | 构建工作台 standalone 独立包和同名 `.tgz.sha256` 校验文件 |
+| `node cli/tests/smoke-standalone-package.mjs DIR --require-checksum` | 核对文件名和 SHA-256 后，在无宿主、无配置环境中解包并冒烟验证 CLI 与工作台 |
 | `pnpm run release:prepare -- --out DIR` | 生成离线生态发行目录 |
 
 CI（`.github/workflows/ci.yml`）在 Linux、Windows、macOS 上依次执行类型检查、构建、目录校验、确定性测试集、standalone 打包与冒烟验证。

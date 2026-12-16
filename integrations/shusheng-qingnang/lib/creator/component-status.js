@@ -1,4 +1,20 @@
 const pendingReads=new WeakMap()
+const displaySnapshots = new WeakMap()
+
+// Only passive UI polling may reuse a recent terminal job list. Never use
+// this display cache for composition checks, authorizations or tool calls.
+export async function displayComponentStatus(ecosystem, polling = false) {
+  if (!ecosystem) return {componentJobs:[]}
+  const revision = ecosystem.jobs?.displayRevision?.()
+  const previous = displaySnapshots.get(ecosystem)
+  if (polling && revision != null && previous?.revision === revision && performance.now() < previous.expires) return previous.result
+  const result = await readComponentStatus(ecosystem)
+  if (revision != null && revision === ecosystem.jobs?.displayRevision?.() &&
+      result.componentJobs?.every(job => ['completed','failed','binding-failed','cancelled'].includes(job.status))) {
+    displaySnapshots.set(ecosystem,{revision, result, expires:performance.now()+20000})
+  } else displaySnapshots.delete(ecosystem)
+  return result
+}
 const unavailable=()=>({componentJobs:null,componentJobsError:{status:'unavailable',
   message:'Component preparation records cannot be read. Original records are preserved; inspect them before continuing preparation.'}})
 

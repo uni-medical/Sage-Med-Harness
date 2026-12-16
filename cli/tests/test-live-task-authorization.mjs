@@ -23,6 +23,30 @@ function fixture(t) {
   return {service,guard,call,cards,decide}
 }
 
+test('a pending live tool approval never makes a queued writer block unrelated readers',async t=>{
+  const {service,guard,call,cards,decide}=fixture(t)
+  const running=await service.presetAccess('run_task','read','owner')
+  const write=service.presetAccess('install','write','writer')
+  const another=service.presetAccess('run_task','read','other')
+  assert.equal(service.presetQueue.length,2)
+  const waiting=guard.beforeDispatch(call,new AbortController().signal)
+  const finish=await another
+  assert.deepEqual(service.presetQueue.map(e=>e.action),['install'])
+  assert.equal(service.presetWriter,null)
+  finish()
+  decide(cards()[0].requestId)
+  await waiting
+  const after=service.presetAccess('preflight','read','next')
+  assert.equal(service.presetQueue.length,2)
+  running()
+  const commit=await write
+  assert.equal(service.presetWriter.action,'install')
+  assert.equal(service.presetReaders.size,0)
+  commit()
+  ;(await after)()
+  assert.equal(service.presetQueue.length+service.presetReaders.size,0)
+})
+
 test('approval releases the original tool execution, across panel remount and duplicate confirmations',async t=>{
   const {service,guard,call,cards,decide}=fixture(t)
   const ctrl=new AbortController()
@@ -115,7 +139,7 @@ test('a cancelled or lost Host execution cannot gain a late grant or be reconstr
   assert.deepEqual(cards(),[])
 })
 
-test('DSH-aligned free billing: native web and audited green keyless MCPs bypass cards while preserving identity, and saved optional keys dynamically restore gating', async t => {
+test('Native web and reviewed keyless MCPs retain their identity without a second card, and saved optional keys restore gating', async t => {
   const root = mkdtempSync(join(tmpdir(), 'sage-dsh-auth-'))
   const storedCreds = new Map()
   const agent = {id: 'agent-1', session: {id: 'owner'}}
@@ -172,9 +196,21 @@ test('DSH-aligned free billing: native web and audited green keyless MCPs bypass
   const evalPermFree = service.taskPermission(exp, [webAndGreenSpec], {agent}, {scopeId: 'eval-free', args: {action: 'evaluate', experimentId: exp.id, versionId: 'v1'}, preauthorize: true, configuredCredentialKeys: keysEmpty})
   assert.equal(evalPermFree.pending, undefined, 'Green keyless MCP + native web must not pop authorization card')
   assert.equal(evalPermFree.permission.status, 'not-required')
-  assert.ok(evalPermFree.aliases['mcp__qn-1__search_clinvar'], 'Free green MCP must retain aliases for checkCohortMcpContracts')
+  assert.equal(service.nativeVersion(agent,keysEmpty).bindings.services.find(s=>s.id.startsWith('mcp-service:')).billing,'unknown')
+  assert.ok(evalPermFree.aliases['mcp__qn-1__search_clinvar'], 'Retain aliases for checkCohortMcpContracts')
 
+  // A mixed comparison retains every dispatch alias but requests only the
+  // service requiring a grant. Both components have an unknown price.
+  writeFileSync(join(root,'creator-evidence.json'),JSON.stringify(evidence))
+  const mixed=service.taskPermission(exp,[version],{agent},{scopeId:'mixed',args:{action:'evaluate'},preauthorize:true,configuredCredentialKeys:keysEmpty})
+  assert.ok(mixed.aliases[evidence.mcps[0].publicTools[0]])
+  assert.ok(mixed.aliases[evidence.mcps[1].publicTools[0]])
+  assert.equal(mixed.pending.authorization.services.length,1)
+  assert.ok(mixed.pending.authorization.services[0].label.startsWith(evidence.mcps[1].entryId))
+  service.resolveAuthorization({sessionId:agent.session.id,requestId:mixed.pending.authorizationRequestId,decision:'reject'})
+  writeFileSync(join(root,'creator-evidence.json'),JSON.stringify({mcps:[evidence.mcps[0]]}))
   const taskPermFree = service.taskPermission(exp, [webAndGreenSpec], {agent}, {scopeId: 'task-free', args: {action: 'run_task', experimentId: exp.id, versionId: 'v1'}, configuredCredentialKeys: keysEmpty})
+  assert.deepEqual(taskPermFree.approvalConnections,[])
   const webCall = {name: 'web_fetch', callId: 'c-web', arguments: {url: 'https://rest.uniprot.org'}}
   const mcpCall = {name: 'mcp__qn-1__search_clinvar', callId: 'c-mcp', arguments: {query: 'MCPH1'}}
   await taskPermFree.guard.beforeDispatch(webCall, new AbortController().signal)
@@ -183,7 +219,7 @@ test('DSH-aligned free billing: native web and audited green keyless MCPs bypass
   assert.equal(taskPermFree.guard(mcpCall), undefined)
   assert.deepEqual(service.authorizationSummary().pendingAuthorizations, [])
 
-  // beforeMcpConnect allows the free green MCP directly without requiring a taskAuthorizations grant!
+  // The native connection check must agree with the task guard.
   const connRes = await service.beforeMcpConnect({agent, callId: 'c-conn'}, {entryId: evidence.mcps[0].entryId})
   assert.deepEqual(connRes, {allowed: true})
 
@@ -193,6 +229,10 @@ test('DSH-aligned free billing: native web and audited green keyless MCPs bypass
   assert.equal(keysSaved.has(mcpRecordKey), true)
   const evalPermKeyed = service.taskPermission(exp, [webAndGreenSpec], {agent}, {scopeId: 'eval-keyed', args: {action: 'evaluate', experimentId: exp.id, versionId: 'v1'}, preauthorize: true, maxCalls: 120, durationMs: 3600000, configuredCredentialKeys: keysSaved})
   assert.equal(evalPermKeyed.pending?.status, 'authorization-required')
+  const keyedTask=service.taskPermission(exp,[webAndGreenSpec],{agent},{scopeId:'keyed-planning',
+    args:{action:'run_task'},configuredCredentialKeys:new Set([mcpRecordKey])})
+  assert.deepEqual(keyedTask.approvalConnections,[evidence.mcps[0].entryId])
+  assert.equal(keyedTask.pending,undefined)
   assert.equal(evalPermKeyed.pending.authorization.maxCalls, 120, 'evaluate must scale paid authorization maxCalls beyond 20')
   assert.equal(evalPermKeyed.pending.authorization.durationMs, 3600000)
   await assert.rejects(
@@ -205,4 +245,88 @@ test('DSH-aligned free billing: native web and audited green keyless MCPs bypass
   writeFileSync(join(root, 'creator-evidence.json'), JSON.stringify({mcps: [evidence.mcps[1]]}))
   const evalPermLegacy = service.taskPermission(exp, [webAndGreenSpec], {agent}, {scopeId: 'eval-legacy', args: {action: 'evaluate', experimentId: exp.id, versionId: 'v1'}, preauthorize: true, configuredCredentialKeys: new Set()})
   assert.equal(evalPermLegacy.pending?.status, 'authorization-required')
+})
+
+test('MCP access follows the owning DSH session without inferring billing or creating a grant', async t => {
+  const root=mkdtempSync(join(tmpdir(),'sage-mcp-owner-'))
+  const owner={id:'root',session:{id:'owner'}},child={id:'sub',session:{id:'child'}}
+  const full='danger-full-access'
+  const current=new Map([[owner.session,full],[child.session,'workspace-write']])
+  let stored=false
+  const ctx={
+    agents:{get:id=>id===owner.id?owner:child},
+    agentPresets:{presetForSession:()=> 'qn-test'},
+    permissionPresets:{current:session=>current.get(session)},
+    sandboxPolicy:{resolve:({session})=>({mode:current.get(session)})},
+    approval:{effectivePolicy:()=> 'never'},
+    credentials:{readRecord:async()=>stored?{env:{OPTION:'synthetic'}}:null}
+  }
+  const service=new CreatorService(ctx,{root,runtime:{parentForAgent:agent=>agent===child?owner:undefined}})
+  t.after(()=>{service.store.close();rmSync(root,{recursive:true,force:true})})
+  const component={entryId:'mcp:example/synthetic/echo',config:{transport:'stdio'},tools:['echo'],publicTools:['mcp__fixture__echo'],
+    credentials:{digest:'schema',recordKey:'option',fields:[{name:'OPTION',required:false}]},
+    catalogAudit:{verified:true,catalogReviewed:true,risk:'amber'}}
+  const version={id:'v1',bundle:{directory:root,presetId:'qn-test',spec:{}}}
+  const exp={id:'exp-owner',ownerSessionId:owner.session.id,contract:{paidServices:[]},versions:[version]}
+  service.store.put(exp)
+  const evidence=(m=component)=>writeFileSync(join(root,'creator-evidence.json'),JSON.stringify({mcps:[m]}))
+  evidence()
+  const task=(opts={})=>service.taskPermission(exp,[version],{agent:owner},{scopeId:'task',args:{action:'run_task'},...opts})
+  const evaluation=()=>task({scopeId:'compare',args:{action:'evaluate'},preauthorize:true})
+  const signal=new AbortController().signal
+  const connect={agent:child,callId:'conn',name:'medical_mcp_connect',arguments:{action:'connect',entryId:component.entryId}}
+  const call={agent:child,callId:'tool',name:component.publicTools[0],arguments:{}}
+  const permit=task()
+  assert.equal(permit.services[0].billing,'unknown')
+  assert.deepEqual(permit.approvalConnections,[])
+  assert.equal(evaluation().permission.status,'not-required')
+  for(const exec of [connect,call]){
+    await permit.guard.beforeDispatch(exec,signal)
+    assert.equal(permit.guard(exec),undefined)
+  }
+  assert.deepEqual(await service.beforeMcpConnect(connect,component),{allowed:true})
+  const bindings=service.nativeVersion(owner,new Set())
+  assert.equal(service.authorizeNativeCall({exec:{...call,agent:owner},version:bindings}),undefined)
+  assert.equal(Object.keys(service.store.state.taskAuthorizations?.grants??{}).length,0)
+  assert.deepEqual(service.authorizationSummary().pendingAuthorizations,[])
+
+  // A delegated child may report full access while the owner has already switched back.
+  current.set(child.session,full)
+  const previouslyAllowed=evaluation()
+  await permit.guard.beforeDispatch(call,signal)
+  current.set(owner.session,'workspace-write')
+  assert.match(permit.guard(call),/authorization/)
+  assert.match(previouslyAllowed.guard(call),/permission changed/)
+  assert.deepEqual(task().approvalConnections,[component.entryId])
+  await assert.rejects(service.beforeMcpConnect(connect,component),/Confirm this MCP/)
+  current.set(owner.session,full)
+  const normal=ctx.approval.effectivePolicy
+  ctx.approval.effectivePolicy=()=> 'ask'
+  assert.deepEqual(task().approvalConnections,[component.entryId])
+  ctx.approval.effectivePolicy=normal
+  const sandbox=ctx.sandboxPolicy
+  ctx.sandboxPolicy={resolve:()=>({mode:'read-only'})}
+  assert.deepEqual(task().approvalConnections,[component.entryId])
+  ctx.sandboxPolicy=sandbox
+  const preset=ctx.permissionPresets
+  ctx.permissionPresets=undefined
+  assert.deepEqual(task().approvalConnections,[component.entryId])
+  ctx.permissionPresets=preset
+  for (const audit of [{risk:'red'},{verified:false},{catalogReviewed:false}]){
+    evidence({...component,catalogAudit:{...component.catalogAudit,...audit}})
+    assert.deepEqual(task().approvalConnections,[component.entryId])
+  }
+  evidence({...component,credentials:{...component.credentials,fields:[{name:'OPTION',required:true}]}})
+  assert.deepEqual(task().approvalConnections,[component.entryId])
+  evidence()
+  stored=true
+  const configuredCredentialKeys=await service.configuredMcpRecordKeys([version])
+  assert.deepEqual(task({configuredCredentialKeys}).approvalConnections,[component.entryId])
+  await assert.rejects(service.beforeMcpConnect(connect,component),/Confirm this MCP/)
+  stored=false
+  exp.contract.paidServices=[component.entryId]
+  evidence({...component,catalogAudit:{...component.catalogAudit,risk:'green'}})
+  assert.equal(task().services[0].billing,'paid')
+  assert.deepEqual(task().approvalConnections,[component.entryId])
+  assert.equal(evaluation().pending.status,'authorization-required')
 })

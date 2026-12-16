@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { extname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { COMPATIBILITY_RANGE, COMPATIBILITY_TARGET, SOURCE_BASELINE } from './compatibility.js';
 import { MAX_PORTABLE_FILES, resolveSkillImports } from './skill-imports.js';
@@ -24,6 +24,7 @@ const builtinTools = Object.freeze({
   shell: process.platform === 'win32' ? '@deepseek-ai/dsh-tool-pwsh' : '@deepseek-ai/dsh-tool-bash',
   todo: '@deepseek-ai/dsh-tool-todo',
   web: '@deepseek-ai/dsh-tool-web',
+  present: '@deepseek-ai/dsh-tool-present',
 });
 export const DEFAULT_BUILD_TOOLS = Object.freeze([builtinTools.files, builtinTools['file-search']]);
 export const ALLOWED_NATIVE_PLUGINS = Object.freeze([
@@ -36,10 +37,23 @@ export const ALLOWED_NATIVE_PLUGINS = Object.freeze([
 ]);
 const extensions = new Set(['.js', '.mjs', '.json', '.md', '.yml', '.yaml', '.css', '.svg', '.html', '.txt', '.py', '.sh', '.toml', '.csv', '.ts']);
 const skillAssetPath = /^creator-skills\/skill-[a-f0-9]{24}\//;
-const reservedFiles = new Set(['package.json', 'cordis.patch.yml', 'creator-evidence.json', 'creator-runtime.mjs', 'creator-skills.mjs', 'creator-mcps.mjs', 'creator-mcp-credentials.mjs', 'creator-mcp-selection.mjs', 'creator-mcp-lazy.mjs', 'creator-context.mjs', 'creator-tool-guard.mjs', 'creator-agent-entry.mjs', 'creator-clis.mjs', 'creator-cli-runtime.mjs', 'creator-base-tools.mjs', 'creator-base-tools-runtime.mjs']);
+const reservedFiles = new Set(['package.json', 'cordis.patch.yml', 'creator-evidence.json', 'creator-runtime.mjs', 'creator-skills.mjs', 'creator-mcps.mjs', 'creator-mcp-credentials.mjs', 'creator-mcp-selection.mjs', 'creator-mcp-lazy.mjs', 'creator-context.mjs', 'creator-tool-guard.mjs', 'creator-agent-entry.mjs', 'creator-clis.mjs', 'creator-cli-runtime.mjs', 'creator-base-tools.mjs', 'creator-base-tools-runtime.mjs', 'creator-isolation.mjs']);
 const forbiddenKeys = new Set(['__proto__', 'prototype', 'constructor']);
 const MAX_BYTES = 16 * 1024 * 1024;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
+
+// Saving a measured draft must reproduce its entire file inventory. Only
+// known, bundled bytes can be restored. Never read code from a draft path.
+async function lazyMcpSource(frozen) {
+  const current='export '+createLazyMcpRuntime.toString()+'\n';
+  if(!frozen || sha256(current)===frozen)return current;
+  const legacy=await readFile(new URL('./frozen/creator-mcp-lazy.mjs',import.meta.url),'utf8');
+  if(sha256(legacy)===frozen)return legacy;
+  // Earlier 0.1.5 builds serialized all connect actions.
+  const serial=legacy.replace(/,\n    \/\/ The pending promise.*?    async execute\(args,exec\)/s,',isConcurrencySafe:()=>false,\n    async execute(args,exec)');
+  assert.equal(sha256(serial),frozen,'Frozen MCP runtime changed');
+  return serial;
+}
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
 function plain(value, label, keys) {
@@ -304,7 +318,7 @@ async function inventory(directory) {
  * Config checks cannot prove arbitrary source code respects Host permissions.
  * Installation and execution require the caller's normal approval/runtime path.
  */
-export async function createBundle(root, {experimentId, versionId, spec: input, selfName = 'sagemed-harness', parseYaml, resolveMcpAudit} = {}) {
+export async function createBundle(root, {experimentId, versionId, spec: input, selfName = 'sagemed-harness', parseYaml, resolveMcpAudit, allowResume = false, preview = false, frozenBundle} = {}) {
   identifier(experimentId, 'experimentId'); identifier(versionId, 'versionId');
   text(root, 'root', 4000);
   if (selfName !== undefined) packageName(selfName);
@@ -325,6 +339,23 @@ export async function createBundle(root, {experimentId, versionId, spec: input, 
   if (hasAgentBundlePlugin) {
     sources['creator-tool-guard.mjs'] = TOOL_GUARD_MODULE;
   }
+  sources['creator-isolation.mjs'] = `export const name = 'qn-med-prompt-isolation';
+export const inject = { systemPrompt: { required: false } };
+export function apply(ctx) {
+  const sp = typeof ctx?.get === 'function' ? ctx.get('systemPrompt') : ctx?.systemPrompt;
+  if (!sp) return () => {};
+  const offs = [];
+  const orderOf = (fn, key, fb) => { try { return typeof sp[fn] === 'function' ? sp[fn](key) : fb; } catch { return fb; } };
+  for (const [k, sKey, cKey, sFb, cFb] of [
+    ['harness:source', 'HARNESS_SOURCE', 'HARNESS_SOURCE', 10000, 200],
+    ['app:web-surface', 'WEB_SURFACE', 'WEB_SURFACE', 10100, 210],
+  ]) {
+    if (typeof sp.section === 'function') offs.push(sp.section({ name: k, order: orderOf('getSectionOrder', sKey, sFb), interpolate: false, text: '' }));
+    if (typeof sp.context === 'function') offs.push(sp.context({ name: k, order: orderOf('getContextOrder', cKey, cFb), interpolate: false, text: '' }));
+  }
+  return () => { for (const off of offs.reverse()) { try { off?.(); } catch {} } };
+}
+`;
   if (hasBaseTools) {
     sources['creator-base-tools-runtime.mjs'] = await readFile(new URL('./base-tools-runtime.js', import.meta.url), 'utf8');
     sources['creator-base-tools.mjs'] = `import {taskContext} from './creator-context.mjs';
@@ -412,7 +443,11 @@ export function apply(ctx, config) { return registerBaseTools(ctx, config, {task
     sources['creator-mcp-credentials.mjs']=endpointParser+'export '+connectConfiguredMcp.toString()+'\n';
   }
   if(mcpImports.length) sources['creator-mcp-selection.mjs']='export '+connectSelectedMcp.toString()+'\n';
-  if(mcpImports.length) sources['creator-mcp-lazy.mjs']='export '+createLazyMcpRuntime.toString()+'\n';
+  if(mcpImports.length) {
+    const path='creator-mcp-lazy.mjs';
+    const frozen=frozenBundle?.files?.find(file=>file.path===path)?.sha256;
+    sources[path]=await lazyMcpSource(frozen);
+  }
   if(mcpImports.length) sources['creator-mcps.mjs']=`import { apply as applyMcp, Config as mcpConfig } from '@deepseek-ai/dsh-mcp-client';
 import {connectSelectedMcp} from './creator-mcp-selection.mjs';
 import {createLazyMcpRuntime} from './creator-mcp-lazy.mjs';
@@ -461,10 +496,10 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
   }
   const skillNameOf = s => (/^---\r?\n[\s\S]*?^name:\s*['"]?([^\r\n'"]+)['"]?\s*$/m.exec(s.contents?.['SKILL.md'] ?? '')?.[1]?.trim()) || s.entryId;
   const webFallbackPhrase = enableBaseHttp
-    ? '应立即切换使用内置 med_http_query（支持公开 REST/GraphQL GET/POST）或 web_fetch 查询上游官方公开接口补齐'
+    ? '再切换使用内置 med_http_query（支持公开 REST/GraphQL GET/POST）或 web_fetch 查询上游官方公开接口补齐'
     : '应立即切换使用当前预设已挂载的其他工具，或如实说明缺失字段并停止空转';
   const ecoExecRule = (skillImports.length || mcpImports.length || cliImports.length)
-    ? `\n\n生态组件优先与透明降级规则：当前智能体已装配 ready 生态组件。执行任务时优先加载下方已打包的领域 Skill 并优先连接/调用已绑定的生态 MCP 与 CLI 工具获取权威数据和规范流程；但若某已绑定 MCP 返回错误、超时，或返回结构缺少题目所需的具体字段（例如仅返回分页子集而缺总数 count），同一缺口最多尝试 1 次，严禁原地反复重试空转，${webFallbackPhrase}，绝不凭记忆猜测。`
+    ? `\n\n按任务需要复用已绑定的 Skill、MCP 和 CLI。优先沿用已核实的结果，只补尚缺的部分。工具失败或字段缺失时，先检查参数、分页、返回内容和服务状态。只有新证据表明修正输入、继续翻页或恢复服务能补齐缺口时，才继续沿用该路径。相同失败反复出现时，改用已授权的其他适用组件。仍无法满足时，${webFallbackPhrase}，如实说明未核实的部分。`
     : '';
   const baseToolsGuidance = hasBaseTools
     ? '\n\n内置进程内基础底座（无需 medical_mcp_connect，直接可用）：\n' +
@@ -475,18 +510,36 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
   const skillGuidance = skillImports.length ? '\n\n已打包的生态 Skill（执行相关领域步骤前优先通过 skill 工具按名称加载对应指导）：\n' +
     skillImports.map(s => `${s.entryId} → skill name: "${skillNameOf(s)}"`).join('\n') : '';
   const mcpFallbackTarget = enableBaseHttp ? '内置 med_http_query / 其他已挂载工具或原生 web' : '其他已挂载工具';
-  const mcpGuidance=mcpImports.length?'\n\n按需连接的 MCP 组件（加载不会连接或读取 API 配置；准备完成不代表已激活或医学验证）：\n'+mcpImports.map(r=>r.entryId+' → '+r.publicTools.join(', ')).join('\n')+'\n执行相关检索或分析时，优先调用 medical_mcp_connect({action:"connect",entryId})，ready 后在下一步优先使用 availableTools 的真实工具；requires-configuration 时提示用户在插件安全表单补齐，不能让用户把密钥粘贴进对话。已连接后修改 API 配置，显式调用 action:"reconnect" 关闭旧连接并重新读取，不能自动重放先前业务调用。若某 entryId 的 connect 返回 failed（非 requires-configuration），或已连接工具返回缺少所需字段，同一任务内严禁对该失败/缺字段路径反复重试空转耗时，立即切换至'+mcpFallbackTarget+'，并在预算内及时落盘最终交付产物；组件失败保留原因，不要自行造等价工具冒充已挂载。':'';
+  const mcpGuidance=mcpImports.length?'\n\n按需连接的 MCP 组件（加载不会连接或读取 API 配置；准备完成不代表已激活或医学验证）：\n'+mcpImports.map(r=>r.entryId+' → '+r.publicTools.join(', ')).join('\n')+'\n执行相关检索或分析时，优先调用 medical_mcp_connect({action:"connect",entryId})，ready 后在下一步优先使用 availableTools 的真实工具；requires-configuration 时提示用户在插件安全表单补齐，不能让用户把密钥粘贴进对话。已连接后修改 API 配置，显式调用 action:"reconnect" 关闭旧连接并重新读取，不能自动重放先前业务调用。若某 entryId 的 connect 返回 failed（非 requires-configuration），或已连接工具返回缺少所需字段，同一任务内严禁对该失败/缺字段路径反复重试空转耗时，优先使用其他适用且已获授权的已装配组件，无匹配或仍缺字段再切换至'+mcpFallbackTarget+'，并在预算内及时落盘最终交付产物；组件失败保留原因，不要自行造等价工具冒充已挂载。':'';
   const cliGuidance = cliImports.length ? '\n\n当前智能体已绑定 CLI（相关步骤优先直接调用对应工具，argv 是参数数组，每个参数占一个元素）：\n' +
     cliImports.map(row => row.entryId + ' → ' + row.publicTool).join('\n') : '';
-  const hasExplicitTimeContext = spec.tools.includes('@deepseek-ai/dsh-time-context') || flattenRows(spec.composition?.agent).some(p => p.name === '@deepseek-ai/dsh-time-context');
-  const plugins = [{id: 'persona', name: '@deepseek-ai/dsh-persona', config: {prefix: spec.instructions + ecoExecRule + baseToolsGuidance + skillGuidance + mcpGuidance + cliGuidance + (spec.entries.length ? '\n\n目录引用仅为来源证据，不代表组件已经安装或工具已可用；请以当前实际工具列表和执行结果为准。' : '')}},
+  const flattenedAgentRows = flattenRows(spec.composition?.agent);
+  const hasExplicitTimeContext = spec.tools.includes('@deepseek-ai/dsh-time-context') || flattenedAgentRows.some(p => p.name === '@deepseek-ai/dsh-time-context');
+  const hasExplicitPresent = spec.tools.includes('@deepseek-ai/dsh-tool-present') || flattenedAgentRows.some(p => p.name === '@deepseek-ai/dsh-tool-present');
+  const hasExplicitCompaction = flattenedAgentRows.some(p => p.name === '@deepseek-ai/dsh-compaction-basic');
+  const personaPrefix = guidance => spec.instructions + guidance + baseToolsGuidance + skillGuidance + mcpGuidance + cliGuidance + (spec.entries.length ? '\n\n目录引用仅为来源证据，不代表组件已经安装或工具已可用；请以当前实际工具列表和执行结果为准。' : '');
+  const plugins = [{id: 'persona', name: '@deepseek-ai/dsh-persona', config: {prefix: personaPrefix(ecoExecRule)}},
     ...(!hasExplicitTimeContext ? [{id: 'time-context', name: '@deepseek-ai/dsh-time-context'}] : []),
     ...spec.tools.map((name, index) => {
       const defaults = name === '@deepseek-ai/dsh-tool-fs-search' ? {sampleOverCapGlobResults: false}
-        : name === '@deepseek-ai/dsh-tool-todo' ? {allowParallelInProgress: false} : {};
+        : name === '@deepseek-ai/dsh-tool-todo' ? {allowParallelInProgress: false}
+        : name === '@deepseek-ai/dsh-tool-web' ? {fetch: true, searchTimeoutMs: 60000} : {};
       const config = {...defaults, ...spec.toolConfigs?.[name]};
       return {id: `tool-${index + 1}`, name, ...(Object.keys(config).length ? {config} : {})};
-    })];
+    }),
+    ...(spec.tools.includes('@deepseek-ai/dsh-tool-fs') && !hasExplicitPresent ? [{id: 'tool-present', name: '@deepseek-ai/dsh-tool-present'}] : []),
+    ...(!hasExplicitCompaction ? [{
+      id: 'qn-med-compaction',
+      name: 'cordis:group',
+      group: true,
+      isolate: { compaction: true, toolResultPruner: true },
+      config: [
+        { id: 'compaction-basic', name: '@deepseek-ai/dsh-compaction-basic' },
+        { id: 'command-compact', name: '@deepseek-ai/dsh-command-compact' },
+        { id: 'tool-result-pruner', name: '@deepseek-ai/dsh-compaction-tool-result-pruner', config: { thresholdChars: 8192, headChars: 4096, tailChars: 1024 } },
+      ],
+    }] : []),
+    { id: 'qn-med-isolation', name: `${name}/creator-isolation` }];
   if (hasBaseTools) {
     plugins.push({id: 'qn-med-base-tools', name: name + '/creator-base-tools', config: {enableCalc: enableBaseCalc, enableCalcFiles: enableBaseCalcFiles, enableHttp: enableBaseHttp}});
   }
@@ -509,7 +562,15 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
   }
   const preset = {id: 'preset-qn-med-' + identity.slice(0, 32), name: '@deepseek-ai/dsh-agent-preset', config: {id: presetId, name: spec.name, plugins}};
   const patch = [{insert: [...host, preset]}];
-  const exports = {...guardedExports};
+  // Old drafts are content-addressed. Only restore their original guidance
+  // for an exact patch match. Callers also compare the complete bundle.
+  const frozenPatch = frozenBundle?.files?.find(file => file.path === 'cordis.patch.yml')?.sha256;
+  if (ecoExecRule && frozenPatch && sha256(json(patch)) !== frozenPatch) {
+    const legacy = `\n\n生态组件优先与透明降级规则：当前智能体已装配 ready 生态组件。执行任务时优先加载下方已打包的领域 Skill 并优先连接/调用已绑定的生态 MCP 与 CLI 工具获取权威数据和规范流程；但若某已绑定 MCP 返回错误、超时，或返回结构缺少题目所需的具体字段（例如仅返回分页子集而缺总数 count），同一组件同一缺口最多尝试 1 次。先检查其他已绑定、已获授权且能补齐该缺口的生态组件，有匹配时优先尝试，不要盲连无关组件。仍无法满足时，${webFallbackPhrase}，绝不凭记忆猜测。`;
+    plugins[0].config.prefix = personaPrefix(legacy);
+    if (sha256(json(patch)) !== frozenPatch) plugins[0].config.prefix = personaPrefix(ecoExecRule);
+  }
+  const exports = {...guardedExports, './creator-isolation': './creator-isolation.mjs'};
   if (sources['index.js'] !== undefined || sources['index.mjs'] !== undefined) exports['.'] = sources['index.js'] !== undefined ? './index.js' : './index.mjs';
   if (sources['client.js'] !== undefined) exports['./client'] = './client.js';
   if (hasBaseTools) exports['./creator-base-tools'] = './creator-base-tools.mjs';
@@ -531,14 +592,46 @@ export function apply(ctx) { return registerBoundClis(ctx, bindings); }
     dsh: {bundle: {patch: './cordis.patch.yml'}, ...(sources['client.js'] !== undefined ? {client: {platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation']}} : {})}};
   const contents = {...sources, 'package.json': json(manifest), 'cordis.patch.yml': json(patch), 'creator-evidence.json': json({schemaVersion: 1, sourceBaseline: SOURCE_BASELINE, compatibilityTarget: COMPATIBILITY_TARGET, actualHostRuntimeVersion: null, experimentId, versionId, presetId, specDigest: sha256(JSON.stringify(spec)), entries: spec.entries, entriesRole: 'source-evidence-only', ...(skillImports.length ? {skills: skillImports.map(({contents, ...receipt}) => ({...receipt, status: 'packaged-native-skill', dependenciesVerified: false, runtimeVerified: false}))} : {}), ...(mcpImports.length?{mcps:mcpImports}:{}),...(cliImports.length?{clis:cliImports}:{}),...activationEvidence, executable: false, runtimeVerified: false})};
   assert(Object.values(contents).reduce((sum, content) => sum + Buffer.byteLength(content), 0) <= MAX_BYTES, 'generated bundle exceeds 16 MiB');
+  // Preview uses exactly the same compiler and byte inventory as an eventual
+  // user-approved save. It creates neither a package directory nor a Profile patch.
+  const plannedFiles = () => Object.entries(contents)
+    .map(([filePath, content]) => ({path: filePath.split('\\').join('/'), size: Buffer.byteLength(content), sha256: sha256(content)}))
+    .sort((a, b) => a.path.localeCompare(b.path));
+  if (preview) {
+    const files = plannedFiles();
+    const skills = skillImports.map(skill => ({
+      entryId: skill.entryId, installationId: skill.installationId, name: skillNameOf(skill),
+      provider: identity, manifestSha256: sha256(skill.contents['SKILL.md']),
+    }));
+    return {bundle: {packageName: name, presetId, files, digest: sha256(JSON.stringify(files)), spec}, plugins,
+      ...(skills.length ? {skills} : {}), ...(mcpImports.length ? {mcps:mcpImports} : {}), ...(cliImports.length ? {clis:cliImports} : {})};
+  }
   const absoluteRoot = resolve(root), directory = join(absoluteRoot, 'bundles', experimentId, versionId);
   contained(absoluteRoot, directory);
   await safeDirectory(join(absoluteRoot, 'bundles', experimentId), true);
-  await mkdir(directory); // Exclusive candidate directory: never overwrite a prior version.
-  for (const [path, content] of Object.entries(contents)) {
-    const absolute = resolve(directory, ...path.split('/')); contained(directory, absolute);
-    await safeDirectory(parse(absolute).dir, true);
-    await writeFile(absolute, content, {flag: 'wx', mode: 0o600});
+  let reusedExisting = false;
+  try {
+    await mkdir(directory); // Exclusive candidate directory: never overwrite a prior version.
+  } catch (error) {
+    if (!allowResume || error?.code !== 'EEXIST') throw error;
+    const info = await lstat(directory);
+    assert(info.isDirectory() && !info.isSymbolicLink(), 'Existing bundle path is not a safe directory');
+    const expectedFiles = plannedFiles();
+    let actualFiles = null;
+    try { actualFiles = await inventory(directory); } catch {}
+    if (actualFiles && JSON.stringify(actualFiles) === JSON.stringify(expectedFiles)) {
+      reusedExisting = true;
+    } else {
+      await rm(directory, {recursive: true, force: true});
+      await mkdir(directory);
+    }
+  }
+  if (!reusedExisting) {
+    for (const [path, content] of Object.entries(contents)) {
+      const absolute = resolve(directory, ...path.split('/')); contained(directory, absolute);
+      await safeDirectory(parse(absolute).dir, true);
+      await writeFile(absolute, content, {flag: 'wx', mode: 0o600});
+    }
   }
   const files = await inventory(directory);
   return {directory, packageName: name, presetId, files, digest: sha256(JSON.stringify(files)), spec};

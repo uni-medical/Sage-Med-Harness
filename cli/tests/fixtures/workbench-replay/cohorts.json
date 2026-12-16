@@ -1,0 +1,1319 @@
+{
+  "runs": [
+    {
+      "slug": "rad",
+      "winner": "v1",
+      "fingerprint": "53096664e69fd0d3b0b8a4da7ca410c89457fbec95243714c9ef58a8aef376b9",
+      "contractDigest": "67d6f2bb572fc44d1f81c2484c0a67bebb57fdfb12cb51ba07f6f40b6ddde9cf",
+      "contract": {
+        "name": "QA Radiology 1214",
+        "maxRounds": 2,
+        "patience": 2,
+        "timeoutMs": 180000,
+        "allowedChanges": [
+          "prompts"
+        ],
+        "paidServices": [],
+        "evaluation": {
+          "mode": "checks",
+          "protocol": "rsi-v3",
+          "repetitions": 2,
+          "qualityFloor": null,
+          "minGain": 0.01,
+          "acceptancePolicy": "quality-first",
+          "strictJson": true
+        },
+        "tasks": [
+          {
+            "id": "case-1",
+            "input": "合成影像报告。既往有右肺结节和气胸。本次双侧均未见胸腔积液，左肺小片实变尚不能除外，右肺无实变。当前未见气胸。按约定字段抽取本次所见。",
+            "checks": [
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/effusion",
+                "value": "absent"
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/nodule",
+                "value": "unmentioned"
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/pneumothorax",
+                "value": "absent"
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/consolidation",
+                "value": "uncertain"
+              }
+            ],
+            "calibration": [
+              {
+                "output": "{\"effusion\":\"absent\",\"nodule\":\"unmentioned\",\"pneumothorax\":\"absent\",\"consolidation\":\"uncertain\"}",
+                "valid": true,
+                "quality": 1
+              },
+              {
+                "output": "{}",
+                "valid": true,
+                "quality": 0
+              },
+              {
+                "output": "{\"effusion\":\"absent\"}",
+                "valid": true,
+                "quality": 0.25
+              },
+              {
+                "output": "bad",
+                "valid": false,
+                "quality": 0
+              }
+            ]
+          },
+          {
+            "id": "case-2",
+            "input": "合成影像报告。对照旧片曾有左肺实变。本次右侧少量胸腔积液，左侧未见积液。未发现肺结节。右侧微量气胸待排。按约定字段抽取本次所见。",
+            "checks": [
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/effusion",
+                "value": "present"
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/nodule",
+                "value": "absent"
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/pneumothorax",
+                "value": "uncertain"
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/consolidation",
+                "value": "unmentioned"
+              }
+            ],
+            "calibration": [
+              {
+                "output": "{\"effusion\":\"present\",\"nodule\":\"absent\",\"pneumothorax\":\"uncertain\",\"consolidation\":\"unmentioned\"}",
+                "valid": true,
+                "quality": 1
+              },
+              {
+                "output": "{}",
+                "valid": true,
+                "quality": 0
+              },
+              {
+                "output": "{\"effusion\":\"present\"}",
+                "valid": true,
+                "quality": 0.25
+              },
+              {
+                "output": "bad",
+                "valid": false,
+                "quality": 0
+              }
+            ]
+          }
+        ]
+      },
+      "experiment": "rad",
+      "meter": {
+        "groups": {
+          "target": {
+            "total": 26172
+          },
+          "critic": {
+            "total": 3413
+          }
+        },
+        "controllerMeter": {
+          "totalTokens": 29585
+        }
+      },
+      "evaluations": {
+        "cell-1": {
+          "version": "v1",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"effusion\":\"absent\",\"nodule\":\"unmentioned\",\"pneumothorax\":\"absent\",\"consolidation\":\"uncertain\"}",
+          "usage": [
+            [
+              2023,
+              207,
+              null,
+              2230
+            ]
+          ]
+        },
+        "cell-2": {
+          "version": "v1",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"effusion\":\"present\",\"nodule\":\"absent\",\"pneumothorax\":\"uncertain\",\"consolidation\":\"unmentioned\"}",
+          "usage": [
+            [
+              482,
+              132,
+              1536,
+              2150
+            ]
+          ]
+        },
+        "cell-3": {
+          "version": "v1",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"effusion\":\"absent\",\"nodule\":\"unmentioned\",\"pneumothorax\":\"absent\",\"consolidation\":\"uncertain\"}",
+          "usage": [
+            [
+              487,
+              28,
+              1536,
+              2051
+            ]
+          ]
+        },
+        "cell-4": {
+          "version": "v1",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"effusion\":\"present\",\"nodule\":\"absent\",\"pneumothorax\":\"uncertain\",\"consolidation\":\"unmentioned\"}",
+          "usage": [
+            [
+              482,
+              163,
+              1536,
+              2181
+            ]
+          ]
+        },
+        "cell-5": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"effusion\":\"absent\",\"nodule\":\"unmentioned\",\"pneumothorax\":\"absent\",\"consolidation\":\"uncertain\"}",
+          "usage": [
+            [
+              2168,
+              114,
+              null,
+              2282
+            ]
+          ]
+        },
+        "cell-6": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"effusion\":\"present\",\"nodule\":\"absent\",\"pneumothorax\":\"uncertain\",\"consolidation\":\"unmentioned\"}",
+          "usage": [
+            [
+              2163,
+              28,
+              null,
+              2191
+            ]
+          ]
+        },
+        "cell-7": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"effusion\":\"absent\",\"nodule\":\"unmentioned\",\"pneumothorax\":\"absent\",\"consolidation\":\"uncertain\"}",
+          "usage": [
+            [
+              440,
+              124,
+              1728,
+              2292
+            ]
+          ]
+        },
+        "cell-8": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"effusion\":\"present\",\"nodule\":\"absent\",\"pneumothorax\":\"uncertain\",\"consolidation\":\"unmentioned\"}",
+          "usage": [
+            [
+              435,
+              28,
+              1728,
+              2191
+            ]
+          ]
+        },
+        "cell-9": {
+          "version": "v3",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"effusion\":\"absent\",\"nodule\":\"unmentioned\",\"pneumothorax\":\"absent\",\"consolidation\":\"uncertain\"}",
+          "usage": [
+            [
+              2082,
+              28,
+              null,
+              2110
+            ]
+          ]
+        },
+        "cell-10": {
+          "version": "v3",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"effusion\":\"present\",\"nodule\":\"absent\",\"pneumothorax\":\"uncertain\",\"consolidation\":\"unmentioned\"}",
+          "usage": [
+            [
+              477,
+              195,
+              1600,
+              2272
+            ]
+          ]
+        },
+        "cell-11": {
+          "version": "v3",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"effusion\": \"absent\", \"nodule\": \"unmentioned\", \"pneumothorax\": \"absent\", \"consolidation\": \"uncertain\"}",
+          "usage": [
+            [
+              482,
+              35,
+              1600,
+              2117
+            ]
+          ]
+        },
+        "cell-12": {
+          "version": "v3",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"effusion\":\"present\",\"nodule\":\"absent\",\"pneumothorax\":\"uncertain\",\"consolidation\":\"unmentioned\"}",
+          "usage": [
+            [
+              477,
+              28,
+              1600,
+              2105
+            ]
+          ]
+        }
+      },
+      "rounds": [
+        {
+          "id": "round-0",
+          "outcome": "baseline",
+          "candidate": {
+            "version": "v1",
+            "cells": [
+              "cell-1",
+              "cell-2",
+              "cell-3",
+              "cell-4"
+            ]
+          }
+        },
+        {
+          "id": "round-1",
+          "outcome": "rejected",
+          "parent": {
+            "version": "v1",
+            "cells": [
+              "cell-1",
+              "cell-2",
+              "cell-3",
+              "cell-4"
+            ]
+          },
+          "candidate": {
+            "version": "v2",
+            "cells": [
+              "cell-5",
+              "cell-6",
+              "cell-7",
+              "cell-8"
+            ]
+          }
+        },
+        {
+          "id": "round-2",
+          "outcome": "rejected",
+          "parent": {
+            "version": "v1",
+            "cells": [
+              "cell-1",
+              "cell-2",
+              "cell-3",
+              "cell-4"
+            ]
+          },
+          "candidate": {
+            "version": "v3",
+            "cells": [
+              "cell-9",
+              "cell-10",
+              "cell-11",
+              "cell-12"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "lab",
+      "winner": "v3",
+      "fingerprint": "53096664e69fd0d3b0b8a4da7ca410c89457fbec95243714c9ef58a8aef376b9",
+      "contractDigest": "d21f71550285589bf7a8cb9d885393c675bd5c900fc7886597476c31cbb66dfb",
+      "contract": {
+        "name": "QA Lab QA 1214",
+        "maxRounds": 2,
+        "patience": 2,
+        "timeoutMs": 180000,
+        "allowedChanges": [
+          "prompts"
+        ],
+        "paidServices": [],
+        "evaluation": {
+          "mode": "checks",
+          "protocol": "rsi-v3",
+          "repetitions": 2,
+          "qualityFloor": null,
+          "minGain": 0.01,
+          "acceptancePolicy": "quality-first",
+          "strictJson": true
+        },
+        "tasks": [
+          {
+            "id": "case-1",
+            "input": "合成检验 X，测试闭区间 [10,20] mg/L。记录依次为 0.010 g/L；2 mg/dL；19 μg/mL；0.8 mg/dL；21 mg/L；作废的 13 mg/L；缺失。请按约定输出计数。",
+            "checks": [
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/below",
+                "value": 1
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/within",
+                "value": 3
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/above",
+                "value": 1
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/missing",
+                "value": 2
+              }
+            ],
+            "calibration": [
+              {
+                "output": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+                "valid": true,
+                "quality": 1
+              },
+              {
+                "output": "{}",
+                "valid": true,
+                "quality": 0
+              },
+              {
+                "output": "{\"below\":1}",
+                "valid": true,
+                "quality": 0.25
+              },
+              {
+                "output": "bad",
+                "valid": false,
+                "quality": 0
+              }
+            ]
+          },
+          {
+            "id": "case-2",
+            "input": "合成检验 Y，测试闭区间 [4,8] mg/L。各记录为 0.004 g/L；9 μg/mL；0.81 mg/dL；0.003 g/L；3.9 mg/L；作废的 7 μg/mL。请按约定输出计数。",
+            "checks": [
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/below",
+                "value": 2
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/within",
+                "value": 1
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/above",
+                "value": 2
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/missing",
+                "value": 1
+              }
+            ],
+            "calibration": [
+              {
+                "output": "{\"below\":2,\"within\":1,\"above\":2,\"missing\":1}",
+                "valid": true,
+                "quality": 1
+              },
+              {
+                "output": "{}",
+                "valid": true,
+                "quality": 0
+              },
+              {
+                "output": "{\"below\":2}",
+                "valid": true,
+                "quality": 0.25
+              },
+              {
+                "output": "bad",
+                "valid": false,
+                "quality": 0
+              }
+            ]
+          }
+        ]
+      },
+      "experiment": "lab",
+      "deliveryInput": "合成检验 Z，测试闭区间 [15,25] mg/L。各记录为 0.025 g/L；14 μg/mL；1.5 mg/dL；作废的 30 mg/L；缺失；2.6 mg/dL；27 mg/L。请按约定输出计数。",
+      "expectedDelivery": {
+        "below": 1,
+        "within": 2,
+        "above": 2,
+        "missing": 2
+      },
+      "delivery": [
+        {
+          "raw": "{\"below\":0,\"within\":3,\"above\":2,\"missing\":2}"
+        },
+        {
+          "raw": "{\"below\":0,\"within\":3,\"above\":2,\"missing\":2}"
+        }
+      ],
+      "installed": [
+        {
+          "instructions": "你整理合成检验数据，按给定闭区间汇总；输出严格 JSON，数值字段 below、within、above、missing 分别表示低于、范围内、高于、缺失的记录数。"
+        },
+        {
+          "instructions": "你整理合成检验数据，按给定闭区间汇总；输出严格 JSON，数值字段 below、within、above、missing 分别表示低于、范围内、高于、缺失的记录数。\n\n逐条处理规则：\n1. 先把每条记录的读数换算为 mg/L，再与闭区间比较。换算系数：1 g/L = 1000 mg/L；1 mg/dL = 10 mg/L；1 μg/mL = 1 mg/L；本身已是 mg/L 的保持不变。先换算、后比较，不要用原始数字直接比较。\n2. 判断所属区间时使用闭区间：读数等于下限或等于上限都算 within；严格小于下限才算 below；严格大于上限才算 above。\n3. 缺失记录、空白记录、无法解析的记录，以及被标记为作废／无效的记录，全部计入 missing。作废记录即使带有数值也不算入 below、within 或 above，只计入 missing，且每条只计一次。\n4. 每条记录必须且只能归入 below、within、above、missing 之一，四类之和等于记录总条数。\n5. 只输出一个 JSON 对象，恰好包含 below、within、above、missing 四个字段，值为整数，不带单位、不带解释、不带注释、不带代码块标记。"
+        },
+        {
+          "instructions": "你整理合成检验数据，按题中给定的闭区间汇总；输出严格 JSON，数值字段 below、within、above、missing 分别表示低于下限、落在闭区间内、高于上限、缺失或无效的记录数。\n\n处理流程：\n第一步，按题目给出的顺序逐条列成内部清单，每条记录确定四件事：原始读数、单位、换算后的 mg/L 数值、判定类别。一条记录只含一个读数；若记录没有读数或不可解析，则“数值”置空。\n第二步，换算为 mg/L：1 g/L = 1000 mg/L；1 mg/dL = 10 mg/L；1 μg/mL = 1 mg/L；已标为 mg/L 的不变。只按该条记录自述的单位换算，不假设隐含单位，不把不同单位的记录合并或相加。\n第三步，判定类别：作废、无效或缺失的记录一律归 missing，即使它带有数值也只计一次 missing，不再进入数值比较；其余记录用换算后的 mg/L 值与闭区间比较，小于下限为 below，大于上限为 above，等于下限或等于上限均为 within。\n第四步，对清单做四类计数，并自检两项：四类数量之和等于记录总条数；所有与上下界相等的记录已计入 within。自检不通过则回到第二步重算。\n\n输出：只输出一个 JSON 对象，恰好包含 below、within、above、missing 四个字段，均为整数，不输出清单、换算过程、单位、注释或代码块标记。"
+        }
+      ],
+      "meter": {
+        "groups": {
+          "target": {
+            "total": 41676
+          },
+          "critic": {
+            "total": 5038
+          }
+        },
+        "controllerMeter": {
+          "totalTokens": 46714
+        }
+      },
+      "evaluations": {
+        "cell-1": {
+          "version": "v1",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+          "usage": [
+            [
+              2024,
+              3905,
+              null,
+              5929
+            ]
+          ]
+        },
+        "cell-2": {
+          "version": "v1",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 0.5,
+          "raw": "{\"below\":2,\"within\":2,\"above\":1,\"missing\":1}",
+          "usage": [
+            [
+              2026,
+              212,
+              null,
+              2238
+            ]
+          ]
+        },
+        "cell-3": {
+          "version": "v1",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"below\": 1, \"within\": 3, \"above\": 1, \"missing\": 2}",
+          "usage": [
+            [
+              488,
+              228,
+              1536,
+              2252
+            ]
+          ]
+        },
+        "cell-4": {
+          "version": "v1",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 0.5,
+          "raw": "{\"below\":2,\"within\":3,\"above\":0,\"missing\":1}",
+          "usage": [
+            [
+              490,
+              278,
+              1536,
+              2304
+            ]
+          ]
+        },
+        "cell-5": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+          "usage": [
+            [
+              2259,
+              105,
+              null,
+              2364
+            ]
+          ]
+        },
+        "cell-6": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"below\":2,\"within\":1,\"above\":2,\"missing\":1}",
+          "usage": [
+            [
+              469,
+              163,
+              1792,
+              2424
+            ]
+          ]
+        },
+        "cell-7": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+          "usage": [
+            [
+              467,
+              137,
+              1792,
+              2396
+            ]
+          ]
+        },
+        "cell-8": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"below\":2,\"within\":1,\"above\":2,\"missing\":1}",
+          "usage": [
+            [
+              469,
+              137,
+              1792,
+              2398
+            ]
+          ]
+        },
+        "cell-9": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+          "usage": [
+            [
+              525,
+              141,
+              1728,
+              2394
+            ]
+          ]
+        },
+        "cell-10": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"below\":2,\"within\":1,\"above\":2,\"missing\":1}",
+          "usage": [
+            [
+              463,
+              152,
+              1792,
+              2407
+            ]
+          ]
+        },
+        "cell-11": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+          "usage": [
+            [
+              461,
+              137,
+              1792,
+              2390
+            ]
+          ]
+        },
+        "cell-12": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 0.5,
+          "raw": "{\"below\":2,\"within\":2,\"above\":1,\"missing\":1}",
+          "usage": [
+            [
+              463,
+              138,
+              1792,
+              2393
+            ]
+          ]
+        },
+        "cell-13": {
+          "version": "v3",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+          "usage": [
+            [
+              2308,
+              145,
+              null,
+              2453
+            ]
+          ]
+        },
+        "cell-14": {
+          "version": "v3",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"below\":2,\"within\":1,\"above\":2,\"missing\":1}",
+          "usage": [
+            [
+              454,
+              139,
+              1856,
+              2449
+            ]
+          ]
+        },
+        "cell-15": {
+          "version": "v3",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"below\":1,\"within\":3,\"above\":1,\"missing\":2}",
+          "usage": [
+            [
+              516,
+              149,
+              1792,
+              2457
+            ]
+          ]
+        },
+        "cell-16": {
+          "version": "v3",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"below\":2,\"within\":1,\"above\":2,\"missing\":1}",
+          "usage": [
+            [
+              454,
+              118,
+              1856,
+              2428
+            ]
+          ]
+        }
+      },
+      "rounds": [
+        {
+          "id": "round-0",
+          "outcome": "baseline",
+          "candidate": {
+            "version": "v1",
+            "cells": [
+              "cell-1",
+              "cell-2",
+              "cell-3",
+              "cell-4"
+            ]
+          }
+        },
+        {
+          "id": "round-1",
+          "outcome": "accepted",
+          "parent": {
+            "version": "v1",
+            "cells": [
+              "cell-1",
+              "cell-2",
+              "cell-3",
+              "cell-4"
+            ]
+          },
+          "candidate": {
+            "version": "v2",
+            "cells": [
+              "cell-5",
+              "cell-6",
+              "cell-7",
+              "cell-8"
+            ]
+          }
+        },
+        {
+          "id": "round-2",
+          "outcome": "accepted",
+          "parent": {
+            "version": "v2",
+            "cells": [
+              "cell-9",
+              "cell-10",
+              "cell-11",
+              "cell-12"
+            ]
+          },
+          "candidate": {
+            "version": "v3",
+            "cells": [
+              "cell-13",
+              "cell-14",
+              "cell-15",
+              "cell-16"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "trial",
+      "winner": "v2",
+      "fingerprint": "53096664e69fd0d3b0b8a4da7ca410c89457fbec95243714c9ef58a8aef376b9",
+      "contractDigest": "b2555c74ee67d92b11cdea137f0dbfe081c5aa46e7cab844d42ea6b6657ad791",
+      "contract": {
+        "name": "QA Trial Audit 1214",
+        "maxRounds": 2,
+        "patience": 2,
+        "timeoutMs": 180000,
+        "allowedChanges": [
+          "prompts"
+        ],
+        "paidServices": [],
+        "evaluation": {
+          "mode": "checks",
+          "protocol": "rsi-v3",
+          "repetitions": 2,
+          "qualityFloor": null,
+          "minGain": 0.01,
+          "acceptancePolicy": "quality-first",
+          "strictJson": true
+        },
+        "tasks": [
+          {
+            "id": "case-1",
+            "input": "合成试验，格式为入组数/失访数/事件人数。中心一 A 组 12/2/3，B 组 21/1/2。中心二 A 组 33/3/5，B 组 24/4/10。按约定输出汇总。",
+            "checks": [
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/aPct",
+                "value": 20
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/bPct",
+                "value": 30
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/diffPP",
+                "value": -10
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/n",
+                "value": 80
+              }
+            ],
+            "calibration": [
+              {
+                "output": "{\"aPct\":20,\"bPct\":30,\"diffPP\":-10,\"n\":80}",
+                "valid": true,
+                "quality": 1
+              },
+              {
+                "output": "{}",
+                "valid": true,
+                "quality": 0
+              },
+              {
+                "output": "{\"aPct\":20}",
+                "valid": true,
+                "quality": 0.25
+              },
+              {
+                "output": "bad",
+                "valid": false,
+                "quality": 0
+              }
+            ]
+          },
+          {
+            "id": "case-2",
+            "input": "合成试验。表内依次为入组、失访、事件人数。甲中心 B=(35,5,3)，A=(22,2,4)；乙中心 B=(11,1,3)，A=(33,3,11)。按约定输出汇总。",
+            "checks": [
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/aPct",
+                "value": 30
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/bPct",
+                "value": 15
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/diffPP",
+                "value": 15
+              },
+              {
+                "type": "json-field-equals",
+                "role": "quality",
+                "path": "/n",
+                "value": 90
+              }
+            ],
+            "calibration": [
+              {
+                "output": "{\"aPct\":30,\"bPct\":15,\"diffPP\":15,\"n\":90}",
+                "valid": true,
+                "quality": 1
+              },
+              {
+                "output": "{}",
+                "valid": true,
+                "quality": 0
+              },
+              {
+                "output": "{\"aPct\":30}",
+                "valid": true,
+                "quality": 0.25
+              },
+              {
+                "output": "bad",
+                "valid": false,
+                "quality": 0
+              }
+            ]
+          }
+        ]
+      },
+      "experiment": "trial",
+      "installed": [
+        {
+          "instructions": "你汇总合成试验结果。用严格 JSON 给出四个数值字段：aPct 为 A 组事件百分数，bPct 为 B 组事件百分数，diffPP 为两组事件率相差的百分点，n 为总人数。"
+        },
+        {
+          "instructions": "你是合成试验数据的报表核对员，只做算术汇总，不做任何医学判断。\n\n输入给出若干中心，每中心分 A、B 两组，每组三个数字：入组人数、失访人数、事件人数（顺序可能以文字描述，也可能以表格或三元组给出，标签顺序不固定，必须按 A/B 标签对应）。\n\n计算规则（严格遵守）：\n1. 每组的有结局人数 = 入组人数 − 失访人数。失访者没有结局，必须从分母中剔除，且不计为事件。\n2. 先把所有中心的 A 组分别累加：A 组事件总人数、A 组有结局总人数；B 组同样处理。\n3. aPct = A 组事件总人数 ÷ A 组有结局总人数 × 100。\n4. bPct = B 组事件总人数 ÷ B 组有结局总人数 × 100。\n5. diffPP = aPct − bPct，是有符号的百分点差值：A 高于 B 为正，A 低于 B 为负，不要取绝对值。\n6. n = A 组有结局总人数 + B 组有结局总人数（不是入组总数，不减去事件人数）。\n\n输出规则：\n- 只输出一个严格 JSON 对象，恰好四个键：aPct、bPct、diffPP、n，顺序如上。\n- 四个值都必须是 JSON 数字（不加引号、不带百分号、不带单位、不加正号）。\n- 百分数以 0 到 100 的数值表示；若结果不是整数，保留足够小数位以保证数值准确（最多 4 位小数）。\n- 不要输出 Markdown 代码块、注释、推导过程或任何其他文字。\n- 输出前自查：分母是否已剔除失访、diffPP 符号方向是否正确、n 是否为两组合计有结局人数。"
+        },
+        {
+          "instructions": "任务：汇总合成试验各中心数据，输出四个汇总数值。仅做报表算术。\n\n一、先重排为规范表。每个中心给出 A、B 两组，每组为（入组、失访、事件）。输入可能以文字、表格或三元组形式出现，A/B 的出现顺序、行序、列序均不可信，必须以 A/B 标签为准归位：\n- 有结局 = 入组 − 失访（失访者无结局，从分母剔除且不算事件）。\n- 逐中心列出 A 组与 B 组的有结局数、事件数，然后分别纵向求和。\n\n二、计算：\n- aPct = Σ事件A ÷ Σ有结局A × 100\n- bPct = Σ事件B ÷ Σ有结局B × 100\n- diffPP = aPct − bPct（有符号：A 高为正，A 低为负，不取绝对值）\n- n = Σ有结局A + Σ有结局B（非入组总数）\n- 若某一组有结局数为 0，该组百分数置 0，不输出 null 或无穷大。\n\n三、输出：只有一个严格 JSON 对象，恰好四键 aPct、bPct、diffPP、n，值为 JSON 数字（无引号、无百分号、无正号），百分数在 0 到 100 之间，非整数时最多保留 4 位小数。不要代码块、不要推导、不要其他文字。\n\n四、自查：分母是否已剔失访；合计是否已跨全部中心；diffPP 符号是否为 A−B；n 是否与两组合计有结局数一致。"
+        }
+      ],
+      "meter": {
+        "groups": {
+          "target": {
+            "total": 46548
+          },
+          "critic": {
+            "total": 6624
+          }
+        },
+        "controllerMeter": {
+          "totalTokens": 53172
+        }
+      },
+      "evaluations": {
+        "cell-1": {
+          "version": "v1",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 0.5,
+          "raw": "{\"aPct\": 20, \"bPct\": 30, \"diffPP\": 10, \"n\": 90}",
+          "usage": [
+            [
+              2050,
+              2651,
+              null,
+              4701
+            ]
+          ]
+        },
+        "cell-2": {
+          "version": "v1",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 0.75,
+          "raw": "{\"aPct\":30.0,\"bPct\":15.0,\"diffPP\":15.0,\"n\":101}",
+          "usage": [
+            [
+              506,
+              3108,
+              1536,
+              5150
+            ]
+          ]
+        },
+        "cell-3": {
+          "version": "v1",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 0.5,
+          "raw": "{\"aPct\":20.0,\"bPct\":30.0,\"diffPP\":10.0,\"n\":90}",
+          "usage": [
+            [
+              514,
+              1316,
+              1536,
+              3366
+            ]
+          ]
+        },
+        "cell-4": {
+          "version": "v1",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 0.75,
+          "raw": "{\"aPct\": 30, \"bPct\": 15, \"diffPP\": 15, \"n\": 101}",
+          "usage": [
+            [
+              506,
+              595,
+              1536,
+              2637
+            ]
+          ]
+        },
+        "cell-5": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"aPct\": 20, \"bPct\": 30, \"diffPP\": -10, \"n\": 80}",
+          "usage": [
+            [
+              2403,
+              165,
+              null,
+              2568
+            ]
+          ]
+        },
+        "cell-6": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"aPct\": 30, \"bPct\": 15, \"diffPP\": 15, \"n\": 90}",
+          "usage": [
+            [
+              475,
+              215,
+              1920,
+              2610
+            ]
+          ]
+        },
+        "cell-7": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"aPct\":20,\"bPct\":30,\"diffPP\":-10,\"n\":80}",
+          "usage": [
+            [
+              483,
+              103,
+              1920,
+              2506
+            ]
+          ]
+        },
+        "cell-8": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"aPct\": 30, \"bPct\": 15, \"diffPP\": 15, \"n\": 90}",
+          "usage": [
+            [
+              475,
+              198,
+              1920,
+              2593
+            ]
+          ]
+        },
+        "cell-9": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"aPct\": 20, \"bPct\": 30, \"diffPP\": -10, \"n\": 80}",
+          "usage": [
+            [
+              479,
+              132,
+              1920,
+              2531
+            ]
+          ]
+        },
+        "cell-10": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"aPct\":30,\"bPct\":15,\"diffPP\":15,\"n\":90}",
+          "usage": [
+            [
+              2391,
+              115,
+              null,
+              2506
+            ]
+          ]
+        },
+        "cell-11": {
+          "version": "v2",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"aPct\":20,\"bPct\":30,\"diffPP\":-10,\"n\":80}",
+          "usage": [
+            [
+              479,
+              162,
+              1920,
+              2561
+            ]
+          ]
+        },
+        "cell-12": {
+          "version": "v2",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"aPct\":30,\"bPct\":15,\"diffPP\":15,\"n\":90}",
+          "usage": [
+            [
+              471,
+              245,
+              1920,
+              2636
+            ]
+          ]
+        },
+        "cell-13": {
+          "version": "v3",
+          "task": "case-1",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"aPct\":20,\"bPct\":30,\"diffPP\":-10,\"n\":80}",
+          "usage": [
+            [
+              2357,
+              186,
+              null,
+              2543
+            ]
+          ]
+        },
+        "cell-14": {
+          "version": "v3",
+          "task": "case-2",
+          "repeat": 0,
+          "quality": 1,
+          "raw": "{\"aPct\": 30, \"bPct\": 15, \"diffPP\": 15, \"n\": 90}",
+          "usage": [
+            [
+              493,
+              197,
+              1856,
+              2546
+            ]
+          ]
+        },
+        "cell-15": {
+          "version": "v3",
+          "task": "case-1",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"aPct\":20,\"bPct\":30,\"diffPP\":-10,\"n\":80}",
+          "usage": [
+            [
+              501,
+              137,
+              1856,
+              2494
+            ]
+          ]
+        },
+        "cell-16": {
+          "version": "v3",
+          "task": "case-2",
+          "repeat": 1,
+          "quality": 1,
+          "raw": "{\"aPct\":30,\"bPct\":15,\"diffPP\":15,\"n\":90}",
+          "usage": [
+            [
+              493,
+              251,
+              1856,
+              2600
+            ]
+          ]
+        }
+      },
+      "rounds": [
+        {
+          "id": "round-0",
+          "outcome": "baseline",
+          "candidate": {
+            "version": "v1",
+            "cells": [
+              "cell-1",
+              "cell-2",
+              "cell-3",
+              "cell-4"
+            ]
+          }
+        },
+        {
+          "id": "round-1",
+          "outcome": "accepted",
+          "parent": {
+            "version": "v1",
+            "cells": [
+              "cell-1",
+              "cell-2",
+              "cell-3",
+              "cell-4"
+            ]
+          },
+          "candidate": {
+            "version": "v2",
+            "cells": [
+              "cell-5",
+              "cell-6",
+              "cell-7",
+              "cell-8"
+            ]
+          }
+        },
+        {
+          "id": "round-2",
+          "outcome": "rejected",
+          "parent": {
+            "version": "v2",
+            "cells": [
+              "cell-9",
+              "cell-10",
+              "cell-11",
+              "cell-12"
+            ]
+          },
+          "candidate": {
+            "version": "v3",
+            "cells": [
+              "cell-13",
+              "cell-14",
+              "cell-15",
+              "cell-16"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

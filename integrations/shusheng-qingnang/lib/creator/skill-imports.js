@@ -11,7 +11,7 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 export const MAX_PORTABLE_FILES = 8192
 const MAX_SKILL_BYTES = 12 * 1024 * 1024
 
-async function regular(path, directory = false, maxBytes = 2 * 1024 * 1024) {
+export async function assertRegularSkillPath(path, directory = false, maxBytes = 2 * 1024 * 1024) {
   let cursor = resolve(path)
   while (true) {
     const s = await lstat(cursor)
@@ -20,7 +20,7 @@ async function regular(path, directory = false, maxBytes = 2 * 1024 * 1024) {
     const parent = dirname(cursor); if (parent === cursor) break; cursor = parent
   }
 }
-async function json(path) { await regular(path); return JSON.parse(await readFile(path, 'utf8')) }
+async function json(path) { await assertRegularSkillPath(path); return JSON.parse(await readFile(path, 'utf8')) }
 
 function verifyManifest(content) {
   // Check the minimum DSH manifest requirements against the installed bytes,
@@ -50,7 +50,7 @@ export async function snapshotSkill(root, entryId, outcome) {
   assert(marker.installationId === receipt.installationId && marker.source === receipt.plan.resolvedSource, 'Skill ownership mismatch')
   const contents = Object.create(null), files = [], names = new Set(); let bytes = 0
   async function visit(folder, prefix = '') {
-    await regular(folder, true)
+    await assertRegularSkillPath(folder, true)
     assert(prefix.split('/').length <= 10, 'Skill nesting exceeds bundle limits')
     for (const entry of (await readdir(folder, { withFileTypes: true })).sort((a,b) => a.name.localeCompare(b.name))) {
       const path = join(folder, entry.name), name = prefix + entry.name
@@ -58,7 +58,7 @@ export async function snapshotSkill(root, entryId, outcome) {
       assert(!names.has(portableName), 'Skill import contains colliding portable paths')
       names.add(portableName)
       if (entry.isDirectory()) { await visit(path, name + '/'); continue }
-      await regular(path, false, name === 'SKILL.md' ? undefined : MAX_SKILL_BYTES)
+      await assertRegularSkillPath(path, false, name === 'SKILL.md' ? undefined : MAX_SKILL_BYTES)
       if (name === '.dsh-med-owner.json' || entry.name === '.DS_Store') continue
       const data = await readFile(path); bytes += data.length
       assert(files.length < MAX_PORTABLE_FILES && bytes <= MAX_SKILL_BYTES, 'Skill exceeds portable bundle file count or 12 MiB size limit')

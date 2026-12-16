@@ -40,8 +40,16 @@ function turnIdentity(value) {
 
 /** Read the current in-memory event snapshot, never a history file or message.
  * A completed, inherited-only, absent or ambiguous turn is not a task scope. */
-export function nativeTurnIdentity(session) {
+export function nativeTurnIdentity(session, ctx = null) {
   try {
+    const turnBoundaryOf = ctx ? get(ctx, 'agents')?.turnBoundaryOf : undefined
+    if (typeof turnBoundaryOf === 'function') {
+      const boundary = sync(turnBoundaryOf.call(get(ctx, 'agents'), session), 'Turn boundary')
+      const inherited = session?.inheritedEventCount ?? 0
+      ensure(Number.isSafeInteger(inherited) && inherited >= 0, 'Invalid inherited event boundary')
+      ensure(boundary && boundary.openTurnStartSeq !== null && boundary.openTurnStartSeq >= inherited && Number.isSafeInteger(boundary.lastTurn) && boundary.lastTurn > 0, 'No active native turn can be verified')
+      return Object.freeze(turnIdentity({ turn: boundary.lastTurn, seq: boundary.openTurnStartSeq }))
+    }
     const own = typeof session?.ownEvents === 'function'
     const events = sync(own ? session.ownEvents() : session?.snapshotEvents?.(), 'Session snapshot')
     ensure(Array.isArray(events), 'Native turn snapshot is unavailable')
@@ -97,7 +105,7 @@ export function requestNativeTurnStop({ctx, agent, exec, turn, reason = 'authori
   ensure(['authorization-required', 'configuration-required', 'budget-boundary', 'policy-unavailable'].includes(reason), 'Invalid native stop reason')
   ensure(exec?.agent === agent && get(ctx, 'agents')?.get?.(agent?.id) === agent, 'Native stop belongs to another or stale Agent')
   ensure(typeof exec.signal?.aborted === 'boolean', 'Native caller cancellation signal is required')
-  const current = nativeTurnIdentity(agent.session)
+  const current = nativeTurnIdentity(agent.session, ctx)
   if (turn !== undefined) ensure(sameTurn(current, turnIdentity(turn)), 'The native task changed before stopping')
   if (exec.signal.aborted) return {status: 'already-aborted', sessionId: agent.session.id, turn: current}
   ensure(typeof agent.cancel === 'function', 'Native current-turn cancellation is unavailable')
@@ -132,7 +140,7 @@ export function attachNativeSessionPolicy({ctx, agent, resolveVersion, isManaged
     const version = live()
     ensure(exec?.agent === agent, 'Tool execution belongs to another Agent')
     ensure(typeof exec.signal?.aborted === 'boolean' && !exec.signal.aborted, 'The native execution has no live caller signal')
-    const sessionId = id(agent.session?.id, 'session'), turn = nativeTurnIdentity(agent.session)
+    const sessionId = id(agent.session?.id, 'session'), turn = nativeTurnIdentity(agent.session, ctx)
     id(exec.callId, 'call'); id(exec.name, 'tool')
     ensure(Object.hasOwn(exec, 'arguments'), 'Native execution arguments are required')
     const argumentsJson = canonical(exec.arguments)

@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import { taskError, validateTaskQuery, validateTaskLimit, validateTaskId } from './task-retrieval.js'
 import { createHostedTaskRetrieval } from './task-query-host.js'
-import { readComponentStatus } from './creator/component-status.js'
+import { displayComponentStatus } from './creator/component-status.js'
 import {inspectCliReadiness} from './cli-readiness.js'
 import { dataFileExists } from './data-file.js'
 import { matchesMarketPlan } from './creator/component-preflight.js'
@@ -113,6 +113,17 @@ function sendJson(res, value, status = 200) {
 
 const errJson = (res, message, status = 400) => sendJson(res, { error: String(message) }, status)
 
+async function sendSaveResult(res, save) {
+  try {
+    return sendJson(res, await save())
+  } catch (error) {
+    const decision = error?.saveDecision
+    if (error?.stage !== 'pre-dispatch' || error.operationPerformed !== false ||
+        !['rejected','cancelled'].includes(decision)) throw error
+    return sendJson(res, {error:'Installation was not approved.',saveDecision:decision}, decision==='rejected' ? 403 : 409)
+  }
+}
+
 function requireCreatorOrigin(req, csrfToken) {
   // Desktop's scheme fetch can omit Origin. Authenticate that case with an
   // unpredictable process token fetched from the authenticated same-origin GET.
@@ -169,11 +180,11 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
         // host's own static assets; every data and mutation route requires a session.
         if (!TASK_ASSETS.has(p)) rejected(req)
         if (p === '/creator' || p.startsWith('/creator/')) {
-          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/conversations', '/creator/conversations/manage', '/creator/workspace', '/creator/workspace/reveal', '/creator/optimization-preferences', '/creator/components', '/creator/component-configuration', '/creator/authorization', '/creator/agent/rename', '/creator/agent/remove', '/creator/draft/hide'].includes(p)) {
+          if (req.method === 'POST' && ['/creator/save', '/creator/save-version', '/creator/resume-startup', '/creator/conversations', '/creator/conversations/manage', '/creator/workspace', '/creator/workspace/reveal', '/creator/benchmark', '/creator/optimization-preferences', '/creator/answer-history', '/creator/workbench/enable-creator', '/creator/distill-preview', '/creator/distill-save', '/creator/distill-save/cancel', '/creator/components', '/creator/component-configuration', '/creator/authorization', '/creator/agent/rename', '/creator/agent/remove', '/creator/draft/hide'].includes(p)) {
             requireCreatorOrigin(req, creatorCsrfToken)
             taskParams(q, [], [])
             if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
-            const body = await readJsonBody(req, 16 * 1024).catch(error => {
+            const body = await readJsonBody(req, p === '/creator/distill-save' ? 64 * 1024 : 16 * 1024).catch(error => {
               if (p === '/creator/component-configuration') throw taskError(400, 'Invalid component configuration request')
               throw error
             })
@@ -198,13 +209,18 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
               if (Object.keys(body).some(key => !['action','id'].includes(key)) || !['status','recover','retry','cancel'].includes(body.action)) throw taskError(400, 'Expected component operation action and id')
               return sendJson(res, await creator.ecosystem.jobs.control(body))
             }
+            if (p === '/creator/resume-startup') {
+              const keys = ['sessionId','experimentId','versionId','operationId']
+              if (Object.keys(body).length !== keys.length || !keys.every(key => typeof body[key] === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(body[key]))) throw taskError(400,'Expected exact session, experiment, version and operation')
+              return sendJson(res, await creator.resumeStartup(body))
+            }
             if (p === '/creator/save-version') {
               if (Object.keys(body).some(key=>!['experimentId','versionId','expectedBundleDigest'].includes(key)) || !['experimentId','versionId'].every(key=>typeof body[key]==='string'&&body[key].length>0&&body[key].length<=160) || typeof body.expectedBundleDigest!=='string'||!/^[a-f0-9]{64}$/.test(body.expectedBundleDigest)) throw taskError(400,'Expected exact experiment, version and bundle digest')
-              return sendJson(res,await creator.saveLibraryVersion(body))
+              return await sendSaveResult(res,()=>creator.saveLibraryVersion(body))
             }
             if (p === '/creator/save') {
               if (Object.keys(body).some(key => !['requestId', 'decision'].includes(key)) || typeof body.requestId !== 'string' || !body.requestId || !['confirm', 'dismiss'].includes(body.decision)) throw taskError(400, 'Expected requestId and confirm or dismiss decision')
-              return sendJson(res, await creator.resolveSave(body.requestId, body.decision))
+              return await sendSaveResult(res,()=>creator.resolveSave(body.requestId, body.decision))
             }
             if (p === '/creator/agent/rename') {
               if (Object.keys(body).some(key => !['experimentId', 'name'].includes(key)) || typeof body.experimentId !== 'string' || !body.experimentId || body.experimentId.length > 160 || typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 200) throw taskError(400, 'Expected experimentId and valid agent name')
@@ -226,9 +242,45 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
               if (Object.keys(body).some(key => key !== 'path') || (body.path !== null && body.path !== undefined && (typeof body.path !== 'string' || body.path.length > 2048))) throw taskError(400, 'Expected workspace path or null')
               return sendJson(res, creator.setWorkspace({ path: body.path ?? null }))
             }
+            if (p === '/creator/benchmark') return sendJson(res, creator.registerBenchmark(body))
+            if (p === '/creator/answer-history') {
+              if (Object.keys(body).some(k=>!['sessionId','turn'].includes(k)) ||
+                  typeof body.sessionId!=='string' || !/^[a-zA-Z0-9_-]{1,160}$/.test(body.sessionId) ||
+                  (body.turn!==undefined && (!Number.isSafeInteger(body.turn) || body.turn<1)))
+                throw taskError(400,'Expected a conversation id and optional turn number')
+              return sendJson(res, creator.answerHistory(body))
+            }
             if (p === '/creator/optimization-preferences') {
               if (Object.keys(body).some(key => !['sessionId', 'preferences'].includes(key)) || typeof body.sessionId !== 'string' || !body.sessionId || body.sessionId.length > 160) throw taskError(400, 'Expected sessionId and optimization preferences or null')
               return sendJson(res, creator.setOptimizationPreferences({ sessionId: body.sessionId, preferences: body.preferences ?? null }))
+            }
+            if (p === '/creator/workbench/enable-creator') {
+              if (Object.keys(body).some(key => key !== 'sessionId') || typeof body.sessionId !== 'string' || !body.sessionId || body.sessionId.length > 160) throw taskError(400, 'Expected valid sessionId')
+              try { return sendJson(res, creator.latchCreatorForSession(body.sessionId)) }
+              catch (error) { return errJson(res, error?.message || 'Unable to enable creator mode', error?.status || 400) }
+            }
+            if (p === '/creator/distill-preview') {
+              if (Object.keys(body).some(key => key !== 'sessionId') || typeof body.sessionId !== 'string' || !body.sessionId || body.sessionId.length > 160) throw taskError(400, 'Expected valid sessionId')
+              const ac = new AbortController()
+              const onClose = () => { if (!res.writableEnded) ac.abort(new Error('Client disconnected')) }
+              res.on('close', onClose)
+              try { return sendJson(res, await creator.distillSessionPreview({ sessionId: body.sessionId, signal: ac.signal })) }
+              catch (error) { return errJson(res, error?.message || 'Distill preview failed', error?.status || 400) }
+              finally { res.off('close', onClose) }
+            }
+            if (p === '/creator/distill-save') {
+              if (Object.keys(body).some(key => !['sessionId', 'name', 'description', 'instructions', 'selectedTools', 'selectedComponents', 'jobId'].includes(key))) throw taskError(400, 'Unexpected fields in distill save request')
+              const ac = new AbortController()
+              const onClose = () => { if (!res.writableEnded) ac.abort(new Error('Client disconnected')) }
+              res.on('close', onClose)
+              try { return sendJson(res, await creator.saveDistilledAgent({ ...body, signal: ac.signal })) }
+              catch (error) { return errJson(res, error?.message || 'Direct save failed', error?.status || 400) }
+              finally { res.off('close', onClose) }
+            }
+            if (p === '/creator/distill-save/cancel') {
+              if (Object.keys(body).some(key => key !== 'jobId') || typeof body.jobId !== 'string' || !body.jobId) throw taskError(400, 'Expected valid jobId')
+              try { return sendJson(res, creator.cancelDistillJob(body.jobId)) }
+              catch (error) { return errJson(res, error?.message || 'Cancel failed', error?.status || 400) }
             }
             if (p === '/creator/workspace/reveal') {
               if (Object.keys(body).some(key => key !== 'path') || (body.path !== undefined && (typeof body.path !== 'string' || body.path.length > 2048))) throw taskError(400, 'Expected optional workspace path')
@@ -252,13 +304,28 @@ export function registerServer(ctx, cfg, catalog, profiles, rsi, { taskFactory =
           if (!creator) return errJson(res, 'Medical Creator service unavailable', 503)
           if (p === '/creator/version') { taskParams(q, [], []); return sendJson(res, { name: PLUGIN_PKG.name || 'sagemed-harness', version: String(PLUGIN_PKG.version || '0.0.0'), releasesUrl: RELEASES_URL }) }
           if (p === '/creator/check-update') { taskParams(q, [], []); return sendJson(res, await checkPluginUpdate()) }
-          if (p === '/creator') { taskParams(q, [], []); return sendJson(res, { ...creator.summary(), pluginVersion: String(PLUGIN_PKG.version || '0.0.0'), ...await readComponentStatus(creator.ecosystem), csrfToken: creatorCsrfToken }) }
+          if (p === '/creator') {
+            taskParams(q, [], [])
+            const polling = req.headers?.['x-qingnang-poll'] === '1'
+            return sendJson(res, { ...creator.summary({polling}), pluginVersion: String(PLUGIN_PKG.version || '0.0.0'),
+              ...await displayComponentStatus(creator.ecosystem, polling), csrfToken: creatorCsrfToken })
+          }
           if (p === '/creator/component-configuration') {
             taskParams(q, ['id','sessionId'], ['id','sessionId'])
             try{return sendJson(res,await creator.ecosystem.configuration.describe(q.get('id'),q.get('sessionId')))}
             catch{return errJson(res,'无法读取此会话的组件配置，请回到原任务重新打开配置卡。',400)}
           }
           if (p === '/creator/experiment') { taskParams(q, ['id'], ['id']); return sendJson(res, await creator.inspectLibrary(q.get('id'))) }
+          if (p === '/creator/standard-session') {
+            taskParams(q, ['sessionId'], ['sessionId'])
+            try { return sendJson(res, creator.standardSessionSummary(q.get('sessionId'))) }
+            catch (error) { return errJson(res, error?.message || 'Invalid session id', error?.status || 400) }
+          }
+          if (p === '/creator/distill-save/status') {
+            taskParams(q, ['jobId'], ['jobId'])
+            try { return sendJson(res, creator.distillJobStatus(q.get('jobId'))) }
+            catch (error) { return errJson(res, error?.message || 'Invalid distill job id', error?.status || 400) }
+          }
           return errJson(res, 'no such creator route', 404)
         }
         if (req.method === 'POST' && LEGACY_MUTATIONS.has(p)) {

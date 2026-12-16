@@ -12,6 +12,10 @@
 
 ## 开始使用
 
+独立执行任务时，DSH CLI 和 SDK 需固定为相同版本。可以使用 0.2.2-rc.2、0.2.3-alpha.4 或 0.3.0-rc.2。后两个版本需要 Node.js `^24.22.3 || >=26.13.1`。
+
+启用 `review.mcpToolScope: "selected"` 时，系统会在创建和每步执行前检查完整工具列表，对已核实的 MCP 服务隐藏未选接口，并在回执 `hiddenMcpTools` 中记录。列表格式错误或工具名无效时中止。
+
 安装 CLI 并配置模型后，进入存放材料的目录，直接输入任务。 [安装 CLI](install.zh.md#安装-cli) · [配置运行环境和模型](metaharness.zh.md#3-安装固定版本的-dsh)
 
 ```bash

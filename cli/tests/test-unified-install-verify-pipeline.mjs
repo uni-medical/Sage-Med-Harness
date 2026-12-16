@@ -368,22 +368,17 @@ test('Unified sagemed-cli install surface: install, install verify, install repa
     await rm(work, { recursive: true, force: true })
   }
 
-  // 5. Verify unified Paper2Component master doc completeness & zero broken relative links
-  const masterPath = resolve(REPO_ROOT, 'tests/paper2component/README.md')
+  // Check the tracked user guide, architecture and routing contract in a clean checkout.
+  const masterPath = resolve(REPO_ROOT, 'docs/cli.zh.md')
   const masterText = await readFile(masterPath, 'utf8')
-  for (const token of [
-    '<!-- LOCKED: false -->',
-    '--type cli',
-    '--type skill',
-    '--type dsh-plugin',
-    'id="prompt-1"',
-    'id="prompt-6"',
-    'runStagedInstallAndVerify',
-    'install verify',
-    'install repair',
-    '754',
-  ]) {
-    assert.ok(masterText.includes(token), `master Paper2Component doc missing required token: ${token}`)
+  for (const token of ['create build', '--type auto', '--repair', 'install verify', 'install repair']) {
+    assert.ok(masterText.includes(token), `CLI guide missing required token: ${token}`)
+  }
+  const architecture = await readFile(resolve(REPO_ROOT, 'docs/architecture.zh.md'), 'utf8')
+  assert.match(architecture, /runStagedInstallAndVerify/)
+  const routing = await readFile(resolve(REPO_ROOT, 'tests/paper2component/logic/README.md'), 'utf8')
+  for (const token of ['--type cli', '--type skill', '--type auto', 'create build']) {
+    assert.ok(routing.includes(token), `Paper2Component guide missing required token: ${token}`)
   }
   const linkPattern = /\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)/g
   for (const match of masterText.matchAll(linkPattern)) {

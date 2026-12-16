@@ -826,6 +826,45 @@ export async function resolveMcpImports(root,selections=[],parseYaml) {
   return results
 }
 
+// Called only for bindings produced by snapshotMcp, after revalidating the
+// preparation. A deliberately deferred handshake is not a failed startup.
+// Keep this distinction out of the serialized bundle and its stable digest.
+export async function scopedStdioReady(root, mcp) {
+  if (!/^[a-f0-9]{64}$/.test(mcp.operationId)) return false
+  const job=await json(join(resolve(root),'ecosystem-state',mcp.operationId+'.json'))
+  const startup=job.data?.stages?.startup?.status
+  if (job.status!=='completed' || job.mcpSnapshot?.entryId!==mcp.entryId ||
+      job.data?.installationId!==mcp.installationId || !['passed','unverified'].includes(startup)) return false
+  const {config,artifacts}=mcp
+  if (config.command===process.execPath) {
+    // snapshotMcp already verified the entrypoint, lock and provider receipt.
+    return mcp.resolvedSource.startsWith('npm:') && config.args?.length===1 &&
+      isAbsolute(config.args[0]) && !config.cwd &&
+      Object.entries(config.env??{}).every(([k,v])=>k==='ELECTRON_RUN_AS_NODE' && v==='1') &&
+      artifacts.some(a=>a.path===config.args[0]) && artifacts.some(a=>basename(a.path)==='package-lock.json')
+  }
+  if (!mcp.pythonNoProxy || !artifacts.some(a=>a.path===config.command)) return false
+  const home=await verifiedComponentHome(root,mcp.entryId)
+  const {plan}=await json(join(home,'dsh-med','receipts',mcp.installationId+'.json'))
+  const d=plan.details
+  if (!pythonStdioProviders.includes(d.providerKind) || !within(home,d.providerPath) ||
+      !installationSupport(plan,{allowCredentialReferences:true}).supported) return false
+  const python=join(d.providerPath,'venv',...(process.platform==='win32'?['Scripts','python.exe']:['bin','python']))
+  if (config.command!==python) return false
+  // Source providers and specialized wheels are checked by snapshotMcp.
+  // For an ordinary wheel also bind the exact native argv and wheel receipt.
+  if (d.providerKind==='pypi') {
+    const patch=await bytes(join(home,'cordis.patch.yml'))
+    assert(hash(patch.toString('utf8').replace(/\r\n/g,'\n').trimEnd())===d.managedBlockSha256,
+      'MCP launcher differs from its native installation receipt')
+    const provider=await json(join(d.providerPath,'dsh-med-receipt.json'))
+    assert(provider.kind==='pypi-mcp' && provider.schemaVersion===1 && provider.packageName===d.packageName &&
+      provider.version===d.version && provider.integrity===d.integrity && provider.entrypoint===d.entrypoint,
+      'Python MCP provider differs from its reviewed wheel')
+  }
+  return true
+}
+
 export async function verifyMcpArtifacts(receipts=[]) {
   for(const receipt of receipts) {
     for(const artifact of receipt.artifacts)assert(await artifactDigest(artifact)===artifact.sha256,'MCP dependency artifact changed or is missing; re-prepare the component on this machine')
