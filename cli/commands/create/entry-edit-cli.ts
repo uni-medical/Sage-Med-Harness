@@ -5,6 +5,7 @@ import {editEntry, parseEntryEditPatch} from '../../core/catalog/entry-edit-poli
 import {run} from '../../core/shared/process.js'
 import {PACKAGE_ROOT} from '../../core/shared/paths.js'
 import {addUserEntries, type UserEntry} from '../../core/catalog/user-inventory.js'
+import {resourceHint} from '../../core/catalog/required-resources.js'
 import {completedReuse, verifyWithRecovery} from './paper2plugin/admission-loop.js'
 import {checkUserEntryInstallations, installationDiagnostic} from './user-entry-install-check.js'
 
@@ -103,15 +104,16 @@ export async function verifyReuse(id: string, rounds: number, offline = false) {
   const result = await verifyWithRecovery(rounds, async () => {
     if (id.includes(':user/added/')) {
       const checked = await runEntryChecks([id])
-      return {passed:checked.ready && checked.checks[0]?.trust === 'formal', reason:checked.interrupted[0]?.reason || checked.checks[0]?.check.reason}
+      return {passed:checked.ready && checked.checks[0]?.trust === 'formal', missingResources:checked.checks[0]?.missingResources ?? [], reason:checked.interrupted[0]?.reason || checked.checks[0]?.check.reason}
     }
     const checked = await verifyOfficialCatalogEntries([id], {installOnly:false, diagnostic:false})
     const row = checked.checks[0]
-    return {passed:checked.passed && row?.effectiveTrust === 'formal' && completedReuse(row.stageSummary), stages:row?.stageSummary,
+    return {missingResources:row?.missingResources ?? [], passed:checked.passed && row?.effectiveTrust === 'formal' && completedReuse(row.stageSummary), stages:row?.stageSummary,
       reason:checked.interrupted[0]?.reason || (row?.qa as {error?:string} | undefined)?.error ||
         (row?.stageSummary.stage2_probe === 'requires-credentials' ? '缺少必要配置，启动验证尚未完成' : undefined)}
-  }, result => result.passed ? undefined : result.reason || '复用组件安装或启动检查未通过')
-  return {passed:result.value.passed, verification:{source:'installation' as const,
+  }, result => result.passed ? undefined : result.missingResources.length ? '待补齐必需资源' :
+    result.reason || '复用组件安装或启动检查未通过')
+  return {passed:result.value.passed, ...(result.value.missingResources.length ? {missingResources:result.value.missingResources} : {}), verification:{source:'installation' as const,
     actualRechecks:result.actualRechecks, failures:result.failures,
     ...('stages' in result.value && result.value.stages ? {stages:result.value.stages} : {})}}
 }
@@ -127,7 +129,12 @@ export async function registerProducedEntries(receipt: unknown, materials?: unkn
       const snapshot = await (await import('../search/search-cli.js')).loadSearchSnapshot()
       if (!snapshot.entries.some(entry => entry.id === reuse[0] && entry.trust === 'formal' && entry.searchable && !entry.planned)) throw Error('reused Entry is no longer searchable Formal')
       await snapshot.assertCurrent()
-      const {passed, verification} = await verifyReuse(reuse[0], rounds, offline)
+      const checked = await verifyReuse(reuse[0], rounds, offline)
+      const {passed, verification} = checked
+      if ('missingResources' in checked && checked.missingResources?.length) {
+        return {status:'registration-blocked' as const, reason:resourceHint(checked.missingResources),
+          next:'补齐配置后重验原条目。', missingResources:checked.missingResources}
+      }
       if (!passed) throw Error(verification.failures.at(-1))
       return {status:'added',verification,entryIds:reuse as string[],addedEntryIds:[] as string[],reusedEntryIds:reuse as string[],installationChecks:[],digest:snapshot.snapshotId}
     }
@@ -146,7 +153,7 @@ export async function registerProducedEntries(receipt: unknown, materials?: unkn
             {...(checks ? {checks} : {}), force:round > 0, reuseFailed:!checks && !rounds})
           if (!row) throw Error('missing installation check ' + id)
           return row
-        }, row => row.check.status === 'passed' ? undefined : row.check.reason)
+        }, row => row.check.status === 'passed' ? undefined : row.missingResources?.length ? '待补齐必需资源' : row.check.reason)
         installationChecks.push({...result.value, actualRechecks:result.actualRechecks, failures:result.failures})
       }
       return {...added, installationChecks}

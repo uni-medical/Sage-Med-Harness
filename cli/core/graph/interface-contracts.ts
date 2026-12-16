@@ -103,7 +103,16 @@ export const defaultInterfaceContractPath = (): string => repoPath('graphInterfa
 export async function loadInterfaceContractStore(registry: CapabilityRegistry, path = defaultInterfaceContractPath()): Promise<InterfaceContractStore | undefined> {
   let content: string
   try { content = await readDataText(path) } catch (error) { if ((error as NodeJS.ErrnoException).code==='ENOENT') return undefined; throw error }
-  return parseInterfaceContractStore(JSON.parse(content),nativeRegistry(registry))
+  const published=parseInterfaceContractStore(JSON.parse(content),nativeRegistry(registry))
+  const ids=new Set(registry.implementations.filter(i=>i.type==='cli' && i.userEntry?.stableId.startsWith('paper-python:')).map(i=>i.id))
+  if (!ids.size) return published
+  const {loadUserInventoryContents,userInventoryPath}=await import('../catalog/user-inventory.js')
+  // Never read an arbitrary filesystem location from a registry document.
+  if (registry.userInventory?.path!==userInventoryPath()) return published
+  const rows=(await loadUserInventoryContents()).entries.filter(row=>ids.has(row.id))
+  if (ids.size!==rows.length) throw Error('Python interface inventory changed')
+  const {pythonInterfaceStore}=await import('./python-interfaces.js')
+  return pythonInterfaceStore(registry,rows,published)
 }
 export function interfaceContractEvidence(store: InterfaceContractStore | undefined, entryId: string) {
   const contract = store?.interfaces.find(c=>c.entryId===entryId)

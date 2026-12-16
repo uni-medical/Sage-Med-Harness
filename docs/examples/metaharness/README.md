@@ -5,7 +5,7 @@
 
 # Meta Harness Reproducible Examples
 
-This directory provides a synthetic EHR cohort-audit task, a context-mechanism example, and scripts for batch paper plugin generation and component repair. All data are synthetic and do not correspond to real patients. The task emphasizes time windows, duplicate records, missing values, and denominator definitions so results can be verified independently.
+This directory provides a synthetic EHR cohort-audit task, a context-mechanism example, and scripts for batch component generation from papers and component repair. All data are synthetic and do not correspond to real patients. The task emphasizes time windows, duplicate records, missing values, and denominator definitions so results can be verified independently.
 
 For installation from scratch and the complete workflow, see the [step-by-step Meta Harness guide](../../metaharness.md).
 
@@ -55,24 +55,36 @@ This command launches two live model sessions and consumes tokens. Both arms use
 
 ## Batch PDF Generation & Verification
 
-`paper-batch.mjs` calls `create draft` and `create build` per paper. The input is a download manifest containing `items[].number/name/artifact`, where `artifact` must specify the PDF path, SHA-256, and page count. Model and API-key environment variables reuse the `metaharness setup` configuration.
+[Batch flow](../../../tests/paper2component/logic/diagrams/04-batch/paper-batch.svg) · [Installation and admission tests](../../../tests/install/README.md)
+
+Use a new output directory for this version of the batch runner. Its checkpoints include automatic routing, individual checks and approvals.
+
+Configure the local DSH runtime, named Profile, model and credential environment variable with `metaharness setup`. Install `pdfinfo` and `pdftotext`. Use approved public materials and synthetic inputs. Generation uses model calls and runs eligible Skill cases in a temporary DSH Profile.
+
+Supply a JSON manifest with an `items` array. Each item uses a unique nonnegative integer `number`, a descriptive `name` and an `artifact` with `format: "pdf"`, `path`, lowercase SHA-256 in `sha256` and positive `pages`. Relative PDF paths start at the manifest directory. Duplicate numbers fail before dispatch. Each PDF is verified independently.
 
 ```bash
+pnpm run build
 node docs/examples/metaharness/paper-batch.mjs \
   --manifest "$PDF_MANIFEST" --out runs/paper-batch --stage generate --jobs 3
 node docs/examples/metaharness/paper-batch-report.mjs --out runs/paper-batch
+```
 
-# After reviewing summary.json, write accepted drafts to approved.json:
-# [{"number":1,"draftId":"a-...","digest":"current review.digest"}]
+1. The generator uses `create draft --from PDF --type auto`. It prepares separate checks for each new Skill and plugin. For unbound Skills, `--paper-cases` derives assertions from the paper requirements and two synthetic probes. The local DSH runs the Skill and local code compares the results. Repairs use the same cases. A revised draft requires its own approval.
+2. Review `summary.json`, the per-item `generate.output.json` and `generate.json`, and scripts and cases under `checks/`. Copy only reviewed objects from `reviewQueue` into a JSON array in `approved.json`. Preserve `number`, `draftId`, `digest` and `checksSha256`. Changed drafts, scripts or cases invalidate approval.
+3. Validate with one writer. The existing `create build` runs with verified checks and `--defer-unchecked --repair --repair-rounds 10`. A missing check defers its target while independent targets continue.
+
+```bash
 node docs/examples/metaharness/paper-batch.mjs \
   --manifest "$PDF_MANIFEST" --out runs/paper-batch --stage validate \
   --approved runs/paper-batch/approved.json --jobs 1
-node docs/examples/metaharness/paper-batch-report.mjs --out runs/paper-batch
 ```
 
-Finished records are skipped by default; pass `--retry-failed yes` after fixing the root cause. The validation stage writes serially to the shared inventory. Only plugins that pass real DSH loading and tests become Formal; failures remain Candidate, and reports never equate "registered" with "usable".
+Resume with the same manifest, settings, inventory and directory. Add `--retry-failed yes` to retry eligible errors in the selected stage. Repeat generation for missing checks and validation for recovered resources. Reapprove changed results. Generation uses 1–4 jobs, default 3. Workers in the batch share a cooldown and lower concurrency after 429 responses. `--token-budget N` pauses dispatch on cumulative reported input and output tokens. Increase the budget to resume or set it to 0 to remove the limit. In-flight requests can overshoot, and unreported usage and external costs are excluded.
 
-After adoption, run `sagemed-cli metaharness check --scope entry --id ID --checks FILE` to attach independent checks. The check module must export `runtimeCheck(ctx, assert, {entryId, role})` and `integrationCheck(ctx, assert, {entryId, role, runTask})` to verify both real host behavior and the component's effect inside a full agent turn.
+The batch updates `summary.json` automatically. An item error or budget stop yields exit code 2. `endpoints` counts E01 no components, E02 all candidates after admission stopped, E03 partial delivery and E04 complete delivery. Awaiting review has `endpoint=null`. `componentCounts` records candidate and formal occurrences, `byType` separates generated and reused entries, and `uniqueGenerated` and `uniqueFormalGenerated` count distinct new IDs. `coverage.formalPrimary` counts requirements with an accepted primary component. `tasks` separately counts eligible, executed and passed Skill cases. Engineering checks do not establish scientific or clinical validity.
+
+Each prepared [graph snapshot](../../schemas/paper-graph.schema.json) is saved as `graph-<digest>.json` in its paper directory. The CLI validates the graph schema and content digest before returning each snapshot. The report repeats both checks and verifies the draft ID and approval digest. For a Python source entry, `nodes[].pythonProject` records paths, file hashes and missing modules. `summary.json` counts snapshots under `graphs.prepared`, `graphs.readyForReview` and `graphs.errors`. Keep these review files local as they may include source code.
 
 ## create Auto-Repair Demo
 

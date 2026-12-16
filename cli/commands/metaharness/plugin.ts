@@ -28,8 +28,14 @@ export function toolOutputSummary(value: unknown) {
     ...(o.plugins?.length ? {plugins: o.plugins.slice(0, 4)} : {}),
     interrupted: o.interrupted?.slice(0, 10), retryEntryIds: o.retryEntryIds?.slice(0, 10),
     checks: o.checks.slice(0, 10).map((r: any) => ({entryId: r.entryId, trust: r.trust, status: r.check.status, reason: r.check.reason, report: r.check.report, reportPath: (r.evidenceRoot ?? o.inventoryRoot) && r.check.report ? join(r.evidenceRoot ?? o.inventoryRoot, r.check.report) : undefined})), nextStep: o.diagnostic ? '仅诊断，索引、已绑定检查和准入状态未更新。passed 不是 Formal。冻结检查后省略 --diagnostic 重新执行 check，才可晋级。失败先读取 reportPath。' : '已完成项保留回执。retryEntryIds 仅列中断项，稍后只重试这些 ID。真实行为失败先读取 reportPath，完整结果见 fullOutputPath，勿删除共享锁。'}
+  // Long create responses go through this projection before the host reads
+  // the review guidance. Preserve null while work is still in progress.
+  const progress = Object.hasOwn(o, 'endpoint') ? {endpoint:o.endpoint, componentCounts:o.componentCounts,
+    readyCount:o.readyCount, totalCount:o.totalCount,
+    ...(Array.isArray(o.components) ? {components:o.components.map(({id,entryId,status,reason,revisionTarget,missingResources}: import('../create/component-status.js').Component) =>
+      ({id,entryId,status,reason,revisionTarget,missingResources}))} : {})} : {}
   if (o.draft) return {
-    completed: o.completed, ready: o.ready, status: o.status, blockedReason: o.blockedReason,
+    ...progress, completed: o.completed, ready: o.ready, status: o.status, blockedReason: o.blockedReason,
     ...(o.generation ? {generation: o.generation} : {}),
     ...(o.routingPlan ? {pending: o.routingPlan.pending, targets: o.routingPlan.items.map(({id, type, role, decision, requires, expected}: import('../create/paper2plugin/routing.js').Target) =>
       ({id, type, role, decision, requires, expected, result: o.outcomes?.find((r: any) => r.id === id)?.outcome,
@@ -51,8 +57,9 @@ export function toolOutputSummary(value: unknown) {
   }
   const summary: Record<string, unknown> = {}
   if (typeof o.kind === 'string' && o.kind.startsWith('create-')) Object.assign(summary, {
-    kind: o.kind, status: o.status, ready: o.ready, plugins: o.plugins, unavailable: o.unavailable?.slice(0, 10),
-    ...(o.kind === 'create-checks' ? {generated: o.generated, buildArgs: o.buildArgs, out: o.out, sha256: o.sha256} : {}),
+    ...progress, kind: o.kind, status: o.status, ready: o.ready, blockedReason:o.blockedReason, plugins: o.plugins, unavailable: o.unavailable?.slice(0, 10),
+    ...(o.kind === 'create-checks' ? {draftId:o.draftId, generated:o.generated, buildArgs:o.buildArgs,
+      out:o.out, sha256:o.sha256, checkFailures:o.checkFailures, nextStep:o.next} : {}),
     ...(o.kind === 'create-repair' ? {entryId: o.entryId, initialEntryId: o.initialEntryId, reportPath: o.reportPath, reason: o.reason} : {}),
     ...(o.kind === 'create-install' ? {entryId: o.entryId, installation: {status: o.installation?.status, profile: o.installation?.plan?.profile, installedPath: o.installation?.installedPath}} : {}),
   })
@@ -124,7 +131,11 @@ export function toolOutputSummary(value: unknown) {
     return compact
   }
   if (JSON.stringify(summary).length > 3000) {
-    return {...(summary.error ? {error:summary.error} : {}),id: h.id ?? h.harnessId, revision: h.revision, runId: h.runId, status: h.status, workflowStatus: h.workflowStatus, decisionAction: h.decision?.action, iteration: h.iteration, reviewState: h.review ? 'recorded' : 'required', mechanismRoles: Object.keys(h.mechanisms ?? {}), nextStep: '读取 fullOutputPath，按所需字段定向读取，避免重复请求整个结果。'}
+    if (o.kind === 'create-checks') return {...progress, kind:o.kind, draftId:o.draftId,
+      generatedCount:o.generated?.length ?? (o.out ? 1 : 0), failureCount:o.checkFailures?.length ?? 0,
+      failedTargets:o.checkFailures?.slice(0,10).map((item: {target?: string}) => item.target).filter(Boolean),
+      nextStep:'从 fullOutputPath 读取检查结果。保留已生成的文件，按 checkFailures 中的 retryArgs 只重做脚本无效的目标。'}
+    return {...progress, ...(summary.error ? {error:summary.error} : {}),id: h.id ?? h.harnessId, revision: h.revision, runId: h.runId, status: h.status, workflowStatus: h.workflowStatus, decisionAction: h.decision?.action, iteration: h.iteration, reviewState: h.review ? 'recorded' : 'required', mechanismRoles: Object.keys(h.mechanisms ?? {}), nextStep: '读取 fullOutputPath，按所需字段定向读取，避免重复请求整个结果。'}
   }
   return summary
 }

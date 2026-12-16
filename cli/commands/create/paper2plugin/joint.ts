@@ -15,9 +15,9 @@ import {installationDiagnostic} from '../user-entry-install-check.js'
 
 interface Conflict {kind: 'replacement' | 'tool' | 'skill'; name: string; entryIds: string[]}
 export interface JointCheck {
-  status: 'not-applicable' | 'passed' | 'failed' | 'blocked'
+  status: 'not-applicable' | 'passed' | 'failed'
   participants: Array<{entryId: string; entryVersion: string}>
-  conflicts: Conflict[]; blockedEntryIds: string[]; reason?: string
+  conflicts: Conflict[]; reason?: string
   configurationVerified: boolean; runtimeVerified: boolean
   registeredTools?: Array<{entryId: string; tool: string}>
   bindings?: Array<Binding & {owner: string; hostVisible: boolean}>
@@ -129,7 +129,6 @@ async function mountTogether(artifacts: GeneratedPluginArtifact[], result: Joint
     }
     const missing = result.bindings?.filter(b => b.required && !b.hostVisible) ?? []
     if (missing.length) {
-      result.blockedEntryIds = [...new Set(missing.map(b => b.owner))]
       result.reason = '临时 DSH Profile 缺少必需工具 ' + missing.map(b => b.tool).join(', ')
       return
     }
@@ -139,7 +138,7 @@ async function mountTogether(artifacts: GeneratedPluginArtifact[], result: Joint
 
 /** A draft can bind an unambiguous observed registration. This probe grants no admission. */
 export async function observeDraftTool(artifact: GeneratedPluginArtifact) {
-  const result: JointCheck = {status: 'not-applicable', participants: [], blockedEntryIds: [], conflicts: [], configurationVerified: false, runtimeVerified: false}
+  const result: JointCheck = {status: 'not-applicable', participants: [], conflicts: [], configurationVerified: false, runtimeVerified: false}
   await mountTogether([artifact], result, [])
   const found = result.registeredTools?.filter(r => r.entryId === artifact.entryId)
   assert(result.runtimeVerified && found?.length === 1, '插件未注册唯一可见的 DSH 工具')
@@ -149,7 +148,7 @@ export async function observeDraftTool(artifact: GeneratedPluginArtifact) {
 export async function checkPluginCombination(artifacts: GeneratedPluginArtifact[], skills: GeneratedSkillArtifact[] = [],
     bindings: Array<Binding & {owner: string}> = []): Promise<JointCheck> {
   const participants = [...artifacts, ...skills].map(({entryId, entryVersion}) => ({entryId, entryVersion}))
-  const result: JointCheck = {status: 'not-applicable', participants, blockedEntryIds: [], conflicts: [], configurationVerified: false, runtimeVerified: false}
+  const result: JointCheck = {status: 'not-applicable', participants, conflicts: [], configurationVerified: false, runtimeVerified: false}
   if (bindings.length) result.bindings = bindings.map(b => ({...b, hostVisible: false}))
   if (participants.length < 2 && !bindings.some(b => b.required)) return result
   try {
@@ -157,18 +156,27 @@ export async function checkPluginCombination(artifacts: GeneratedPluginArtifact[
       (generatedPluginHarness(a)?.replaces ?? []).map((name): [string, string] => [name, a.entryId])))
     result.conflicts.push(...duplicates('skill', skills.map(a => [a.name, a.entryId])))
     if (!result.conflicts.length) await mountTogether(artifacts, result, skills)
-    if (result.reason) {result.status = 'blocked'; return result}
-    result.blockedEntryIds = [...new Set(result.conflicts.flatMap(c => c.entryIds))]
-    result.status = result.conflicts.length ? 'failed' : 'passed'
+    result.status = result.conflicts.length || result.reason ? 'failed' : 'passed'
   } catch (error) {
-    result.status = 'blocked'
-    result.blockedEntryIds = participants.map(p => p.entryId)
+    result.status = 'failed'
     result.reason = installationDiagnostic(error)
   }
   return result
 }
 
 export function jointPassed(joint: JointCheck) {
-  return joint.status === 'not-applicable' ? joint.participants.length < 2
+  if (joint.conflicts?.length || joint.bindings?.some(b => b.required && !b.hostVisible)) return false
+  return joint.status === 'not-applicable' ? joint.participants.length < 2 && !joint.bindings?.some(b => b.required)
     : joint.status === 'passed' && joint.configurationVerified && joint.runtimeVerified
+}
+
+// Publish only joint observations. Per-component eligibility is always computed
+// from these facts, including when reviewing an earlier saved build.
+export function jointCheckView(joint: JointCheck): JointCheck {
+  const {participants, conflicts, configurationVerified, runtimeVerified, reason, registeredTools, bindings} = joint
+  return {
+    status: jointPassed(joint) ? joint.status : 'failed',
+    participants, conflicts, configurationVerified, runtimeVerified,
+    ...(reason ? {reason} : {}), ...(registeredTools ? {registeredTools} : {}), ...(bindings ? {bindings} : {})
+  }
 }

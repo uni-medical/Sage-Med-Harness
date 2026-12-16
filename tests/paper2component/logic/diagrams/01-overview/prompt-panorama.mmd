@@ -1,0 +1,282 @@
+---
+title: Paper2Component　·　提示词调用与反馈循环
+config:
+  theme: base
+  look: classic
+  layout: elk
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+    mergeEdges: false
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+  themeCSS: |
+    .cluster-label .text-inner-tspan {font-weight: 700 !important;}
+    .flowchartTitleText {font-size: 28px !important; font-weight: 700 !important;}
+    .cluster-label text {font-weight: 700 !important; fill: #153853 !important;}
+    .node:not(.process) .text-outer-tspan:first-child .text-inner-tspan {font-weight: 600 !important;}
+    .flowchart-link {stroke-width: 1.6px !important;}
+    .edgeLabel rect {opacity: 1 !important; fill: #fff !important;}
+    .edgeLabel text {font-size: 17px !important; font-weight: 500 !important;}
+    .node.clickable:hover .label-container {stroke-width: 3px !important;}
+    .edge-pattern-dotted {stroke-dasharray: 8 4 !important; stroke-width: 2.7px !important;}
+  htmlLabels: false
+  themeVariables:
+    fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+    fontSize: "18px"
+    primaryTextColor: "#1e3552"
+    titleColor: "#112f4f"
+    lineColor: "#607990"
+    edgeLabelBackground: "#ffffff"
+    clusterBkg: "#f8fafc"
+    clusterBorder: "#d5e0ea"
+  flowchart:
+    htmlLabels: false
+    subGraphTitleMargin:
+      top: 8
+      bottom: 9
+    curve: basis
+    rankSpacing: 24
+    nodeSpacing: 28
+    wrappingWidth: 530
+    padding: 16
+    diagramPadding: 20
+---
+flowchart TB
+    subgraph Legend["论文生成组件　·　自动选型　　│　　黄色仅标出四个终点　　│　　19 份提示词文档"]
+        direction LR
+        CoreKey("规划与生成") --> CheckKey("审阅与验收") ~~~ AlternateKey("其他入口") ~~~ CodeKey["程序校验"] -.->|错误诊断| RetryKey("自动反馈") ~~~ RevKey["审阅意见"] -.->|提交修订| UserKey("按反馈重做")
+    end
+    %% 不可见布局约束，图例置顶。
+    Legend ~~~ Preparation
+    %% 编号 = step 目录号 + 文件前缀。阶段名写在节点上，给跨区箭头留出入口。
+
+    %% ① 提取、分组并还原证据，② 检索候选。
+    subgraph Preparation[" "]
+        direction TB
+        Input(["冻结的原文和仓库材料<br/>--from 文件或网址　--type auto"])
+        Search("1-01　检索公开材料<br/>仅有需求或指定检索时")
+        Input --> Extract
+        Search --> Extract
+        Extract("①　1-02　分批提取 needs<br/>每项注明原文 passageIds")
+        Extract --> Evidence["CLI 核对原文编号，保存引文和功能 ID<br/>结构化输出有误时带反馈重试，含首次最多 5 次"]
+        Evidence -.->|引文无效| Extract
+        Evidence -->|多项，提交 initial| Group("1-03　只返回分组 groups<br/>首个 ID 代表该组结果")
+        Evidence -->|单项| Catalog
+        Group --> GroupCheck["CLI 核对每个 ID 恰好归组一次"]
+        GroupCheck -.->|漏分或重复 ID| Group
+        GroupCheck -->|按 ID 还原条件和依据| Catalog["②　CLI 按归组后的 needs 检索<br/>附原文、目录候选和固定版本的入口"]
+    end
+
+    %% ② 和 ③ 共用一次类型评估请求，3-02 单独规划。
+    subgraph Routing[" "]
+        direction TB
+        subgraph Assess[" "]
+            direction TB
+            ReuseChoice("2-01　逐项判断复用或新建<br/>按 needs.id 核对输入、操作与验收条件")
+            ReuseChoice -->|同一请求，每批最多 4 项| TypeChoice("③　3-01　逐项评估四类组件<br/>核对命令、Python 入口与源码缺口<br/>按 functionId 返回 typeAssessments")
+        end
+        TypeChoice -.->|仅补缺漏和错误行| ReuseChoice
+        TypeChoice -->|有选项的功能与 choices| Plan("3-02　按 functionIds 分工<br/>返回 items 和依赖关系<br/>CLI 执行，按需由 Skill 编排")
+        TypeChoice -->|无选项，保留原因| Dispatch
+        Plan --> Validate["校验覆盖、入口和依赖<br/>最后一次仍有局部冲突时隔离"]
+        Validate -.->|字段、引文或依赖有误| Plan
+        Validate -->|通过| Dispatch["形成 routingPlan<br/>待补功能列入 pending"]
+    end
+    Validate -->|规划最终失败| E01("E01　未产出组件<br/>核对材料、规划或生成缺口")
+    Catalog -->|needs、引文与候选| ReuseChoice
+
+    %% ④ 生成与预检。
+    subgraph Production[" "]
+        direction TB
+        DispatchTarget(["④　生成与预检，按 items 分流<br/>新建 Skill 和插件各最多尝试 5 次"])
+        DispatchTarget --> Reuse["复用已有组件，沿用 ID 和版本<br/>MCP 仅支持复用"]
+        DispatchTarget -->|无选项、规划冲突或跳过| Gap
+        DispatchTarget --> Dependencies["计划新建，核对工具绑定<br/>保留 requiredResources"]
+        Dependencies -->|缺必需入口| Gap
+        Dependencies -->|Skill| Preflight("4-01　按功能 ID 回查原文<br/>设计正例和边界例")
+        Preflight -->|缺规则、入口或重试耗尽| Gap["记录该项缺口或失败原因<br/>独立目标继续"]
+        Preflight -->|可执行| ProbeCheck["核对两个用例的输入"]
+        ProbeCheck -.->|重复时只补边界例| Preflight
+        ProbeCheck -->|输入不同| Generate("4-02　按计划生成步骤<br/>逐步核对 calls 和调用条件")
+        Generate --> StepCheck["核对步骤数和工具绑定"]
+        StepCheck -.->|反馈不符的步骤与绑定| Generate
+        StepCheck -->|生成正文| Static("4-03　静态复核 Skill<br/>隐藏预期，推演两个用例")
+        Static -.->|有原文依据的缺陷| Generate
+        Dependencies -->|CLI| Cli["从固定提交选择 CLI 入口<br/>优先使用已声明的命令"]
+        Cli -->|函数或脚本| PythonSource["按静态导入收集同一提交的 Python 模块<br/>保留包结构、逐文件摘要和源码缺口"]
+        Dependencies -->|插件| Plugin("4-05　生成 DSH 插件<br/>编写实现和正反测试")
+        Plugin --> PluginTest["核对宿主接口<br/>隔离运行插件自测"]
+        PluginTest -.->|接口错误或自测失败| Plugin
+        Static -->|复核通过| Collected
+        Reuse --> Collected
+        Gap --> Collected
+        Cli -->|绑定已声明的命令| Collected
+        PythonSource -->|封装为 Python CLI| Collected
+        PluginTest -->|自测通过| Collected["CLI 汇总 outcomes 与制品<br/>保留未完成的功能和原因"]
+    end
+    Dispatch -->|items、依赖与待补功能| DispatchTarget
+
+    subgraph Other["其他入口　·　未选择 auto 时按参数进入"]
+        direction LR
+        Single("2-02　指定 --role<br/>复用判断附加到 4-05")
+        Default("3-03　未指定类型和角色<br/>评估四类宿主机制，按需走 4-05")
+        Explicit("4-04　指定 --type skill<br/>直接生成单个 Skill")
+        ExplicitCli("指定 --type cli<br/>匹配仓库、提交和命令名")
+    end
+
+    Collected -->|草稿、制品与缺口| Review("5-01　向宿主返回审阅指引<br/>审阅草稿、源码与依赖，按需反馈")
+    Single -->|命中已有插件| Review
+    Single -->|需新建，同一请求| Plugin
+    Default -->|有机制依据| Plugin
+    Explicit -->|单个 Skill 草稿| Review
+    ExplicitCli -->|新建命令| Cli
+    ExplicitCli -->|命中已有 CLI| Review
+    Review -.->|调整范围或补充要求| ManualAll("整稿修订　·　create revise<br/>提交 --feedback，重新提取功能")
+    ManualAll -.->|回到 1-02 重做规划| Extract
+    Review -.->|指定目标和反馈| ManualTarget("定向修订　·　指定 --target ID<br/>重做该项和受影响的下游")
+    ManualTarget -.->|回到 3-02 沿用评估| Plan
+    Review -->|审阅后准备验收| Start
+
+    %% ⑤ 审阅后按类型验收和修复。
+    subgraph Admission[" "]
+        direction TB
+        Start["⑤　核对验收条件，按需启用 --repair<br/>每个目标最多重验 10 轮，每轮最多 6 份提案<br/>本轮没有有效提案就停止修复该项"]
+        Start -->|无工具绑定的 Skill<br/>批量默认实测| CasePlan("5-03　按原文和功能要求制定断言<br/>使用 4-01 正常与边界输入")
+        Cases("5-03　DSH 加载并实跑固定用例<br/>本地核对预期值")
+        Cases -.->|遇到可重试的限流| WaitQuota["退避后重试，最多 5 次<br/>不占修复额度"]
+        WaitQuota -.->|沿用原任务| Cases
+        Cases -.->|任务不符，反馈字段路径| Rules("5-04　对照原文复核规则<br/>核对判据与原文是否一致")
+        Rules -.->|规则、引文与失败字段| Child("3-02 定向修订 → 4-01 至 4-03<br/>重新生成并复核 Skill 子稿")
+        Child --> NewSkill["子稿有可重验的新正文？"]
+        NewSkill -.->|是，按原用例重验| Cases
+        NewSkill -.->|否，换一份提案| Child
+        Cases -->|通过后审阅新摘要| Admit
+        Start -->|新建插件| Checks("5-02　生成独立验收脚本<br/>含初次生成最多 3 次")
+        CheckRevision("另行修订检查脚本<br/>--previous 与 --feedback") -.->|旧脚本和缺陷说明| Checks
+        Checks --> CheckLint["校验语法与宿主接口"]
+        CheckLint -.->|返回校验报错| Checks
+        CheckLint -->|校验通过| Admit
+        Start -->|其他可交付组件| Admit
+        Admit["确认摘要后逐项执行 create build<br/>与 install verify 共用安装和启动检查<br/>按类型验收，Python 逐文件核对摘要"]
+        Admit -.->|失败阶段、报错和历史| Repair("5-05　修复插件实现<br/>独立检查只读")
+        Repair --> Proposal["提案有效且未重复？"]
+        Proposal -.->|否，带拒绝原因换方案| Repair
+        Proposal -.->|是，原检查重验| Admit
+        Repair -.->|争议行和依据| Judge("5-06　裁决检查争议<br/>仅宿主接口可勘误，最多 2 次")
+        Judge -.->|驳回争议，继续修复| Repair
+        Judge -.->|接口勘误后重验| Admit
+        Admit -.->|临时安装故障| RetryInstall["保留原版本<br/>退避后重试"]
+        RetryInstall -.-> Admit
+        Admit -->|通过| Joint["汇总单项结果，按需联合验收<br/>核对必需依赖和工具可见性"]
+        Joint -->|检查通过或保留其他结果| Result["按本次组合判定 formal 或 candidate<br/>按功能 ID 核对主项、依赖和交付范围"]
+        RuleStop["待核实原文或验收预期"]
+        CheckStop["保留有效脚本，列出失败项"]
+        BudgetStop["保留本项原因，独立目标继续"]
+        Admit -->|仅缺运行资源| Resources["保留 candidate，列出 missingResources<br/>跳过修复，继续其他目标"]
+        Resources -.->|补齐资源后重验原制品| Admit
+        Resources --> Joint
+        Admit -->|固定提交的源码不全| MissingSource["保留 candidate 与 pythonProject.missing<br/>列出未能收集的模块"]
+        MissingSource --> Joint
+        MissingSource -.->|重新读取源码，另建草稿送审| Cli
+        Joint -->|工具或依赖暂不可用| AwaitTool["保留 candidate 与原绑定<br/>核对必需工具可见性"]
+        AwaitTool -.->|恢复后重验原稿| Admit
+        AwaitTool --> Result
+        Joint -->|确认绑定冲突或无法共存| ReviseRequired["保留 candidate 与冲突记录<br/>按 revisionTarget 修订并重新审阅"]
+        ReviseRequired --> Result
+    end
+
+    %% 以下不可见线仅用来排列各区，实际流程均连接具体节点。
+    Preparation ~~~ Routing
+    Routing ~~~ Production
+    Production ~~~ Review
+    Review ~~~ Admission
+    ManualAll ~~~ Admission
+    ManualTarget ~~~ Admission
+    Routing ~~~ Other
+
+    %% 单项缺口回到汇总。只有本轮终点标黄。
+    Evidence -->|无可用方法或重试耗尽| E01
+    GroupCheck -->|分组重试耗尽| E01
+    TypeChoice -->|评估重试耗尽| E01
+    StepCheck -->|重试耗尽| Gap
+    PluginTest -->|重试耗尽| Gap
+    Review -->|没有组件| E01
+    CasePlan -->|保存用例| Cases
+    CasePlan -->|无法核实预期| RuleStop
+    Start -->|已有固定用例| Cases
+    Rules -->|依据不足| RuleStop
+    Judge -->|预期有争议| RuleStop
+    CheckLint -->|重试耗尽| CheckStop
+    Proposal -->|本轮提案用尽| BudgetStop
+    NewSkill -->|提案或重验次数耗尽| BudgetStop
+    Admit -->|不可修复或重验耗尽| BudgetStop
+    RuleStop --> BudgetStop
+    CheckStop --> BudgetStop
+    BudgetStop --> Joint
+    %% 图谱仅作随构建返回的复核材料，校验失败不改变交付结果。
+    Result -->|随构建返回，不改变交付结果| Graph["生成图谱快照，校验 Schema 和摘要<br/>分别记录单项安装资格与本次组合结果<br/>readyForReview = true 才可送审<br/>快照生成失败单独记录 graphError"]
+    Result -->|ready = true| E04("E04　完整交付<br/>本轮工程验收通过")
+    Result -->|有组件，零通过| E02("E02　全部候选<br/>按原因修复或补齐条件")
+    Result -->|已有 formal，仍有缺口| E03("E03　部分交付<br/>保留通过项，补交未完成项")
+    style Assess fill:#f8fbff,stroke:#87a8ce,stroke-dasharray:4 3
+    classDef entry fill:#153853,stroke:#153853,color:#ffffff,stroke-width:1.6px
+    classDef core fill:#e6f0ff,stroke:#4074b0,color:#163e73,stroke-width:1.6px
+    classDef verify fill:#def6ef,stroke:#228271,color:#114c42,stroke-width:1.6px
+    classDef extra fill:#eafaf5,stroke:#228271,color:#184d48,stroke-width:1.6px,stroke-dasharray:5 3
+    classDef alt fill:#f6f8fb,stroke:#8496aa,color:#47596e,stroke-width:1.4px,stroke-dasharray:5 3
+    classDef process fill:#ffffff,stroke:#92a7bc,color:#233e58,stroke-width:1.3px
+    classDef stop fill:#ffea88,stroke:#a47305,stroke-width:1.9px,color:#493400
+    class Input,DispatchTarget,Collected entry
+    class CoreKey,Extract,Group,ReuseChoice,TypeChoice,Plan,Preflight,Generate,Static,Plugin core
+    class CheckKey,Review,Checks,Repair verify
+    class CasePlan,Cases,Rules,Judge extra
+    class AlternateKey,Single,Default,Explicit,ExplicitCli,Search alt
+    class CodeKey,Catalog,Dispatch,Dependencies,Cli,Reuse,Admit,Joint,PluginTest process
+    class Result,Gap,RuleStop,CheckStop,BudgetStop,PythonSource process
+    classDef evidence fill:#eef5fc,stroke:#7a96b5,color:#193858,stroke-width:1.4px
+    class Graph evidence
+    class Resources,MissingSource,AwaitTool,ReviseRequired process
+    classDef feedback fill:#ffefe8,stroke:#cf5738,color:#8a2e12,stroke-width:1.6px
+    class Child,RetryKey,RetryInstall,WaitQuota feedback
+    classDef manual fill:#f1eafe,stroke:#8057bf,color:#48268b,stroke-width:1.8px
+    class RevKey process
+    class ManualAll,ManualTarget,UserKey,CheckRevision manual
+    class Start,Evidence,Validate,CheckLint,Proposal,NewSkill,GroupCheck,ProbeCheck,StepCheck process
+    style Legend fill:#ffffff,stroke:#ffffff
+    style Other fill:#ffffff,stroke:#bac7d6,stroke-dasharray:6 4
+    style Admission fill:#f4fbf9,stroke:#badbd3
+
+    %% 橙色回传自动校验结果，紫色表示显式提交修订。连线索引包含布局用的不可见边。
+    linkStyle 3,10,14,17,21,32,35,37,42,63,64,65,66,68,69,74,77,79,80,81,82,83,84,85 stroke:#ca4a26,color:#a13215
+    linkStyle 5,57,58,59,60,72,93 stroke:#7750bc,color:#6635a6
+
+    %% 点击独立 SVG 中的编号节点查看同一仓库内的提示词文档。
+    click Search href "../../prompts/step1-extract-functions/01-pure-query-research.prompt.md" "01-pure-query-research.prompt.md" _self
+    click Extract href "../../prompts/step1-extract-functions/02-extract-needs.prompt.md" "02-extract-needs.prompt.md" _self
+    click Group href "../../prompts/step1-extract-functions/03-group-needs.prompt.md" "03-group-needs.prompt.md" _self
+    click ReuseChoice href "../../prompts/step2-search-and-reuse/01-auto-reuse-vs-new-assessment.prompt.md" "01-auto-reuse-vs-new-assessment.prompt.md" _self
+    click Single href "../../prompts/step2-search-and-reuse/02-single-plugin-reuse-decision.prompt.md" "02-single-plugin-reuse-decision.prompt.md" _self
+    click TypeChoice href "../../prompts/step3-types-and-dependencies/01-type-applicability-assessment.prompt.md" "01-type-applicability-assessment.prompt.md" _self
+    click Plan href "../../prompts/step3-types-and-dependencies/02-joint-routing-proposal.prompt.md" "02-joint-routing-proposal.prompt.md" _self
+    click Default href "../../prompts/step3-types-and-dependencies/03-default-four-role-mechanisms.prompt.md" "03-default-four-role-mechanisms.prompt.md" _self
+    click Preflight href "../../prompts/step4-generate-and-precheck/01-route-skill-preflight-and-probes.prompt.md" "01-route-skill-preflight-and-probes.prompt.md" _self
+    click Generate href "../../prompts/step4-generate-and-precheck/02-route-skill-generate.prompt.md" "02-route-skill-generate.prompt.md" _self
+    click Static href "../../prompts/step4-generate-and-precheck/03-route-skill-static-review.prompt.md" "03-route-skill-static-review.prompt.md" _self
+    click Explicit href "../../prompts/step4-generate-and-precheck/04-explicit-skill-generate.prompt.md" "04-explicit-skill-generate.prompt.md" _self
+    click Plugin href "../../prompts/step4-generate-and-precheck/05-dsh-plugin-generate-and-precheck.prompt.md" "05-dsh-plugin-generate-and-precheck.prompt.md" _self
+    click Review href "../../prompts/step5-review-and-admission/01-host-draft-review-guidance.prompt.md" "01-host-draft-review-guidance.prompt.md" _self
+    click Checks href "../../prompts/step5-review-and-admission/02-independent-checks-generate.prompt.md" "02-independent-checks-generate.prompt.md" _self
+    click CasePlan href "../../prompts/step5-review-and-admission/03-skill-live-synthetic-task.prompt.md#批处理如何准备固定用例" "03-skill-live-synthetic-task.prompt.md" _self
+    click Cases href "../../prompts/step5-review-and-admission/03-skill-live-synthetic-task.prompt.md" "03-skill-live-synthetic-task.prompt.md" _self
+    click Rules href "../../prompts/step5-review-and-admission/04-skill-failure-rule-review-and-revise.prompt.md" "04-skill-failure-rule-review-and-revise.prompt.md" _self
+    click Repair href "../../prompts/step5-review-and-admission/05-plugin-admission-repair.prompt.md" "05-plugin-admission-repair.prompt.md" _self
+    click Judge href "../../prompts/step5-review-and-admission/06-independent-checks-referee.prompt.md" "06-independent-checks-referee.prompt.md" _self
+
+    click PythonSource href "../03-components/python-repository.svg" "查看 Python 仓库接入流程" _self
+    click Admit href "../../../../install/README.md" "查看安装和复验记录" _self
+    click Graph href "../../03-schema-prompts.md#graph-snapshot" "查看图谱快照字段和送审条件" _self
+
+    class E01,E02,E03,E04 stop
+    click E01 href "../../termination-analysis/E01.md" "查看 E01 的判据和实测分析" _self
+    click E02 href "../../termination-analysis/E02.md" "查看 E02 的判据和实测分析" _self
+    click E03 href "../../termination-analysis/E03.md" "查看 E03 的判据和实测分析" _self
+    click E04 href "../../termination-analysis/E04.md" "查看 E04 的判据和实测分析" _self

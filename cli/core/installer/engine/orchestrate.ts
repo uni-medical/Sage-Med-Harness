@@ -1,5 +1,6 @@
 // LOCKED: false
 
+import {planGeneratedPython, prepareGeneratedPython} from '../../../commands/create/generated-python-install.js'
 import { planGeneratedSkill, installGeneratedSkill } from '../../../commands/create/generated-skill-install.js'
 import { planGeneratedPlugin, installGeneratedPlugin, removeGeneratedPlugin } from '../../../commands/create/generated-plugin-install.js'
 import { planGeneratedMcp, prepareGeneratedMcp, generatedMcpDsh } from '../../../commands/create/generated-mcp-install.js'
@@ -143,6 +144,7 @@ async function alternateMcpEntries(plan: InstallPlan, options: InstallOptions, c
 /** Resolve an immutable, reviewable installation plan without changing local state. */
 export async function planInstall(input: string, options: InstallOptions = {}): Promise<InstallPlan> {
   if (input.startsWith('dsh-native:')) throw new Error('DSH 原生 Entry 复用运行时实例，请通过 metaharness generate/edit 选择，再 assemble；无需单独安装')
+  if (input.startsWith('user-cli:')) return planGeneratedPython(input, options)
   if (input.startsWith('user-skill:')) return planGeneratedSkill(input, options)
   if (input.startsWith('user-plugin:')) return planGeneratedPlugin(input, options)
   if (input.startsWith('user-mcp:')) return planGeneratedMcp(input, options)
@@ -2048,6 +2050,11 @@ async function prepareGithubCargoCli(plan: InstallPlan, options: InstallOptions)
 async function installCliPrepared(plan: InstallPlan, options: InstallOptions, persist: (target: string) => Promise<void>): Promise<string> {
   const activate = (target: string, launch?: {command: string; args: string[]}, disablePythonBytecode = false) =>
     activateCli(plan, target, options, () => persist(target), launch, disablePythonBytecode)
+  if (plan.details.providerKind === 'generated-python') {
+    const {target,command,args}=await prepareGeneratedPython(plan,options)
+    await activate(target,{command,args},true)
+    return target
+  }
   if (plan.details.providerKind === 'github-npm') {
     const prepared = await prepareGithubNpmMcp(plan, options)
     const target = prepared.args.at(-1)
@@ -2319,7 +2326,7 @@ async function installComponentPrepared(input: string, options: InstallOptions =
   installExecution.getStore()!.plan = plan
   if (missingRequiredEnv.length > 0) plan = { ...plan, installability: 'configure' }
   if (options.dryRun === true) return { status: 'planned', plan }
-  if (missingRequiredEnv.length > 0) return { status: 'configure', plan, envRefs: missingRequiredEnv, error: `installation requires configuration: ${missingRequiredEnv.join(', ')}` }
+  if (missingRequiredEnv.length > 0) return { status: 'configure', plan, envRefs: missingRequiredEnv, missingRequiredEnvRefs: missingRequiredEnv, error: `installation requires configuration: ${missingRequiredEnv.join(', ')}` }
   if (plan.installability === 'configure') {
     const packagePath = await installConfiguredSourcePackage(plan, options)
     const envRefs = [...(plan.details.envRefs ?? []), ...(plan.details.requiredHeaders ?? []), ...(plan.details.requiredQueryParameters ?? [])]

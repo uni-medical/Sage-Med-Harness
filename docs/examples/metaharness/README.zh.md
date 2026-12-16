@@ -55,24 +55,42 @@ node docs/examples/metaharness/benchmark.mjs \
 
 ## PDF 批量生成与验证
 
-`paper-batch.mjs` 逐篇调用 `create draft` 和 `create build`。输入为下载清单，包含 `items[].number/name/artifact`，其中 `artifact` 必须有 PDF 路径、SHA-256 和页数。模型与密钥环境变量沿用 `metaharness setup` 配置。
+[批处理流程图](../../../tests/paper2component/logic/diagrams/04-batch/paper-batch.svg) · [四个终点与恢复方法](../../../tests/paper2component/logic/04-termination-points.md) · [安装与验收回归](../../../tests/install/README.md)
+
+首次使用新版批处理时请新建输出目录。旧版插件批次缺少自动分流、逐项检查和审阅记录，不能用作续跑断点。
+
+先用 `metaharness setup` 配置 DSH 的运行目录、具名 Profile、模型和密钥环境变量名。在当前进程提供密钥。准备 `pdfinfo` 和 `pdftotext`。仅使用允许处理的公开材料和合成输入。批量生成会调用模型，并在本机 DSH 运行适用的 Skill 用例。
+
+输入清单包含 `items` 数组。每篇的 `number` 为唯一非负整数，`name` 用于说明来源。`artifact` 示例为 `{"format":"pdf","path":"papers/example.pdf","sha256":"完整的64位小写摘要","pages":8}`。相对路径从清单目录解析。重复编号在派发前拒绝，单篇缺 PDF、摘要错误或页数不符会单独记录，其他论文继续。
+
+### 第一次运行
 
 ```bash
+pnpm run build
 node docs/examples/metaharness/paper-batch.mjs \
   --manifest "$PDF_MANIFEST" --out runs/paper-batch --stage generate --jobs 3
 node docs/examples/metaharness/paper-batch-report.mjs --out runs/paper-batch
+```
 
-# 审阅 summary.json 后，将采纳的草稿写入 approved.json：
-# [{"number":1,"draftId":"a-...","digest":"当前 review.digest"}]
+1. **生成并准备检查。** 每篇直接运行 `create draft --from PDF --type auto`。按目标复用已有入口、生成 CLI、Skill 或插件。批量路径使用单篇 CLI 的提取、规划和审阅规则。
+2. **核对验收依据。** 新建插件和 Skill 逐项准备独立脚本。无工具绑定的 Skill 还会使用 `--cases FILE --paper-cases --repair --repair-rounds 10`。按功能 ID、原文与 4-01 两份合成输入制定可区分的断言，DSH 加载实际正文执行，本地核对结果。原文不足时保留原因。发生修订时重新读取子稿，审批绑定最终摘要。绑定工具的 Skill 检查加载与必需接口，CLI 和复用项沿用各自的验收流程。
+3. **审阅后采纳。** 先核对 `summary.json` 中的 `documents`、每篇的 `generate.output.json`、`generate.json` 和 `checks/` 下的用例及脚本。从 `reviewQueue` 中逐项选择已审阅的对象，原样放入 `approved.json` 的 JSON 数组，每项包含 `number`、`draftId`、`digest`、`checksSha256`。检查清单、脚本、用例或草稿变化都会阻止原审批继续使用。未选择的草稿不登记。
+4. **串行验收。** 执行下列命令。共享库存由一个写入进程操作。`create build` 带已核实的逐项检查、`--defer-unchecked --repair --repair-rounds 10`。独立检查未通过的目标暂缓登记，其他目标仍可验收。每项每次命令最多实际重验 10 次，沿用原有提案和独立勘误限制。
+
+```bash
 node docs/examples/metaharness/paper-batch.mjs \
   --manifest "$PDF_MANIFEST" --out runs/paper-batch --stage validate \
   --approved runs/paper-batch/approved.json --jobs 1
-node docs/examples/metaharness/paper-batch-report.mjs --out runs/paper-batch
 ```
 
-已结束的记录默认跳过；修复原因后加 `--retry-failed yes` 重试。验证阶段串行写入共享 Inventory。真实 DSH 加载与测试通过后才成为 Formal，失败项保留为 Candidate，报告不把“已登记”当作“可用”。
+### 断点、限流与统计
 
-采纳后可用 `sagemed-cli metaharness check --scope entry --id ID --checks FILE` 补独立检查。检查文件必须导出 `runtimeCheck(ctx, assert, {entryId, role})` 与 `integrationCheck(ctx, assert, {entryId, role, runTask})` ，分别验证真实宿主行为与完整 Agent 回合中的组件作用。
+- 同一输出目录绑定清单摘要、库存和模型设置，使用单写入锁。变更输入或更换配置时使用新目录。中断后重跑原命令。已结束项默认跳过，增加 `--retry-failed yes` 重试当前阶段标记 `retryable=true` 的记录。准备检查失败时重新运行 `generate`，保留成功脚本和固定用例。补齐运行资源后重跑 `validate`。若摘要改变，先审阅再更新批准项。纯功能缺口需补充材料或修订，反复安装无法补齐。
+- 生成并发为 1–4，默认为 3。该批子进程共享 `quota.json`。收到 429 时按等待窗口暂停新请求，降低并发，连续成功后逐步恢复。可选 `--token-budget N` 约束同一目录内累计已报告的输入与输出 Token。达到预算后暂停新请求和未派发项。调高预算并带 `--retry-failed yes` 恢复，`0` 取消上限。在途请求可能超出预算，缺少服务端用量的调用和外部工具费用不在统计内。
+- 记录自动汇总到 `summary.json`，可随时用 `paper-batch-report.mjs --out DIR` 重算。`endpoints` 统计 E01 未产出组件、E02 全部候选、E03 部分交付、E04 完整交付。等待首次验收时 `endpoint=null`。`notStarted`、`unfinished`、`errors` 是调度统计，错误数可能与结果重叠。单篇处理异常或预算耗尽时批命令退出码为 2。
+- `componentCounts` 只含 `candidate / formal`。`byType` 统计新建和复用次数，`uniqueGenerated` 和 `uniqueFormalGenerated` 按新建入口 ID 去重。`coverage.formalPrimary / coverage.total` 衡量有通过主项的功能占比，辅助项不计入分子。`tasks` 分列可实跑、已执行、通过用例的 Skill 数。工程验收和合成用例均不能证明论文结论或临床效果。
+
+成功生成图谱材料时，每篇目录保存 `graph-<digest>.json`。`summary.json` 的 `graphs` 分别统计快照数、可送审数和准备失败数。CLI 输出前校验[图谱 Schema](../../schemas/paper-graph.schema.json)与快照内容摘要，报告读取时重复校验并核对草稿 ID 与审阅摘要。Python 源码入口的 `nodes[].pythonProject` 列出路径、逐文件摘要和缺失模块。快照可包含源码，保存在本地供复核。
 
 ## create 自动修复 Demo
 

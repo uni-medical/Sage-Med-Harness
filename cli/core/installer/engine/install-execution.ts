@@ -265,7 +265,7 @@ export interface BuildEntryInstallOptionsInput {
     noUserPath?: boolean | undefined
     allowUnreviewed?: boolean | undefined
   } | undefined
-  generatedOptions?: Partial<Pick<InstallOptions, 'type' | 'generatedSkillArtifact' | 'generatedPluginArtifact' | 'generatedMcpArtifact'>> | undefined
+  generatedOptions?: Partial<Pick<InstallOptions, 'type' | 'generatedPythonArtifact' | 'generatedSkillArtifact' | 'generatedPluginArtifact' | 'generatedMcpArtifact'>> | undefined
   generatedEntry?: boolean | undefined
   userOverrideTrust?: EntryTrust | undefined
   entryTrustOverride?: EntryTrust | undefined
@@ -506,7 +506,7 @@ export async function runStagedInstallAndVerify<TContract = undefined>(
 
   if (options.strictReceipt) {
     if (outcome.status === 'configure') {
-      const configureErr = new ConfigureRequiredError([])
+      const configureErr = new ConfigureRequiredError(outcome.missingRequiredEnvRefs ?? [])
       if (outcome.error) configureErr.message = outcome.error
       throw configureErr
     }

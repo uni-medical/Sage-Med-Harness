@@ -1,0 +1,40 @@
+---
+config:
+  theme: base
+  themeCSS: ".edgeLabel text { stroke: white !important; stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; }"
+  themeVariables:
+    fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+    fontSize: "16px"
+    lineColor: "#60748b"
+    edgeLabelBackground: "#ffffff"
+    primaryTextColor: "#20334b"
+  flowchart:
+    htmlLabels: false
+    curve: monotoneY
+    rankSpacing: 42
+    nodeSpacing: 32
+    wrappingWidth: 300
+    padding: 14
+---
+flowchart TB
+    Pin["固定 GitHub 提交<br/>只读检查打包清单与源码"] --> Select["选择入口<br/>优先已有命令，也可指定 .py 文件"]
+    Select -->|公开函数或脚本| Collect["按导入关系收集本地模块<br/>保留包结构和文件摘要"]
+    Select -->|已有命令| CLI["绑定已声明的命令和版本"]
+    Collect --> Review["审阅源码、依赖和副作用<br/>确认草稿摘要"]
+    CLI --> Review
+    Review --> Verify["共用 install verify 的检查流程<br/>安装与启动，按需追加独立检查"]
+    Verify -->|通过| Formal["formal<br/>单项验收通过"]
+    Verify -->|未通过| Candidate["candidate<br/>保留缺口和失败原因"]
+    Candidate -.->|补齐源码后重新审阅| Pin
+    Candidate -.->|补齐依赖后重验| Verify
+    Formal --> Graph["校验图谱快照的 Schema 与摘要<br/>分别记录单项资格和本次组合结果"]
+    Candidate --> Graph
+    classDef scan fill:#e6f0ff,stroke:#3774bb,color:#17375c
+    classDef check fill:#e4f6f1,stroke:#13816b,color:#10483f
+    classDef wait fill:#ffefb2,stroke:#ae7600,color:#604000
+    classDef evidence fill:#163d5a,stroke:#163d5a,color:#ffffff
+    class Pin,Select,Collect,CLI scan
+    class Review,Verify,Formal check
+    class Candidate wait
+    class Graph evidence
+    linkStyle 8,9 stroke:#854bbd,stroke-width:2px

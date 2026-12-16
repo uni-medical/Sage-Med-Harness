@@ -59,6 +59,8 @@ flowchart LR
 - **发现与理解**：`search` 在 Formal Entry 上做多通道检索（任务相关度、能力词法、名称标签、本体分面与关系邻居），并绑定 `entry-index.json`、`entries.jsonl` 与 `graph/capabilities/index.json` 的摘要。`inspect` 展示接口、配置、来源材料与证据。`neighbors` 读取 `graph/relations/` 与能力图，区分依赖、上下游、替代与互补。
 - **安装、准入与循环修复（统一 `sagemed-cli install` 命令面 + 三阶段 `Install & Verify` 引擎）**：用户侧命令面统一收敛至 `sagemed-cli install`（含直接安装、`--checks FILE` Stage 3 契约校验、`install verify` 通吃官方目录 Entry 与 `user/added/*` 的三阶段验证，以及 `install repair` / `--repair` 本地双层回执循环修复），并与 `create build`（`user-entry-install-check.ts`）统一调用 `cli/core/installer/engine/install-execution.ts` 的 `runStagedInstallAndVerify`（Stage 1 制品固定、凭据解耦与隔离沙箱 → Stage 2 激活/启动探测、MCP 工具暴露核验与磁盘 schema-v2 回执 SHA-256 绑定 → Stage 3 可选 `contractCheck` 独立宿主行为与 Agent 集成回合，始终保持 `stages.business` 为 `unverified`）。日常 `install` 默认走健康系统层优先、用户本地覆写（`install-overrides.json`）回退，对瞬时网络抖动免误降级，对确定性失败在用户文件中自动降级为 `candidate` 并支持免 `--allow-unreviewed` 重试自愈或经 `sagemed-cli install repair run <ENTRY_ID>` 修复回填（官方文件保持只读，仅维护者可经 `sagemed-cli-dev repair sync-official <ENTRY_ID> --apply` 回写官方策略）。`uninstall` 仅依据回执移除受管资产。具体组件的固定版本与运行时适配细节见 [组件安装适配说明](../domain_resources/install/NOTES.zh.md)。
 - **创造组件**：`create` 统一承接需求调研、本地文档、开放全文与 GitHub 仓库（参考权威流程规范 [tests/paper2component/logic/README.md](../tests/paper2component/logic/README.md)），先登记为 Candidate；经统一 `Install & Verify` 流水线（`cli` 通过 Stage 1–2，`skill` / 本地 `mcp` / `dsh-plugin` 通过 Stage 1–3）验收通过后晋级 Formal。
+- **Python 仓库接入**　先查固定提交已声明的命令。使用源码入口时，[只读扫描器](../cli/commands/create/paper2plugin/python-project.ts)沿静态导入收集同一提交的模块，按入口记录路径、逐文件摘要和源码缺口。[Python 适配器](../cli/commands/create/generated-python-install.ts)负责核对源码、准备命令和启动探测。`create build`、`install verify` 和 `install repair` 共用前述安装验收引擎。扫描不执行上游代码，审阅后的启动验收会执行代码。
+- **图谱交接**　`create build` 和 `create review --graph` 输出[图谱快照](schemas/paper-graph.schema.json)，保留接口、能力、关系、单项安装回执与本轮联合验收结果。输出和批处理读取时[校验结构与摘要](../cli/core/graph/paper-graph-schema.ts)。快照交由维护者复核，正式目录、QA 策略与图谱的发布另行进行。
 - **Meta Harness**：`metaharness` 以单份声明描述环境与机制组件，支持 `generate` / `assemble` / `run` / `check` / `edit`；`metaharness check` 在临时 Profile 中做试跑校验，每条试跑链最多五轮。
 - **质量评估**：`evaluate` 校验 `integrations/qc-kit/release.json` 固定的评估引擎摘要，围绕六维生成带理由和证据的质量卡。
 
@@ -67,6 +69,7 @@ flowchart LR
 - 所有上游来源固定至完整不可变 revision；分支与 tag 不作为目录身份。
 - `sagemed-cli-dev catalog validate` 同时校验 `domain_resources/install/specs/`、编译索引、`domain_resources/entry-index.json` 及 `domain_resources/policies/entry-qa-policy.json`（确认全部 Formal Entry 均具备当前有效的 `eligible: true` QA 记录）。
 - 目录与 QA 按固定来源和组件身份一一对应。去重时在固定版本下比较完整 Skill 目录和解析后的调用声明。正文、配套文件、可执行位、工具权限、输入输出或调用限制有差异的版本应保留独立 ID 及各自的 QA。市场按目录中保留的 ID 展示版本，不能仅凭同仓库和同名目录合并。
+- [支持策略](./schemas/entry-support.schema.json)校验 `domain_resources/policies/dev/overrides.json` 的 `support` 对象。目录与语义行的配置和安装观察统一引用 `domain_resources/policies/dev/evidence/` 下的 `configuration/` 和 `installations/`。安装回执位于 `installations/evidence/`。更换引用时同步校验记录摘要、目录、语义清单和图谱绑定，保留原始观测事实。核对命令见[证据路径测试](../cli/tests/test-entry-support.mjs)。
 - 来源审阅、安装验证、运行时验证与科学有效性相互独立，只记录实际完成的状态。
 - 目录条目不包含任意 shell 命令；所有路径解析拒绝符号链接与根目录逃逸；关键数据与证据文件通过 SHA-256 与规范化快照摘要绑定。
 - 配置证明只确认 Profile 中出现了所需组件，不构成安全隔离，也不宣称临床有效性。

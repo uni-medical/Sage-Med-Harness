@@ -121,6 +121,24 @@ Continue using the current draft ID and review digest. For paper plugins, pass `
 
 </details>
 
+### Create a CLI from Python source
+
+```bash
+sagemed-cli create draft "function_name" --type cli --from "https://github.com/OWNER/REPO/blob/COMMIT/path/tools.py"
+sagemed-cli create review --draft "$DRAFT"
+sagemed-cli create build --draft "$DRAFT" --accept "$DIGEST"
+sagemed-cli create review --draft "$DRAFT" --graph
+```
+
+Replace `COMMIT` with a full 40-character commit hash. A repository URL prioritizes declared commands. If none are declared, both `--type auto` and `--type cli` can select public synchronous functions or scripts with an `argparse` main guard. A pinned `.py` URL narrows the entry search to one file. Discovery reads source only. It follows static imports within the same commit, including common `src/` layouts, relative imports and package initializers.
+
+Builds and `install verify` share the installation and startup checks. Review all files, dependencies and side effects first. Startup executes the entry and its imports. Pass named arguments as `--json '{"x":4}'` or use `--json -` for stdin. Scripts retain their own arguments. Each invocation checks the source hashes. Verify task outputs separately.
+
+- Provide Python 3 and any external dependencies locally. Check dynamic imports, native extensions, models and services separately. If missing local dependencies kept the entry at `candidate`, supply them and run `sagemed-cli install verify "$ENTRY_ID"`.
+- If `graph.nodes[].pythonProject.missing` lists repository files, read the complete source again and review a new draft. Each entry has its own source manifest so unrelated entries can proceed.
+
+The [graph snapshot](schemas/paper-graph.schema.json) records the entry path, SHA-256 for each file, interfaces, individual installation status (`installationStatus`) and availability in this composition (`runStatus`). The CLI validates the schema and digest before returning a snapshot. `graph.readyForReview` indicates eligibility for review. Publication requires separate approval.
+
 ### Create several components from one source
 
 To derive the task directly from the paper, run `sagemed-cli create draft --type auto --from method.pdf`. The planner identifies the method’s inputs, operations, prerequisites, observable results and source passages. Catalog lookup and proposal writing stay internal. Add a task such as `"Score existing traces only"` to limit the scope.
@@ -129,9 +147,18 @@ Use `create draft "task" --type auto --from method.md` to extract requirements a
 
 Review `routingPlan.items` and `outcomes`. Run `create checks --draft ID --target TARGET --out checks.mjs` for each new Skill or plugin. With multiple targets, omitting `--target` makes `--out` a directory. Review the generated checks, then append the returned `buildArgs` to `create build --draft ID --accept DIGEST`. Use `create revise --draft ID --target TARGET --feedback "change"` to create a child draft and recheck required dependents.
 
-Read `components[].status` for each generated artifact or selected catalog entry. The CLI no longer returns a top-level `status`. A component starts in `draft`. Registration moves it to `candidate`. Passing the required engineering checks, including any applicable joint checks, makes it `formal`. Verified reuse can move directly to `formal`. For `blocked`, read that component's `reason`. A missing prerequisite or conflict affects the target and its required dependents. Optional references do not propagate a block.
+Each generated artifact or selected catalog entry starts as `candidate` in `components[].status`. Use `reason` and `nextActions` to distinguish pending review, missing resources, retries and revisions. Only confirmation registers a new entry. A component becomes `formal` after its checks, required dependencies and applicable joint checks pass. A failed recheck returns it to `candidate` for this combination. Use `revisionTarget` to locate the component that needs a change. Optional references do not affect the caller's status.
 
-`componentCounts` groups components by state. `readyCount / totalCount` counts usable components against actual components. For example, if one plugin passes and a second fails to generate, progress is 1/1 and `ready=false`. Inspect `generation`, `outcomes` and `routingPlan.pending` for missing work. `completed` indicates registration. `ready` requires complete delivery. Only `usableEntryIds` are available for this combination. Verify task results separately from engineering checks.
+`componentCounts` contains only `candidate` and `formal`. `readyCount / totalCount` counts usable components against actual components. For example, if one plugin passes and a second fails to generate, progress is 1/1 and `ready=false`. Inspect `generation`, `outcomes` and `routingPlan.pending` for missing work. `completed` indicates registration. `ready` requires complete delivery. Only `usableEntryIds` are available for this combination. Verify task results separately from engineering checks.
+
+The `create` result has an `endpoint` for the whole attempt. It remains `null` while components await review or initial verification. Standalone `install` receipts describe individual entries.
+
+| Code | Result | What to check |
+|---|---|---|
+| E01 | No component | No artifact or reused entry ID. Skip installation. Check source and planning errors or, if a plan exists, generation gaps. |
+| E02 | All candidates | Checks, registration or admission stopped with components present and none formal. Inspect the recorded reasons. |
+| E03 | Partial delivery | At least one component is formal and `ready=false`. Check unmet requirements even if every available component passed. |
+| E04 | Complete delivery | `ready=true`. Report usable IDs and the scope of verification. |
 
 **One paper can yield multiple component types.** `--type auto` groups steps by independently verifiable result. When steps are combined, `routingPlan.needs[].parts` retains their individual criteria and citations. For each function the CLI records suitable references and reasons for CLI, MCP, Skill and DSH Plugin in `routingPlan.typeAssessments`. MCP is reuse-only. The plan assigns each deliverable to one `primaryId`. Other participating targets in `supportIds` contribute distinct work through explicit dependencies. See `routingPlan.items` for the selected components. Alternatives do not add lifecycle states.
 
@@ -140,6 +167,8 @@ Read `components[].status` for each generated artifact or selected catalog entry
 **Model choice in papers.** For LLM-as-judge tasks with supplied text and a rubric, the current DSH profile model (such as DeepSeek) scores the inputs directly. Preserve the dimensions, scale, criteria, aggregation and output format. Scores can differ from the paper. Keep explicit model requirements, exact replication requests and the identity of models under evaluation. Check dependencies on specialized weights, embeddings, raw probabilities, session isolation, human raters and external tools separately.
 
 Skill declarations for external tools must match their `toolRefs`. The CLI flags network or subprocess declarations without bindings. Before writing test cases, the model checks for missing required operations against the source and the available tools. A missing prerequisite must include a verifiable quotation. For previous drafts it keeps the installation records and excludes the affected workflows and their required dependents from `usableEntryIds`. The CLI lists each unmet function once in `routingPlan.pending` when the primary target is skipped, fails to generate, or lacks a required tool or dependency. When new evidence becomes available, follow `draft-with-sources` and provide the original and additional sources with repeated `--from` options. The supporting tools can pass while `ready` remains false. Check `next` for the target and missing prerequisites before revising. Test real task results separately from installation and host loading.
+
+**Prepare test cases from the paper.** For an automatically generated Skill without tool bindings, run `sagemed-cli create checks --draft ID --target TARGET --cases cases.json --paper-cases --out checks.mjs --repair --repair-rounds 10`. The CLI creates a new case file from the paper requirements and two inputs. Omit `--paper-cases` to reuse that file on later runs. The [PDF batch runner](./examples/metaharness/README.md#batch-pdf-generation--verification) prepares these cases by default. Review the final draft and its checks before serial admission.
 
 **Optional live Skill test.** For a self-contained Skill generated by `--type auto`, run `sagemed-cli create checks --draft ID --cases cases.json --out checks.mjs`. Use `--target ID` to select one Skill. For example, a missing-field counter could use this file.
 

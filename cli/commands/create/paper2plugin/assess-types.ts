@@ -2,10 +2,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Ajv2020} from 'ajv/dist/2020.js'
-import {assessmentRules, section} from './planning-prompts.js'
 import type {ProposalItem, RoutingContext, Target} from './routing.js'
 
-const types = ['cli', 'mcp', 'skill', 'dsh-plugin'] as const
+export const types = ['cli', 'mcp', 'skill', 'dsh-plugin'] as const
 type Option = {reuseRefs: string[]; newRefs: string[]; reason: string}
 export type TypeAssessment = {functionId: string} & Record<ProposalItem['type'], Option>
 export type AssignedTypes = TypeAssessment & {primaryId: string | null; supportIds: string[]}
@@ -14,23 +13,8 @@ const schema = JSON.parse(readFileSync(new URL('../../../../docs/schemas/compone
 const ajv = new Ajv2020({strictTypes: false, ownProperties: true})
 const validate = ajv.compile<{typeAssessments: TypeAssessment[]}>(schema)
 
-function availableRefs(type: ProposalItem['type'], candidates: RoutingContext['candidates']) {
+export function availableRefs(type: ProposalItem['type'], candidates: RoutingContext['candidates']) {
   return candidates.filter(c => c.type === type && (type !== 'mcp' || c.tool) && (type !== 'cli' || c.bin)).map(c => c.ref)
-}
-
-export function assessmentPrompt({needs, candidates, bins}: RoutingContext, materials: unknown = [], request: unknown = {}) {
-  const references = Object.fromEntries(types.map(type => [type, availableRefs(type,candidates)]))
-  // A grouped part is evidence here, never a second row to assess.
-  const functions = needs.map(({parts, ...need}) => ({
-    ...need, supplementaryEvidence:[...(need.supplementaryEvidence ?? []),
-      ...(parts ?? []).slice(1).flatMap(part=>[part.evidence,...(part.supplementaryEvidence ?? [])])]
-  }))
-  const functionIds = functions.map(n=>n.id)
-  const visible = candidates.map(c=>({...c,matches:c.matches.filter(id=>functionIds.includes(id))}))
-  return [section('request',request), section('materials',{materials}), section('needs',{functionIds,needs:functions}),
-    section('catalog_candidates',{candidates:visible, availableCatalogRefs:references}),
-    section('repo_bins',{bins, availableBinRefs:bins.map(b=>b.ref)}), assessmentRules,
-    '只为以下 ' + functionIds.length + ' 个功能各填一行，按顺序原样复制 functionId ' + JSON.stringify(functionIds)].join('\n\n')
 }
 
 export function readTypeAssessments(raw: unknown, {needs, candidates, bins}: RoutingContext): TypeAssessment[] {
@@ -72,6 +56,43 @@ export function readTypeAssessments(raw: unknown, {needs, candidates, bins}: Rou
   })
 }
 
+// Keep only unambiguous, independently validated rows within this request.
+// A malformed envelope or foreign ID cannot be safely attributed to a need.
+export function assessmentBatch(context: RoutingContext) {
+  const accepted = new Map<string, TypeAssessment>()
+  const remaining = () => context.needs.filter(n => !accepted.has(n.id))
+  function read(raw: Record<string, unknown>) {
+    const needs = remaining()
+    const rows = raw.typeAssessments
+    if (Object.keys(raw).length !== 1 || !Array.isArray(rows) || rows.length > schema.properties.typeAssessments.maxItems ||
+        rows.some(row => !needs.some(n => n.id === row?.functionId))) {
+      return readTypeAssessments(raw, {...context, needs})
+    }
+    const problems: string[] = []
+    for (const need of needs) {
+      const matches = rows.filter(row => row.functionId === need.id)
+      if (matches.length !== 1) {
+        problems.push(need.id + (matches.length ? ' 重复' : ' 缺失'))
+        continue
+      }
+      try {
+        const [row] = readTypeAssessments({typeAssessments:matches}, {...context, needs:[need]})
+        accepted.set(need.id, row!)
+      } catch (error) {
+        if (!(error instanceof assert.AssertionError)) throw error
+        problems.push(need.id + ' ' + error.message)
+      }
+    }
+    assert(!problems.length, '仅补交本次 <needs> 中的功能。' + problems.join('。'))
+    return readTypeAssessments({typeAssessments:[...accepted.values()]}, context)
+  }
+  return {remaining, read}
+}
+
+export function hasAssessedChoice(row: TypeAssessment) {
+  return types.some(type => row[type].reuseRefs.length > 0 || row[type].newRefs.length > 0)
+}
+
 // Repository commands already exist upstream. Their local entry still has to be generated.
 export function planChoices(rows: TypeAssessment[], {bins,candidates}: RoutingContext) {
   return rows.map(row => ({
@@ -88,8 +109,21 @@ export function planChoices(rows: TypeAssessment[], {bins,candidates}: RoutingCo
 
 // Absence of an eligible choice is known before the model writes a proposal.
 export function choiceCoverage(choices: ReturnType<typeof planChoices>) {
-  return {targetFunctionIds:choices.map(row=>row.functionId),
+  return {targetFunctionIds:choices.filter(row=>row.choices.length).map(row=>row.functionId),
     skipOnly:choices.filter(row=>!row.choices.length).map(row=>row.functionId)}
+}
+
+// Keep catalog IDs stable. A peer or an unrelated search hit cannot extend the menu.
+export function proposalScope(rows: TypeAssessment[], context: RoutingContext, selected?: Target) {
+  const menu = planChoices(rows,context).filter(row=>!selected || selected.functionIds.includes(row.functionId))
+  const coverage = choiceCoverage(menu)
+  const ids = new Set(coverage.targetFunctionIds)
+  const choices = menu.filter(row=>ids.has(row.functionId))
+  const refs = new Set(choices.flatMap(row=>row.choices.map(c=>c.reuseRef ?? c.binRef)))
+  return {coverage, choices, needs:context.needs.filter(n=>ids.has(n.id)),
+    typeAssessments:rows.filter(row=>ids.has(row.functionId)),
+    candidates:context.candidates.filter(c=>refs.has(c.ref)).map(c=>({...c,matches:c.matches.filter(id=>ids.has(id))})),
+    bins:context.bins.filter(b=>refs.has(b.ref))}
 }
 
 function selectedRef(item: Target) {

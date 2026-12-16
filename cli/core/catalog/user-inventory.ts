@@ -14,8 +14,10 @@ import {assertIntakePath, readIntakeFile, withIntakeFileLock, entryWriterWaitMs}
 import {PACKAGE_ROOT} from '../shared/paths.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
 import {parseCapabilityRegistry, type CapabilityRegistry, type CapabilityRecord, type CapabilityRelation} from '../graph/capability-registry.js'
+import {readRequiredResources} from './required-resources.js'
 import {parseCatalogUnitEntry, type CatalogUnitEntry} from './entry-index.js'
 import {my_logger} from '../shared/my-logger.js'
+import {pythonArtifact, pythonSource} from '../../commands/create/generated-python-install.js'
 import {generatedSkillArtifact, generatedSkillSource} from '../../commands/create/generated-skill-install.js'
 import {generatedPluginArtifact, generatedPluginSource} from '../../commands/create/generated-plugin-install.js'
 import {generatedMcpArtifact, generatedMcpSource} from '../../commands/create/generated-mcp-install.js'
@@ -134,6 +136,7 @@ function relations(raw: unknown, registry: CapabilityRegistry | undefined): User
 /** 数据：用户文件或生产 API 记录；算法：保留原文，以独立命名空间生成 Candidate，只有真实固定来源允许携带安装定义。 */
 function normalize(raw: unknown, origin: UserEntry['origin'], registry?: CapabilityRegistry, input?: unknown): UserEntry {
   const wrapper = object(raw, 'user Entry'), source = object(wrapper.entry ?? wrapper, 'user Entry body')
+  readRequiredResources(source.requiredResources)
   const type = source.type === 'mcp-tool' ? 'mcp' : String(source.type); assert(['mcp', 'cli', 'skill', 'dsh-plugin'].includes(type), 'invalid user Entry type')
   const stableId = text(source.stable_id ?? source.id, 'stable Entry ID', 1200), id = userEntryId(type, stableId)
   const existing = registry?.implementations.find(entry => entry.id === id)
@@ -155,6 +158,11 @@ function normalize(raw: unknown, origin: UserEntry['origin'], registry?: Capabil
     source: pinned ? {repository: 'https://github.com/' + repository, revision: rawSource.revision as string} : {repository: 'user-inventory:' + snapshotDigest(stableId).slice(0, 24), revision: version},
     evidence: [], categories: tags, trust: 'candidate', componentId: catalog?.componentId ?? 'user:' + snapshotDigest(stableId).slice(0, 24), sourceName: catalog?.sourceName ?? name,
     ...(catalog?.selection === undefined ? {} : {selection: catalog.selection}), ...(catalog?.install ? {install: catalog.install} : {}), ...(type === 'mcp' ? {mcpInventory: catalog?.mcpInventory ?? {mode: 'generic' as const, adapter: 'user-declaration', completeness: 'lower-bound' as const}} : {})}
+  if (type==='cli' && stableId.startsWith('paper-python:')) {
+    assert(pinned && !catalog,'Python adapter must use a pinned file and no catalog override')
+    entry.selection=name
+    pythonArtifact({id,version,entry,materials:captured})
+  }
   return {id, version, entry, ...body}
 }
 
@@ -168,7 +176,10 @@ function withInstallationCheck(row: UserEntry, check: UserInstallationCheck): Us
   const next = {...row, installationCheck: check, entry: structuredClone(row.entry)}
   if (check.status === 'passed') {
     assert(check.source && check.installationId && /^(?:skill|mcp|cli|dsh-plugin)-[a-f0-9]{24}$/.test(check.installationId) && check.installedPath, 'successful check requires a real installation receipt')
-    if (check.source.startsWith('user-skill:')) {
+    if (check.source.startsWith('user-cli:')) {
+      assert(row.stableId.startsWith('paper-python:') && check.source===pythonSource(pythonArtifact(row)),'Python adapter identity changed')
+      next.entry.install={source:check.source, installability:'ready', verification:'source-reviewed',requiresAllowUnreviewed:true}
+    } else if (check.source.startsWith('user-skill:')) {
       assert(check.source === generatedSkillSource(generatedSkillArtifact(row)), 'installation check differs from generated Skill materials')
       next.entry.install = {source: check.source, installability: 'ready', verification: 'source-reviewed', requiresAllowUnreviewed: true}
     } else if (check.source.startsWith('user-plugin:')) {
@@ -178,6 +189,10 @@ function withInstallationCheck(row: UserEntry, check: UserInstallationCheck): Us
       assert(check.source===generatedMcpSource(generatedMcpArtifact(row)),'installation check differs from generated MCP materials')
       next.entry.install = {source: check.source, installability: 'ready', verification: 'source-reviewed', requiresAllowUnreviewed: true}
     } else assert(row.entry.install?.source === check.source, 'installation check differs from Entry install target')
+    const refs = readRequiredResources(row.raw.requiredResources).filter(r => r.required).map(r => r.configRef)
+    if (refs.length && next.entry.install) {
+      next.entry.install.requiredEnvRefs = [...new Set([...next.entry.install.requiredEnvRefs ?? [], ...refs])]
+    }
     next.entry.trust = 'formal'
   }
   return next

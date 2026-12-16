@@ -244,10 +244,11 @@ test('Stage 2 & Stage 3: disk receipt SHA-256 attestation, MCP tool assertion, s
         onOutcome: o => { capturedConfigureOutcome = o },
         services: {
           plan: async () => planObj,
-          install: async () => ({ status: 'configure', plan: planObj, error: 'REMOTE_MCP_URL is required' }),
+          install: async () => ({ status: 'configure', plan: planObj, envRefs: ['REMOTE_MCP_URL', 'OPTIONAL_SETTING'],
+            missingRequiredEnvRefs: ['REMOTE_MCP_URL'], error: 'REMOTE_MCP_URL is required' }),
         },
       }),
-      err => err instanceof ConfigureRequiredError,
+      err => err instanceof ConfigureRequiredError && err.envRefs.length === 1 && err.envRefs[0] === 'REMOTE_MCP_URL',
     )
     assert.equal(capturedConfigureOutcome?.status, 'configure')
 
@@ -336,6 +337,10 @@ test('Unified sagemed-cli install surface: install, install verify, install repa
     const repairFlagJson = JSON.parse(repairFlagRes.stdout)
     assert.equal(repairFlagJson.status, 'repaired-and-promoted')
     assert.equal(repairFlagJson.effectiveTrust, 'formal')
+    // Entry-level installation has no information about the rest of a creation plan.
+    for (const result of [verifyJson, statusJson, repairFlagJson]) {
+      assert.equal('endpoint' in result, false)
+    }
     assert.equal(repairFlagJson.roundResults[0].sandboxCleaned, true)
     assert.match(repairFlagJson.qa.receiptSha256, /^[a-f0-9]{64}$/)
 

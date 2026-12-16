@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper2Component · 目录安装与启动 QA 策略 v1（快照校验草案）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "records"
+  ],
+  "properties": {
+    "_locked": {
+      "type": "boolean"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "records": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/record"
+      }
+    }
+  },
+  "$defs": {
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stableId",
+        "status",
+        "observedAt",
+        "verificationMode",
+        "installation",
+        "startup",
+        "evidenceSha256",
+        "eligible"
+      ],
+      "properties": {
+        "stableId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^entry:[^\\r\\n]+$"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000\\r\\n]+$"
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verificationMode": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000\\r\\n]+$"
+        },
+        "installation": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000\\r\\n]+$"
+        },
+        "startup": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000\\r\\n]+$"
+        },
+        "evidenceSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "eligible": {
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "properties": {
+          "eligible": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "installed"
+          }
+        },
+        "anyOf": [
+          {
+            "properties": {
+              "verificationMode": {
+                "const": "startup"
+              },
+              "installation": {
+                "enum": [
+                  "passed",
+                  "not-applicable"
+                ]
+              },
+              "startup": {
+                "enum": [
+                  "passed",
+                  "not-applicable"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "verificationMode": {
+                "enum": [
+                  "startup",
+                  "installation"
+                ]
+              },
+              "installation": {
+                "const": "passed"
+              },
+              "startup": {
+                "const": "requires-credentials"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // LOCKED: false
 
+import type {GeneratedPythonArtifact} from '../../../commands/create/generated-python-install.js'
 import { type GeneratedSkillArtifact } from '../../../commands/create/generated-skill-install.js'
 import { type GeneratedPluginArtifact } from '../../../commands/create/generated-plugin-install.js'
 import { type GeneratedMcpArtifact } from '../../../commands/create/generated-mcp-install.js'
@@ -23,6 +24,7 @@ export interface InstallExecutionContext {
 
 export interface InstallOptions {
   /** Frozen generated Skill materials; enables installation in another Harness without sharing the source inventory. */
+  generatedPythonArtifact?: GeneratedPythonArtifact
   generatedSkillArtifact?: GeneratedSkillArtifact
   generatedPluginArtifact?: GeneratedPluginArtifact
   generatedMcpArtifact?: GeneratedMcpArtifact
@@ -202,6 +204,8 @@ export interface InstallPlanDetails {
 }
 
 export interface InstallOutcome {
+  /** Required settings rejected by the installer, excluding optional forwarded names. */
+  missingRequiredEnvRefs?: string[]
   stages?: InstallStageReport
   verificationEvidence?: RuntimeEvidenceRecord[]
   status: 'planned' | 'installed' | 'configure'

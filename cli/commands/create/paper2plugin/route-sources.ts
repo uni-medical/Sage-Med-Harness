@@ -1,11 +1,14 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
+import {missingResources, readRequiredResources, resourceFields, withServiceRefs, type RequiredResource} from '../../../core/catalog/required-resources.js'
+import {loadUserInventoryContents} from '../../../core/catalog/user-inventory.js'
 import {loadCliEntryIndex} from '../../../core/catalog/cli-inventory.js'
 import {snapshotDigest} from '../../../core/shared/snapshot-digest.js'
 import {loadSearchSnapshot, prepareSnapshotSearch} from '../../search/search-cli.js'
 import {publicMcpName} from '../../metaharness/participation.js'
 import {extractCandidateGitHubRepos, type PaperInput} from '../entry-add-paper.js'
-import {manifestPaths, repoCommands} from './repo-manifests.js'
+import {manifestPaths} from './repo-manifests.js'
+import {probeCommands} from './python-entries.js'
 import {probeGitHubRepoReadOnly} from './literature.js'
 import type {Candidate, Need, Bin} from './routing.js'
 
@@ -27,8 +30,8 @@ export function routeSources(input: PaperInput, candidates: Candidate[] = []) {
     const sourceRef = 'repo:' + (probeIndex + 1)
     const complete = manifestPaths.every(path => p.reads[path] && !['too-large', 'unavailable'].includes(p.reads[path]!))
     sources.set(sourceRef, [p.repository, p.revision, p.subdirectory, p.readme, ...Object.entries({...p.manifests,...p.samples}).flat(),
-      ...(!complete ? ['Incomplete manifest scan'] : [])].join('\n'))
-    if (p.revision && complete) for (const command of repoCommands(p.manifests)) {
+      ...(p.pythonScanIssue ? [p.pythonScanIssue] : []), ...(!complete ? ['Incomplete manifest scan'] : [])].join('\n'))
+    if (p.revision && complete) for (const command of probeCommands(p)) {
       const ref = 'bin:' + (++binIndex)
       if (command.paths.some(path => p.samples[path]?.trim())) bins.push({ref, sourceRef, probeIndex, command})
     }
@@ -51,6 +54,13 @@ export async function routeCatalog() {
   const entries = new Map(snapshot.entries.filter(e => e.searchable && e.trust === 'formal' && !e.planned).map(e => [e.id, e]))
   const index = new Map((await loadCliEntryIndex()).entries.map(e => [e.id, e]))
   const implementations = new Map(snapshot.registry?.implementations.map(i => [i.id, i]))
+  const userResources = new Map<string, RequiredResource[]>()
+  if (snapshot.registry?.implementations.some(i => i.userEntry)) {
+    for (const row of (await loadUserInventoryContents()).entries) {
+      if (row.version === implementations.get(row.id)?.userEntry?.version && row.raw.requiredResources)
+        userResources.set(row.id, readRequiredResources(row.raw.requiredResources))
+    }
+  }
   function read(entryId: string, ref: string, matches: string[]): Candidate | undefined {
     const e = entries.get(entryId), impl = implementations.get(entryId), catalog = index.get(entryId)
     if (!e || !impl || !catalog || e.availability.serviceAvailable === false || impl.source.revision !== catalog.source.revision ||
@@ -65,7 +75,7 @@ export async function routeCatalog() {
     return {entryId, ref, type: e.type, name: e.name, description: e.description.slice(0, 1600), componentId: impl.componentId,
       repository: impl.source.repository, version, role: e.harness?.role ?? null, ...(tool ? {tool} : {}), ...(bin ? {bin} : {}),
       digest: snapshotDigest({entry: e, version, componentId: impl.componentId, install: catalog.install ?? null, selection: impl.selection, name: name ?? null}),
-      envRefs: e.requiredEnvRefs ?? [], tasks: e.capabilities.slice(0, 4).map(({task, inputs, outputs}) => ({task, inputs, outputs})), matches}
+      ...resourceFields(userResources.get(entryId)), envRefs: e.requiredEnvRefs ?? [], tasks: e.capabilities.slice(0, 4).map(({task, inputs, outputs}) => ({task, inputs, outputs})), matches}
   }
   function search(query: string, needs: Need[], input: PaperInput) {
     const searchSnapshot = prepareSnapshotSearch(snapshot)
@@ -102,9 +112,19 @@ export async function routeCatalog() {
   }
   return {read, search, snapshotId: snapshot.snapshotId, assertCurrent: snapshot.assertCurrent}
 }
-export function checkReuse(current: Candidate | undefined, expected: Candidate) {
+export function catalogResources(candidate: Candidate) {
+  return withServiceRefs(candidate.requiredResources, candidate.envRefs)
+}
+
+export function checkReuseIdentity(current: Candidate | undefined, expected: Candidate) {
   assert(current && current.entryId === expected.entryId && current.version === expected.version && current.digest === expected.digest &&
     current.type === expected.type && current.tool === expected.tool && current.bin === expected.bin, '复用条目已变更或不再可用 ' + expected.entryId)
-  const missing = current.envRefs.filter(name => !process.env[name]?.trim())
+  const resources = catalogResources(current)
+  assert.deepEqual(resources, catalogResources(expected), '复用所需配置已变更 ' + expected.entryId)
+  return resources
+}
+
+export function checkReuse(current: Candidate | undefined, expected: Candidate) {
+  const missing = missingResources(checkReuseIdentity(current, expected))
   assert(!missing.length, '缺少配置 ' + missing.join(', '))
 }

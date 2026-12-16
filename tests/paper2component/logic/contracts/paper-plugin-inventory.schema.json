@@ -1,0 +1,413 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper2Component · 已发布论文机制清单 v1（快照校验草案）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_locked",
+    "schema_version",
+    "snapshot",
+    "counts",
+    "entries"
+  ],
+  "properties": {
+    "_locked": {
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": "dsh-med-paper-plugin-inventory-v1"
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "counting_unit",
+        "formal_inventory",
+        "formal_install_manifest",
+        "canonical_targets",
+        "source_lineage",
+        "paper_catalog"
+      ],
+      "properties": {
+        "kind": {
+          "const": "paper-plugin-metadata-export"
+        },
+        "counting_unit": {
+          "const": "paper-by-mechanism-role"
+        },
+        "formal_inventory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256",
+            "inventory_digest"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "inventory_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "formal_install_manifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "canonical_targets": {
+          "$ref": "#/$defs/external"
+        },
+        "source_lineage": {
+          "$ref": "#/$defs/external"
+        },
+        "paper_catalog": {
+          "$ref": "#/$defs/external"
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "papers",
+        "entries",
+        "by_type",
+        "by_role"
+      ],
+      "properties": {
+        "papers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_type": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dsh-plugin"
+          ],
+          "properties": {
+            "dsh-plugin": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "by_role": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orchestration",
+            "contextMemory",
+            "permissions",
+            "evaluationFeedback"
+          ],
+          "properties": {
+            "orchestration": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "contextMemory": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "permissions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "evaluationFeedback": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "external": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "storage",
+        "artifact",
+        "sha256"
+      ],
+      "properties": {
+        "storage": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000\\r\\n]+$"
+        },
+        "artifact": {
+          "type": "string",
+          "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "stable_id",
+        "entry_version",
+        "type",
+        "name",
+        "description",
+        "trust",
+        "source",
+        "locator",
+        "details",
+        "installation",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^dsh-plugin:user/added/[a-f0-9]{24}$"
+        },
+        "stable_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000\\r\\n]+$"
+        },
+        "entry_version": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "type": {
+          "const": "dsh-plugin"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "trust": {
+          "const": "formal"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "number",
+            "label",
+            "title",
+            "url",
+            "pdf_sha256"
+          ],
+          "properties": {
+            "kind": {
+              "const": "literature"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "pdf_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "locator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "definition_file",
+            "manifest"
+          ],
+          "properties": {
+            "definition_file": {
+              "type": "string",
+              "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+            },
+            "manifest": {
+              "type": "string",
+              "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+            }
+          }
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "harness"
+          ],
+          "properties": {
+            "harness": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role"
+              ],
+              "properties": {
+                "role": {
+                  "enum": [
+                    "orchestration",
+                    "contextMemory",
+                    "permissions",
+                    "evaluationFeedback"
+                  ]
+                },
+                "replaces": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^@deepseek-ai/dsh-[a-z0-9-]+$"
+                  },
+                  "minItems": 0,
+                  "maxItems": 3,
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        },
+        "installation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "source",
+            "artifact",
+            "artifact_sha256",
+            "artifact_digest",
+            "installability",
+            "requires_allow_unreviewed"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dsh-plugin"
+            },
+            "source": {
+              "type": "string",
+              "pattern": "^user-plugin:[a-f0-9]{24}@[a-f0-9]{64}$"
+            },
+            "artifact": {
+              "type": "string",
+              "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+            },
+            "artifact_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "artifact_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "installability": {
+              "const": "ready"
+            },
+            "requires_allow_unreviewed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "admission_version",
+            "status",
+            "checked_at",
+            "report",
+            "report_sha256",
+            "independent_policy",
+            "independent_policy_sha256",
+            "native_session_replay"
+          ],
+          "properties": {
+            "admission_version": {
+              "const": 2
+            },
+            "status": {
+              "const": "passed"
+            },
+            "checked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "report": {
+              "type": "string",
+              "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+            },
+            "report_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "independent_policy": {
+              "type": "string",
+              "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$"
+            },
+            "independent_policy_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "native_session_replay": {
+              "const": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

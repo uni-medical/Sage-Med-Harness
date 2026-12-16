@@ -1,4 +1,6 @@
 // LOCKED: false
+import {paperPrompts} from './prompt-text.js'
+import {section} from './prompt-section.js'
 import assert from 'node:assert/strict'
 import {DOMParser, type Element, type Node} from '@xmldom/xmldom'
 import {intakeHash} from '../../../core/shared/fs-lock.js'
@@ -8,6 +10,8 @@ import {loadSettings} from '../../metaharness/settings.js'
 import {workflowHttpGet} from '../../../core/shared/workflow-http.js'
 import {callHarnessModelResilient, extractJsonObject, type PaperMaterial} from './index.js'
 
+import {freezePythonProjects, type PythonProjects} from './python-project.js'
+import {inspectPythonFiles, pythonPaths, type PythonEntry} from './python-entries.js'
 import {detectRepoCliManifest, manifestPaths, repoCommands, safeRepoPath} from './repo-manifests.js'
 export {detectRepoCliManifest} from './repo-manifests.js'
 
@@ -165,12 +169,16 @@ export interface GitHubRepoProbe extends ReturnType<typeof detectRepoCliManifest
   owner: string; repo: string; repository: string; revision: string | null; subdirectory: string
   readme: string; manifests: Record<string, string>; samples: Record<string, string>
   reads: Record<string, string>
+  pythonEntries?: PythonEntry[]
+  pythonFile?: string
+  pythonProjects?: PythonProjects
+  pythonScanIssue?: string
 }
 
 const gitSegment = (s: string) => /^[A-Za-z0-9_.-]+$/.test(s) && !/^\.+$/.test(s)
 
 /** 只读探测 GitHub 仓库：优先用 git ls-remote 钉死 40 位不可变 commit（不消耗 GitHub REST 60 次/小时限额），读取 README 与打包清单。 */
-export async function probeGitHubRepoReadOnly(owner: string, repo: string, get = workflowHttpGet, pin?: {revision: string; subdirectory: string}): Promise<GitHubRepoProbe> {
+export async function probeGitHubRepoReadOnly(owner: string, repo: string, get = workflowHttpGet, pin?: {revision: string; subdirectory: string; pythonPath?: string}): Promise<GitHubRepoProbe> {
   assert(gitSegment(owner) && gitSegment(repo), 'invalid GitHub repository path')
   const repository = `https://github.com/${owner}/${repo}`
   const subdirectory = pin?.subdirectory ?? ''
@@ -195,13 +203,15 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
   }
   const manifests: Record<string, string> = {}, samples: Record<string, string> = {}, reads: Record<string, string> = {}
   let readme = ''
+  let pythonEntries:PythonEntry[] = [], pythonScanIssue:string|undefined
+  let pythonProjects:PythonProjects|undefined, tree:unknown
   if (revision) {
     const prefix = subdirectory ? subdirectory + '/' : ''
-    const base = 'https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + revision + '/' + prefix
-    const read = async (path: string, limit: number) => {
+    const base = 'https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + revision + '/'
+    const read = async (path: string, limit: number, directory=prefix) => {
       assert(safeRepoPath(path), 'unsafe repository path')
       try {
-        const res = await get(base + path, AbortSignal.timeout(10000))
+        const res = await get(base + directory + path, AbortSignal.timeout(10000))
         if (res.status !== 200) return {status: res.status === 404 ? 'missing' : 'unavailable'}
         if (res.bytes.length > limit) return {status: 'too-large'}
         const content = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(res.bytes)
@@ -223,13 +233,31 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
       if (result.content) {readme = result.content; break}
     }
     // Give each declared command a chance before spending all eight slots on fallback paths.
-    const commands = repoCommands(manifests)
+    const commands = pin?.pythonPath ? [] : repoCommands(manifests)
     const entryPaths = new Set<string>()
     for (let i = 0; entryPaths.size < 8 && commands.some(c => c.paths[i]); i++) {
       for (const command of commands) {
         const path = command.paths[i]
         if (path) entryPaths.add(path)
         if (entryPaths.size === 8) break
+      }
+    }
+    // No unpinned files, checkout, package installation or imports during discovery.
+    if (!commands.length) {
+      if (pin?.pythonPath) {
+        assert(safeRepoPath(pin.pythonPath) && pin.pythonPath.endsWith('.py'))
+        entryPaths.add(pin.pythonPath)
+      }
+      try {
+        const reply=await get('https://api.github.com/repos/'+owner+'/'+repo+'/git/trees/'+revision+'?recursive=1',AbortSignal.timeout(15000))
+        assert(reply.status===200 && reply.bytes.length<=8*1024*1024)
+        const listing=object(JSON.parse(reply.bytes.toString('utf8')))
+        assert(typeof listing.sha==='string' && /^[a-f0-9]{40}$/.test(listing.sha) && !listing.truncated)
+        const candidates=pythonPaths(listing,prefix)
+        tree=listing
+        if (!pin?.pythonPath) for (const path of candidates) entryPaths.add(path)
+      } catch {
+        pythonScanIssue='未能核对固定提交的完整源码树。可指定 .py 文件，有导入依赖时需要重新读取源码树。'
       }
     }
     const paths = [...entryPaths]
@@ -256,8 +284,19 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
       reads[path] = result.status
       if (result.content !== undefined) samples[path] = result.content
     }
+    if (!commands.length && entryPaths.size) {
+      const sources=Object.fromEntries([...entryPaths].filter(p=>samples[p]).map(p=>[p,samples[p]!]))
+      if (Object.keys(sources).length<entryPaths.size) pythonScanIssue='部分 Python 源码缺失或超出读取上限。'
+      try {
+        const entries=await inspectPythonFiles(sources)
+        if (entries.length) pythonProjects=await freezePythonProjects(tree,prefix,entries,samples,
+          async path=>(await read(path,128000,'')).content)
+        pythonEntries=entries
+      } catch {pythonScanIssue='无法静态核实 Python 入口或导入路径，请核对 Python 3 环境、文件类型和源码。'}
+    }
   }
-  return {owner, repo, repository, revision, subdirectory, ...detectRepoCliManifest(manifests), readme, manifests, samples, reads}
+  return {owner, repo, repository, revision, subdirectory, ...detectRepoCliManifest(manifests), readme, manifests, samples, reads,
+    ...(pythonProjects ? {pythonProjects} : {}), ...(pin?.pythonPath ? {pythonFile: pin.pythonPath} : {}), ...(pythonEntries.length ? {pythonEntries} : {}), ...(pythonScanIssue ? {pythonScanIssue} : {})}
 }
 
 /** 抓取公开 GitHub 仓库元数据与 README（及打包清单摘要），或公开 HTTPS 网页正文（HTML/Markdown/纯文本），作为 create --from 的只读参考材料。 */
@@ -267,10 +306,12 @@ export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpG
   const gh = url.hostname.toLowerCase() === 'github.com' ? url.pathname.replace(/^\/|\/$/g, '').replace(/\.git$/, '').split('/') : null
   if (gh && gh.length >= 2) {
     const owner = gh[0]!, repo = gh[1]!
-    assert(gh.length === 2 || gh[2] === 'tree' && gh[3] && /^[a-f0-9]{40}$/.test(gh[3]), 'use a repository root or /tree/<full commit SHA>/<directory>')
-    const probe = await probeGitHubRepoReadOnly(owner, repo, get, gh[3] ? {revision: gh[3], subdirectory: gh.slice(4).join('/')} : undefined)
+    const file = gh[2]==='blob' && gh.slice(4).join('/').endsWith('.py')
+    assert(gh.length === 2 || (gh[2] === 'tree' || file) && gh[3] && /^[0-9a-f]{40}$/.test(gh[3]), 'use a repository root, pinned tree or /blob/<full commit SHA>/<file.py>')
+    const probe = await probeGitHubRepoReadOnly(owner, repo, get, gh[3] ? {revision: gh[3], subdirectory: file ? gh.slice(4,-1).join('/') : gh.slice(4).join('/'), ...(file ? {pythonPath:gh.at(-1)!}:{})} : undefined)
     assert(probe.revision, 'unable to pin GitHub commit')
-    assert(probe.readme || Object.keys(probe.manifests).length, 'no readable README or package manifest at pinned commit')
+    if (file) assert(probe.pythonEntries?.length, probe.pythonScanIssue ?? 'no supported Python entry in this file')
+    assert(probe.readme || Object.keys(probe.manifests).length || probe.pythonEntries?.length, 'no readable README, package manifest or Python entry at pinned commit')
     const manifestBlocks = Object.entries({...probe.manifests, ...probe.samples}).map(([k, v]) => `\n--- ${k} ---\n${v.slice(0, 12000)}`).join('\n')
     const summary = [
       `Repository: ${owner}/${repo}`,
@@ -298,7 +339,7 @@ export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpG
 export async function localFallbackResearch(query: string, existingEntries: Array<{id: string; name: string; type: string; description: string}>, get = workflowHttpGet): Promise<{summary: string; sources: Array<{kind: 'paper' | 'repository' | 'documentation'; title: string; url: string}>; materials: PaperMaterial[]}> {
   const settings = await loadSettings()
   const refined = await callHarnessModelResilient(
-    `你是通用组件调研助手。请把用户需求拆解为：\n1) 一条简短英文学术文献检索式（用于 Europe PMC）\n2) 一条简短英文开源仓库/工具关键词（用于 GitHub 搜索）\n只输出 JSON {"paperQuery":"...","repoQuery":"..."}。\n需求：${text(query, 'task query', 1200)}`,
+    section('request',{query:text(query, 'task query', 1200)}) + '\n' + paperPrompts['1-01'],
     settings,
   )
   let paperQuery = query, repoQuery = query
@@ -350,6 +391,7 @@ export async function localFallbackResearch(query: string, existingEntries: Arra
 }
 
 export async function literatureQuery(task: string): Promise<string> {
-  const result = await callHarnessModelResilient('把下列组件需求改写为一条可直接交给 Europe PMC 的简短英文文献检索式。聚焦具体方法，用通用学术术语。只输出 JSON {"query":"检索式"}，不得编造论文或引用。\n需求：' + text(task, 'paper task', 1200), await loadSettings())
+  const prompt = section('request',{task:text(task, 'paper task', 1200)}) + '\n' + paperPrompts['1-01-paper']
+  const result = await callHarnessModelResilient(prompt, await loadSettings())
   return text(object(extractJsonObject(result.content), ['query']).query, 'Europe PMC query', 1000).trim()
 }

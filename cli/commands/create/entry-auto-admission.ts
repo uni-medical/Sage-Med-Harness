@@ -9,13 +9,25 @@ import {loadUserInventoryContents} from '../../core/catalog/user-inventory.js'
 import {autoReceipt, generatedEntry, targetFiles, type AutoReceipt, type Outcome} from './entry-add-auto.js'
 import type {EntryAddDraft} from './entry-add-draft.js'
 import {registerProducedEntries, verifyReuse} from './entry-edit-cli.js'
-import {checkReuse, routeCatalog, routeSources} from './paper2plugin/route-sources.js'
+import {missingResources, resourceHint} from '../../core/catalog/required-resources.js'
+import {checkReuseIdentity, routeCatalog, routeSources} from './paper2plugin/route-sources.js'
 import {dependencyOrder, resolveTarget, workflowBindingGap} from './paper2plugin/routing.js'
 import {installationDiagnostic, type checkUserEntryInstallations} from './user-entry-install-check.js'
 
 export interface TargetAdmission {
+  requiresRevision?: true
+  missingResources?: string[]
   verification?: {source:'catalog' | 'installation'; actualRechecks:number; failures:string[]; stages?:Record<string,string>}
   id: string; entryId?: string; entryVersion?: string; checksSha256?: string; available: boolean; reason?: string
+}
+
+// A mismatch against reviewed inputs requires a new approval. Runtime
+// availability is checked separately and never changes the approved binding.
+function verifyReviewedInput<T>(target: TargetAdmission, verify: () => T): T {
+  try { return verify() } catch (error) {
+    target.requiresRevision = true
+    throw error
+  }
 }
 
 export function checkTargets(receipt: AutoReceipt) {
@@ -39,7 +51,7 @@ export function checkDraft(draft: EntryAddDraft, outcome: Outcome) {
     receipt: {entries: [generatedEntry(receipt, outcome)]}, input: files, materialFiles: [], selectedChecksTarget: outcome.id}
 }
 
-export async function registerAuto(draft: EntryAddDraft, receipt: AutoReceipt, checks?: Buffer | Map<string, Buffer>, rounds = 0) {
+export async function registerAuto(draft: EntryAddDraft, receipt: AutoReceipt, checks?: Buffer | Map<string, Buffer>, rounds = 0, deferUnchecked = false) {
   const {routingPlan: plan, outcomes} = receipt
   const sources = routeSources(draft.paper!, plan.candidates).sources
   const entryIds: string[] = [], addedEntryIds: string[] = [], reusedEntryIds: string[] = []
@@ -58,31 +70,67 @@ export async function registerAuto(draft: EntryAddDraft, receipt: AutoReceipt, c
     try {
       if (outcome.outcome === 'reuse') {
         const ref = plan.candidates.find(c => c.ref === item.reuseRef)!
-        checkReuse(catalog!.read(id, ref.ref, ref.matches), ref)
-        const {passed, verification} = await verifyReuse(id, rounds, draft.paper?.offline)
-        target.verification = verification
-        assert(passed, verification.failures.at(-1))
+        const current = catalog!.read(id, ref.ref, ref.matches)
+        if (!current) {
+          target.reason = '原复用入口当前不可用，恢复后按原版本重验 ' + id
+          continue
+        }
+        const resources = verifyReviewedInput(target, () => checkReuseIdentity(current, ref))
+        const waitForResources = (refs: string[]) => {
+          Object.assign(target, {entryId:id, entryVersion:ref.version, missingResources:refs, reason:resourceHint(refs)})
+        }
+        const missing = missingResources(resources)
+        if (missing.length) {
+          waitForResources(missing)
+          continue
+        }
+        const checked = await verifyReuse(id, rounds, draft.paper?.offline)
+        target.verification = checked.verification
+        if ('missingResources' in checked && checked.missingResources?.length) {
+          waitForResources(checked.missingResources)
+          continue
+        }
+        assert(checked.passed, checked.verification.failures.at(-1))
         reusedEntryIds.push(id)
         entryIds.push(id)
         Object.assign(target, {entryId: id, entryVersion: ref.version, available: true})
         continue
       }
       // Previously approved drafts may predate required tool binding checks.
+      // A failed case or missing script must not inherit an earlier installation.
+      if (deferUnchecked && (item.type==='skill' || item.type==='dsh-plugin') && !(checks instanceof Map && checks.has(id))) {
+        target.reason='独立检查尚未通过，暂缓登记'
+        continue
+      }
       const gap = workflowBindingGap(item)
       if (gap) {
         target.reason = gap
         continue
       }
       const missing = item.requires.filter(dep => !targets.find(t => t.id === dep)?.available)
-      if (missing.length) {
+      const {entry, files} = verifyReviewedInput(target, () => {
+        const entry = generatedEntry(receipt, outcome), files = targetFiles(draft, outcome)
+        assert(outcome.version === snapshotDigest({entry, files}), 'reviewed artifact changed')
+        return {entry, files}
+      })
+      // Register the caller only when its own gate also covers every missing
+      // dependency. Other callers must wait until the provider passes.
+      const waiting = missingResources(entry.requiredResources ?? [])
+      const prerequisites = missing.map(dep => targets.find(t => t.id === dep)?.missingResources)
+      if (prerequisites.some(refs => !refs?.length)) {
         target.reason = '必需依赖尚未通过 ' + missing.join(', ')
         continue
       }
-      const entry = generatedEntry(receipt, outcome), files = targetFiles(draft, outcome)
-      assert(outcome.version === snapshotDigest({entry, files}), 'reviewed artifact changed')
+      const discovered = prerequisites.flatMap(refs => refs ?? []).filter(ref => !waiting.includes(ref))
+      if (discovered.length) {
+        // A late installer finding is an observation, not a change to the approved artifact.
+        target.missingResources = [...new Set([...waiting,...discovered])]
+        target.reason = resourceHint(target.missingResources)
+        continue
+      }
       const relations = item.relations.flatMap(r => {
         const dep = plan.items.find(t => 'item:' + t.id === r.targetRef || t.reuseRef === r.targetRef)!
-        const to = targets.find(t => t.id === dep.id && t.available)?.entryId
+        const to = targets.find(t => t.id === dep.id && (t.available || r.type === 'requires' && t.missingResources?.length))?.entryId
         if (!to && r.type === 'uses') return []
         const {sourceRef, quote} = r.evidence
         const source = sources.get(sourceRef)
@@ -108,6 +156,7 @@ export async function registerAuto(draft: EntryAddDraft, receipt: AutoReceipt, c
       assert(result.installationChecks, 'missing installation results')
       installationChecks.push(...result.installationChecks)
       const observed = result.installationChecks[0]
+      if (observed?.missingResources?.length) target.missingResources = observed.missingResources
       if (observed) target.verification = {source:'installation', actualRechecks:observed.actualRechecks, failures:observed.failures}
       const row = (await loadUserInventoryContents()).entries.find(e => e.id === id)!
       target.entryVersion = row.version
@@ -122,7 +171,7 @@ export async function registerAuto(draft: EntryAddDraft, receipt: AutoReceipt, c
       errors.push(item.id + ' ' + target.reason)
     }
   }
-  if (!entryIds.length) return {status: 'registration-blocked' as const, reason: errors.join('，') || '没有可登记的目标', next: '核对依赖后重新构建。', targets}
+  if (!entryIds.length) return {status: 'registration-blocked' as const, reason: errors.join('，') || targets.find(t => t.reason)?.reason || '没有可登记的目标', next: '核对依赖后重新构建。', targets}
   return {status: 'added' as const, entryIds, addedEntryIds, reusedEntryIds, installationChecks, targets, digest: snapshotDigest(targets),
     ...(errors.length ? {verificationError: errors.join('，')} : {})}
 }

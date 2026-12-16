@@ -16,7 +16,7 @@ import {object, text} from '../../metaharness/manifest.js'
 import {loadSettings, type ModelUsage} from '../../metaharness/settings.js'
 import {atomicWrite} from '../../metaharness/store.js'
 import {snapshotDigest} from '../../../core/shared/snapshot-digest.js'
-import {callHarnessModelResilient, extractJsonObject, lintGeneratedPluginHostContract, paperPluginPrompt, validateGeneratedPluginImports} from './index.js'
+import {callHarnessModelResilient, extractJsonObject, lintGeneratedPluginHostContract, paperPluginPrompt, retryableModelFailure, validateGeneratedPluginImports} from './index.js'
 
 import {admissionLoop, maxRechecks, maxProposals} from './admission-loop.js'
 export const maxPaperRepairRounds = maxRechecks
@@ -145,6 +145,8 @@ export async function repairPaperPlugin(entryId: string, root: string, maxRounds
         assert(target && snapshotDigest({source: target.source, componentId: target.componentId}) === snapshotDigest(relation.target), 'a related Entry changed since this paper Plugin was produced')
       }
 
+      // Keep the length fallback for this repair only, including later rounds.
+      let thinkingTruncated = false
       return await admissionLoop<RepairRecord>(maxRounds, async (round, exhausted) => {
         assert.equal(round, record.actualRechecks)
         if (evidence?.checksSha256 !== lineage.checksSha256 || evidence.subjectEntryId !== subjectEntryId) return finish('blocked', 'Admission evidence does not match the frozen independent check.')
@@ -202,8 +204,6 @@ export async function repairPaperPlugin(entryId: string, root: string, maxRounds
           if (decision === 'blocked') return finish('checks-disputed', record.checksDefect)
         }
         if (unrepairable && !hash) return finish('blocked', check.reason)
-        const basePrompt = paperPluginPrompt(initial.entry.description, materials, initial.entry.harness,
-          {plugin, tests, failure: check.reason, allowTestsRepair, allowChecksDispute, ...(checksSource ? {checks: checksSource} : {}), ...(history.length ? {history} : {})})
         const settings = await loadSettings()
         const baseTemp = round === 0 ? 0 : Math.min(0.15 + round * 0.05, 0.5)
         const tempSchedule = [baseTemp, 0.35, 0.55, 0.75, 0.9, 1.0]
@@ -214,18 +214,20 @@ export async function repairPaperPlugin(entryId: string, root: string, maxRounds
           record.proposalAttempts++
           await save()
           const temperature = tempSchedule[Math.min(sub, tempSchedule.length - 1)]!
-          const enableThinking = sub >= 1 || round >= 2
-          const prompt = rejections.length === 0
-            ? basePrompt
-            : basePrompt + '\n\n【重要：本轮前序提案未获准入，必须换用实质不同的实现方案】\n'
-              + rejections.map((r, idx) => `${idx + 1}. ${r}`).join('\n')
-              + '\n要求：必须返回完整合法的 JSON 对象，plugin 字段必须是与所有已测版本实质不同的非空完整 index.mjs 源码（严禁原样返回已测代码，严禁返回 plugin:null 提前放弃；若上一方案受宿主服务契约限制，请改用符合 DSH 契约的替代结构、参数兼容归一化或原生 Loader 组合以同时满足自测与独立检查）。'
+          const enableThinking = !thinkingTruncated && (sub >= 1 || round >= 2)
+          const prompt = paperPluginPrompt(initial.entry.description, materials, initial.entry.harness, {
+            plugin, tests, stage, failure:check.reason, allowTestsRepair, allowChecksDispute, history, rejections,
+            ...(checksSource ? {checks:checksSource} : {}),
+          })
           try {
             let reply: Awaited<ReturnType<typeof callHarnessModelResilient>>
             try {
-              reply = await callHarnessModelResilient(prompt, {...settings, maxTokens: Math.max(settings.maxTokens, 65536)}, {callOptions: {temperature, enableThinking}})
+              reply = await callHarnessModelResilient(prompt, {...settings, maxTokens: Math.max(settings.maxTokens, 65536)}, {
+                callOptions: {temperature, enableThinking},
+                onTruncated: () => {if (enableThinking) thinkingTruncated = true},
+              })
             } catch (error) {
-              if (error instanceof Error && /did not complete the requested text/.test(error.message)) {
+              if (retryableModelFailure(error) === 'truncated') {
                 throw new RepairProposalRejected('model output was truncated (length); return a shorter, complete JSON implementation without redundant comments')
               }
               throw error

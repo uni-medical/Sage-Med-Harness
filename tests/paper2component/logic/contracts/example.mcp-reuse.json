@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "role": null,
+      "reuseRef": "catalog:2",
+      "binRef": null,
+      "skill": null,
+      "mechanism": null,
+      "capabilities": [],
+      "relations": [],
+      "declarations": [],
+      "gaps": [],
+      "id": "lookup",
+      "type": "mcp",
+      "decision": "reuse",
+      "reason": "复用候选中的字段查询工具，由程序复核提供方、版本和调用接口。",
+      "evidence": [
+        {
+          "sourceRef": "catalog:2",
+          "quote": "Look up the required fields for a table."
+        }
+      ],
+      "functionIds": [
+        "lookup"
+      ]
+    },
+    {
+      "role": null,
+      "reuseRef": null,
+      "binRef": null,
+      "skill": {
+        "input": "表名和实际列名",
+        "steps": [
+          "通过已绑定的查询工具获取必需字段。",
+          "比较必需字段和实际列名，列出缺失字段。"
+        ],
+        "output": "缺失字段列表",
+        "success": "每个必需字段均已比对。查询失败时说明原因，不能报告为全部齐全。",
+        "toolRefs": [
+          "tool:lookup"
+        ]
+      },
+      "mechanism": null,
+      "capabilities": [
+        {
+          "domain": "general",
+          "subdomain": "data-processing",
+          "task": "validate-columns",
+          "inputs": [
+            {
+              "type": "table"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "report"
+            }
+          ],
+          "database": [],
+          "evidence": {
+            "sourceRef": "paper:2",
+            "quote": "Look up the required fields for this table, then list any that are missing."
+          }
+        }
+      ],
+      "relations": [
+        {
+          "type": "requires",
+          "targetRef": "item:lookup",
+          "condition": "无法取得必需字段时不能完成比对。",
+          "evidence": {
+            "sourceRef": "paper:2",
+            "quote": "Look up the required fields for this table, then list any that are missing."
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "external-tool",
+          "resourceRef": "tool:lookup",
+          "evidence": {
+            "sourceRef": "paper:2",
+            "quote": "Look up the required fields for this table, then list any that are missing."
+          }
+        }
+      ],
+      "gaps": [
+        "查询工具的外部访问范围尚待核实。"
+      ],
+      "id": "check-fields",
+      "type": "skill",
+      "decision": "generate",
+      "reason": "查询结果还需与输入表逐列比较，输出缺失字段。",
+      "evidence": [
+        {
+          "sourceRef": "paper:2",
+          "quote": "Look up the required fields for this table, then list any that are missing."
+        }
+      ],
+      "functionIds": [
+        "check-fields"
+      ]
+    }
+  ]
+}

@@ -3,10 +3,12 @@ import { spawnSync } from 'node:child_process'
 import { rmSync, chmodSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { syncPaperPrompts } from './sync-paper-prompts.mjs'
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const output = resolve(repositoryRoot, 'dist')
 if (dirname(output) !== repositoryRoot) throw new Error('build output must be a direct child of the repository root')
+syncPaperPrompts()
 rmSync(output, { recursive: true, force: true })
 
 const compiler = resolve(repositoryRoot, 'node_modules', 'typescript', 'bin', 'tsc')

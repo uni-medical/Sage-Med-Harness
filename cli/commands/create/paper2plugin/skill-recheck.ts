@@ -1,4 +1,6 @@
 // LOCKED: false
+import {section} from './prompt-section.js'
+import {paperPrompts} from './prompt-text.js'
 import assert from 'node:assert/strict'
 import {intakeHash} from '../../../core/shared/fs-lock.js'
 import {autoReceipt, targetFiles, type Outcome} from '../entry-add-auto.js'
@@ -59,10 +61,8 @@ export async function recheckSkill(initial: EntryAddDraft, selected: Outcome, fi
     history.at(-1)!.review = review
     if (review.cause === 'unclear') return finish('no-progress')
     for (let attempt = 0; attempt < maxProposals; attempt++) {
-      const feedback = '以下自动复核意见只作待验证的假设。核对原文引文和反例后再修订，保留原任务和所有未受影响的要求。' +
-        '只修复失败字段，保留未失败字段的原有规则，禁止扩大前提或合并不同输出。' +
-        '在目标 evidence 中引用直接说明该字段的材料。禁止硬编码测试数据或修改测试。' +
-        (attempt ? '上次未得到可重验的新正文，请给出不同的有效修订。' : '') + JSON.stringify({fields, newFailures:paths(added), review})
+      const feedback = [paperPrompts['5-04-feedback'], ...(attempt ? [paperPrompts['5-04-again']] : []),
+        section('diagnosis',{failedFields:fields, newRegressionFailures:paths(added),review})].join('\n')
       const next = (await reviseEntryAddDraft(draft.draftId, feedback, undefined, target.id, initial.feedback)).draft
       proposals.push(next.draftId)
       const receipt = autoReceipt(next)

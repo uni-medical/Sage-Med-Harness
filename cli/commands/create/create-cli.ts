@@ -14,8 +14,8 @@ import {autoReceipt, generatedEntry} from './entry-add-auto.js'
 import {checkDraft, checkTargets, checkedOutcome} from './entry-auto-admission.js'
 import {checkPluginCombination} from './paper2plugin/joint.js'
 import {canCorrectChecks, newChecksReview, recordGeneratedChecks} from './paper2plugin/checks-review.js'
-import {componentSummary} from './component-status.js'
-import {generateChecksForDraft} from './paper2plugin/checks-gen.js'
+import {componentSummary, creationEndpoint} from './component-status.js'
+import {generateChecksForDraft, InvalidGeneratedChecks} from './paper2plugin/checks-gen.js'
 import {entryAddAcceptanceDigest, entryAddDraftView, recordBuildResult, type EntryAddDraft, entryAddDraftCommand, entryAddQueryCommand, EntryAddDraftOperationError, inspectFormalEntryAction, loadEntryAddDraft, reviseEntryAddDraft} from './entry-add-draft.js'
 import {defaultAutoQuery} from './paper2plugin/paper-scope.js'
 import {capturePaperInput, defaultPaperQuery, isPaperPluginDraft} from './entry-add-paper.js'
@@ -31,18 +31,20 @@ const help = `sagemed-cli create — 从自然语言、论文或仓库创造并�
 
   create "需求" [--from SOURCE] [--type auto|dsh-plugin|skill|cli] [--search-papers] [--offline]
   create draft [QUERY] [--from FILE|PMC_ID|DOI|ARXIV|URL] [--type auto|dsh-plugin|skill|cli] [--paper ...]
-  create review --draft ID                                     读取当前草稿和审阅摘要
-  create checks --draft ID [--target ID] [--cases FILE [--repair] [--repair-rounds N]] --out FILE [--previous FILE --feedback TEXT ...]  生成独立验收 checks.mjs；带 --previous/--feedback 时按实现方争议修订
+  create review --draft ID [--graph]                            读取草稿和审阅摘要，--graph 复核构建后的图谱快照
+  create checks --draft ID [--target ID] [--cases FILE [--paper-cases] [--repair] [--repair-rounds N]] --out FILE [--previous FILE --feedback TEXT ...]  生成独立验收 checks.mjs；带 --previous/--feedback 时按实现方争议修订
   create revise --draft ID --feedback TEXT [--target ID | --role ROLE] 按意见生成子草稿（多维草稿支持 --role 单维修订）
-  create build --draft ID --accept DIGEST [--checks FILE|TARGET=FILE|ROLE=FILE] [--repair] [--repair-rounds N] [--freeze-checks]
+  create build --draft ID --accept DIGEST [--checks FILE|TARGET=FILE|ROLE=FILE] [--repair] [--repair-rounds N] [--freeze-checks] [--defer-unchecked]
   create history [ID]                                          查看草稿历史
 
 --from 自动识别本地文件（PDF/JATS-XML/文本，支持 .gz）、PMCID（PMC7094941）、DOI（10.xxxx/...）、arXiv（arXiv:2501.xxxxx）、GitHub 仓库 URL 或公开 HTTPS 文档；--paper/--pmcid 保留兼容。
 --type auto 按功能复用已有组件或生成 CLI、Skill 和插件。混合草稿按 --target ID 生成检查，构建时重复传 --checks ID=FILE。\n--type 支持 dsh-plugin（默认，四维运行机制或单角色工具）、skill（生成规范 SKILL.md 并支持 create checks + build 转正）与 cli（只读钉死 GitHub commit 并检测声明式 CLI 入口）。
 不传参考源时：先查本地现有 Formal 目录；未命中时自动用本地配置模型结合公开文献/开源仓库检索并生成（加 --offline 仅查本地目录）。
-每个组件看 components[].status。draft 待审阅，candidate 已登记待通过，formal 已通过工程验收，blocked 缺少条件或有冲突。
+本轮结果看 endpoint。E01 未产出组件，E02 全部候选，E03 部分交付，E04 完整交付。待审阅或等待首次验收时为 null。
+组件只有两种状态。candidate 待审阅或尚未通过验收，formal 已通过工程验收。查看 components[].reason 和 nextActions，按原因补齐条件、重验或修订。
 componentCounts 和 readyCount / totalCount 只统计组件。未交付需求看 routingPlan.pending、generation 和 outcomes。create checks 不改变组件状态。--cases 仅支持自动生成、无需外部工具的 Skill，使用已配置的 DSH 模型实跑合成任务，在本地比较预期结果。
 所有类型共用重验上限。checks --cases --repair 仅修订一个 Skill，子稿须重新确认。论文 Plugin 的 build --repair 需配合 --checks FILE（支持重复 --checks role=FILE），每项最多实际重验 10 次，一轮 6 份提案均无效即停止。自动生成的检查可由独立裁判勘误，每次构建最多 2 次。--freeze-checks 锁定检查。
+--paper-cases 按论文功能和两条输入生成新的 --cases 文件。--defer-unchecked 仅用于 auto 构建，未提供检查的 Skill 或插件暂缓登记。
 高级选项：--role ROLE、--replaces PKG,...、--module FILE --tests FILE、--self-checks FILE、--new-plugin、--repair-rounds N。
 安装组件请用 sagemed-cli install <ENTRY_ID> [--profile NAME]；三阶段复查请用 sagemed-cli install verify <ENTRY_ID> [--checks FILE]；本地安装修复请用 sagemed-cli install repair run <ENTRY_ID>。
 `
@@ -154,7 +156,8 @@ async function createDraft(args: string[]) {
         catch (error) {unavailable.push({target: url, reason: installationDiagnostic(error)})}
       }
       if (!materials.length || (!values['search-papers'] && unavailable.length)) {
-        emit('draft', {...componentSummary([]), blockedReason: '未取得所需材料，请补充可读取的来源。', ready: false, ...(search ? {search} : {}), unavailable}, 2)
+        const summary = componentSummary([])
+        emit('draft', {...summary, endpoint:creationEndpoint({...summary, ready:false, admissionStopped:false}), blockedReason: '未取得所需材料，请补充可读取的来源。', ready: false, ...(search ? {search} : {}), unavailable}, 2)
         return
       }
     } else {
@@ -237,7 +240,7 @@ export async function loadBuildChecks(draft: EntryAddDraft, rawList?: string[]):
 /** 数据：审阅摘要和独立检查；算法：采纳普通与论文草稿并执行准入，可选自动修复失败的论文插件；多维草稿按角色绑定检查并单列进度。 */
 async function createBuild(args: string[]) {
   const {values, tokens} = parseArgs({args, tokens: true, options: {
-    draft: string, accept: string, checks: many, repair: boolean, 'freeze-checks': boolean, 'repair-rounds': string, json: boolean,
+    draft: string, accept: string, checks: many, repair: boolean, 'freeze-checks': boolean, 'defer-unchecked': boolean, 'repair-rounds': string, json: boolean,
   }})
   uniqueOptions(tokens, ['checks'])
   assert(values.draft && values.accept && /^[a-f0-9]{64}$/.test(values.accept), 'build requires --draft ID and --accept DIGEST')
@@ -246,12 +249,14 @@ async function createBuild(args: string[]) {
   const receipt = draft.receipt as {reuseEntryIds?: string[]} | undefined
   const auto = autoReceipt(draft)
   const pluginIds = auto?.outcomes.filter(o => o.outcome === 'generated' && generatedEntry(auto, o).type === 'dsh-plugin').map(o => o.entryId!)
+  const defer = values['defer-unchecked']
+  assert(!defer || auto, '--defer-unchecked requires an auto draft')
   const paper = auto ? Boolean(pluginIds?.length) : isPaperPluginDraft(draft)
   assert(!values.checks?.length || draft.status === 'produced' && !receipt?.reuseEntryIds?.length,
     '--checks applies when accepting produced Entries for admission')
-  assert(!rounds || !paper || values.checks?.length, 'build repair requires a produced paper Plugin and --checks FILE')
+  assert(defer || !rounds || !paper || values.checks?.length, 'build repair requires a produced paper Plugin and --checks FILE')
   const checks = await loadBuildChecks(draft, values.checks)
-  if (auto && paper && rounds) assert(checks instanceof Map && pluginIds?.some(id => checks.has(id)), 'repair requires a Plugin check')
+  if (!defer && auto && paper && rounds) assert(checks instanceof Map && pluginIds?.some(id => checks.has(id)), 'repair requires a Plugin check')
   const correctable = new Set<string>()
   const generated = paper && rounds && Buffer.isBuffer(checks) && await canCorrectChecks(values.accept, values.checks![0]!, intakeHash(checks), Boolean(values['freeze-checks']))
   if (paper && rounds && auto && checks instanceof Map) {
@@ -266,6 +271,7 @@ async function createBuild(args: string[]) {
   }
   const review = generated || correctable.size ? newChecksReview() : undefined
   const options = new Map([['--draft', draft.draftId], ['--confirm', values.accept]])
+  if (defer) options.set('--defer-unchecked','true')
   const result = await entryAddQueryCommand([], options, true, checks, rounds)
   const local = result.draft.localInventory, ids = local?.status === 'added' && 'entryIds' in local ? local.entryIds : []
   const root = result.inventoryRoot, formalRoot = formalInventoryRoot(root)
@@ -277,11 +283,13 @@ async function createBuild(args: string[]) {
     const slice = Buffer.isBuffer(checks) ? checks : checks.get(id)
     if (slice) approved!.set(id, intakeHash(slice))
   }
-  let entryIds = ids, plugins = await verifiedPlugins(ids, root, approved)
+  const waiting = new Set(result.components.filter(c => c.missingResources?.length).map(c => c.entryId))
+  const eligible = (list: string[]) => list.filter(id => !waiting.has(id))
+  let entryIds = ids, plugins = await verifiedPlugins(eligible(ids), root, approved)
   const repairs: Awaited<ReturnType<typeof repairPaperPlugin>>[] = []
   const interruptedRepairs: Array<{entryId: string; reason: string}> = []
   if (paper && rounds && plugins.length !== ids.length) {
-    for (const id of ids.filter(id => !plugins.some(plugin => plugin.entryId === id))) {
+    for (const id of eligible(ids).filter(id => !plugins.some(plugin => plugin.entryId === id))) {
       if (!approved?.has(id) || pluginIds && !pluginIds.includes(id)) continue
       try {
         const repair = await repairPaperPlugin(id, root, rounds, approved.get(id), auto && !correctable.has(id) ? undefined : review)
@@ -291,7 +299,7 @@ async function createBuild(args: string[]) {
       catch (error) {interruptedRepairs.push({entryId: id, reason: installationDiagnostic(error)})}
     }
     entryIds = ids.map(id => repairs.find(repair => repair.initialEntryId === id)?.entryId ?? id)
-    plugins = await verifiedPlugins(entryIds, root, approved)
+    plugins = await verifiedPlugins(eligible(entryIds), root, approved)
   }
   const inventoryRows = entryIds.length ? (await loadUserInventoryContents(root)).entries : []
   if (auto && local && 'targets' in local) for (const target of local.targets) {
@@ -308,7 +316,7 @@ async function createBuild(args: string[]) {
     else if (repair.reason) target.reason = repair.reason
   }
   const nonPluginFormalIds = entryIds.filter(id => {
-    if (plugins.some(p => p.entryId === id)) return false
+    if (waiting.has(id) || plugins.some(p => p.entryId === id)) return false
     if (auto) return Boolean(local && 'targets' in local && local.targets.some(t => t.entryId === id && t.available) && !pluginIds?.includes(id))
     const localRow = inventoryRows.find(row => row.id === id)
     if (localRow) return !paper && (localRow.entry.trust === 'formal' || isFormalAdmission(localRow))
@@ -326,23 +334,44 @@ async function createBuild(args: string[]) {
   const {ready} = finalView
   const checksDisputes = repairs.filter(repair => repair.status !== 'formal' && Boolean(repair.checksDefect))
     .map(repair => ({entryId: repair.initialEntryId, defect: repair.checksDefect!}))
-  const disputeActions = checksDisputes.length ? [{
-    action: 'regenerate-checks',
-    args: ['create', 'checks', '--draft', draft.draftId, '--out', 'CHECKS_V2.mjs', '--previous', 'CURRENT_CHECKS.mjs', ...checksDisputes.flatMap(item => ['--feedback', item.defect])],
-    description: '审阅争议后重新生成独立检查，再用新文件执行 create build --checks ... --repair。',
-  }] : []
-  emit('build', {...entryAddResult(finalView), entryIds, jointCheck, formalInventoryRoot: formalRoot, plugins,
+  // An auto draft has one file per target. Standalone roles share one script.
+  const disputeGroups = auto ? checksDisputes.map(({entryId,defect}) => ({
+    target:auto.outcomes.find(o => o.entryId === entryId)?.id, defects:[defect],
+  })) : checksDisputes.length ? [{target:undefined, defects:checksDisputes.map(d => d.defect)}] : []
+  const disputeActions = disputeGroups.map(({target,defects}) => {
+    return {action:'regenerate-checks',
+      args:['create','checks','--draft',draft.draftId, ...(target ? ['--target',target] : []),
+        '--out', (target ?? 'CHECKS') + '_V2.mjs', '--previous','CURRENT_CHECKS.mjs',
+        ...defects.flatMap(defect => ['--feedback',defect])],
+      description:'核对该项争议并指定原检查文件，审阅新检查后再执行 create build --checks ... --repair。'}
+  })
+  // Keep a projection failure separate from already recorded installation evidence.
+  const graph = draft.paper && finalView.components.length
+    ? await import('./paper-graph.js').then(m=>m.preparePaperGraph(finalView,jointCheck))
+      .then(graph=>({graph}),e=>({graphError:installationDiagnostic(e)}))
+    : {}
+  emit('build', {...entryAddResult(finalView), ...graph, entryIds, jointCheck, formalInventoryRoot: formalRoot, plugins,
     ...(paper && ready ? {nextActions: entryIds.map(inspectFormalEntryAction), next: '准入已通过。使用本次返回的 Formal Entry ID 接入 Harness。'} : disputeActions.length ? {nextActions: [...disputeActions, ...finalView.nextActions]} : {}),
     ...(rounds ? {repairs, interruptedRepairs, checksDisputes, checksCorrections: review?.used ?? 0, checksFrozen: !review} : {})}, ready ? 0 : 2)
 }
 
+// A check script is preparation for admission. Generating one never promotes
+// a component or erases evidence from a previous build.
+function checksProgress(draft: EntryAddDraft, stopped: boolean) {
+  const {components, ready} = entryAddDraftView(draft)
+  const summary = componentSummary(components)
+  const endpoint = creationEndpoint({...summary, ready, admissionStopped:stopped || Boolean(draft.localInventory || draft.lastBuild)})
+  return {...summary, endpoint}
+}
+
 async function createChecks(args: string[]) {
-  const {values, tokens} = parseArgs({args, tokens: true, options: {draft: string, out: string, repair: boolean, 'repair-rounds':string, target: string, cases: string, previous: string, feedback: many, json: boolean}})
+  const {values, tokens} = parseArgs({args, tokens: true, options: {draft: string, out: string, repair: boolean, 'repair-rounds':string, target: string, cases: string, 'paper-cases':boolean, previous: string, feedback: many, json: boolean}})
   uniqueOptions(tokens, ['feedback'])
   assert(values.draft && values.out?.trim(), 'create checks requires --draft ID --out FILE')
   assert(!values.feedback?.length || values.previous, '--feedback requires --previous FILE (the disputed checks module)')
   assert(!values.previous || values.feedback?.length, '--previous requires at least one --feedback describing the disputed check defect')
   const rounds = values.repair || values['repair-rounds'] !== undefined ? repairRounds(values['repair-rounds']) : 0
+  assert(!values['paper-cases'] || values.cases, '--paper-cases requires --cases FILE')
   assert(!rounds || values.cases, 'checks repair requires --cases FILE')
   let draft = await loadEntryAddDraft(values.draft)
   const revision = values.previous ? {
@@ -363,11 +392,15 @@ async function createChecks(args: string[]) {
         'checks output must differ from --cases')
     }
     assert(!rounds || targets.length === 1, 'select a single --target for Skill repair')
+    if (values['paper-cases']) {
+      assert(targets.length===1,'select one --target for paper cases')
+      await (await import('./paper2plugin/skill-cases.js')).preparePaperCases(draft,targets[0]!,resolve(values.cases!))
+    }
     const fixed = rounds ? await (await import('./paper2plugin/skill-recheck.js')).recheckSkill(draft, targets[0]!, resolve(values.cases!), rounds) : undefined
     if (fixed) {draft = fixed.draft; targets = [fixed.target]}
     if (fixed && !fixed.taskCheck) {
-      const {components, review} = entryAddDraftView(draft)
-      emit('checks', {...componentSummary(components), review, draftId:draft.draftId, repair:fixed.repair, generated:[], buildArgs:[],
+      const {review} = entryAddDraftView(draft)
+      emit('checks', {...checksProgress(draft, true), review, draftId:draft.draftId, repair:fixed.repair, generated:[], buildArgs:[],
         next:fixed.repair.retryable ? '限流重试已停止。稍后用当前 draftId 和原 --cases 恢复检查，保留剩余重验额度。'
           : '任务中断。请先核对中断原因和已执行的操作，再决定是否恢复。'}, 2)
       return
@@ -375,28 +408,45 @@ async function createChecks(args: string[]) {
     const taskCheck = fixed?.taskCheck ?? (values.cases ? await (await import('./paper2plugin/skill-cases.js')).runSkillCases(draft, targets, resolve(values.cases)) : undefined)
     const revisionInfo = fixed ? {draftId:draft.draftId, review:entryAddDraftView(draft).review, repair:fixed.repair} : {}
     if (taskCheck && !taskCheck.passed) {
-      const {components, nextActions} = entryAddDraftView(draft)
+      const {nextActions} = entryAddDraftView(draft)
       const review = fixed?.repair.history.at(-1)?.review
-      emit('checks', {...componentSummary(components), draftId:draft.draftId, ...revisionInfo, taskCheck, generated:[], buildArgs:[],
+      emit('checks', {...checksProgress(draft, true), draftId:draft.draftId, ...revisionInfo, taskCheck, generated:[], buildArgs:[],
         nextActions:nextActions.filter(a => a.action === 'revise'),
         next:review?.cause === 'unclear' ? '现有证据不足，请查看 repair.history 中最后一次 review.reason，补充依据后再修订。'
           : '按 taskCheck.differences 对照原文和合成输入。修订后用相同的 --cases 重新核对。'}, 2)
       return
     }
     const generated = []
+    const checkFailures = []
     for (const target of targets) {
       const file = targets.length > 1 ? join(values.out!, target.id + '.mjs') : values.out!
-      const g = await generateChecksForDraft(checkDraft(draft, target), file, revision)
-      await recordGeneratedChecks(entryAddAcceptanceDigest(draft) + '/' + target.id, g.out, g.sha256)
-      generated.push({...g, target: target.id, entryId: target.entryId})
+      try {
+        const g = await generateChecksForDraft(checkDraft(draft, target), file, revision)
+        await recordGeneratedChecks(entryAddAcceptanceDigest(draft) + '/' + target.id, g.out, g.sha256)
+        generated.push({...g, target: target.id, entryId: target.entryId})
+      } catch (error) {
+        if (!(error instanceof InvalidGeneratedChecks)) throw error
+        checkFailures.push({target:target.id, entryId:target.entryId, reason:installationDiagnostic(error),
+          retryArgs:['create','checks','--draft',draft.draftId,'--target',target.id,'--out',file,
+            ...(values.previous ? ['--previous',values.previous,...values.feedback!.flatMap(f=>['--feedback',f])] : [])]})
+      }
     }
-    emit('checks', {...componentSummary(entryAddDraftView(draft).components), draftId:draft.draftId, ...(taskCheck ? {taskCheck} : {}), ...(generated.length === 1 ? generated[0] : {}), generated, ...revisionInfo,
-      buildArgs: generated.flatMap(g => ['--checks', g.target + '=' + g.out])})
+    emit('checks', {...checksProgress(draft, !generated.length), draftId:draft.draftId, ...(taskCheck ? {taskCheck} : {}),
+      ...(targets.length === 1 ? generated[0] : {}), generated, ...revisionInfo,
+      ...(checkFailures.length ? {checkFailures, next:'保留已通过校验的检查文件。按 checkFailures 的 retryArgs 只重做失败项，审阅后再验收。'} : {}),
+      buildArgs: generated.flatMap(g => ['--checks', g.target + '=' + g.out])}, checkFailures.length ? 2 : 0)
     return
   }
-  const generated = await generateChecksForDraft(draft, values.out!.trim(), revision)
-  if (isPaperPluginDraft(draft)) await recordGeneratedChecks(entryAddAcceptanceDigest(draft), generated.out, generated.sha256)
-  emit('checks', {...componentSummary(entryAddDraftView(draft).components), ...generated}, 0)
+  try {
+    const generated = await generateChecksForDraft(draft, values.out!.trim(), revision)
+    if (isPaperPluginDraft(draft)) await recordGeneratedChecks(entryAddAcceptanceDigest(draft), generated.out, generated.sha256)
+    emit('checks', {...checksProgress(draft, false), ...generated}, 0)
+  } catch (error) {
+    if (!(error instanceof InvalidGeneratedChecks)) throw error
+    emit('checks', {...checksProgress(draft, true), draftId:draft.draftId, generated:[], buildArgs:[],
+      checkFailures:[{reason:installationDiagnostic(error), retryArgs:['create','checks',...args]}],
+      next:'独立检查脚本未通过校验。保留原组件和验收要求，只重做检查文件。'}, 2)
+  }
 }
 
 export async function createCommand(args: string[]) {
@@ -417,10 +467,16 @@ export async function createCommand(args: string[]) {
     if (action !== 'review' && action !== 'revise') {
       return await createDraft(args)
     }
-    const {values, tokens} = parseArgs({args: rest, tokens: true, options: {draft: string, json: boolean, ...(action === 'revise' ? {feedback: string, role: string, target: string} : {})}})
+    const {values, tokens} = parseArgs({args: rest, tokens: true, options: {draft: string, json: boolean, ...(action === 'revise' ? {feedback: string, role: string, target: string} : {}), ...(action === 'review' ? {graph:boolean} : {})}})
     uniqueOptions(tokens)
     assert(values.draft, action + ' requires --draft ID')
-    if (action === 'review') return emit('review', await entryAddDraftCommand([], new Map([['--draft', values.draft]]), false))
+    if (action === 'review') {
+      const view=await entryAddDraftCommand([], new Map([['--draft', values.draft]]), false)
+      if (!values.graph) return emit('review',view)
+      assert(view.jointCheck && view.draft.paper,'--graph requires a completed paper build')
+      const {preparePaperGraph}=await import('./paper-graph.js')
+      return emit('review',{...view,graph:await preparePaperGraph(view,view.jointCheck)})
+    }
     assert(typeof values.feedback === 'string' && values.feedback, 'revise requires --feedback TEXT')
     const reviseRole = typeof values.role === 'string' ? values.role : undefined
     emit('revise', await reviseEntryAddDraft(values.draft, values.feedback, reviseRole, typeof values.target === 'string' ? values.target : undefined), 2)

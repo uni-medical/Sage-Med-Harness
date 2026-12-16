@@ -1,13 +1,16 @@
 // LOCKED: false
+import {paperPrompts} from './prompt-text.js'
+import {section} from './prompt-section.js'
 import assert from 'node:assert/strict'
 import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {setTimeout as delay} from 'node:timers/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {stringify} from 'yaml'
-import {intakeHash, readIntakeFile} from '../../../core/shared/fs-lock.js'
+import {assertIntakePath, intakeHash, readIntakeFile} from '../../../core/shared/fs-lock.js'
 import {object, parseUnambiguousJson, text} from '../../metaharness/manifest.js'
 import {executeDsh, jsonObjectResponse, modelPatch, summarizeUsage} from '../../metaharness/runtime.js'
+import {reserveBatchCall} from '../../metaharness/batch-quota.js'
 import {effectiveHarnessTimeout, loadSettings} from '../../metaharness/settings.js'
 import {autoReceipt, generatedEntry, targetFiles, type Outcome} from '../entry-add-auto.js'
 import {skillBody} from './route-skill.js'
@@ -134,13 +137,25 @@ export async function runSkillCases(draft: EntryAddDraft, targets: Outcome[], fi
     const patches = [...modelPatch(settings), ...disabled.map(id => ({id,disabled:true}))]
     await writeFile(join(dir,'package.json'),JSON.stringify({name:profile,private:true,dsh:{profile:{bundles:['@deepseek-ai/dsh-base','@deepseek-ai/dsh-sdk-app']}}}))
     await writeFile(join(dir,'cordis.patch.yml'),stringify(patches))
-    const prompt = '请先逐个使用 skill 工具按 name 加载 ' + names.join(', ') +
-      '，再按加载的步骤处理下列合成测试。禁止其他工具调用、联网、读写文件或执行命令。不要给出诊疗意见。' +
-      '只返回 JSON 对象 {"results":[...]}，按输入顺序给出所要求的字段。' + input
+    const prompt = [section('required_skills',names),section('synthetic_cases',input),paperPrompts['5-03']].join('\n')
     const timeout = effectiveHarnessTimeout(settings.timeoutMs)
     const options = {home, profile, cwd, prompt, maxContinuations:0}
-    const {run, attempts} = await runSkillTaskWithRetries(timeout,
-      timeoutMs => executeDsh({...settings, home, timeoutMs}, options))
+    const {run, attempts} = await runSkillTaskWithRetries(timeout,async timeoutMs=>{
+      const root=process.env.DSH_MED_BATCH_QUOTA_DIR
+      if (!root) return executeDsh({...settings, home, timeoutMs},options)
+      const deadline=timeoutMs ? Date.now()+timeoutMs : null
+      const release=await reserveBatchCall(root,deadline,(timeoutMs || 3600000)+30000)
+      let until=0, usage
+      try {
+        const remaining=deadline===null ? 0 : deadline-Date.now()
+        assert(deadline===null || remaining>=1000,'Skill quota wait exceeded deadline')
+        const result=await executeDsh({...settings,home,timeoutMs:remaining},options)
+        if (caseRateLimited(result)) until=Date.now()+caseRetryDelayMs(0)
+        const counts=summarizeUsage(result.events)
+        if (counts.modelCalls) usage={prompt_tokens:counts.inputTokens,completion_tokens:counts.outputTokens}
+        return result
+      } finally {await release(until,usage)}
+    })
     const calls = run.events.filter(e => e.type === 'tool/call').map(e => e.data as {name:string;callId:string})
     const loaded = new Set<string>()
     for (const call of calls) {
@@ -161,4 +176,47 @@ export async function runSkillCases(draft: EntryAddDraft, targets: Outcome[], fi
     return {passed: differences.length === 0, differences, results, loaded:[...loaded], profile, model:settings.model,
       sessionId:run.sessionId, attempts, casesSha256:intakeHash(source), usage:summarizeUsage(run.events)}
   } finally { await rm(home,{recursive:true,force:true}) }
+}
+
+// Construct a local oracle independently of the generated Skill. Only the
+// input, field meanings and field names are visible to the execution agent.
+export function paperCaseAssertions(raw:Record<string,unknown>, inputs:string[]) {
+  if (Object.hasOwn(raw,'unavailable')) {
+    object(raw,['unavailable'])
+    return {unavailable:text(raw.unavailable,'unavailable',800)}
+  }
+  const {fields,expected} = object(raw,['fields','expected'])
+  const definitions = object(fields)
+  const names = Object.keys(definitions)
+  assert(names.length && names.length<=8 && names.every(k=>/^[a-z][a-z0-9_]{0,47}$/.test(k)), 'invalid result fields')
+  for (const name of names) text(definitions[name], 'field definition',400)
+  assert(Array.isArray(expected) && expected.length===2 && inputs.length===2, 'two results required')
+  for (const value of expected) {
+    const row=object(value,names)
+    for (const k of names) {
+      const v=row[k]
+      assert(Object.hasOwn(row,k) && (v===null || typeof v==='boolean' || Number.isFinite(v) ||
+        typeof v==='string' && v.trim() && v.length<=100), 'each field needs a scalar result')
+    }
+  }
+  assert(names.some(k=>expected[0][k]!==expected[1][k]), 'normal and boundary assertions must differ')
+  const input=JSON.stringify(inputs.map(input=>({input,fields:definitions})))
+  return parseSkillCases(JSON.stringify({input,expected}))
+}
+
+export async function preparePaperCases(draft:EntryAddDraft,target:Outcome,file:string) {
+  const receipt=autoReceipt(draft)!
+  const item=receipt.routingPlan.items.find(t=>t.id===target.id)!
+  const review=target.skillReview
+  assert(item.type==='skill' && !target.bindings?.length && review, 'paper cases require an unbound auto Skill with reviewed probes')
+  const needs=receipt.routingPlan.needs.filter(n=>item.functionIds.includes(n.id))
+  assert(needs.length && needs.length===item.functionIds.length,'missing original requirements')
+  assert(!await readIntakeFile(file,true,256*1024), 'case file exists, omit --paper-cases to reuse it')
+  const inputs=[review.normal.input,review.boundary.input]
+  const {structuredReply}=await import('./plan.js')
+  const prompt=[section('requirements',needs),section('inputs',inputs),paperPrompts['5-03-cases']].join('\n')
+  const cases=await structuredReply(prompt,raw=>paperCaseAssertions(raw,inputs))
+  if ('unavailable' in cases) throw Error('无法从原文核实任务预期。'+cases.unavailable)
+  await assertIntakePath(file)
+  await writeFile(file,JSON.stringify(cases,null,2)+'\n',{flag:'wx',mode:0o600})
 }

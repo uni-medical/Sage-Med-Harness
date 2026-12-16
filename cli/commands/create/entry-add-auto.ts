@@ -2,21 +2,25 @@
 import assert from 'node:assert/strict'
 import {intakeHash} from '../../core/shared/fs-lock.js'
 import {snapshotDigest} from '../../core/shared/snapshot-digest.js'
+import {mergeResources, resourceFields, type RequiredResource} from '../../core/catalog/required-resources.js'
 import {userEntryId} from '../../core/catalog/user-inventory.js'
 import {installationDiagnostic} from './user-entry-install-check.js'
 import {paperMaterialSource, pinnedCliReport, researchSinglePlugin, type PaperInput} from './entry-add-paper.js'
 import {loadEntryAddDraft, type EntryAddDraft} from './entry-add-draft.js'
 import {affectedTargets, deliveryPlan, dependencyOrder, type RoutingPlan, type Target} from './paper2plugin/routing.js'
+import {hasAssessedChoice, types} from './paper2plugin/assess-types.js'
 import {observeDraftTool} from './paper2plugin/joint.js'
 import {planTargets} from './paper2plugin/plan.js'
-import {routeSources} from './paper2plugin/route-sources.js'
+import {catalogResources, routeSources} from './paper2plugin/route-sources.js'
 import {createRouteSkill, MissingSkillExecution, type Binding} from './paper2plugin/route-skill.js'
 
 export interface File {filename: string; content: string}
 export interface AutoEntry {
+  requiredResources?: RequiredResource[]
   stable_id: string; name: string; type: string; description: string; harness?: {role: string}; route?: string
 }
 export interface Outcome {
+  requiredResources?: RequiredResource[]
   id: string; outcome: 'generated' | 'failed' | 'blocked' | 'reuse' | 'skip'
   entryId?: string; version?: string; bin?: string; tool?: string; reason?: string; precheckWarning?: string
   files?: Array<{preview: string; filename: string; sha256: string}>
@@ -35,6 +39,14 @@ export function autoReceipt(draft: EntryAddDraft) {
   return receipt
 }
 
+// No component was proposed for these functions, so they have no target or outcome.
+export function unassignedNeeds(plan: RoutingPlan) {
+  const assigned = new Set(plan.items.flatMap(t=>t.functionIds))
+  const absent = (plan.typeAssessments ?? []).filter(row=>!assigned.has(row.functionId) && !hasAssessedChoice(row))
+    .map(row=>({id:row.functionId,reason:types.map(type=>type+' '+row[type].reason).join('，')}))
+  return [...(plan.planningIssues ?? []).map(issue=>({id:issue.functionId,reason:issue.reason})),...absent]
+}
+
 export function generationProgress(receipt: AutoReceipt) {
   const {outcomes, routingPlan} = receipt
   const planned = routingPlan.items.filter(i => i.decision === 'generate').length
@@ -45,7 +57,7 @@ export function generationProgress(receipt: AutoReceipt) {
 
 function securityReview(item: Target, plan: RoutingPlan, outcome: Outcome, dependencies: Outcome[]) {
   return {schemaVersion: 1, subject: {itemId: item.id, contentSha256: snapshotDigest(outcome.files),
-    sourceSnapshotSha256: snapshotDigest(plan.sourceDigests), dependenciesSha256: snapshotDigest({relations: item.relations,
+    sourceSnapshotSha256: snapshotDigest(plan.sourceDigests), dependenciesSha256: snapshotDigest({relations: item.relations, ...resourceFields(outcome.requiredResources),
       bindings: outcome.bindings, dependencies: dependencies.map(d => [d.entryId, d.version])}), declarationsSha256: snapshotDigest(item.declarations)},
     status: 'not-assessed', reviewerRef: null, reviewedAt: null, policySha256: null, evidenceSha256: [],
     unresolved: item.gaps, reason: '仅记录提案与制品摘要，等待独立审查。'}
@@ -80,14 +92,12 @@ function bindTools(item: Target, outcomes: Outcome[]): Binding[] {
 async function produce(item: Target, plan: RoutingPlan, draft: EntryAddDraft, input: PaperInput, bindings: Binding[]) {
   const linked = new Set([...item.requires,...bindings.map(b=>b.ref.slice(b.ref.indexOf(':')+1))])
   const peers = plan.items.filter(t => linked.has(t.id) && t.decision !== 'skip')
-  const scope = peers.length ? ['只实现当前目标。以下是关联依赖的职责说明。可调用接口仅以 bindings 为准，不能假定其他步骤已经完成。' +
-    JSON.stringify({current: item.id, others: peers.map(t => ({id: t.id, type: t.type, reason: t.reason,
-      outputs: t.capabilities.map(c => c.outputs), expected: t.expected}))})] : []
+    .map(t => ({id:t.id, type:t.type, reason:t.reason, outputs:t.capabilities.map(c => c.outputs), expected:t.expected}))
   if (item.skill) {
     const unavailable = item.skill.toolRefs.filter(ref => !bindings.some(b => b.ref === ref))
     const effective = unavailable.length ? {...item, skill: {...item.skill, toolRefs: bindings.map(b => b.ref)},
       gaps: [...item.gaps, '可选接口未绑定，不得调用 ' + unavailable.join(', ')]} : item
-    return createRouteSkill(effective, bindings, {query: draft.query, feedback: [...draft.feedback, ...scope],
+    return createRouteSkill(effective, bindings, {query:draft.query, feedback:draft.feedback, peers,
       needs: plan.needs.filter(n => item.functionIds.includes(n.id)), sources: routeSources(input).sources})
   }
   if (item.binRef) {
@@ -100,16 +110,12 @@ async function produce(item: Target, plan: RoutingPlan, draft: EntryAddDraft, in
     const existing = plan.candidates.find(c => c.type === 'cli' && c.repository.toLowerCase() === probe.repository.toLowerCase() &&
       c.version === probe.revision && !probe.subdirectory && c.bin === bin.command.bin)
     assert(!existing, '此版本的命令已存在，请复核并复用 ' + existing?.entryId)
-    const report = pinnedCliReport({...draft, query: item.reason}, input, probe, bin.command)
+    const report = pinnedCliReport({...draft, query: item.reason}, input, probe, bin.command, item.requiredResources)
     return {files: report.input, entry: report.receipt.entries[0]!, bin: bin.command.bin}
   }
   assert(item.mechanism && item.role, 'missing mechanism')
-  const feedback = [...draft.feedback, ...scope, JSON.stringify({target: item, bindings}),
-    '按 mechanism 实现宿主干预，实际挂载并执行 intervention，不能只返回决策或维护状态。测试要观察宿主动作及未触发时的差别。除非明确要求插件审计，勿追加审计记录。' +
-    (item.mechanism.replaces.length ? '' : '这是扩展，原生插件均已加载。禁止重新挂载 AgentLoop 或注册工厂。'),
-  ]
-  const result = await researchSinglePlugin({...draft, feedback}, {materials: input.materials, generatePlugin: true,
-    harness: {role: item.role, replaces: item.mechanism.replaces}}, true)
+  const result = await researchSinglePlugin(draft, {materials: input.materials, generatePlugin: true,
+    harness: {role: item.role, replaces: item.mechanism.replaces}}, true, {targetSpec:item, bindings, peers})
   const files = result.input
   const entry = result.receipt.entries[0]!
   assert(entry.type === 'dsh-plugin', 'unexpected reuse in generator')
@@ -123,7 +129,7 @@ export async function researchAuto(draft: EntryAddDraft, input: PaperInput) {
   const affected = input.reviseTarget ? affectedTargets(routingPlan.items, input.reviseTarget) : undefined
   const references: Outcome[] = routingPlan.items.flatMap(t => {
     const c = routingPlan.candidates.find(c => c.ref === t.reuseRef)
-    return c ? [{id: t.id, entryId: c.entryId, version: c.version, outcome: 'reuse' as const, ...(c.bin ? {bin: c.bin} : {}), ...(c.tool ? {tool: c.tool} : {})}] : []
+    return c ? [{id: t.id, entryId: c.entryId, version: c.version, outcome: 'reuse' as const, ...resourceFields(catalogResources(c)), ...(c.bin ? {bin: c.bin} : {}), ...(c.tool ? {tool: c.tool} : {})}] : []
   })
   const outcomes: Outcome[] = [], entries: AutoEntry[] = [], previews: File[] = []
   const receipt: AutoReceipt = {schemaVersion: 1, routingPlan, outcomes, entries, missing: []}
@@ -153,9 +159,10 @@ export async function researchAuto(draft: EntryAddDraft, input: PaperInput) {
       bindings = bindTools(item, [...outcomes, ...references])
     } catch (error) {outcomes.push({id, outcome: 'blocked', reason: installationDiagnostic(error)}); continue}
     try {
-      const {files, entry, ...interfaces} = await produce(item, routingPlan, draft, input, bindings)
+      const resources = resourceFields(mergeResources(item.requiredResources, ...dependencies.map(d => d.requiredResources)))
+      const {files, entry, ...interfaces} = await produce({...item, ...resources}, routingPlan, draft, input, bindings)
       const proof = JSON.parse(files.find(f => f.filename === 'paper.json')!.content)
-      const output: Outcome = {id, outcome: 'generated', files: preview(id, files), bindings, ...interfaces,
+      const output: Outcome = {id, outcome: 'generated', files: preview(id, files), bindings, ...interfaces, ...resources,
         entryId: userEntryId(entry.type, entry.stable_id), version: snapshotDigest({entry, files}),
         ...(proof.precheckWarning ? {precheckWarning: String(proof.precheckWarning)} : {})}
       if (entry.type === 'dsh-plugin' && routingPlan.items.some(t => t.skill?.toolRefs.includes('tool:' + id))) {
@@ -174,7 +181,7 @@ export async function researchAuto(draft: EntryAddDraft, input: PaperInput) {
   const progress = generationProgress(receipt)
   const summary = ['复用 ' + progress.reused, ...(progress.planned ? ['新建 ' + progress.generated + '/' + progress.planned] : []),
     '警告 ' + progress.warnings, '失败 ' + progress.failed, '阻塞 ' + progress.blocked, '跳过 ' + progress.skipped, '待确认 ' + progress.pending].join('，')
-  const missing = progress.generated || progress.reused ? [] : outcomes.map(o => o.id + ' ' + o.reason)
+  const missing = progress.generated || progress.reused ? [] : [...outcomes,...unassignedNeeds(routingPlan)].map(o => o.id + ' ' + o.reason)
   const sources = [...input.materials.map(m => ({kind: 'paper', title: m.name, url: paperMaterialSource(m)})),
     ...routeSources(input).probes.flatMap(p => p.revision ? [{kind: 'repository', title: p.repo, url: p.repository, revision: p.revision}] : [])]
   return {route: 'auto', summary, missing, sources, receipt, input: [

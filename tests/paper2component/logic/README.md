@@ -2,11 +2,26 @@
 
 # Paper2Component 生成流程
 
-[整体修复方案](./02-repair-plan.md) · [安全审查、图谱 Schema 与提示词](./03-schema-prompts.md) · [提案示例](./contracts/example.proposal.json) · [D01 首批 10 篇验收](../runs/d01-20261214T1300Z/README.md) · [D01 20 篇类型分工测试](../runs/d01-20261214T1351Z/README.md) · [D01 20 篇完整验收](../runs/d01-formal-20261214T1435Z/README.md) · [D01 100 篇合成任务与限流重试](../runs/d01-100-20261214T1534Z/README.md) · [同批 100 篇直接提取论文功能](../runs/d01-real-20261214T1610Z/README.md) · [重新生成 100 篇与 20 篇对照复测](../runs/d01-rerun-20261215T0324Z/README.md)
+[01　目标分流、验收与修复](./01-target-routing.md) · [03　Schema、安全审查与图谱](./03-schema-prompts.md) · [04　四个终点与恢复方法](./04-termination-points.md)
 
-**前五步交付一份有证据、可审阅的草稿。** 新建项通过审阅后再做独立验收。具体命令和当前行为见[命令与验收说明](../README.md)。
+[图表索引](./diagrams/README.md) · [五步结构化提示词](./prompts/README.md) · [四个终点的原因分析](./termination-analysis/README.md) · [提案示例](./contracts/example.proposal.json)
 
-**五步共用一份功能清单。** 先从论文里提取功能，写清怎样算完成，再逐项查已有组件。能复用的保留，确实缺少且做法明确的才计划新建，证据不足的标为待确认。
+[批量生成、审阅与断点恢复](#批量生成审阅与断点恢复) · [运行命令与清单格式](../../../docs/examples/metaharness/README.zh.md#pdf-批量生成与验证)
+
+[100 篇流程实测与 8 篇复测](../runs/d01-trajectory-20261215T1312Z/README.md) · [按功能 ID 查每一步的传递记录](../runs/d01-trajectory-20261215T1312Z/need-flow.csv)
+
+原 02 的验收、修复和回归方案已并入 01。发布与审查统一见 03。保留原编号，便于从历史记录和图中跳转。
+
+<details>
+<summary>D01 历次测试记录</summary>
+
+[D01 首批 10 篇验收](../runs/d01-20261214T1300Z/README.md) · [D01 20 篇类型分工测试](../runs/d01-20261214T1351Z/README.md) · [D01 20 篇完整验收](../runs/d01-formal-20261214T1435Z/README.md) · [D01 100 篇合成任务与限流重试](../runs/d01-100-20261214T1534Z/README.md) · [同批 100 篇直接提取论文功能](../runs/d01-real-20261214T1610Z/README.md) · [重新生成 100 篇与 20 篇对照复测](../runs/d01-rerun-20261215T0324Z/README.md)
+
+</details>
+
+**前四步生成草稿，第五步审阅并验收。** 草稿保留每项需求的来源、生成结果和缺口。具体命令和当前行为见[命令与验收说明](../README.md)。
+
+**同一项功能沿五步传递。** 第一步提取并归组，第二步拿归组后的 `needs` 查目录。第三步按功能 ID 选择组件，第四步按目标 ID 生成，第五步按入口 ID 验收，再回到功能清单核对缺口。[逐字段查看五步衔接](./prompts/README.md#五步如何传递数据)
 
 **推荐主路径是 `create draft --type auto --from FILE`，直接从论文提取全量可执行组件。** 想限制范围时加一句具体需求，例如 `create draft "只评估已有运行记录" --type auto --from FILE`。同一份草稿可复用 CLI、MCP、Skill 或插件，并补建 CLI、Skill 和有机制证据的插件（未传 `--type` 时为向下兼容保留的纯四角色机制提取通道，不走五步复合路由）。[命令示例](../../../docs/cli.zh.md#一份材料生成多种组件)
 
@@ -16,55 +31,106 @@
 | ② 复用 | `routingPlan.candidates`，候选对应的功能、版本与入口 | [冻结材料和目录检索](../../../cli/commands/create/paper2plugin/route-sources.ts) |
 | ③ 类型和依赖 | `routingPlan.typeAssessments` 看每个功能的四类判断与分工，`items` 看最终选择和依赖 | [提案校验](../../../cli/commands/create/paper2plugin/routing.ts) |
 | ④ 生成和预检 | `generation` 和 `outcomes`，其中 `skillReview` 记录模型推演 | [逐项生成](../../../cli/commands/create/entry-add-auto.ts) |
-| ⑤ 审阅和验收 | `review.digest`、可选的 `taskCheck`、`admissions`、`jointCheck`、`components[].status` 和 `componentCounts` | [逐项登记](../../../cli/commands/create/entry-auto-admission.ts) · [判定组件状态](../../../cli/commands/create/component-status.ts) |
+| ⑤ 审阅和验收 | `review.digest`、可选的 `taskCheck`、`admissions`、`jointCheck`、`components[].status`、`componentCounts` 和 `endpoint` | [逐项登记](../../../cli/commands/create/entry-auto-admission.ts) · [判定组件状态](../../../cli/commands/create/component-status.ts) |
 
 `--offline` 关闭联网查材料。传入本地文件并要求模型分析时，仍会调用已配置的模型。
 
-![Paper2Component 建议流程，包含预检重试、草稿修订、验收修复三条回路和整稿可用性判断](./diagrams/paper2component-flow.png)
+![Paper2Component 五步流程、纠错回路和四个终点](./diagrams/01-overview/paper2component-flow.png)
 
-[查看高清图](./diagrams/paper2component-flow.svg) · [编辑 Mermaid 图源](./diagrams/paper2component-flow.mmd) · [查看 19 份提示词的调用全景](#提示词调用全景)
+[查看高清图](./diagrams/01-overview/paper2component-flow.svg) · [编辑 Mermaid 图源](./diagrams/01-overview/paper2component-flow.mmd) · [查看 19 份提示词的调用全景](#提示词调用全景)
 
-**黄色节点表示本轮流程结束，或某一项暂停处理。** 成功和未完成的终点均标黄，结果见框内文字。单项停止后，其他目标可以继续。
+**黄色只标出本轮的四个终点。** 先处理所有能继续的目标，再按整稿结果汇总。一项未交付时保留具体原因，其他独立项继续。
 
-**三条虚线分别表示生成重试、草稿修订和验收重验。** 每次只处理有问题的目标和依赖它的部分，已通过的独立项保留原结果。
+| [终点](./04-termination-points.md) | 何时结束本轮 | 下一步 |
+|---|---|---|
+| [E01　未产出组件](./04-termination-points.md#e01) | 没有新制品和复用入口 | 无计划先查材料和规划，有计划查跳过与生成缺口。跳过安装 |
+| [E02　全部候选](./04-termination-points.md#e02) | 有组件，检查、登记或验收停下，零通过 | 处理失败的脚本、环境或实现 |
+| [E03　部分交付](./04-termination-points.md#e03) | 已有 formal，整稿仍有缺口 | 保留通过项，只补缺口与受影响的依赖 |
+| [E04　完整交付](./04-termination-points.md#e04) | `ready=true` | 交付可用组件和验收范围 |
+
+CLI 返回 `endpoint`，等待审阅或首次验收时为 `null`。论文不新增状态，组件状态与目录一致，只有 `candidate` 和 `formal`。
+
+**虚线表示反馈回路。** 提取和评估按出错的范围纠正，草稿可整稿或定向修订，验收按失败原因重试。
 
 | 哪一步 | 什么时候返回 | 什么时候停止 |
 |---|---|---|
+| ① 提取与分组 | 批次引文出错时只重试该批，分组漏项时修正分组 | 无可定位方法，或校验最终失败 |
+| ② 复用与 ③ 类型和依赖 | 仅补交未通过的评估行。提案校验出错时修正相关目标与引用 | 整稿无效且无法隔离冲突。无选项的功能直接记入待补清单 |
 | ④ 生成与预检 | 错误可以修正，带着错误重新生成该项，再预检 | 通过、允许带警告交付、次数用完或缺少必需条件 |
 | ⑤ 草稿审阅 | 需要补证或修订，回到受影响的步骤，生成子稿再审阅 | 审阅通过，或仍缺材料而暂停 |
 | 审阅后验收 | 临时故障按原版本重试。Skill 修订子稿，插件按独立检查修复。只重验受影响项 | 通过、不可修复、没有有效提案或次数用完 |
 
-**生成阶段的交付物**
+**第一步的哪些内容进入第二步？** 1-02 提取功能和引文编号。1-03 返回分组，例如 `[["check-fields","read-rows"]]`。CLI 依照分组还原一项完整功能，再组装 2-01 的输入。
 
-| 阶段 | 要回答的问题 | 交付什么 |
-|---|---|---|
-| 一、材料分析与复用判断 | ① 需要哪些功能？② 现有组件能完成哪些？ | 功能清单和逐项判断 |
-| 二、组件生成 | ③ 还需要做什么？④ 生成的内容符合计划吗？ | 生成计划、文件和预检记录 |
-| 三、草稿交付 | ⑤ 哪些可以交付，哪些还要处理？ | 可审阅的草稿和未完成项 |
+| 第一步保留的内容 | 第二步怎样用 |
+|---|---|
+| 组首 `id` 与组内操作 | 每组评估一次。组首成为 `functionId`，读取表格是检查字段的内部操作 |
+| `operation`、`input`、`output`、`constraints` | CLI 用这四项检索正式目录，附上候选和已核实的仓库入口 |
+| `success`、约束和引文 | 模型核对候选能否满足原文要求。通过部分步骤的工具只能作为辅助入口 |
 
-[查看前两步的合并流程图](./diagrams/materials-to-reuse.png) · [合并图源](./diagrams/materials-to-reuse.mmd)
+[展开查看 2-01 实际收到的字段](./prompts/README.md#跟踪同一个功能) · [图 2　从功能清单到复用判断](#reuse-flow)
+
+## 批量生成、审阅与断点恢复
+
+[![批量生成、审阅与验收，黄色为四个终点](./diagrams/04-batch/paper-batch.png)](./diagrams/04-batch/paper-batch.svg)
+
+[可编辑图源](./diagrams/04-batch/paper-batch.mmd) · [批量命令](../../../docs/examples/metaharness/README.zh.md#pdf-批量生成与验证) · [安装与验收回归](../../install/README.md)
+
+1. **生成。** `generate` 对清单中的每份 PDF 执行 `create draft --from PDF --type auto`。沿用下面五步的功能 ID、选型和依赖。重复编号会在启动前报错，单份 PDF 校验失败时其他论文继续。
+2. **准备检查。** 新建插件与 Skill 逐项生成检查脚本。无工具绑定的 Skill 还要从原文和 4-01 的正常、边界输入制定断言，交给 DSH 实跑，在本地核对答案。检查失败的组件保留为 `candidate`，其他独立目标继续。
+3. **审阅。** 从 `summary.json` 的 `reviewQueue` 逐项核对最终草稿、脚本和用例，把同意验收的记录放入 `approved.json`。等待首次验收时 `endpoint=null`。修订导致摘要变化时需要重新审阅。
+4. **验收。** `validate` 串行写入库存，按需执行联合验收。开启修复后每项目标最多重验 10 轮。最终沿用 E01–E04，论文只作来源。查看 `coverage.formalPrimary` 可知有多少功能的主项通过，辅助工具通过只计入组件数。
+
+**中断与限流**　同一目录重跑原命令会跳过已完成项。用 `--retry-failed yes` 恢复当前阶段可重试的记录。生成阶段默认并发 3，最多 4。遇到 429 时整批共享退避与降并发。`--token-budget N` 按已报告用量暂停新请求，在途请求可能超出额度。提高预算后可续跑。
+
+下方 D01 数字来自历史草稿和验收回放。新增的批量用例检查只计入实际执行过该检查的批次。
 
 ## D01 主测的 100 篇分别停在哪里
 
-[![100 篇论文从功能提取到整稿验收的流向，黄框标明每篇在本轮的终点](../runs/d01-prompts-20261215T0944Z/paper-flow.png)](../runs/d01-prompts-20261215T0944Z/paper-flow.svg)
+[四个终点的判定和恢复方法](./04-termination-points.md) · [安装与验收测试](../../install/README.md) · [历史报告中的原因明细](./04-termination-points.md#p01)
 
-**68 篇没有组件达到 formal，31 篇部分交付，1 篇整稿可用。** 其中 49 篇全部跳过，44 篇在类型评估时没有可用方案，5 篇有候选但规划未采用。10 篇规划失败的补跑结果单独统计。
+[![D01 实测，100 篇论文的四个黄色终点](../runs/d01-trajectory-20261215T1312Z/d01-endpoints.png)](../runs/d01-trajectory-20261215T1312Z/d01-endpoints.svg)
 
-[核对统计和补跑结果](../runs/d01-prompts-20261215T0944Z/README.md#100-篇分别停在哪里) · [逐篇明细](../runs/d01-prompts-20261215T0944Z/paper-flow.csv) · [Mermaid 图源](../runs/d01-prompts-20261215T0944Z/paper-flow.mmd)
+**本轮实测记录按四个终点回放（13:12 UTC 批次）。** 46 篇未产出组件（3 篇规划未完成，43 篇有计划但无组件），2 篇全部候选，51 篇部分交付，1 篇完整交付。97 篇保存了计划，归组后的 658 项功能里有 470 项经评估没有可用入口。只在四栏完整且都为空时省去组合提案，继续处理其他功能。
+
+[主测、回放和复测口径](../runs/d01-trajectory-20261215T1312Z/README.md) · [逐篇明细](../runs/d01-trajectory-20261215T1312Z/paper-flow.csv) · [逐功能明细](../runs/d01-trajectory-20261215T1312Z/need-flow.csv) · [图源](../runs/d01-trajectory-20261215T1312Z/d01-endpoints.mmd)
+
+<details>
+<summary>上一轮历史草稿回放（09:44 UTC 批次）</summary>
+
+[![100 篇论文从功能提取到整稿验收的流向，黄框标明每篇在本轮的终点](./diagrams/04-batch/d01-0944-endpoints.png)](./diagrams/04-batch/d01-0944-endpoints.svg)
+
+**历史草稿回放结果**　66 篇未产出组件（10 篇规划未完成，56 篇有计划但无组件），2 篇全部候选，31 篇部分交付，1 篇完整交付。其中 26 篇已有组件全通过，仍有功能缺口。这里按新规则读取主测草稿，未重跑模型。
+
+[核对统计和补跑结果](../runs/d01-prompts-20261215T0944Z/README.md#100-篇分别停在哪里) · [逐篇明细](../runs/d01-prompts-20261215T0944Z/paper-flow.csv) · [Mermaid 图源](./diagrams/04-batch/d01-0944-endpoints.mmd)
+
+</details>
 
 ## 提示词调用全景
 
-[当前提取、分组、四类评估和组合提案规则](../../../cli/commands/create/paper2plugin/planning-prompts.ts) · [规划请求拼装和校验反馈](../../../cli/commands/create/paper2plugin/plan.ts) · [D01 本轮实测](../runs/d01-prompts-20261215T0944Z/README.md)
+[当前提取、分组、四类评估和组合提案规则](../../../cli/commands/create/paper2plugin/planning-prompts.ts) · [规划请求拼装和校验反馈](../../../cli/commands/create/paper2plugin/plan.ts) · [D01 本轮实测](../runs/d01-trajectory-20261215T1312Z/README.md)
 
-各步骤的提示词文件保留原始版本和重构提案。已接入的调整列在对应文件的「当前 CLI」段。运行时读取 TypeScript 中的规则，修改 Markdown 不会自动改变模型请求。
+[① 提取功能](./prompts/step1-extract-functions/README.md) · [② 检索与复用](./prompts/step2-search-and-reuse/README.md) · [③ 类型与依赖](./prompts/step3-types-and-dependencies/README.md) · [④ 生成与预检](./prompts/step4-generate-and-precheck/README.md) · [⑤ 审阅与验收](./prompts/step5-review-and-admission/README.md)
 
-在浏览器中单独打开[可点击的 SVG 全景图](./diagrams/prompt-panorama.svg)，点击编号节点即可查看对应的提示词文档。例如 `4-01` 对应[步骤 4 的第一份提示词](./step4-generate-and-precheck/01-route-skill-preflight-and-probes.prompt.md)。`2-01` 和 `3-01` 在每批功能内共用[同一次模型请求](../../../cli/commands/create/paper2plugin/plan.ts)。`5-01` 是 CLI 随草稿返回的宿主审阅指引。运行时的提示词由 CLI 源码拼装。
+**[五步结构化提示词](./prompts/README.md) 的 19 份文档是各环节提示词正文的来源。** 每份只保留当前版本。标有 `<!-- prompt -->` 或带分支名的 `text` 代码块按需加入请求。标题、说明、讨论编号和测试数字不会发给模型。CLI 另行拼接[通用执行条件](../../../cli/commands/create/paper2plugin/paper-scope.ts)、[原文复核规则](../../../cli/commands/create/paper2plugin/plan-review.ts)、角色接口、输入数据和实际校验错误。
 
-**实线沿流程向前，橙色虚线把错误和检查结果自动送回，紫色虚线表示显式提交修订意见。** 黄色节点标出本轮终点或单项停止位置。灰色虚线框标出其他入口。图中列出 CLI 支持的反馈路径。每批的触发次数和结果单独统计，避免把复测当作新的论文。
+修改后从仓库根目录执行 `node cli/scripts/sync-paper-prompts.mjs` 即可更新源码运行的提示词，附加 `--check` 可只检查是否同步。构建时[同步脚本](../../../cli/scripts/sync-paper-prompts.mjs)会自动生成 [prompt-text.ts](../../../cli/commands/create/paper2plugin/prompt-text.ts)。安装后的 CLI 使用构建时的副本，无需访问测试目录。
 
-[![Paper2Component 提示词调用与反馈循环。整稿修订回到 1-02，定向修订回到 3-02，Skill 和插件分别按原用例或独立检查重验](./diagrams/prompt-panorama.png)](./diagrams/prompt-panorama.svg)
+在浏览器中单独打开[可点击的 SVG 全景图](./diagrams/01-overview/prompt-panorama.svg)，点击编号节点即可查看对应的提示词文档。例如 `4-01` 对应[步骤 4 的第一份提示词](./prompts/step4-generate-and-precheck/01-route-skill-preflight-and-probes.prompt.md)。`2-01` 和 `3-01` 在每批功能内共用[同一次模型请求](../../../cli/commands/create/paper2plugin/plan.ts)。`5-01` 是 CLI 随草稿返回的宿主审阅指引。运行时的提示词由 CLI 源码拼装。
 
-[高清 PNG](./diagrams/prompt-panorama.png) · [Mermaid 图源](./diagrams/prompt-panorama.mmd) · [逐项目标与未交付原因](../runs/d01-prompts-20261215T0944Z/current-targets.csv)
+图中的两个 `5-03` 框使用[同一文档](./prompts/step5-review-and-admission/03-skill-live-synthetic-task.prompt.md)里的两段提示词。第一段调用根据论文制定断言，第二段调用加载 Skill 做实测。已有固定用例时直接实测。
+
+**沿实线看每一步把什么交给下一个框。** 例如，CLI 按归组后的 `needs` 检索，把需求、引文和目录候选交给 2-01，再由同一请求中的 3-01 返回四类评估。阶段底色只用于分区。灰色虚线框标出其他入口。
+
+**从 CLI 入口跟到验收。** 点击“按静态导入收集同一提交的 Python 模块”查看[多文件接入流程](./diagrams/03-components/python-repository.svg)。缺运行资源时，补齐后重验原制品。缺仓库源码时，重新读取源码并审阅新草稿。点击 `create build` 框查看[共用安装验收的测试记录](../../install/README.md#python-仓库与图谱验收)。
+
+**图谱快照随构建结果返回。** 点击[图谱快照](./03-schema-prompts.md#graph-snapshot)框查看字段说明。`ready` 表示本轮是否完整交付，`graph.readyForReview` 表示快照是否可送审。快照生成失败时另记 `graphError`，保留原验收结果。
+
+**沿虚线看反馈回到哪里。** 橙色表示程序自动反馈，紫色表示重新提交或修订，灰蓝色表示补齐条件后重验。整稿修订回到 1-02，定向修订回到 3-02。单项暂停时保留原因，汇总后再判断本轮结果。在独立 SVG 中点击黄色的 E01–E04，可直接打开对应终点的分析页。
+
+[![Paper2Component 提示词调用与反馈循环。整稿修订回到 1-02，定向修订回到 3-02，Skill 和插件分别按原用例或独立检查重验](./diagrams/01-overview/prompt-panorama.png)](./diagrams/01-overview/prompt-panorama.svg)
+
+[高清 PNG](./diagrams/01-overview/prompt-panorama.png) · [Mermaid 图源](./diagrams/01-overview/prompt-panorama.mmd) · [按图定位 E01–E04](./termination-analysis/README.md) · [本轮逐功能记录](../runs/d01-trajectory-20261215T1312Z/need-flow.csv) · [上一轮目标明细](../runs/d01-prompts-20261215T0944Z/current-targets.csv)
 
 | 反馈来自哪里 | 回到哪一步 | 带回什么 |
 |---|---|---|
@@ -80,7 +146,7 @@
 
 ## 所有组件共用的验收路线
 
-![四类组件共用安装、验收、修复和重验流程](./diagrams/admission-repair.png)
+[图 5　四类组件共用的审阅、验收和修复流程](#review-flow)
 
 **核对任务和版本 → 登记或定位原条目 → 隔离安装 → 启动或加载 → 按类型补充检查 → 需要时联合验收 → Formal。** 哪一项失败，就保留失败原因、修复该项并按原条件重验。复用项保留原身份。在线构建重新验证可用性。离线复用只核对目录，记录为 `source: catalog`，不能当作实装记录。
 
@@ -90,6 +156,8 @@
 | MCP | 复用时核对协议握手和工具清单 | 临时故障可重试。缺配置先补配置，不生成凭据 |
 | Skill | DSH 加载正文，按需实跑固定合成任务 | 对未通过的任务修订流程，保留原用例重验。内容变化须审阅新摘要 |
 | DSH Plugin | 自测、宿主接口、真实回合与反例 | 根据失败证据修复实现，沿用独立检查重验 |
+
+**独立检查按目标处理。** `create checks` 对无效插件脚本最多尝试 3 次。仍不通过就列入 `checkFailures`，继续其他目标。`buildArgs` 只包含已通过脚本校验的文件。审阅后按 `retryArgs` 单独重做失败项。检查脚本生成不会改变组件状态。
 
 启用 `--repair` 后，每次命令中每个目标首次验收以外最多重验 10 轮。需要改写实现时每轮最多提出 6 份方案，无有效方案即停。缺配置、版本漂移、未确认的内容不靠重复安装解决。修复日志单独记录重验次数和停止原因。跨命令恢复需显式传剩余额度。
 
@@ -101,9 +169,9 @@
 
 **先确定要完成的功能。** 把可以单独判断是否完成的工作列为一项。多个功能可以共用一个组件，一个功能也可以由多个组件配合完成。
 
-![收集论文和配套代码，按方法步骤整理有依据的功能和待确认问题](./diagrams/step-1-functions.png)
+![收集论文和配套代码，按方法步骤整理有依据的功能和待确认问题](./diagrams/02-steps/step-1-functions.png)
 
-图 1　从论文中提取功能 · [Mermaid 图源](./diagrams/step-1-functions.mmd)
+图 1　从论文中提取功能 · [Mermaid 图源](./diagrams/02-steps/step-1-functions.mmd)
 
 <details>
 <summary>查看 1.1–1.2　现有材料入口和问题</summary>
@@ -146,10 +214,10 @@
 |---|---|---|
 | 1-02 | 对已选原文片段编号。按序列化后约 48,000 个 UTF-16 代码单元分批，均衡分配连续片段。每侧带上相邻两段作为上下文。 | 按原文顺序收集，检查所有编号属于本批。相同内容和证据只保留一份。同名且内容不同的功能保留两份并分配不同 ID。 |
 | 1-03 | 汇总所有候选后统一分组。 | 只返回 ID 分组。逐项检查遗漏和重复，操作、验收条件与证据由程序合并。 |
-| 2-01 和 3-01 | 每批最多 4 项，复用和新建放在同一次请求中评估。各批使用相同的冻结材料和可用入口。 | 按原功能顺序拼回。已合并的子步骤只提供证据。 |
-| 3-02 | 统一决定主项、支持项、共享入口和依赖关系。 | 无可选入口的功能单列在 `skipOnly` 中，必须交代缺口。校验所有 ID 的覆盖、引用和依赖环。 |
+| 2-01 和 3-01 | 每批最多 4 项，复用和新建放在同一次请求中评估。各批使用相同的冻结材料和可用入口。 | 本次请求中已校验通过的行按 ID 保留。缺漏、重复或内容错误时只补对应行，最后按功能顺序拼回并完整校验。 |
+| 3-02 | 统一决定主项、支持项、共享入口和依赖关系。 | 仅规划有选项的功能，`skipOnly` 由 CLI 记入 `pending`。核对覆盖、引用和依赖环。 |
 
-[分批与合并代码](../../../cli/commands/create/paper2plugin/planning-batches.ts)使用模型网关已有的进程内并发上限 `DSH_MED_MODEL_CONCURRENCY`，默认 4，设置为 1 时按批串行。分批只影响单次处理量，保留原有材料选择范围和模型上下文配置。校验错误只重试出错的批次。某一批一直失败时保留错误，禁止将其当成没有功能。所有批次都没有结果时，记录材料不足。
+[分批与合并代码](../../../cli/commands/create/paper2plugin/planning-batches.ts)使用模型网关已有的进程内并发上限 `DSH_MED_MODEL_CONCURRENCY`，默认 4，设置为 1 时按批串行。分批只影响单次处理量，保留原有材料选择范围和模型上下文配置。原文提取只重试出错的批次。类型评估收到未知 ID 或非法外层结构时重试当前请求。某一批一直失败时保留错误，禁止将其当成没有功能。所有批次都没有结果时，记录材料不足。
 
 [D01 长文复测](../runs/d01-prompts-20261215T0944Z/README.md#长文并行复测)中，30 篇长文都实际并行提取，共 62 批。单次提取输出的第 95 百分位从 3,027 降到 2,370 个 token，提取校验重试从 6 次降到 1 次。提取、分组和类型评估的总输入增加约 68%，主要来自评估时重复提供的材料和候选。
 
@@ -178,9 +246,11 @@
 
 **按功能判断能否复用。** 检索负责找候选，能否复用取决于候选能否满足第 1 步写下的完成条件。
 
-![逐项检索候选，核对入口、版本和输入输出，分为复用、计划新建或待确认](./diagrams/step-2-reuse.png)
+<a id="reuse-flow"></a>
 
-图 2　逐项判断能否复用 · [Mermaid 图源](./diagrams/step-2-reuse.mmd)
+![归组后的功能与原文、候选和仓库入口如何交给 2-01 与 3-01 判断复用或新建](./diagrams/02-steps/step-2-reuse.png)
+
+图 2　从第 1 步的功能清单到复用判断 · [Mermaid 图源](./diagrams/02-steps/step-2-reuse.mmd)
 
 <details>
 <summary>查看 2.1　当前各入口的检索逻辑、限制和本地复现</summary>
@@ -236,13 +306,13 @@
 
 **一篇论文可以生成多种组件。** 先对每个功能分别判断四类组件是否适合，再选择能共同完成需求的最小组合。每个结果只交给一个组件负责，其他组件只提供必要的支持。
 
-![分别评估 CLI、MCP、Skill 和 Plugin，确定每项结果的负责人，再合并重复职责并核对依赖](./diagrams/step-3-plan.png)
+![分别评估 CLI、MCP、Skill 和 Plugin，确定每项结果的负责人，再合并重复职责并核对依赖](./diagrams/02-steps/step-3-plan.png)
 
-图 3　确定组件类型和依赖 · [Mermaid 图源](./diagrams/step-3-plan.mmd)
+图 3　确定组件类型和依赖 · [Mermaid 图源](./diagrams/02-steps/step-3-plan.mmd)
 
 ### 3.1 先分别判断，再组合
 
-`--type auto` 会先根据需求、原文、仓库入口和目录候选，单独进行一次类型评估。每个功能都要回答四个问题，哪怕已有一种类型能解决它。然后才把评估结果交给规划步骤，选择复用、新建或暂时跳过。评估用一次模型请求覆盖所有功能和类型，格式或引用错误时允许重试。
+`--type auto` 按归组后的功能分批，每批最多 4 项。2-01 和 3-01 共用一次请求，每个功能都核对四类入口。CLI 只把校验通过且有选项的功能交给 3-02。全部无选项时直接汇总原因，返回 E01。
 
 <details>
 <summary>显式类型、默认路径与 Plugin 角色</summary>
@@ -296,42 +366,71 @@ MCP 只供复用。提案用 `type=mcp`、`decision=reuse` 和 `reuseRef` 指向
 
 ### 3.4 怎样读生成计划
 
-`items[].functionIds` 直接列出组件负责的功能。一个完整流程可承接多项功能，各项的并集必须覆盖整份清单，无法完成的功能也要记录原因。能力描述的输入输出按类型和格式去重，同类型的多个参数仍要在具体步骤中逐个写清。
+`items[].functionIds` 直接列出组件负责的功能。一个完整流程可承接多项功能，模型提案须覆盖本次全部 `targetFunctionIds`。无选项和已隔离的冲突保留在 `pending`，连同 `items[].functionIds` 一起覆盖整份清单。能力描述的输入输出按类型和格式去重，同类型的多个参数仍要在具体步骤中逐个写清。
 
 **先判断能不能执行。** 逐步核对输入、操作和结果。问一句，换成当前 DSH 模型后，具体哪一步做不了？如果只是回答内容或分数可能不同，保留方法并说明差异。真正缺少入口的部分单独记录。
 
 | 需要完成的任务 | 默认处理 |
 |---|---|
 | 给定文本和评分量表，做 LLM-as-judge、信息提取或分类 | 当前 DSH 模型直接执行。这里使用 DeepSeek，无需原实验模型的密钥 |
-| 评测指定模型本身、复现特定实验，或执行依赖特定训练权重、向量、原始概率的计算 | 核对相应模型、接口及版本，缺少时保留缺口 |
+| 评测指定模型本身、复现特定实验，或执行依赖特定训练权重、向量、原始概率的计算 | 核对实际入口及版本。仅缺权重时保留组件并声明所需资源。缺推理或训练入口时保留功能缺口 |
 | 必须独立盲评、隔离上下文、真人评审、取外部数据或运行程序 | 逐一核对实际条件，不能由一次模型回答替代 |
 
 **评分示例**　论文用另一款模型按五维量表给两组文本评分。若用户提供待评文本、上下文和完整量表，DeepSeek 直接按原维度、等级与汇总方式给出分数和依据。若量表本身缺失，就标明缺少判据。模型换了以后，不能宣称复现原始分数。[查看评审实测](../runs/d01-model-scope-20261215T0526Z/README.md)
 
-**校验失败时怎样重试。** 每次规划最多尝试 5 次：前 4 次反馈具体违规目标、字段和可用引用；第 5 次整稿规划若仍有局部错误，允许把有问题的新建项隔离标成 `skip` 并保留原因，再校验其余合法项。定向修订仍要严格校验原目标。重复目标 ID、需求归属错误、无效目录绑定和循环依赖继续拒绝。这里的规划重试与安装重验分开计数。
+**校验失败时怎样重试。** 组合提案最多请求 5 次。前 4 次反馈具体目标、字段和可用引用。最后一次整稿校验时，证据不足的生成项可以标为 `skip`。仍有局部冲突时，按共同功能、入口与依赖隔离，保留 `planningIssues`，再对其余目标做一次完整校验。缺失或未知的功能 ID、重复目标 ID、无法隔离的依赖冲突仍会阻止规划。定向修订需保留原目标 ID、类型和分工。规划重试与安装重验分开计数。
 
 1. **查适用性。** 在 `routingPlan.typeAssessments` 按 `functionId` 找到该功能。四类分别记录能复用的 `reuseRefs`、能新建的 `newRefs` 和判断依据 `reason`。复用列表为空时，仍要独立判断能否新建。候选可用也可能因为职责重复而不入选。
 2. **查分工。** `primaryId` 指向负责交付该结果的目标，`supportIds` 列出同一功能下提供支持的目标。支持项必须能从主项沿 `requires` 或 `uses` 找到。若没有可交付的目标，主项为 `null`，查看缺项。不同功能可共用主项。
 3. **查最终选择。** 在 `items` 看各目标的 `reason`、证据、依赖和预期结果。程序检查引用和依赖结构，语义上是否重复仍需结合原文审阅。备选类型不计入组件总数。
 
-详细的类型限制和计划格式见[目标分流规则](./01-target-routing.md)。
+### 3.5 缺少专用模型时怎么处理
+
+先确认组件如何调用模型。**已有能加载权重的实际入口，只差本机文件**时，保留这个选项。3-02 依据原文或仓库已声明的配置名填写 `requiredResources`。新组件把声明写入 Entry 和 `paper.json`，有工具绑定的 Skill 还会在正文列出配置名。下面是已知入口使用 `MODEL_PATH` 的示意。
+
+```json
+{
+  "requiredResources": [
+    {"type": "model", "name": "专用分类模型", "required": true, "configRef": "MODEL_PATH"}
+  ]
+}
+```
+
+确认草稿后，缺少该文件的组件显示 `candidate` 和 `missingResources: ["MODEL_PATH"]`。可选资源不阻断验收。只有模型名称、没有可核实的加载方式，或缺少核心训练步骤时，继续记录功能缺口。评分、文本评审等由当前 DSH 模型就能完成的任务，无需额外声明论文中的评委模型。
+
+详细的类型限制和计划格式见[目标分流规则](./01-target-routing.md)和[资源字段说明](./03-schema-prompts.md#运行资源)。
 
 ## 4. 生成组件并逐项预检
 
 **按计划生成，用事先写好的完成条件检查结果。** 每项保留交付文件、实际做过的检查和未解决的问题。
 
-![按计划逐项生成和预检，可重试的错误只退回当前目标，汇总通过、警告、失败和阻塞记录](./diagrams/step-4-precheck.png)
+![按计划逐项生成和预检，可重试的错误只退回当前目标，汇总通过、警告、失败和阻塞记录](./diagrams/02-steps/step-4-precheck.png)
 
-图 4　按类型生成和预检 · [Mermaid 图源](./diagrams/step-4-precheck.mmd)
+图 4　按类型生成和预检 · [Mermaid 图源](./diagrams/02-steps/step-4-precheck.mmd)
 
 <details>
 <summary>查看 4.1–4.3　CLI、Skill 和 Plugin 当前怎样生成和预检</summary>
 
+<a id="python-cli"></a>
 ### 4.1 CLI　从仓库定位到具体命令
 
-**当前做法**　[命令识别](../../../cli/commands/create/paper2plugin/repo-manifests.ts)汇总各打包清单的显式声明。无命令的 Python 库不会遮住 npm 的 `bin`，Rust 包名本身也不当作命令。多个入口无法唯一确定时列出候选，清单读取不完整时单独提示补充。
+![从固定版本仓库生成和验收 Python CLI](./diagrams/03-components/python-repository.svg)
 
-**限制**　打包清单只能证明声明过命令。参数、运行环境和实际效果还需在安装和验收阶段核实。
+[流程图源文件](./diagrams/03-components/python-repository.mmd) · [CLI 使用示例](../../../docs/cli.zh.md#从-python-仓库生成-cli) · [安装测试](../../install/README.md#python-仓库与图谱验收)
+
+1. **先查已有命令。** 固定 GitHub 仓库的完整提交，优先使用[打包清单](../../../cli/commands/create/paper2plugin/repo-manifests.ts)中声明的命令。没有声明时，[只读解析 Python 源码](../../../cli/commands/create/paper2plugin/python-entries.ts)，识别公开同步函数和带 `argparse` 主入口的脚本。指定 `/blob/<40 位提交>/<路径>.py` 时，只在这个文件里选入口。扫描依赖本机 Python 3 来解析语法，不安装包，也不执行上游代码。
+2. **把函数对应到功能。** `auto` 按第 3 步给出的 `bin:编号` 选择执行入口。使用 `--type cli` 且有多个候选时，明确写出函数名或命令名。需要把多个操作串起来时，再由 Skill 绑定并调用 CLI。
+3. **按入口收集源码。** [解析静态导入](../../../cli/commands/create/paper2plugin/python-project.ts)，从同一提交读取包内模块和 `__init__.py`，保留目录结构，按路径记录 SHA-256。`paper.json` 记录入口和清单，`source.py` 保存入口源码，有配套模块时另存 `python-modules.json`。每个入口单独记录没读到的文件。
+4. **审阅后实装。** 核对整个清单、外部依赖与副作用。`create build` 与 `install verify` 共用安装和启动检查，启动时会执行已审阅的代码。函数用 `--json` 传入命名参数，返回含 `result` 的 JSON。脚本保留原参数。安装后每次调用前都要核对文件摘要。启动通过只证明入口能加载，任务输出仍需单独验证。
+
+**缺少依赖时怎么继续**
+
+| 缺口 | 处理 |
+|---|---|
+| 验收发现本机缺少第三方包、模型或服务 | 受影响的入口保留 `candidate` 和失败原因。补齐本机条件后用 `sagemed-cli install verify "$ENTRY_ID"` 重验同一制品 |
+| 固定提交中的模块不可读、是符号链接或超出扫描范围 | `pythonProject.missing` 列出缺口。重新读取完整源码，必要时选择能提供该模块的提交，再审阅和构建新草稿。已审阅的文件不能直接替换 |
+
+**扫描范围**　自动发现最多读取 8 个入口文件，每个文件最多 128,000 字节，入口合计最多 192,000 字节。每次仓库探测沿导入关系最多检查 8 轮，含入口共 32 个文件、768 KiB。支持常见包目录、`src/` 布局和相对导入。动态加载、原生扩展、模型权重及外部服务需要另行核对。
 
 ### 4.2 Skill　把方法写成可执行流程
 
@@ -388,34 +487,46 @@ MCP 只供复用。提案用 `type=mcp`、`decision=reuse` 和 `reuseRef` 指向
 
 **对照原计划逐项交付。** 每项都能看出原本要做什么、实际完成了什么、还有什么问题。
 
-![汇总复用、新建和未完成项，逐项审阅，通过后交给独立验收，修订后重新审阅](./diagrams/step-5-review.png)
+<a id="review-flow"></a>
 
-图 5　审阅与修订草稿 · [Mermaid 图源](./diagrams/step-5-review.mmd)
+![从草稿审阅到四类组件的安装、验收、失败修复、联合验收和四个终点](./diagrams/02-steps/step-5-review.png)
 
-**缺口跟随实际生成结果。** `routingPlan.pending` 按功能 ID 去重。主项跳过、生成失败、缺少必需入口，或者必需依赖没有生成时，对应功能待交付。复用的辅助工具仍可单独验收，不能替代主项。可选支持项失败只影响自己的交付。已生成但验收未通过的组件看 `components[].status`。审阅只重新计算展示结果，保留原始规划和批准摘要。
+图 5　审阅、验收与修复循环 · [Mermaid 图源](./diagrams/02-steps/step-5-review.mmd)
+
+**缺口跟随实际生成结果。** `routingPlan.pending` 按功能 ID 去重。无可选入口、规划冲突、主项跳过、生成失败、缺少必需入口，或者必需依赖没有生成时，对应功能待交付。复用的辅助工具仍可单独验收，不能替代主项。可选支持项失败只影响自己的交付。已生成但验收未通过的组件看 `components[].status`。审阅只重新计算展示结果，保留原始规划和批准摘要。
 
 ### 5.1 组件状态怎样变化
 
-![每个组件独立审阅、登记、验收和重试](./diagrams/create-status.png)
+![每个组件独立审阅、登记、验收和重试](./diagrams/03-components/create-status.png)
 
-[查看高清图](./diagrams/create-status.png) · [Mermaid 图源](./diagrams/create-status.mmd) · [100 篇论文的逐组件回放](../runs/d01-real-20261214T1610Z/components-current.csv)
+[查看高清图](./diagrams/03-components/create-status.png) · [Mermaid 图源](./diagrams/03-components/create-status.mmd) · [100 篇论文的组件验收回放](./termination-analysis/README.md#怎样读这批数字)
 
-**四种状态只属于组件。** 论文提供原文证据，草稿保存需求、组件引用和验收记录。用 `components[].status` 查看每个组件的状态。CLI 已移除顶层 `status`。
+**组件只有 `candidate` 和 `formal` 两种状态。** `components[].status` 表示这个组件在本次组合中的验收结果。`draft` 保存草稿和审阅材料，`endpoint` 记录整轮结果。论文只提供需求与原文证据。
 
 | 状态 | 什么时候进入 | 下一步 |
 |---|---|---|
-| `draft` | 生成了可审阅的制品，或选定复用条目 | 确认后登记。复用项复核通过可直接进入 `formal` |
-| `candidate` | 新组件已登记，尚缺独立检查或验收未通过 | 补检查或修复后重验。重试耗尽时仍保留失败原因 |
+| `candidate` | 生成了可审阅的制品或选定了复用 ID，尚未通过本次验收。重验未通过也回到此状态 | 读 `reason` 和 `nextActions`，按原因确认、补条件、重验或修订。未确认前不会登记到用户库存 |
 | `formal` | 本项工程验收通过，必需依赖可用，适用的联合验收通过 | 使用 `usableEntryIds` 中的 ID。真实任务效果另行验证 |
-| `blocked` | 缺配置、缺必需依赖、登记失败或受合装冲突影响 | 查看本项 `reason`，补齐条件后重验。修改内容用 `create revise` 建子稿 |
 
-**组件进度和功能缺口分开看。** `componentCounts` 按四种状态计数。`readyCount / totalCount` 的分母只含已生成组件和有明确 ID 的复用项。未生成的目标看 `generation` 和 `outcomes`，未交付的功能看 `routingPlan.pending`。没有组件时计数全为零，材料问题看 `blockedReason` 和 `draft.missing`。有登记记录时 `completed=true`。只有全部必需项交付、组件均可用且适用的联合验收通过时，才返回 `ready=true`。
+**同一状态可以有不同的下一步。**
 
-例如，计划新建两个插件，其中一个生成失败，另一个验收通过。生成进度为 1/2，组件进度为 1/1，已通过的插件是 `formal`，本次交付仍为 `ready=false`。若两个插件合装时工具重名，只阻断冲突项和经 `requires` 依赖它们的组件。可选的 `uses` 关系不传递阻断。
+- **待审阅**　`reason` 为“待审阅确认”时先核对制品、引用和验收条件，再按 `accept` 确认摘要。准备检查不会改变组件状态。
+- **原稿可重验**　MCP 暂不可用或临时 Profile 看不到必需工具时，按 `jointCheck.bindings` 核对 `owner`、`required`、`tool` 与 `hostVisible`。恢复后用 `retry-checks` 重验。仅凭一次探测无法断定接口已删除。
+- **需要修订**　绑定或制品与审阅内容不符，或 `jointCheck.conflicts` 确认同名冲突时，`revisionTarget` 指出需要修改的目标。按 `revise` 生成子稿，重新审阅后验收。仅冲突项和必需调用方保留 `candidate`，独立通过项仍可用。
+
+**只缺运行资源时保留组件。** `requiredResources` 记录名称、类型、是否必需和本机配置名。`missingResources` 只列本次检查中缺失或不可用的必需配置名。仅缺资源时组件保持 `candidate`，不进入 `usableEntryIds`，也不消耗实现修复次数。按 `nextActions` 中的 `configure-resources` 在本机完成配置后，运行 `sagemed-cli create build --draft ID --accept DIGEST` 重验原稿。已有的独立检查会沿用，尚未绑定的按提示追加 `--checks TARGET=FILE`。补配置本身不会自动晋级。复用项的状态只描述本次验收，共享目录的资格不变。
+
+**验收后留存图谱证据。** `create build` 随结果返回 `graph`，可用 `create review --draft ID --graph` 复核。两次输出和批处理汇总都会校验 Schema 与快照摘要。Python CLI 还记录入口、逐文件摘要和缺失模块。节点上的 `installationStatus` 记录单项安装资格，`runStatus` 记录本次组合是否可用。两者不同就保留原因。详见[图谱快照和接入条件](./03-schema-prompts.md#graph-snapshot)。
+
+**组件进度和功能缺口分开看。** `componentCounts` 只含 `candidate` 和 `formal`，两项之和为 `totalCount`。`readyCount / totalCount` 的分母只含已生成组件和有明确 ID 的复用项。未生成的目标看 `generation` 和 `outcomes`，未交付的功能看 `routingPlan.pending`。没有组件时计数全为零，材料问题看 `blockedReason` 和 `draft.missing`。有登记记录时 `completed=true`。只有全部必需项交付、组件均可用且适用的联合验收通过时，才返回 `ready=true`。
+
+例如，计划新建两个插件，其中一个生成失败，另一个验收通过。生成进度为 1/2，组件进度为 1/1，已通过的插件是 `formal`，本轮为 E03 部分交付，`ready=false`。若两个插件合装时工具重名，冲突项和经 `requires` 依赖它们的组件留在 `candidate`。可选的 `uses` 关系不影响其他组件的状态。
 
 **如何追踪同一个组件**　自动模式下 `components[].id` 对应路由目标，`entryId` 对应本次实际版本，`origin` 区分新建和复用。修复可能改变 Entry ID，状态随目标关联到修复后的版本。`formalEntryIds` 和 `usableEntryIds` 只列出当前组合中可用的组件。原始安装与修复记录保留，复查不会改动批准摘要。
 
 ### 5.2 如何继续
+
+先看 [`endpoint`](./04-termination-points.md)，再按 `nextActions` 处理。`med_cli` 将长响应压缩时仍会保留终点和组件计数。若检查结果过长，按 `fullOutputPath` 读取完整的 `checkFailures` 与 `buildArgs`。
 
 - **改内容**　运行 `create revise --draft ID --feedback "修改要求"`。复合稿加 `--target ID` 只改选中项和必需依赖它的部分。类型或角色唯一时可用简写。多角色稿可加 `--role`。重新核对证据，保留其他角色的文件、警告和失败记录。用子稿自己的 `review.digest` 重新确认。
 - **补材料**　未生成组件时，核对 `outcomes[].reason` 和对应原文。有新材料后按 `draft-with-sources` 提示，携带原文与补充材料再次执行 `create draft`。如果只是实现失败，可用 `create revise --target` 单独修订。
@@ -423,6 +534,8 @@ MCP 只供复用。提案用 `type=mcp`、`decision=reuse` 和 `reuseRef` 指向
 - **查记录**　用 `create history ID` 查看各版本，`create review --draft ID` 查看最近一次构建结果。`draft.status` 是草稿文件内部的生成阶段，`repairs[].status` 是修复执行结果，均不参与组件状态计数。用户库存中每个条目的资格只有 `candidate` 和 `formal`。
 
 ### 5.3 怎样统计结果
+
+一轮只统计一个终点，`endpoint=null` 表示仍待处理，不计入终点分布。`next` 分别说明有选项却跳过、四类均无选项的功能数量。先核对候选能否满足必需条件，再决定补材料或重做规划。
 
 **新建进度按「可交付的新建目标数 / 原计划新建目标数」展示。** 失败和阻塞项留在分母中。带警告但可交付的目标计入完成数，同时注明警告。没有新建目标时省略这一比例。
 
@@ -436,15 +549,17 @@ MCP 只供复用。提案用 `type=mcp`、`decision=reuse` 和 `reuseRef` 指向
 
 ### 审阅后如何验收和修复
 
+**从论文准备固定用例**　单篇可在下方命令中加 `--paper-cases` 并给出尚不存在的 `--cases` 文件。批量生成会为符合条件的 Skill 自动执行这一步。文件一经生成，修复和复测都沿用同一份输入与断言。缺少原文依据时记录原因。
+
 **先用合成任务检查结果（可选）**　对 `--type auto` 生成且无需外部工具的 Skill，可用 `create checks --draft ID --cases cases.json --out checks.mjs`。DSH 在独立的临时 Profile 中实际调用 `skill` 加载正文。任务模型只收到测试输入，预期字段留在本地。差异列在 `taskCheck.differences` 中，结果不符时退出码为 2，本次不生成检查文件和构建参数。该操作不改变组件准入结果。详见[用例格式](../../../docs/cli.zh.md#一份材料生成多种组件)。
 
 **再验收宿主行为**　默认 Skill 检查核对已审阅正文的哈希，用脚本化模型调用真实的 `skill` 工具，核对返回的正文。此检查能证明加载的内容与审阅版本一致。可选的合成任务只覆盖给定样例。两项结果都不能证明科学或临床有效性。
 
 **失败后怎样回到原流程**
 
-1. **Skill 的合成任务不符**　用 `create checks --draft ID --target TARGET --cases cases.json --out checks.mjs --repair`。每次只修一个无需外部工具的 Skill。失败后先[复核原计划](./03-schema-prompts.md#d-失败后先复核计划)，再修订子稿。只把失败字段路径交给复核模型，原用例和预期值留在本机。通过后审阅子稿和新摘要，再进入构建。
+1. **Skill 的合成任务不符**　用 `create checks --draft ID --target TARGET --cases cases.json --out checks.mjs --repair`。每次只修一个无需外部工具的 Skill。失败后先[复核原计划](./prompts/step5-review-and-admission/04-skill-failure-rule-review-and-revise.prompt.md)，再修订子稿。只把失败字段路径交给复核模型，原用例和预期值留在本机。通过后审阅子稿和新摘要，再进入构建。
 2. **安装或启动失败**　四类组件均可用 `create build --draft ID --accept DIGEST --repair`。有独立检查的目标追加 `--checks TARGET=FILE`。临时网络故障按原版本重试。需要新配置、改变来源或入口时先停下，不让模型改上游代码。
-3. **生成插件的行为不符**　按失败证据修复插件，原独立检查继续生效。检查有争议时按[修复方案](./02-repair-plan.md)独立复核。手写检查及 `--freeze-checks` 指定的检查保持只读。
+3. **生成插件的行为不符**　按失败证据修复插件，原独立检查继续生效。检查有争议时按[修复与裁决规则](./01-target-routing.md#repair-limits)独立复核。手写检查及 `--freeze-checks` 指定的检查保持只读。
 
 [查看原先需要人工反馈的两篇复测记录](../runs/d01-review-20261214T1525Z/README.md)
 
@@ -462,9 +577,9 @@ MCP 只供复用。提案用 `type=mcp`、`decision=reuse` 和 `reuseRef` 指向
 
 **如何读结果**　先看 `readyCount / totalCount` 和 `usableEntryIds`。再查 `admissions` 的实际条目版本，按需核对 `repair.history`、`repairs` 或安装验证记录。排查失败时保留历史版本，统计组件时每个目标只计一次，使用修复后的实际 ID。
 
-[查看验收修复循环图](./diagrams/admission-repair.png) · [Mermaid 图源](./diagrams/admission-repair.mmd)
+[回到图 5 查看修复与重验路径](#review-flow)
 
-**单项检查与联合验收分开记录。** 多个 Plugin 或 Skill 分别通过后，CLI 在同一临时 DSH Profile 中复查配置、Skill 发现和实际工具注册。必需工具在临时 Profile 中不可见时暂停相关项。CLI 的 `bash` 可见性不代表外部命令已在本机执行。合装冲突时查看 `jointCheck.conflicts`，单项验收记录继续保留。
+**单项检查与联合验收分开记录。** 多个 Plugin 或 Skill 分别通过后，CLI 在同一临时 DSH Profile 中复查配置、Skill 发现和实际工具注册。临时 Profile 加载基础包、本批插件与 Skill，外部 MCP 不会随 Skill 自动装入。工具不可见时只能确认该环境缺少入口，受影响的调用方保持 `candidate`。已单独通过的 MCP 保留其验收结果。CLI 的 `bash` 可见性不代表外部命令已在本机执行。合装冲突时查看 `jointCheck.conflicts`，单项验收记录继续保留。
 
 ---
 

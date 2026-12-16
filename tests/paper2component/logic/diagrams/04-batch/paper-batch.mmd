@@ -1,0 +1,54 @@
+---
+title: Paper2Component　批量生成、审阅与验收
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+    fontSize: "17px"
+    lineColor: "#59728a"
+    edgeLabelBackground: "#ffffff"
+    primaryTextColor: "#1e3552"
+    titleColor: "#153355"
+  flowchart:
+    htmlLabels: false
+    curve: monotoneY
+    rankSpacing: 34
+    nodeSpacing: 26
+    wrappingWidth: 335
+    padding: 12
+---
+flowchart TB
+    Batch(["检查清单、重复编号和批次配置"]) --> Queue("逐篇调度 · 最多 4 个任务<br/>共享并发与退避，达到预算暂停派发")
+    Queue --> PDF["核验 PDF 摘要和页数<br/>按编号读写断点"]
+    PDF -->|通过| Draft["create draft · --from PDF --type auto<br/>提取功能、检索、分工、生成和预检"]
+    PDF -->|材料错误，其他论文继续| E01("E01　未产出组件<br/>按原因补材料或恢复规划")
+    Draft -->|无制品和复用入口| E01
+    Draft -->|有组件| Route{"按目标准备验收"}
+    Route -->|无工具绑定的 Skill| Probes["按原文和功能准备两条断言<br/>DSH 实跑，本地比较预期"]
+    Probes -.->|任务不符，原用例重验| Probes
+    Probes -->|通过| Checks["为每项生成独立检查脚本<br/>核对目标 ID 和文件摘要"]
+    Route -->|绑定工具的 Skill 或插件| Checks
+    Route -->|CLI 或复用项| Collect
+    Checks --> Collect["保留成功项，记录失败原因<br/>汇总草稿与检查摘要"]
+    Probes -->|无可核实预期或重验失败| Collect
+    Collect -->|没有可提交项| E02("E02　全部候选<br/>按原因补条件或重验")
+    Collect -->|有可提交项| Review["审阅 reviewQueue 中的草稿与检查<br/>待确认时 endpoint = null"]
+    Review -->|approved.json| Validate["串行核对审批与文件摘要<br/>构建、隔离安装、联合验收"]
+    Validate -.->|可修复，每项最多重验 10 次| Validate
+    Validate --> Result{"核对主项、依赖和功能覆盖"}
+    Result -->|零通过| E02
+    Result -->|已有 formal，仍有缺口| E03("E03　部分交付<br/>保留已通过项")
+    Result -->|ready = true| E04("E04　完整交付<br/>说明工程验收范围")
+    classDef start fill:#143854,stroke:#143854,color:#ffffff
+    classDef step fill:#eaf3ff,stroke:#4779b9,color:#183f70,stroke-width:1.5px
+    classDef admission fill:#e1f6f0,stroke:#25816a,color:#124c40,stroke-width:1.5px
+    classDef stop fill:#ffea88,stroke:#a47305,stroke-width:1.9px,color:#493400
+    class Batch start
+    class Queue,PDF,Draft,Route,Collect step
+    class Probes,Checks,Review,Validate,Result admission
+    class E01,E02,E03,E04 stop
+    click E01 href "../../termination-analysis/E01.md" "查看未产出原因" _self
+    click E02 href "../../termination-analysis/E02.md" "查看全部候选的处理方法" _self
+    click E03 href "../../termination-analysis/E03.md" "查看功能缺口" _self
+    click E04 href "../../termination-analysis/E04.md" "查看验收范围" _self

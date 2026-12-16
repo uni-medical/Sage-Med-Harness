@@ -1,0 +1,102 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/paper-graph.schema.json",
+  "title": "Paper component graph review snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "artifact", "draftId", "reviewDigest", "digest", "nodes", "implementations", "references", "capabilities", "relations", "unresolved", "interfaces", "jointCheck", "readyForReview", "reviewGaps"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "artifact": {"const": "dsh-med-paper-graph"},
+    "draftId": {"type": "string", "pattern": "^a-[a-f0-9]{20}$"},
+    "reviewDigest": {"$ref": "#/$defs/hash"},
+    "digest": {"$ref": "#/$defs/hash"},
+    "implementations": {"$ref": "capability-registry.schema.json#/properties/implementations"},
+    "capabilities": {"$ref": "capability-registry.schema.json#/properties/capabilities"},
+    "relations": {"$ref": "capability-registry.schema.json#/properties/relations"},
+    "unresolved": {"$ref": "capability-registry.schema.json#/properties/unresolved"},
+    "interfaces": {"$ref": "interface-contracts.schema.json"},
+    "references": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "source", "componentId"],
+      "properties": {"id": {"type": "string"}, "source": {"type": "object", "required": ["repository", "revision"]}, "componentId": {"type": "string"}}
+    }},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "jointCheck": {
+      "type": "object",
+      "required": ["status", "configurationVerified", "runtimeVerified", "participants", "conflicts"],
+      "properties": {
+        "status": {"enum": ["not-applicable", "passed", "failed"]},
+        "configurationVerified": {"type": "boolean"},
+        "runtimeVerified": {"type": "boolean"},
+        "participants": {"type": "array", "items": {"type": "object", "required": ["entryId", "entryVersion"]}},
+        "conflicts": {"type": "array", "items": {"type": "object", "required": ["kind", "name", "entryIds"]}}
+      }
+    },
+    "readyForReview": {"type": "boolean"},
+    "reviewGaps": {"$ref": "#/$defs/strings"}
+  },
+  "if": {"properties": {"readyForReview": {"const": true}}},
+  "then": {"properties": {
+    "unresolved": {"type": "array", "maxItems": 0},
+    "reviewGaps": {"type": "array", "maxItems": 0},
+    "jointCheck": {"type": "object", "properties": {"status": {"enum": ["not-applicable", "passed"]}, "conflicts": {"type": "array", "maxItems": 0}}},
+    "nodes": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "properties": {"runStatus": {"const": "formal"},
+        "pythonProject": {"type":"object", "properties":{"missing":{"type":"array","maxItems":0}}}},
+      "if": {"properties": {"origin": {"const": "generated"}}},
+      "then": {"properties": {"installationStatus": {"const": "formal"}, "reportSha256": {"$ref": "#/$defs/hash"}}}
+    }}
+  }},
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "strings": {"type": "array", "items": {"type": "string"}},
+    "sourcePath": {"type": "string", "maxLength": 240, "pattern": "^(?!.*(?:^|/)\\.+(?:/|$))(?:[a-zA-Z0-9_@.-]+/)*[a-zA-Z0-9_@.-]+$"},
+    "pythonProject": {
+      "type": "object", "additionalProperties": false,
+      "required": ["entry", "root", "files", "missing"],
+      "properties": {
+        "entry": {"$ref": "#/$defs/sourcePath", "pattern": "\\.py$"},
+        "root": {"anyOf": [{"const": ""}, {"$ref": "#/$defs/sourcePath"}]},
+        "missing": {"$ref": "#/$defs/strings"},
+        "files": {"type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": {
+          "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+          "properties": {"path": {"$ref": "#/$defs/sourcePath", "pattern": "\\.py$"}, "sha256": {"$ref": "#/$defs/hash"}}
+        }}
+      }
+    },
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["targetId", "entryId", "origin", "componentType", "runStatus", "installationStatus", "version", "reportSha256", "functionIds", "capabilityEvidence", "requiredResources", "missingResources", "interface"],
+      "properties": {
+        "pythonProject": {"$ref": "#/$defs/pythonProject"},
+        "targetId": {"type": "string"},
+        "entryId": {"type": "string"},
+        "origin": {"enum": ["generated", "reuse"]},
+        "componentType": {"enum": ["skill", "cli", "dsh-plugin", "mcp"]},
+        "runStatus": {"enum": ["formal", "candidate"]},
+        "installationStatus": {"enum": ["formal", "candidate", null]},
+        "version": {"type": ["string", "null"]},
+        "reportSha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type":"null"}]},
+        "functionIds": {"$ref": "#/$defs/strings"},
+        "capabilityEvidence": {"type":"array", "items":{"type":"object","required":["sourceRef","quote"]}},
+        "requiredResources": {"type": "array", "items": {"type":"object"}},
+        "missingResources": {"$ref": "#/$defs/strings"},
+        "reason": {"type": "string"},
+        "interface": {
+          "type": "object", "additionalProperties": false,
+          "required": ["coverage", "contractDigest", "command", "tool", "bindings"],
+          "properties": {
+            "coverage": {"enum": ["complete", "partial", "missing"]},
+            "contractDigest": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type":"null"}]},
+            "command": {"type": ["string", "null"]},
+            "tool": {"type": ["string", "null"]},
+            "bindings": {"type": "array","items":{"type":"object","required":["entryId","version","tool","required"]}},
+            "workflow": {"type": "object","required":["input","output","success"]}
+          }
+        }
+      }
+    }
+  }
+}

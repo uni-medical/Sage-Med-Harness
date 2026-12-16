@@ -1,0 +1,48 @@
+---
+title: D01 主测　·　100 篇实测的四个终点
+config:
+  theme: base
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+  htmlLabels: false
+  themeVariables:
+    fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+    fontSize: "16px"
+    lineColor: "#647990"
+    edgeLabelBackground: "#ffffff"
+    primaryTextColor: "#1e3552"
+    titleColor: "#153355"
+  flowchart:
+    htmlLabels: false
+    curve: monotoneY
+    rankSpacing: 30
+    nodeSpacing: 30
+    wrappingWidth: 360
+    padding: 14
+    diagramPadding: 20
+---
+flowchart TB
+    Papers(["100 篇论文"]) --> Plan("提取、归组与四栏评估")
+    Plan -->|3 篇规划未完成| E01("E01　未产出组件 · 46<br/>规划未完成 3　无选项 37<br/>全部跳过 5　预检缺入口 1")
+    Plan -->|97 篇形成有效计划| Gen("658 项归组功能<br/>470 项没有可用选项")
+    Gen -->|43 篇有计划但无组件| E01
+    Gen -->|54 篇有组件| Check("142 次组件验收<br/>新建 118　复用 24")
+    Check -->|2 篇零通过| E02("E02　全部候选 · 2<br/>缺配置 1　同名冲突 1")
+    Check -->|52 篇至少一项通过| Review("核对主项、依赖和功能覆盖")
+    Review -->|51 篇仍有缺口| E03("E03　部分交付 · 51<br/>已有组件全通过但缺功能 48<br/>组件有通过也有未通过 3")
+    Review -->|1 篇 ready = true| E04("E04　完整交付 · 1<br/>全部计划功能与所需组件通过")
+    classDef input fill:#173955,stroke:#173955,color:#fff,stroke-width:1.4px
+    classDef analyze fill:#eaf3ff,stroke:#4779b9,color:#183f70,stroke-width:1.5px
+    classDef build fill:#f1edff,stroke:#8669bc,color:#412b70,stroke-width:1.5px
+    classDef ready fill:#e2f6ee,stroke:#25816a,color:#124c40,stroke-width:1.5px
+    classDef wait fill:#f4f7fb,stroke:#8397af,color:#344760,stroke-width:1.5px
+    classDef summary fill:#e8f6f8,stroke:#3c8496,color:#164f60,stroke-width:1.5px
+    classDef stop fill:#ffea88,stroke:#a47305,stroke-width:1.9px,color:#493400
+    class Papers input
+    class Plan,Gen analyze
+    class Check,Review summary
+
+    class E01,E02,E03,E04 stop
+    click E01 href "../../logic/04-termination-points.md#e01" "查看 E01 的判据和下一步" _self
+    click E02 href "../../logic/04-termination-points.md#e02" "查看 E02 的判据和下一步" _self
+    click E03 href "../../logic/04-termination-points.md#e03" "查看 E03 的判据和下一步" _self
+    click E04 href "../../logic/04-termination-points.md#e04" "查看 E04 的判据和下一步" _self

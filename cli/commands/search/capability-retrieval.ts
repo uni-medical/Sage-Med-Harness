@@ -122,12 +122,21 @@ export interface CapabilityRetrievalResult {
 }
 
 function ranked(c: Corpus, tokens: string[], weights: Record<string, number>, allowed: Set<string>, documentIds?: Set<string>) {
-  const n = c.documents.length
+  // IDF depends on the corpus and query term, never the current document.
+  // Keep query and field order (including repeated terms) for identical scores.
+  const terms: Array<{token: string; idf: number}> = []
+  for (const token of tokens) {
+    const df = c.df.get(token)
+    if (!df) continue
+    const idf = Math.log(1 + (c.documents.length - df + 0.5) / (df + 0.5))
+    terms.push({token, idf})
+  }
+  if (!terms.length) return []
   return c.documents.filter(d => allowed.has(d.entryId) && (!documentIds || documentIds.has(d.id))).map(doc => {
     let score = 0
-    for (const token of tokens) {
-      const idf = Math.log(1 + (n - (c.df.get(token) ?? 0) + 0.5) / ((c.df.get(token) ?? 0) + 0.5))
-      for (const [key, f] of Object.entries(doc.fields)) {
+    const fields = Object.entries(doc.fields)
+    for (const {token, idf} of terms) {
+      for (const [key, f] of fields) {
         const tf = f.terms.get(token) ?? 0
         if (!tf) continue
         // Entry tags are discovery hints. Rare tags do not get unbounded IDF weight.

@@ -19,7 +19,9 @@ import {assertIntakePath, readIntakeFile, withIntakeFileLock, maximumLockWaitMs,
 import {defaultUserInventoryRoot, saveUserInstallationCheck, type UserInstallationCheck} from '../../core/catalog/user-inventory.js'
 import * as userInventory from '../../core/catalog/user-inventory.js'
 import {my_logger} from '../../core/shared/my-logger.js'
+import {missingResources, readRequiredResources, resourceHint} from '../../core/catalog/required-resources.js'
 import {ConfigureRequiredError} from '../../core/installer/engine/source-fallback.js'
+import {pythonArtifact, pythonSource} from './generated-python-install.js'
 import {missingIndependentCheckReason, independentCheckPolicy, runIndependentCheck, verifiedCommandPaths, type IndependentObservation} from './user-entry-independent-check.js'
 import {materializeUserPlugin} from './user-plugin-files.js'
 import {formalInventoryRoot, isFormalAdmission} from '../../core/catalog/formal-inventory.js'
@@ -120,7 +122,7 @@ export async function checkUserEntryInstallations(
   ids: string[], root = defaultUserInventoryRoot(),
   services: {plan: typeof planInstall; install: typeof installComponent} = {plan: planInstall, install: installComponent},
   verification: {force?: boolean; checks?: Buffer; checksSubjectEntryId?: string; diagnostic?: boolean; reuseFailed?: boolean; recoverLock?: {sha256: string; pidNamespace: string; waiter?: string}} = {},
-): Promise<Array<{entryId: string; trust: 'formal' | 'candidate'; check: UserInstallationCheck; recoveredLock?: string; diagnostic?: true}>> {
+): Promise<Array<{entryId: string; trust: 'formal' | 'candidate'; check: UserInstallationCheck; missingResources?: string[]; recoveredLock?: string; diagnostic?: true}>> {
   if (verification.diagnostic) {
     assert(verification.checks && !verification.recoverLock, 'diagnostic checks require explicit independent checks and cannot recover shared locks')
     verification = {...verification, force: true}
@@ -143,7 +145,12 @@ export async function checkUserEntryInstallations(
       assert(!inventory._locked, 'user inventory is LOCKED; installation check not started')
       const row = inventory.entries.find(row => row.id === id)
       assert(row, 'user Entry disappeared before installation')
-      await materializeUserPlugin(row, root)
+      const resources = readRequiredResources(row.raw.requiredResources)
+      const missing = missingResources(resources)
+      // Configuration may have changed without changing the artifact. Never
+      // reuse an earlier runtime verdict for externally configured inputs.
+      const cacheable = !resources.some(r => r.required)
+      if (!missing.length) await materializeUserPlugin(row, root)
       let inheritedChecks: Buffer | undefined, inheritedSubject: string | undefined
       if (!verification.checks && isFormalAdmission(row) && !(await readIntakeFile(join(parent,'independent-policy.json'),true))) {
         const formal=formalInventoryRoot(root)
@@ -154,10 +161,10 @@ export async function checkUserEntryInstallations(
       const policy = await independentCheckPolicy(parent, row, verification.checks ?? inheritedChecks, verification.checksSubjectEntryId ?? inheritedSubject)
       const strict = row.entry.type === 'skill' || row.entry.type === 'mcp' && row.materials.some(m=>m.source==='mcp.json') || row.entry.type === 'dsh-plugin' && row.materials.some(m => m.source === 'index.mjs')
       const missingIndependent = missingIndependentCheckReason(id)
-      if (row.installationCheck?.status === 'passed' && (!strict || row.installationCheck.admissionVersion === 2) && !verification.force && !verification.checks) return {entryId: id, trust: row.entry.trust, check: row.installationCheck}
-      if (strict && !policy && !verification.force && row.entry.trust === 'candidate' && row.installationCheck?.status === 'failed' && row.installationCheck.reason === missingIndependent) return {entryId: id, trust: 'candidate' as const, check: row.installationCheck}
+      if (cacheable && row.installationCheck?.status === 'passed' && (!strict || row.installationCheck.admissionVersion === 2) && !verification.force && !verification.checks) return {entryId: id, trust: row.entry.trust, check: row.installationCheck}
+      if (!missing.length && strict && !policy && !verification.force && row.entry.trust === 'candidate' && row.installationCheck?.status === 'failed' && row.installationCheck.reason === missingIndependent) return {entryId: id, trust: 'candidate' as const, check: row.installationCheck}
       // 重复采纳相同本地制品只返回刚核对的失败观察，不重复安装。显式 check 或新规则仍完整执行。
-      if (verification.reuseFailed && strict && !verification.force && !verification.checks && row.entry.trust === 'candidate' && row.installationCheck?.status === 'failed' && row.installationCheck.admissionVersion === 2 && /^user-(?:plugin|skill|mcp):/.test(row.installationCheck.source ?? '')) {
+      if (cacheable && verification.reuseFailed && strict && !verification.force && !verification.checks && row.entry.trust === 'candidate' && row.installationCheck?.status === 'failed' && row.installationCheck.admissionVersion === 2 && /^user-(?:plugin|skill|mcp):/.test(row.installationCheck.source ?? '')) {
         const previous = JSON.parse((await readIntakeFile(join(root, row.installationCheck.report), false, 16 * 1024 * 1024))!.toString())
         if (previous.preconditionOnly === false && (!previous.independentCheck || previous.independentCheck.policy.sha256 === policy?.sha256)) return {entryId: id, trust: 'candidate' as const, check: row.installationCheck}
       }
@@ -171,10 +178,15 @@ export async function checkUserEntryInstallations(
       let repairStage: PluginRepairStage | undefined
       let preconditionOnly = false
       try {
+        if (missing.length) {
+          preconditionOnly = true
+          throw new ConfigureRequiredError(missing)
+        }
         const artifact = row.entry.type === 'skill' && (!row.entry.install || row.entry.install.source.startsWith('user-skill:')) ? generatedSkillArtifact(row) : undefined
         const plugin = row.entry.type === 'dsh-plugin' && (!row.entry.install || row.entry.install.source.startsWith('user-plugin:')) ? generatedPluginArtifact(row) : undefined
         const mcp = row.entry.type === 'mcp' && row.materials.some(m => m.source === 'mcp.json') ? generatedMcpArtifact(row) : undefined
-        const request: EntryInstallRequest = artifact
+        const python = row.entry.type === 'cli' && row.stableId.startsWith('paper-python:') ? pythonArtifact(row) : undefined
+        const request: EntryInstallRequest = python ? {type:'cli', source:pythonSource(python)} : artifact
           ? {type: 'skill', source: generatedSkillSource(artifact)}
           : plugin
             ? {type: 'dsh-plugin', source: generatedPluginSource(plugin)}
@@ -195,6 +207,7 @@ export async function checkUserEntryInstallations(
             allowUnreviewed: true,
           },
           generatedOptions: {
+            ...(python ? {generatedPythonArtifact: python} : {}),
             ...(artifact ? {generatedSkillArtifact: artifact} : {}),
             ...(plugin ? {generatedPluginArtifact: plugin} : {}),
             ...(mcp ? {generatedMcpArtifact: mcp} : {}),
@@ -242,19 +255,22 @@ export async function checkUserEntryInstallations(
         check.status = 'passed'; check.installationId = outcome!.installationId!; check.installedPath = outcome!.installedPath!
         check.reason = policy ? '原生安装、独立行为与最小集成任务通过，集成使用确定性模型适配器；真实模型与科学效果另行验证' : '实际安装检查通过；不代表业务运行或科学验证通过'
       } catch (error) {
-        if (error instanceof ConfigureRequiredError) check.status = 'configure'
+        if (error instanceof ConfigureRequiredError) {
+          check.status = 'configure'
+          if (!missing.length) missing.push(...error.envRefs)
+        }
         if (error instanceof GeneratedPluginVerificationError || (row.entry.type === 'dsh-plugin' && !preconditionOnly && !repairStage)) repairStage = 'plugin-verification'
-        check.reason = installationDiagnostic(error)
+        check.reason = missing.length ? resourceHint(missing) : installationDiagnostic(error)
       }
-      const document = {_locked: false, kind: verification.diagnostic ? 'dsh-med-user-entry-diagnostic' : 'dsh-med-user-entry-install-check', ...(strict ? {admissionVersion: 2, receiptFile:'receipt.json'} : {}), entryId: id, entryVersion: row.version, status: check.status, preconditionOnly, source: check.source, checkedAt: check.checkedAt, reason: check.reason, outcome, receiptPath, receiptSha256, ...(policy ? {independentPolicy: policy} : {}), ...(independentCheck ? {independentCheck} : {}), ...(repairStage ? {repairStage} : {})}
+      const document = {_locked: false, kind: verification.diagnostic ? 'dsh-med-user-entry-diagnostic' : 'dsh-med-user-entry-install-check', ...(strict ? {admissionVersion: 2, receiptFile:'receipt.json'} : {}), entryId: id, entryVersion: row.version, status: check.status, ...(missing.length ? {missingResources:missing} : {}), preconditionOnly, source: check.source, checkedAt: check.checkedAt, reason: check.reason, outcome, receiptPath, receiptSha256, ...(policy ? {independentPolicy: policy} : {}), ...(independentCheck ? {independentCheck} : {}), ...(repairStage ? {repairStage} : {})}
       let bytes = JSON.stringify(document, null, 2) + '\n'
       for (const [name, secret] of Object.entries(process.env)) if (/(?:KEY|TOKEN|SECRET|PASSWORD)$/.test(name) && secret && secret.length >= 8) bytes = bytes.split(JSON.stringify(secret).slice(1, -1)).join('[redacted]')
       check.reportSha256 = createHash('sha256').update(bytes).digest('hex')
       await writeFile(join(root, report), bytes, {flag: 'wx'})
       // 数据：新候选缺少独立前置条件；算法：保留报告和添加回执，不重复改写相同候选状态。显式复查及降级仍提交。
-      if (!verification.diagnostic && (!preconditionOnly || verification.force || row.installationCheck || row.entry.trust !== 'candidate')) await saveUserInstallationCheck(id, row.version, check, root)
+      if (!missing.length && !verification.diagnostic && (!preconditionOnly || verification.force || row.installationCheck || row.entry.trust !== 'candidate')) await saveUserInstallationCheck(id, row.version, check, root)
       logger.info('checked', {entryId: id, status: check.status, ...(verification.diagnostic ? {diagnostic: true} : {})})
-      return {entryId: id, trust: verification.diagnostic ? row.entry.trust : check.status === 'passed' ? 'formal' as const : 'candidate' as const, check, ...(verification.diagnostic ? {diagnostic: true as const} : {})}
+      return {entryId: id, trust: verification.diagnostic ? row.entry.trust : check.status === 'passed' ? 'formal' as const : 'candidate' as const, check, ...(missing.length ? {missingResources:missing} : {}), ...(verification.diagnostic ? {diagnostic: true as const} : {})}
     }
     const result = verification.diagnostic ? await evaluate() : await withIntakeFileLock(join(parent, '.check.lock'), evaluate)
     results.push(recoveredLock ? {...result, recoveredLock} : result)

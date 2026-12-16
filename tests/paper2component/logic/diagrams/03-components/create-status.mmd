@@ -1,0 +1,26 @@
+---
+config:
+  theme: base
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+  themeVariables:
+    fontSize: "17px"
+    lineColor: "#516880"
+    edgeLabelBackground: "#ffffff"
+    primaryTextColor: "#163756"
+    primaryColor: "#edf5ff"
+    primaryBorderColor: "#5086bf"
+---
+stateDiagram-v2
+    direction LR
+    state "candidate" as Candidate
+    state "formal" as Formal
+    Candidate : 待审阅或未通过验收
+    Formal : 通过验收，可用
+    [*] --> Candidate : 生成制品或选定复用项
+    Candidate --> Candidate : 补条件、修订或重验
+    Candidate --> Formal : 本项与必需依赖验收通过
+    Formal --> Candidate : 重验未通过，记录原因
+    classDef candidate fill:#fff3d6,stroke:#b8811f,color:#654600
+    classDef formal fill:#ddf5eb,stroke:#26826b,color:#124e40
+    class Candidate candidate
+    class Formal formal

@@ -5,6 +5,7 @@ import {join, resolve} from 'node:path'
 import {mkdir} from 'node:fs/promises'
 import {randomUUID, createHash} from 'node:crypto'
 import {readIntakeFile, assertIntakePath} from '../../core/shared/fs-lock.js'
+import {reserveBatchCall} from './batch-quota.js'
 import {atomicWrite, harnessStoreRoot} from './store.js'
 import {identifier, object, text} from './manifest.js'
 
@@ -75,6 +76,19 @@ async function withModelConcurrencySlot<T>(fn: () => Promise<T>): Promise<T> {
   finally {
     activeModelCalls--
     modelWaitQueue.shift()?.()
+  }
+}
+
+// Parallel extraction and assessment batches draw from the same deployment quota.
+// Only keep the retry time, never the credential value or response body.
+const retryAt = new Map<string,number>()
+async function waitForQuota(scope: string, deadline: number | null) {
+  while (retryAt.has(scope)) {
+    const until = retryAt.get(scope)!
+    const wait = until - Date.now()
+    if (wait <= 0) {retryAt.delete(scope); return}
+    if (deadline !== null && until >= deadline) throw new Error('model request failed with HTTP 429: retry exceeds request deadline')
+    await new Promise(resolveDelay=>setTimeout(resolveDelay,wait))
   }
 }
 
@@ -157,6 +171,7 @@ export async function callHarnessModel(prompt: string, settings: HarnessSettings
   const timeout = effectiveHarnessTimeout(settings.timeoutMs)
   const deadline = timeout === 0 ? null : Date.now() + timeout
   const endpoint = settings.baseUrl.replace(/\/$/, '') + '/chat/completions'
+  const quota = JSON.stringify([endpoint,settings.model,settings.keyEnv])
   const isDeepseek = /^deepseek/i.test(settings.model)
   const retryableStatuses = new Set([408, 409, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524])
   // 12 次带随机抖动的指数退避（总容忍窗口约 6–8 分钟），彻底吸收并发批跑时的分钟级 RPM/TPM 限流与网关瞬断。
@@ -168,8 +183,14 @@ export async function callHarnessModel(prompt: string, settings: HarnessSettings
     let rawBody = ''
     const perAttemptCapMs = 300_000
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (retryAt.has(quota)) await waitForQuota(quota,deadline)
+      const batch = process.env.DSH_MED_BATCH_QUOTA_DIR
+      const release = batch ? await reserveBatchCall(batch,deadline) : undefined
       const remaining = deadline === null ? perAttemptCapMs : deadline - Date.now()
-      if (deadline !== null && remaining <= 0) throw new Error('The operation was aborted due to timeout')
+      if (remaining <= 0) {
+        await release?.(0)
+        throw new Error('The operation was aborted due to timeout')
+      }
       const attemptTimeoutMs = Math.min(remaining, perAttemptCapMs)
       const thinkingPatch = isDeepseek && !useThinking ? {thinking: {type: 'disabled'}} : {}
       const payload = JSON.stringify({model: settings.model, messages: [{role: 'user', content: prompt}], temperature, max_tokens: effectiveMaxTokens, stream: false, ...thinkingPatch})
@@ -177,9 +198,9 @@ export async function callHarnessModel(prompt: string, settings: HarnessSettings
         response = await fetch(endpoint, {method: 'POST', redirect: 'error', signal: AbortSignal.timeout(attemptTimeoutMs), headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key}, body: payload})
         if (response.ok) {
           rawBody = await readModelResponse(response)
-          break
         }
       } catch (fetchError) {
+        await release?.(0)
         const overallExpired = deadline !== null && Date.now() >= deadline - 50
         if (overallExpired || attempt === maxAttempts) throw fetchError
         // 超长上下文开启深度思考在非流式网关易触发反向代理空闲读超时；自动降级关闭思考以在 60-90s 内快速收敛。
@@ -189,6 +210,13 @@ export async function callHarnessModel(prompt: string, settings: HarnessSettings
         await new Promise(resolveDelay => setTimeout(resolveDelay, backoffMs))
         continue
       }
+      const until = response.status === 429 ? Date.now() + parseRetryDelayMs(response.headers,attempt) : 0
+      if (release) {
+        let usage
+        try {if (response.ok) usage = JSON.parse(rawBody)?.usage}
+        finally {await release(until,usage)}
+      }
+      if (response.ok) break
       const errSnippet = await readModelResponse(response).catch(() => '')
       if (useThinking && [408, 502, 504, 524].includes(response.status)) useThinking = false
       const smaller = negotiateSmallerMaxTokens(response.status, errSnippet, effectiveMaxTokens)
@@ -196,7 +224,13 @@ export async function callHarnessModel(prompt: string, settings: HarnessSettings
         effectiveMaxTokens = smaller
         continue
       }
-      if (!retryableStatuses.has(response.status) || attempt === maxAttempts) {
+      if (response.status === 429) {
+        const now = Date.now()
+        for (const [scope,until] of retryAt) if (until<=now) retryAt.delete(scope)
+        retryAt.set(quota,Math.max(until,retryAt.get(quota) ?? 0))
+        if (attempt < maxAttempts && (deadline === null || until < deadline)) continue
+      }
+      if (!retryableStatuses.has(response.status) || response.status === 429 || attempt === maxAttempts) {
         assert(response.ok, 'model request failed with HTTP ' + response.status + (errSnippet ? ': ' + errSnippet.replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]').replace(/[\u0000-\u001f]/g, ' ').slice(0, 240) : ''))
       }
       const backoffMs = parseRetryDelayMs(response.headers, attempt)

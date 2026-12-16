@@ -65,6 +65,7 @@ export interface OfficialEntryVerificationRow {
     stage3_contract: 'not-run' | 'passed' | 'failed'
   }
   qa: unknown
+  missingResources?: string[]
   contractCheck?: AdhocContractCheckReport
 }
 
@@ -256,6 +257,8 @@ export async function verifyOfficialCatalogEntries(
           sandboxCleaned: sandboxed.sandboxCleaned,
           stageSummary: staged.stageSummary,
           qa: staged.qa,
+          ...(staged.outcome.status === 'configure' && staged.outcome.missingRequiredEnvRefs?.length
+            ? { missingResources: staged.outcome.missingRequiredEnvRefs } : {}),
           ...(contractReport === undefined ? {} : { contractCheck: contractReport }),
         })
       } catch (error) {

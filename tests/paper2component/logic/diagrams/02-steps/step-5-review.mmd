@@ -1,0 +1,94 @@
+---
+title: 第 5 步　审阅、验收与修复
+config:
+  theme: base
+  layout: elk
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+    mergeEdges: false
+  themeCSS: |
+    .edgeLabel rect {opacity: 1 !important; fill: #fff !important;}
+    .edgeLabel text {stroke: white !important; stroke-width: 4px; paint-order: stroke; stroke-linejoin: round;}
+    .edge-pattern-dotted {stroke-dasharray: 6 4 !important; stroke-width: 2px !important;}
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+  htmlLabels: false
+  themeVariables:
+    fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+    fontSize: "17px"
+    lineColor: "#647990"
+    primaryTextColor: "#1e3552"
+    titleColor: "#153355"
+  flowchart:
+    htmlLabels: false
+    curve: monotoneY
+    rankSpacing: 36
+    nodeSpacing: 34
+    wrappingWidth: 360
+    padding: 14
+    diagramPadding: 20
+---
+flowchart TB
+    Reuse["复用项<br/>核对引用与版本"] --> Inventory
+    New["新建项<br/>核对制品和预检结果"] --> Inventory
+    Gaps["未完成项<br/>保留功能 ID 和原因"] --> Inventory
+    Inventory{"汇总草稿后有组件吗？"} -->|无| E01("E01　未产出组件<br/>按缺口补材料或修订")
+    Inventory -->|有| Start(["逐项审阅 candidate<br/>首次验收前 endpoint = null"])
+    Start -->|补充材料或调整范围| Revise("保留原稿，按反馈修订<br/>只重查受影响的目标")
+    Revise -.->|重新审阅| Start
+    Start -->|确认草稿与检查摘要| Prep("新建项登记，复用项核对原条目<br/>确认必需资源与依赖")
+    Start -->|独立检查未能准备好| Halt
+    Prep -->|条件齐备| Verify("create build 与 install verify 共用验收<br/>隔离安装、启动或加载")
+    Verify --> CLI("CLI<br/>核对命令和启动<br/>Python 逐文件核对摘要")
+    Verify --> MCP("MCP<br/>核对握手和工具清单")
+    Verify --> Skill("Skill<br/>核对正文和绑定<br/>按需实测原文任务")
+    Verify --> Plugin("DSH Plugin<br/>核对自测、宿主行为和回合")
+    CLI --> Result{"单项通过？"}
+    MCP --> Result
+    Skill --> Result
+    Plugin --> Result
+    Result -->|通过| Joint("保存版本和证据，按需联合验收<br/>核对必需依赖、绑定与工具可见性")
+    Joint -->|本次可用| Pass("本次组合中记为 formal")
+    Joint -->|确认冲突| Conflict("candidate　定位需修订的目标<br/>保留独立通过项")
+    Prep -->|绑定已变更| Conflict
+    Joint -->|工具暂不可见| Resources
+    Prep -->|缺资源或依赖待验收| Resources("candidate　保留绑定与缺口<br/>独立目标继续")
+    Resources -.->|补齐条件后重验原稿| Prep
+    Conflict -.->|修订后重新审阅| Start
+    Result -->|失败| Fail("按失败原因和剩余额度处理")
+    Fail -->|缺运行资源| Resources
+    Fail -->|仓库文件不全| Source("candidate　列出缺失源码")
+    Source -.->|重新读取并审阅新草稿| Start
+    Source --> Summary
+    Fail -->|无法修复或额度用尽| Halt("candidate　保留本项失败原因")
+    Fail -->|临时安装故障| Retry("保留固定版本，退避后重试")
+    Fail -->|可修复且已启用修复| Fix("Skill 修订子稿，插件修复实现<br/>每轮最多 6 份提案")
+    Fix -->|本轮无有效提案| Halt
+    Fix -->|有效提案| Recheck("按原条件重验受影响项<br/>首次验收另计，每项目标最多重验 10 轮")
+    Retry --> Recheck
+    Recheck -.-> Verify
+    Resources --> Summary
+    Halt --> Summary("汇总本次组合结果，核对主项和功能覆盖<br/>保留单项安装资格与联合验收证据")
+    Pass --> Summary
+    Conflict --> Summary
+    Summary -->|有组件，零通过| E02("E02　全部候选<br/>按原因修复或补齐条件")
+    Summary -->|已有 formal，仍有缺口| E03("E03　部分交付<br/>保留通过项，补交未完成项")
+    Summary -->|ready = true| E04("E04　完整交付<br/>本轮工程验收通过")
+    classDef input fill:#173955,stroke:#173955,color:#fff,stroke-width:1.4px
+    classDef analyze fill:#eaf3ff,stroke:#4779b9,color:#183f70,stroke-width:1.5px
+    classDef build fill:#f1edff,stroke:#8669bc,color:#412b70,stroke-width:1.5px
+    classDef ready fill:#e2f6ee,stroke:#25816a,color:#124c40,stroke-width:1.5px
+    classDef wait fill:#ffefe9,stroke:#c65936,color:#8d351b,stroke-width:1.5px
+    classDef stop fill:#ffea88,stroke:#a47305,stroke-width:1.9px,color:#493400
+    classDef gap fill:#f4f7fb,stroke:#8397af,color:#344760,stroke-width:1.5px
+    class Start input
+    class Inventory,Prep,Verify,Result,Recheck,Summary,Reuse,New analyze
+    class CLI,MCP,Skill,Plugin,Revise build
+    class Joint,Pass ready
+    class Fail,Fix,Retry,Resources wait
+    class Halt,Conflict,Gaps,Source gap
+    class E01,E02,E03,E04 stop
+    linkStyle 6 stroke:#7750bc,color:#7750bc,stroke-width:2px
+    linkStyle 24 stroke:#486786,color:#486786,stroke-width:2px
+    linkStyle 25 stroke:#7750bc,color:#7750bc,stroke-width:2px
+    linkStyle 29 stroke:#7750bc,color:#7750bc,stroke-width:2px
+    linkStyle 37 stroke:#be4828,color:#be4828,stroke-width:2px

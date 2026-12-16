@@ -32,7 +32,14 @@ test('paper draft and review offer optional repair with the current acceptance d
   assert.equal(draft.status, 2, draft.stderr)
   const draftView = JSON.parse(draft.stdout)
   assert.equal(Object.hasOwn(draftView,'status'),false)
-  assert.equal(draftView.components[0].status, 'draft')
+  assert.deepEqual(draftView.componentCounts,{candidate:1,formal:0})
+  assert.equal(draftView.components[0].status, 'candidate')
+  assert.equal(draftView.components[0].reason,'待审阅确认')
+  assert.deepEqual(draftView.candidateEntryIds,[draftView.components[0].entryId])
+  assert.equal(draftView.draft.localInventory,undefined)
+  assert.equal(draftView.completed,false)
+  assert.equal(draftView.endpoint,null)
+  assert.deepEqual(draftView.usableEntryIds,[])
 
   const review = command('create', 'review', '--draft', draftView.draft.draftId)
   assert.equal(review.status, 0, review.stderr)
@@ -221,6 +228,9 @@ test('precheckGeneratedPlugin runs local node:test and paperPluginPrompt gates t
   assert.equal(retryableModelFailure(new Error('TypeError: fetch failed (ECONNRESET)')), 'rate-limit')
   assert.equal(retryableModelFailure(new Error('The operation was aborted due to timeout')), undefined)
   assert.equal(retryableModelFailure(new Error('model did not complete the requested text (length); response saved')), 'truncated')
+  for (const reason of ['content_filter', 'tool_calls', 'function_call']) {
+    assert.equal(retryableModelFailure(new Error('model did not complete the requested text (' + reason + ')')), undefined)
+  }
   assert.equal(retryableModelFailure(new Error('missing model credential environment variable: X')), undefined)
 
   const mat = [{name: 'p.txt', sha256: 'a'.repeat(64), text: 'body', source: 'user-provided:p.txt'}]
@@ -232,7 +242,7 @@ test('precheckGeneratedPlugin runs local node:test and paperPluginPrompt gates t
   assert.doesNotMatch(pStage2, /checksDefect/)
   const pIndependent = paperPluginPrompt('q', mat, {role: 'evaluationFeedback'}, {plugin: goodPlugin, tests: goodTests, failure: 'err', allowChecksDispute: true, checks: 'export async function runtimeCheck() {}'})
   assert.match(pIndependent, /"checksDefect"/)
-  assert.match(pIndependent, /frozenIndependentChecks/)
+  assert.match(pIndependent, /"numberedFrozenIndependentChecks":"1: export async function runtimeCheck/)
   assert.doesNotMatch(pIndependent, /"tests":"修正后的完整 tests\.mjs/)
   const pLoop = paperPluginPrompt('q', mat, {role: 'orchestration', replaces: ['@deepseek-ai/dsh-agent-loop']})
   const persistence = paperPluginPrompt('q',mat,{role:'contextMemory',replaces:['@deepseek-ai/dsh-session-persistence-jsonl']})
@@ -467,9 +477,10 @@ test('failed, unsupported and requested but blocked mechanisms have different de
   const collision = await checkPluginCombination(components)
   assert.equal(collision.status,'failed')
   assert.equal(collision.conflicts[0].kind,'replacement')
-  assert.deepEqual(collision.blockedEntryIds,components.map(c=>c.entryId))
+  assert.deepEqual(collision.conflicts[0].entryIds,components.map(c=>c.entryId))
+  assert.ok(!Object.hasOwn(collision,'blockedEntryIds'))
   assert.equal(jointPassed(collision),false)
-  assert.equal(jointPassed({...collision,status:'passed',blockedEntryIds:[],configurationVerified:true}),false)
+  assert.equal(jointPassed({...collision,status:'passed',configurationVerified:true}),false)
 })
 
 test('automatic checks require a matching receipt and a bounded independent host correction', async t => {
@@ -522,43 +533,87 @@ test('installer selects the manifest that actually declares the requested comman
   assert.equal(plan.details.sourceManifest, 'package.json')
 })
 
-test('four states belong to actual components, including standalone and multi-role receipts', async () => {
+test('creation endpoints distinguish no output, unfinished review, failed admission and incomplete coverage',async()=>{
+  const {creationEndpoint}=await import('../commands/create/component-status.ts')
+  const result=(totalCount,readyCount,ready,admissionStopped)=>
+    creationEndpoint({totalCount,readyCount,ready,admissionStopped})
+  assert.deepEqual(result(0,0,false,false),{code:'E01',label:'未产出组件'})
+  assert.deepEqual(result(0,0,false,true),{code:'E01',label:'未产出组件'})
+  assert.equal(result(1,0,false,false),null)
+  assert.deepEqual(result(2,0,false,true),{code:'E02',label:'全部候选'})
+  assert.deepEqual(result(2,1,false,true),{code:'E03',label:'部分交付'})
+  assert.deepEqual(result(1,1,false,true),{code:'E03',label:'部分交付'})
+  assert.deepEqual(result(1,1,true,true),{code:'E04',label:'完整交付'})
+})
+
+test('review guidance and workflow diagrams use the same four endpoints as create',async()=>{
+  const {creationEndpoint}=await import('../commands/create/component-status.ts')
+  const {paperPrompts}=await import('../commands/create/paper2plugin/prompt-text.ts')
+  const {readFile}=await import('node:fs/promises')
+  const expected=[[0,0,false],[1,0,false],[2,1,false],[1,1,true]].map(([totalCount,readyCount,ready])=>{
+    const {code,label}=creationEndpoint({totalCount,readyCount,ready,admissionStopped:true})
+    return code+' '+label
+  })
+  const names=text=>Array.from(text.matchAll(/(?:^ *- |")(E\d{2})\s+([\u4e00-\u9fff]+)/gm),m=>m[1]+' '+m[2]).sort()
+  assert.deepEqual(names(paperPrompts['5-01']),expected)
+  const root=new URL('../../tests/paper2component/logic/',import.meta.url)
+  const flows=['01-overview/paper2component-flow','01-overview/prompt-panorama','02-steps/step-5-review']
+  for(const file of flows){
+    const source=await readFile(new URL('diagrams/'+file+'.mmd',root),'utf8')
+    assert.deepEqual(names(source),expected,file)
+  }
+})
+
+test('only candidate and formal are counted, independently of draft and registration progress', async () => {
   const {entryAddDraftView,entryAddAcceptanceDigest} = await import('../commands/create/entry-add-draft.ts')
   const draft = {draftId:'a-'+'1'.repeat(20), revision:1, query:'demo', feedback:[], summary:'test', sources:[], research:[],
     materialPins:[], input:[], missing:['missing source'], status:'research-needed'}
   const view = () => entryAddDraftView(draft)
   assert.equal('status' in view(),false)
   assert.equal(view().ready,false)
-  assert.deepEqual(view().componentCounts,{draft:0,candidate:0,formal:0,blocked:0})
+  assert.deepEqual(view().componentCounts,{candidate:0,formal:0})
   assert.equal(view().blockedReason,'missing source')
+  assert.deepEqual(view().endpoint,{code:'E01',label:'未产出组件'})
+  assert.equal('endpoint' in draft,false)
   const entries=['one','two','three'].map(stable_id=>({type:'dsh-plugin',stable_id,harness:{role:stable_id}}))
   Object.assign(draft, {status:'produced',approvedDigest:'a'.repeat(64),missing:[],receipt:{entries}})
   const digest = entryAddAcceptanceDigest(draft)
   const ids=view().components.map(c=>c.entryId)
-  assert.equal(view().componentCounts.draft,3)
+  assert.deepEqual(view().componentCounts,{candidate:3,formal:0})
+  assert.ok(view().components.every(c=>c.reason==='待审阅确认'))
+  assert.equal(view().endpoint,null)
   draft.localInventory = {status:'registration-blocked',reason:'busy'}
-  assert.equal(view().componentCounts.blocked,3)
+  assert.equal(view().componentCounts.candidate,3)
+  assert.ok(!Object.hasOwn(view(),'blockedEntryIds'))
+  assert.deepEqual(view().endpoint,{code:'E02',label:'全部候选'})
   assert.equal(view().components[0].reason,'busy')
   draft.localInventory = {status:'added',entryIds:ids,installationChecks:[]}
   assert.equal(view().componentCounts.candidate,3)
   draft.localInventory.installationChecks = [{entryId:ids[0],check:{status:'configure',reason:'configuration needed'}}]
-  assert.deepEqual(view().components.map(c=>c.status),['blocked','candidate','candidate'])
+  assert.deepEqual(view().components.map(c=>c.status),['candidate','candidate','candidate'])
   draft.localInventory.installationChecks = []
-  const jointCheck = {status:'failed',participants:ids.map(entryId=>({entryId})),blockedEntryIds:ids.slice(0,2),
+  const jointCheck = {status:'failed',participants:ids.map(entryId=>({entryId})),
     conflicts:[{kind:'tool',name:'duplicate',entryIds:ids.slice(0,2)}],configurationVerified:true,runtimeVerified:false}
   draft.lastBuild = {entryIds:ids,formalEntryIds:ids,totalCount:3,jointCheck}
-  assert.deepEqual(view().componentCounts,{draft:0,candidate:0,formal:1,blocked:2})
+  assert.deepEqual(view().componentCounts,{candidate:2,formal:1})
+  assert.equal(view().endpoint.code,'E03')
   assert.deepEqual(view().formalEntryIds,[ids[2]])
-  assert.deepEqual(view().blockedEntryIds,ids.slice(0,2))
+  assert.deepEqual(view().candidateEntryIds,ids.slice(0,2))
+  assert.equal(view().blockedReason,undefined)
+  assert.ok(view().components.slice(0,2).every(c=>c.reason.includes('duplicate')))
+  assert.ok(view().nextActions.some(a=>a.action==='revise'))
+  assert.ok(!view().nextActions.some(a=>a.action==='retry-checks'))
   assert.deepEqual(view().usableEntryIds,view().formalEntryIds)
   assert.deepEqual(view().nextActions.filter(a=>a.action==='inspect-entry').map(a=>a.args[1]),[ids[2]])
   assert.equal(view().ready,false)
-  Object.assign(jointCheck,{status:'passed',runtimeVerified:true,blockedEntryIds:[],conflicts:[]})
+  Object.assign(jointCheck,{status:'passed',runtimeVerified:true,conflicts:[]})
   assert.equal(view().componentCounts.formal,3)
+  assert.deepEqual(view().endpoint,{code:'E04',label:'完整交付'})
   assert.equal(view().ready,true)
   assert.equal(entryAddAcceptanceDigest(draft),digest)
   draft.lastBuild.totalCount=4
   assert.deepEqual([view().ready,view().readyCount,view().totalCount],[false,3,3])
+  assert.equal(view().endpoint.code,'E03')
 })
 
 test('standalone reuse keeps the catalog type and ID even when the receipt contains a wrapper Skill', async () => {
@@ -567,7 +622,7 @@ test('standalone reuse keeps the catalog type and ID even when the receipt conta
   const draft={draftId:'a-'+'c'.repeat(20),revision:1,query:'tool',feedback:[],sources:[],input:[],missing:[],status:'produced',
     receipt:{reuseEntryIds:[id],entries:[{type:'skill',stable_id:'wrapper',route:'existing'}]}}
   const first=entryAddDraftView(draft)
-  assert.deepEqual(first.components,[{id,entryId:id,type:'cli',origin:'reuse',status:'draft'}])
+  assert.deepEqual(first.components,[{id,entryId:id,type:'cli',origin:'reuse',status:'candidate',reason:'待审阅确认'}])
   draft.localInventory={status:'added',entryIds:[id],reusedEntryIds:[id]}
   assert.equal(entryAddDraftView(draft).components[0].status,'formal')
   assert.equal(entryAddDraftView(draft).ready,true)
@@ -582,7 +637,8 @@ test('required dependencies propagate per target, optional uses and absent artif
   const receipt={schemaVersion:1,routingPlan:{schemaVersion:1,items,pending:[]},outcomes,entries:[]}
   const ids=['skill:repaired','skill:child','skill:parent','skill:peer']
   const targets=ids.map(entryId=>({id:entryId==='skill:repaired'?'tool':entryId.slice(6),entryId,available:true}))
-  const jointCheck={status:'failed',participants:[],blockedEntryIds:['skill:repaired']}
+  const jointCheck={status:'failed',participants:[],
+    conflicts:[{kind:'tool',name:'duplicate',entryIds:['skill:repaired','skill:child']}]}
   const draft={draftId:'a-'+'a'.repeat(20),revision:1,query:'workflow',feedback:[],summary:'',sources:[],research:[],materialPins:[],input:[],
     missing:[],paper:{targetType:'auto'},approvedDigest:'b'.repeat(64),status:'produced',receipt,
     localInventory:{status:'added',entryIds:ids,targets},lastBuild:{entryIds:ids,totalCount:5,formalEntryIds:ids,jointCheck}}
@@ -590,15 +646,19 @@ test('required dependencies propagate per target, optional uses and absent artif
   const view=entryAddDraftView(draft)
   assert.equal('status' in view,false)
   assert.equal(view.ready,false)
-  assert.deepEqual(view.componentCounts,{draft:0,candidate:0,formal:1,blocked:3})
+  assert.deepEqual(view.componentCounts,{candidate:3,formal:1})
   assert.deepEqual(view.formalEntryIds,['skill:peer'])
-  assert.deepEqual(view.blockedEntryIds,ids.slice(0,3))
+  assert.deepEqual(view.candidateEntryIds,ids.slice(0,3))
+  assert.deepEqual(view.components.map(c=>c.revisionTarget),['tool','child','child',undefined])
+  assert.deepEqual(view.nextActions.filter(a=>a.action==='revise' && a.args.includes('--target')).map(a=>a.args[5]),['tool','child','missing'])
+  assert.ok(!view.nextActions.some(a=>['retry-checks','accept-with-repair'].includes(a.action)))
   assert.equal(view.totalCount,4)
   assert.equal(view.generation.failed,1)
   assert.equal(view.review.digest,digest)
-  Object.assign(jointCheck,{status:'not-applicable',blockedEntryIds:[]})
+  Object.assign(jointCheck,{status:'not-applicable',conflicts:[]})
   targets[0].available=false
-  assert.deepEqual(entryAddDraftView(draft).componentCounts,{draft:0,candidate:1,formal:1,blocked:2})
+  assert.deepEqual(entryAddDraftView(draft).componentCounts,{candidate:3,formal:1})
+  assert.deepEqual(entryAddDraftView(draft).usableEntryIds,['skill:peer'])
   targets[0].available=true
   const retry=entryAddDraftView(draft)
   assert.equal(retry.readyCount,4)
@@ -657,9 +717,17 @@ test('auto Skill renders an explicit MCP mapping, checks failures and refuses in
   const {raw,context,lookup}=routeFixture()
   const item=makeRoutingPlan(raw,context).items[0]
   const bindings=[{ref:'tool:lookup',entryId:lookup.entryId,tool:lookup.tool,version:lookup.version,required:true}]
-  const action={action:'fetch',result:'list',failure:'report incomplete',toolRef:'tool:lookup',parameters:'table name'}
-  const request={name:'list-check',description:'Review a list',steps:[action,{...action,action:'check',toolRef:null,parameters:null}],positive:'complete',negative:'incomplete'}
-  const {files}=renderSkill(item,bindings,request)
+  const action={action:'fetch',result:'list',failure:'report incomplete',calls:[{when:'always',toolRef:'tool:lookup',parameters:'table name'}]}
+  const request={description:'Review a list',steps:[action,{...action,action:'check',calls:[]}],positive:'complete',negative:'incomplete'}
+  const {files,entry}=renderSkill(item,bindings,request)
+  assert.equal(entry.name,item.id)
+  const other=renderSkill({...item,id:'another-task'},bindings,request)
+  assert.equal(other.entry.name,'another-task')
+  assert.match(other.files[0].content,/name: another-task/)
+  assert.throws(()=>renderSkill(item,bindings,{...request,name:'another-task'}),/unknown field/)
+  for(const id of ['bad--id','bad-']) {
+    assert.throws(()=>proposalItems({...raw,items:[{...raw.items[0],id}]}),/安装名/)
+  }
   assert.ok(files[0].content.includes(lookup.tool))
   assert.ok(files[0].content.includes(lookup.version))
   assert.match(files[0].content,/1[.] fetch/)
@@ -668,9 +736,20 @@ test('auto Skill renders an explicit MCP mapping, checks failures and refuses in
   assert.throws(()=>renderSkill(item,bindings,{...request,positive:request.negative}))
   assert.throws(()=>renderSkill(item,[],request))
   for(const toolRef of [lookup.tool,lookup.entryId,'tool:other','bash']){
-    const steps=request.steps.map(step=>({...step,toolRef}))
+    const steps=request.steps.map(step=>({...step,calls:step.calls.map(call=>({...call,toolRef}))}))
     assert.throws(()=>renderSkill(item,bindings,{...request,steps}),/unknown toolRef.*steps\[0\].*tool:lookup/)
   }
+  const second={...bindings[0],ref:'tool:other',tool:'mcp__example__other',entryId:'mcp:example/other'}
+  const pair=[...bindings,second]
+  const both={...item,skill:{...item.skill,toolRefs:pair.map(b=>b.ref)}}
+  const calls=pair.map((b,i)=>({when:i?'alternative':'primary',toolRef:b.ref,parameters:'table name'}))
+  const withCalls=calls=>({...request,steps:[{...action,calls},request.steps[1]]})
+  const joined=renderSkill(both,pair,withCalls(calls)).files[0].content
+  assert.match(joined,/调用条件 primary 调用 mcp__example__lookup.*\s+调用条件 alternative 调用 mcp__example__other/)
+  assert.throws(()=>renderSkill(both,pair,request),/未使用的绑定 ID .*other.*已覆盖的调用 .*lookup/)
+  assert.throws(()=>renderSkill(both,pair,withCalls([calls[0],calls[0]])),/同一步/)
+  assert.throws(()=>renderSkill(both,pair,withCalls([calls[0],{...calls[1],when:''}])),/when/)
+  assert.throws(()=>renderSkill(both,pair,withCalls([{...calls[0],parameters:null},calls[1]])),/parameters/)
   assert.throws(()=>renderSkill(item,bindings,{...request,negative:'mcp__unknown__invocation'}))
   const outcomes=[{id:'lookup',outcome:'reuse'},{id:'check-list',outcome:'failed'}]
   assert.deepEqual(generationProgress({routingPlan:makeRoutingPlan(raw,context),outcomes}),
@@ -687,6 +766,7 @@ test('missing execution lists every unproduced function and requests evidence, w
     paper:{targetType:'auto',deriveFromMaterials:true,offline:true},receipt})
   assert.deepEqual(view.components,[])
   assert.deepEqual(view.routingPlan.pending,['a','b'])
+  assert.deepEqual(view.endpoint,{code:'E01',label:'未产出组件'})
   assert.equal(view.generation.pending,2)
   assert.ok(view.next.includes('missing tool b'))
   assert.deepEqual(view.nextActions.find(a=>a.action==='draft-with-sources').args,
@@ -746,7 +826,7 @@ test('auto refuses ambiguous target checks and preserves exact filenames on prev
   assert.throws(()=>targetFiles(draft,checkedOutcome(receipt,'first')),/changed/)
 })
 
-test('auto considers only pinned command declarations in complete non-reference snapshots',async()=>{
+test('auto considers only pinned command declarations in complete non-reference snapshots',async t=>{
   const {routeSources}=await import('../commands/create/paper2plugin/route-sources.ts')
   const {manifestPaths}=await import('../commands/create/paper2plugin/repo-manifests.ts')
   const {pinnedCliReport}=await import('../commands/create/entry-add-paper.ts')
@@ -758,6 +838,26 @@ test('auto considers only pinned command declarations in complete non-reference 
   assert.equal(bins.length,1)
   const r=pinnedCliReport({query:'Count labels'},input,p,bins[0].command)
   assert.equal(r.receipt.entries[0].install.source,'github:example/labels?bin=labels#'+p.revision)
+  const resources=[{type:'dataset',name:'Labels',required:true,configRef:'P2C_LOCAL_LABELS_PATH'},
+    {type:'software',name:'Viewer',required:false,configRef:'P2C_OPTIONAL_VIEWER'}]
+  const gated=pinnedCliReport({query:'Count labels'},input,p,bins[0].command,resources)
+  const entry=gated.receipt.entries[0]
+  assert.notEqual(entry.stable_id,r.receipt.entries[0].stable_id)
+  assert.deepEqual(entry.install.required_env_refs,['P2C_LOCAL_LABELS_PATH'])
+  assert.deepEqual(JSON.parse(gated.input[0].content).requiredResources,resources)
+  const {addUserEntries,loadUserInventoryContents}=await import('../core/catalog/user-inventory.ts')
+  const {checkUserEntryInstallations}=await import('../commands/create/user-entry-install-check.ts')
+  const root=await mkdtemp(join(tmpdir(),'local-labels-'))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  const added=await addUserEntries(gated.receipt,{apply:true,root,origin:'paper',materials:gated.input})
+  let called=false
+  const unexpected=()=>{called=true;throw Error('unexpected installer invocation')}
+  const [pending]=await checkUserEntryInstallations(added.entryIds,root,{plan:unexpected,install:unexpected})
+  assert.equal(called,false)
+  assert.deepEqual(pending.missingResources,['P2C_LOCAL_LABELS_PATH'])
+  const [stored]=(await loadUserInventoryContents(root)).entries
+  assert.equal(stored.entry.trust,'candidate')
+  assert.deepEqual(stored.raw.requiredResources,resources)
   p.reads['Cargo.toml']='unavailable'
   assert.deepEqual(routeSources(input).bins,[])
   p.reads['Cargo.toml']='missing'
@@ -927,7 +1027,7 @@ test('Skill case retries require explicit rate limiting and allow only completed
   assert.equal(caseRateLimited({...run,finishReason:'completed'}),false)
 })
 
-import {assignTypes,choiceCoverage,planChoices,readTypeAssessments} from '../commands/create/paper2plugin/assess-types.ts'
+import {assessmentBatch,assignTypes,choiceCoverage,planChoices,readTypeAssessments} from '../commands/create/paper2plugin/assess-types.ts'
 
 function assessmentFixture(){
   const {raw,context}=routeFixture()
@@ -937,6 +1037,65 @@ function assessmentFixture(){
   const assessments={typeAssessments:[row]}
   return {raw,context,row,no,assessments}
 }
+
+test('long med_cli summaries preserve endpoint, counts and the way back to failed checks',async()=>{
+  const {toolOutputSummary}=await import('../commands/metaharness/plugin.ts')
+  const progress={readyCount:1,totalCount:2,componentCounts:{candidate:1,formal:1},
+    endpoint:{code:'E03',label:'部分交付'}}
+  const components=[{id:'skill',entryId:'skill:a',status:'candidate',reason:'conflict',revisionTarget:'skill'}]
+  const summary=toolOutputSummary({...progress,components,draft:{draftId:'draft'},ready:false,completed:true})
+  assert.deepEqual(JSON.parse(JSON.stringify(summary.components)),components)
+  for (const [key,value] of Object.entries(progress)) assert.deepEqual(summary[key],value)
+  const checks={kind:'create-checks',draftId:'draft',endpoint:null,generated:[{target:'first'}],
+    checkFailures:[{target:'second',reason:'bad export',retryArgs:['create','checks','--target','second']}]}
+  assert.deepEqual(toolOutputSummary(checks).checkFailures,checks.checkFailures)
+  const compact=toolOutputSummary({...checks,generated:[{target:'first',out:'x'.repeat(5000)}]})
+  assert.equal(compact.endpoint,null)
+  assert.deepEqual(compact.failedTargets,['second'])
+  assert.deepEqual([compact.generatedCount,compact.failureCount],[1,1])
+  assert.match(compact.nextStep,/fullOutputPath/)
+})
+
+test('empty plans distinguish skipped choices from missing options and failed planning retries',async()=>{
+  const {entryAddDraftView}=await import('../commands/create/entry-add-draft.ts')
+  const {row,no}=assessmentFixture()
+  const typeAssessments=[row,{...row,functionId:'missing',mcp:no,skill:no}].map(r=>({...r,primaryId:null,supportIds:[]}))
+  const items=typeAssessments.map(({functionId:id})=>({id,type:'skill',functionIds:[id],decision:'skip',requires:[]}))
+  const receipt={schemaVersion:1,entries:[],routingPlan:{schemaVersion:1,items,typeAssessments,pending:[]},
+    outcomes:items.map(({id})=>({id,outcome:'skip',reason:'incomplete'}))}
+  const draft={draftId:'a-'+'e'.repeat(20),revision:1,query:'derive',feedback:[],summary:'test',input:[],
+    sources:[],research:[],materialPins:[],missing:['incomplete'],status:'research-needed',paper:{targetType:'auto'},receipt}
+  const view=entryAddDraftView(draft)
+  assert.equal(view.endpoint.code,'E01')
+  assert.match(view.next,/1 项功能有选项但被跳过/)
+  assert.match(view.next,/1 项功能无可选入口/)
+  assert.ok(!view.nextActions.some(a=>a.args.includes('build')))
+  const failed=entryAddDraftView({...draft,error:'timeout'})
+  assert.deepEqual(failed.endpoint,view.endpoint)
+  assert.ok(!view.nextActions.some(a=>a.action==='retry-planning'))
+  assert.equal(failed.routingPlan,undefined)
+  assert.deepEqual(failed.nextActions.find(a=>a.action==='retry-planning').args,['create','draft','--draft',draft.draftId])
+  assert.ok(!failed.next.includes('incomplete'))
+})
+
+test('assessment retries keep only unambiguous valid rows and revalidate full coverage in need order',()=>{
+  const {context,row,no}=assessmentFixture()
+  const needs=['first','check','last','none'].map(id=>({...context.needs[0],id}))
+  const batch=assessmentBatch({...context,needs})
+  const ids=()=>batch.remaining().map(n=>n.id)
+  const first={...row,functionId:'first'}, last={...row,functionId:'last'}
+  const none={...row,functionId:'none',mcp:no,skill:no}
+  assert.throws(()=>batch.read({typeAssessments:[row,{...row,functionId:'unknown'}]}),/未知/)
+  assert.throws(()=>batch.read({typeAssessments:[row],extra:true}),/additional/)
+  assert.deepEqual(ids(),['first','check','last','none'])
+  assert.throws(()=>batch.read({typeAssessments:[row,first,first,{...last,mcp:{...no,reuseRefs:['catalog:99']}}]}),/first 重复.*last.*none 缺失/)
+  assert.deepEqual(ids(),['first','last','none'])
+  assert.throws(()=>batch.read({typeAssessments:[{...row,skill:no},last,first,none]}),/未知/)
+  assert.deepEqual(ids(),['first','last','none'])
+  assert.throws(()=>batch.read({typeAssessments:[none,first]}),/last 缺失/)
+  assert.deepEqual(ids(),['last'])
+  assert.deepEqual(batch.read({typeAssessments:[last]}),[first,row,last,none])
+})
 
 test('each need gets all four assessments and only valid catalog, command and mechanism references',()=>{
   const {context,row,no,assessments}=assessmentFixture()
@@ -1295,7 +1454,7 @@ test('numbered proposal evidence is expanded from the prompt and rechecked again
 test('rubric judging uses the current profile without an external tool, while an explicit model requirement stays blocked',async t=>{
   const {saveSettings}=await import('../commands/metaharness/settings.ts')
   const {modelScope}=await import('../commands/create/paper2plugin/plan-review.ts')
-  const {assessmentPrompt}=await import('../commands/create/paper2plugin/assess-types.ts')
+  const {assessmentPrompt}=await import('../commands/create/paper2plugin/planning-prompts.ts')
   const {createRouteSkill,skillChallenge,MissingSkillExecution}=await import('../commands/create/paper2plugin/route-skill.ts')
   const temp=await mkdtemp(join(tmpdir(),'paper-judge-'))
   const home=process.env.DSH_MED_METAHARNESS_HOME, previous=process.env.SAGEMED_TEST_JUDGE
@@ -1314,12 +1473,12 @@ test('rubric judging uses the current profile without an external tool, while an
   const evidence={sourceRef:'paper:1',quote}
   const scope={query:'Rate the text using the same rubric.',feedback:[],sources:new Map([['paper:1',quote]]),
     needs:[{id:'judge',input:'text and rubric',operation:'Run Model A',constraints:['Assumed dependency on Model A'],output:'score',success:'follow rubric',evidence}]}
-  const step={toolRef:null,parameters:null,action:'Apply the rubric to the supplied text',result:'score',failure:'report missing rubric'}
+  const step={calls:[],action:'Apply the rubric to the supplied text',result:'score',failure:'report missing rubric'}
   const task={id:'judge',functionIds:['judge'],type:'skill',evidence:[evidence],gaps:[],expected:['rating'],
     skill:{input:'text and rubric',steps:['Rate text'],output:'score',success:'rating on scale',toolRefs:[]}}
   const sequence=[
     {normal:{input:'A',expected:'one'},boundary:{input:'missing rubric',expected:'report missing rubric'}},
-    {name:'rate-text',description:'Rate text by rubric',steps:[step],positive:'A scores one',negative:'report missing rubric'},
+    {description:'Rate text by rubric',steps:[step],positive:'A scores one',negative:'report missing rubric'},
     {normal:'one',boundary:'report missing rubric',defects:[],notes:[]},
     {missingExecution:{needId:'judge',operation:'The user requires Model A itself and no binding is available.'}}
   ]
@@ -1333,6 +1492,15 @@ test('rubric judging uses the current profile without an external tool, while an
   const generated=await createRouteSkill(task,[],scope)
   assert.match(generated.files[0].content,/无需外部工具/)
   assert.deepEqual(JSON.parse(generated.files[1].content).bindings,[])
+  const payload=(index,tag)=>{
+    const parts=requests[index].prompt.split('<'+tag+'>\n')
+    assert.equal(parts.length,2,'expected one input section for '+tag)
+    return JSON.parse(parts[1].split('\n</'+tag+'>')[0])
+  }
+  assert.equal(payload(0,'target_scope').needs.length,1)
+  assert.equal(payload(1,'skill_plan').requiredStepCount,task.skill.steps.length)
+  assert.equal(payload(2,'rendered_skill'),generated.files[0].content)
+  assert.deepEqual(payload(2,'synthetic_probes'),{normal:{input:'A'},boundary:{input:'missing rubric'}})
   assert.doesNotMatch(requests[0].prompt,/Assumed dependency|Run Model A/)
   assert.ok(requests[0].prompt.includes(quote))
   assert.match(requests[0].prompt,/"currentModel":"deepseek-test"/)
@@ -1347,6 +1515,13 @@ test('rubric judging uses the current profile without an external tool, while an
   await assert.rejects(skillChallenge({...scope,query:pinned},task,[]),MissingSkillExecution)
   assert.equal(requests.length,4)
   assert.ok(requests[3].prompt.includes(pinned))
+  const normal={input:'A+B',expected:'one'},boundary={input:'A',expected:'two'}
+  sequence.push({normal,boundary:normal},{boundary:{omit:'+B',expected:'two'}})
+  const repaired=await skillChallenge(scope,task,[])
+  assert.deepEqual(repaired.normal,normal)
+  assert.deepEqual(repaired.boundary,boundary)
+  assert.deepEqual(payload(5,'fixed_normal'),{input:normal.input})
+  assert.match(requests[5].prompt,/只返回 boundary/)
   assert.ok(requests.every(r=>r.url==='https://example.invalid/v1/chat/completions'&&r.model==='deepseek-test'&&r.prompt.includes(modelScope)))
   assert.match(modelScope,/LLM-as-judge/)
   assert.ok(assessmentPrompt({...scope,bins:[],candidates:[]}).includes(modelScope))
@@ -1395,7 +1570,7 @@ test('a final full proposal can withhold one invalid implementation but cannot c
 })
 
 test('type assessment lists only usable catalog entry points and distinguishes missing execution from normal reasoning',async()=>{
-  const {assessmentPrompt}=await import('../commands/create/paper2plugin/assess-types.ts')
+  const {assessmentPrompt}=await import('../commands/create/paper2plugin/planning-prompts.ts')
   const {executionScope}=await import('../commands/create/paper2plugin/paper-scope.ts')
   const {context}=routeFixture()
   context.candidates.push({...context.candidates[0],ref:'catalog:2',tool:undefined})
@@ -1453,9 +1628,10 @@ test('a skipped owner cannot silently promote a support tool to a delivered work
   const receipt={schemaVersion:1,routingPlan:old,outcomes:[{id:'check-list',outcome:'skip',reason:'missing evidence'},{id:'lookup',entryId:ids[0],outcome:'reuse'}],entries:[]}
   const draft={draftId:'a-'+'a'.repeat(20),revision:1,query:'workflow',feedback:[],summary:'',sources:[],research:[],materialPins:[],input:[],
     missing:[],paper:{targetType:'auto'},approvedDigest:'b'.repeat(64),status:'produced',receipt,
-    localInventory:{status:'added',entryIds:ids},lastBuild:{totalCount:1,entryIds:ids,formalEntryIds:ids,jointCheck:{status:'not-applicable',participants:[],blockedEntryIds:[]}}}
+    localInventory:{status:'added',entryIds:ids},lastBuild:{totalCount:1,entryIds:ids,formalEntryIds:ids,jointCheck:{status:'not-applicable',participants:[],conflicts:[]}}}
   const digest=entryAddAcceptanceDigest(draft),view=entryAddDraftView(draft)
   assert.deepEqual([view.ready,view.readyCount,view.totalCount],[false,1,1])
+  assert.deepEqual(view.endpoint,{code:'E03',label:'部分交付'})
   assert.deepEqual(view.components,[{id:'lookup',entryId:ids[0],origin:'reuse',type:'mcp',status:'formal'}])
   assert.deepEqual(view.routingPlan.pending,['check'])
   assert.equal(view.review.digest,digest)
@@ -1530,13 +1706,17 @@ test('declaring external execution requires a matching callable binding, even on
     const receipt={schemaVersion:1,routingPlan:plan,outcomes:[{id:item.id,entryId:ids[0],outcome:'generated'}],entries:[]}
     const draft={draftId:'a-'+'a'.repeat(20),revision:1,query:'workflow',feedback:[],summary:'',sources:[],research:[],materialPins:[],input:[],
       missing:[],paper:{targetType:'auto'},approvedDigest:'b'.repeat(64),status:'produced',receipt,
-      localInventory:{status:'added',entryIds:ids},lastBuild:{totalCount:1,entryIds:ids,formalEntryIds:ids,jointCheck:{status:'not-applicable',participants:[],blockedEntryIds:[]}}}
+      localInventory:{status:'added',entryIds:ids},lastBuild:{totalCount:1,entryIds:ids,formalEntryIds:ids,jointCheck:{status:'not-applicable',participants:[],conflicts:[]}}}
     const digest=entryAddAcceptanceDigest(draft),view=entryAddDraftView(draft)
     const {registerAuto}=await import('../commands/create/entry-auto-admission.ts')
     const rejected=await registerAuto({...draft,paper:{...draft.paper,materials:[]}},receipt)
     assert.equal(rejected.status,'registration-blocked')
     assert.match(rejected.targets[0].reason,/没有对应的可调用入口/)
-    assert.equal(view.components[0].status,'blocked')
+    assert.equal(view.components[0].status,'candidate')
+    assert.equal(view.components[0].revisionTarget,item.id)
+    assert.match(view.components[0].reason,/没有对应的可调用入口/)
+    assert.ok(view.nextActions.some(a=>a.action==='revise' && a.args.includes(item.id)))
+    assert.ok(!view.nextActions.some(a=>a.action==='retry-checks'))
     assert.equal(view.totalCount,1)
     assert.deepEqual(view.usableEntryIds,[])
     assert.deepEqual(view.routingPlan.pending,['check'])
@@ -1669,6 +1849,7 @@ test('paper planning accepts an empty finding once, retries bad fields up to fiv
     const prompt=prompts.at(-1)
     assert.equal(prompt.split('</passages>').length,2)
     assert.equal(JSON.parse(prompt.split('<request>')[1].split('</request>')[0]).query,deriveFromMaterials?'':query)
+    assert.equal(prompt.includes('<bins>\n'),!deriveFromMaterials)
     assert.match(prompt,/"passageIds":\[0\]/)
   }
   assert.equal(prompts.length,2)
@@ -1692,8 +1873,142 @@ test('the coverage reminder follows the current menu even when IDs and feature o
     for(const rows of [[available,unavailable],[unavailable,available],[available],[unavailable]]){
       const ids=rows.map(r=>r.functionId)
       assert.deepEqual(choiceCoverage(planChoices(rows,context)),{
-        targetFunctionIds:ids,skipOnly:ids.includes(b)?[b]:[]})
+        targetFunctionIds:ids.filter(id=>id!==b),skipOnly:ids.includes(b)?[b]:[]})
     }
+  }
+})
+
+test('boundary correction changes exactly one unambiguous span in the original example',async()=>{
+  const {changedBoundary}=await import('../commands/create/paper2plugin/route-skill.ts')
+  const normal={input:'left=1, right=1',expected:'same'}
+  const patch={omit:', right=1',expected:'missing right'}
+  assert.deepEqual(changedBoundary(normal,patch),{input:'left=1',expected:'missing right'})
+  for(const bad of [{omit:'1'},{omit:'unknown'},{omit:' '},{omit:normal.input},{omit:null},{omit:'x'.repeat(1601)},{to:'different'}]){
+    assert.throws(()=>changedBoundary(normal,{...patch,...bad}))
+  }
+  assert.equal(normal.input,'left=1, right=1')
+})
+
+test('429 backoff covers sibling requests on the same model and respects their own deadlines',async t=>{
+  const {callHarnessModel}=await import('../commands/metaharness/settings.ts')
+  const keyEnv='P2C_QUOTA_TEST',before=process.env[keyEnv]
+  process.env[keyEnv]='test'
+  t.after(()=>{if(before===undefined)delete process.env[keyEnv];else process.env[keyEnv]=before})
+  const settings={baseUrl:'https://quota.invalid/v1',keyEnv,model:'first',maxTokens:16384,timeoutMs:1000}
+  const calls=[]
+  let now=100000
+  t.mock.method(Date,'now',()=>now)
+  t.mock.method(globalThis,'fetch',async (_url,options)=>{
+    calls.push(JSON.parse(options.body).model)
+    if(calls.length===1)return new Response('busy',{status:429,headers:{'retry-after':'3'}})
+    return Response.json({usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2},
+      choices:[{message:{content:'OK'},finish_reason:'stop'}]})
+  })
+  await assert.rejects(callHarnessModel('first',settings),/429/)
+  await assert.rejects(callHarnessModel('second',settings),/429.*deadline/)
+  assert.equal((await callHarnessModel('other',{...settings,model:'other'})).content,'OK')
+  now+=3001
+  assert.equal((await callHarnessModel('again',settings)).content,'OK')
+  assert.deepEqual(calls,['first','other','first'])
+})
+
+test('grouped evidence and success conditions travel once via functionId, choices and the final target',async()=>{
+  const {groupNeeds}=await import('../commands/create/paper2plugin/routing.ts')
+  const {assessmentPrompt}=await import('../commands/create/paper2plugin/planning-prompts.ts')
+  const {proposalScope}=await import('../commands/create/paper2plugin/assess-types.ts')
+  const {assembleProposal}=await import('../commands/create/paper2plugin/plan.ts')
+  const {context,raw,row,no}=assessmentFixture()
+  const first={...context.needs[0],id:'prepare',input:'sheet',output:'list',operation:'prepare list',
+    success:'list ready',constraints:['keep order'],evidence:{sourceRef:'paper:1',quote:'Prepare the ordered list first.'}}
+  context.sources.set('paper:1',first.evidence.quote+' '+context.sources.get('paper:1'))
+  const last=context.needs[0]
+  const other={...last,id:'other'}
+  context.needs=groupNeeds([first,last,other],{groups:[['check','prepare'],['other']]})
+  context.candidates.push({...context.candidates[0],ref:'catalog:9',matches:['other']})
+  const prompt=assessmentPrompt(context)
+  const input=JSON.parse(prompt.split('<needs>\n')[1].split('\n</needs>')[0])
+  assert.deepEqual(input.functionIds,['check','other'])
+  const [need]=input.needs
+  assert.equal(need.input,'sheet')
+  assert.deepEqual(need.constraints,first.constraints)
+  assert.equal(need.operation,'prepare list\ncheck')
+  assert.equal(need.success,'all fields checked\nlist ready')
+  assert.deepEqual(need.supplementaryEvidence,[first.evidence])
+  assert.equal(need.parts,undefined)
+  const rows=[row,{...row,functionId:'other',mcp:no,skill:no}]
+  const scope=proposalScope(rows,context)
+  assert.deepEqual(scope.coverage,{targetFunctionIds:['check'],skipOnly:['other']})
+  assert.deepEqual(scope.needs.map(n=>n.id),['check'])
+  assert.deepEqual(scope.candidates.map(c=>c.ref),['catalog:1'])
+  assert.deepEqual(scope.typeAssessments,[row])
+  assert.deepEqual(scope.choices.map(c=>c.functionId),['check'])
+  const assessed={...context,typeAssessments:rows}
+  const plan=assembleProposal(raw,assessed)
+  assert.deepEqual(plan.pending,['other'])
+  assert.deepEqual(plan.items[0].expected,[need.success])
+  assert.equal(plan.typeAssessments[0].primaryId,'check-list')
+  assert.equal(plan.typeAssessments[1].primaryId,null)
+  assert.equal(plan.candidates.length,2)
+  assert.throws(()=>assembleProposal(null,assessed),/评估不完整/)
+  assert.throws(()=>assembleProposal(raw,{...context,typeAssessments:rows.slice(0,1)}),/缺少功能/)
+  assert.throws(()=>assembleProposal(raw,{...context,typeAssessments:[...rows,row]}),/重复/)
+  assert.throws(()=>assembleProposal({...raw,items:[...raw.items,{...raw.items[0],id:'wrong',functionIds:['other']}]},assessed,true))
+})
+
+test('complete empty assessments deliver a local E01 with original reasons, no phantom targets or install action',async()=>{
+  const {assembleProposal}=await import('../commands/create/paper2plugin/plan.ts')
+  const {unassignedNeeds}=await import('../commands/create/entry-add-auto.ts')
+  const {entryAddDraftView}=await import('../commands/create/entry-add-draft.ts')
+  const {context,row,no}=assessmentFixture()
+  const scope={...context,typeAssessments:[{...row,skill:no,mcp:no}]}
+  const plan=assembleProposal(null,scope)
+  assert.deepEqual(plan.items,[])
+  assert.deepEqual(plan.pending,['check'])
+  assert.throws(()=>assembleProposal({schemaVersion:1,items:[]},scope))
+  assert.throws(()=>assembleProposal(null,{...scope,typeAssessments:[{...row,skill:no,mcp:undefined}]}))
+  const missing=unassignedNeeds(plan).map(n=>n.reason)
+  const receipt={schemaVersion:1,routingPlan:plan,outcomes:[],entries:[],missing:[]}
+  const draft={draftId:'a-'+'e'.repeat(20),revision:1,query:'derive',feedback:[],summary:'test',input:[],
+    sources:[],research:[],materialPins:[],missing,status:'research-needed',paper:{targetType:'auto'},receipt}
+  const view=entryAddDraftView(draft)
+  assert.equal(view.endpoint.code,'E01')
+  assert.equal(view.generation.skipped,0)
+  assert.equal(view.generation.pending,1)
+  assert.deepEqual(view.outcomes,[])
+  assert.match(view.next,/No matching interface/)
+  assert.match(view.next,/1 项功能无可选入口/)
+  assert.ok(view.nextActions.some(a=>a.action==='draft-with-sources'))
+  assert.ok(!view.nextActions.some(a=>a.args.includes('build')))
+})
+
+test('last full proposal isolates connected validation conflicts without dropping any requirement',async()=>{
+  const {assembleProposal}=await import('../commands/create/paper2plugin/plan.ts')
+  const {context,raw,row,no}=assessmentFixture()
+  const independent={...raw.items[0],id:'independent',functionIds:['other'],relations:[],declarations:[],
+    skill:{...raw.items[0].skill,toolRefs:[]}}
+  const other={...row,functionId:'other',mcp:no}
+  const scope={...context,needs:[...context.needs,{...context.needs[0],id:'other'}],typeAssessments:[row,other]}
+  const proposal={...raw,items:[...raw.items,independent]}
+  for(const relations of [[{...raw.items[0].relations[0],targetRef:'item:check-list'}],[]]){
+    const input=structuredClone(proposal)
+    input.items[0].relations=relations
+    if (!relations.length){
+      input.items[0].declarations=[]
+      input.items[0].skill.toolRefs=[]
+    }
+    assert.throws(()=>assembleProposal(input,scope),/自身|唯一主项/)
+    assert.throws(()=>assembleProposal(input,scope,true,[]),/自身|唯一主项/)
+    const plan=assembleProposal(input,scope,true)
+    assert.deepEqual(plan.items.map(t=>t.id),['independent'])
+    assert.deepEqual(plan.pending,['check'])
+    assert.deepEqual(plan.planningIssues.map(i=>i.functionId),['check'])
+    assert.match(plan.planningIssues[0].reason,/自身|唯一主项/)
+    assert.deepEqual(plan.typeAssessments.map(row=>row.primaryId),[null,'independent'])
+    assert.throws(()=>assembleProposal({...input,items:input.items.slice(0,2)},scope,true))
+    assert.throws(()=>assembleProposal({...input,items:[...input.items,{...independent,reason:'other purpose'}]},scope,true),/duplicate target/)
+    const linked=structuredClone(input)
+    linked.items[2].relations=[{...raw.items[0].relations[0],targetRef:'item:check-list'}]
+    assert.throws(()=>assembleProposal(linked,scope,true))
   }
 })
 
@@ -1799,4 +2114,208 @@ test('long paper extraction respects the model concurrency limit and retries onl
     assert(b.ids.includes(b.first)&&b.ids.includes(b.last))
     if(i)assert.equal(b.first,batches[i-1].last+1)
   }
+})
+
+test('paper prompt rewrites keep their structured sections, including alternate inputs and shared rules', async () => {
+  const {readPaperPrompts} = await import('../scripts/sync-paper-prompts.mjs')
+  const docs = readPaperPrompts()
+  // A regenerated short summary could match the Markdown and still lose whole sections.
+  const minimumSections = {
+    '1-01':3,'1-01-paper':1,'1-02':6,'1-02-requested':6,'1-03':5,
+    '2-01':3,'2-02':1,'3-01':2,'3-02':8,'3-03':6,
+    '4-01':4,'4-02':5,'4-03':5,'4-04':5,
+    '4-05':1,'4-05-shared':4,'4-05-tests':1,'4-05-output':1,
+    '5-01':5,'5-02':5,'5-03':3,'5-04':4,'5-05':2,'5-05-contract':1,'5-05-final':1,'5-06':2,
+  }
+  for (const [key,count] of Object.entries(minimumSections)) {
+    assert.ok((docs[key]?.match(/^## .+/gm)?.length ?? 0) >= count, key+' lost structured sections')
+  }
+  for (const key of ['1-02','1-02-requested']) {
+    assert.match(docs[key],/^## 如何使用输入[\s\S]+^## 输出字段/m)
+  }
+})
+
+test('the five steps ship the marked prompt blocks and compose reuse and type selection once', async () => {
+  const {readPaperPrompts} = await import('../scripts/sync-paper-prompts.mjs')
+  const {paperPrompts} = await import('../commands/create/paper2plugin/prompt-text.ts')
+  const {assessmentRules, extractionRules, groupingRules, proposalRules} = await import('../commands/create/paper2plugin/planning-prompts.ts')
+  const {entryAddReviewGuidance} = await import('../commands/metaharness/guidance.ts')
+  const docs = readPaperPrompts()
+  assert.deepEqual(paperPrompts, docs)
+  assert.equal(Object.keys(docs).filter(key => /^\d-\d\d$/.test(key)).length, 19)
+  assert.equal(extractionRules, docs['1-02'])
+  assert.equal(groupingRules, docs['1-03'])
+  for (const key of ['2-01','3-01']) assert.equal(assessmentRules.split(docs[key]).length, 2)
+  assert.ok(assessmentRules.indexOf(docs['2-01']) < assessmentRules.indexOf(docs['3-01']))
+  assert.ok(proposalRules.includes(docs['3-02']))
+  assert.equal(entryAddReviewGuidance, docs['5-01'])
+  for (const key of ['functionId','primaryId','supportIds','readyCount','planningIssues']) assert.ok(entryAddReviewGuidance.includes(key))
+  const draft = paperPluginPrompt('test', [])
+  assert.ok(draft.includes(docs['4-05']) && draft.includes(docs['4-05-shared']))
+  for (const mode of ['tests','dispute','frozen']) {
+    const prompt = paperPluginPrompt('test', [], undefined, {
+      plugin:'code', tests:'test', failure:'input', allowTestsRepair:mode==='tests', allowChecksDispute:mode==='dispute',
+    })
+    assert.ok(prompt.includes(docs['5-05']) && prompt.includes(docs['4-05-shared']))
+    assert.ok(!prompt.includes(docs['4-05']))
+    for (const part of ['tests','dispute','frozen']) assert.equal(prompt.includes(docs['5-05-'+part]), part===mode)
+  }
+})
+
+test('resource prerequisites are typed, local, value-free and independent of optional configuration',async t=>{
+  const {writeFile,symlink}=await import('node:fs/promises')
+  const {readRequiredResources,missingResources,mergeResources}=await import('../core/catalog/required-resources.ts')
+  const model={name:'本地模型 1.1',type:'model',configRef:'TEST_MODEL_PATH',required:true}
+  const service={name:'Lookup',type:'service',configRef:'LOOKUP_ENDPOINT',required:true}
+  const extra={name:'Index',type:'knowledge-base',configRef:'INDEX_PATH',required:false}
+  const list=readRequiredResources([model,service,extra])
+  assert.deepEqual(missingResources(list,{}),[model.configRef,service.configRef])
+  for (const bad of [null,{...model,value:'forbidden'},{...model,name:'/local/weights'},{...model,configRef:'$INVALID'},
+    {...model,configRef:'REAL_VALUE=example'},{...model,type:'other'},{...model,required:'true'}]) {
+    assert.throws(()=>readRequiredResources([bad]))
+  }
+  assert.throws(()=>readRequiredResources([model,{...model,name:'duplicate'}]),/duplicate/)
+  assert.deepEqual(mergeResources([{...model,required:false}],[model,extra]),[model,extra])
+  assert.throws(()=>mergeResources([model],[{...model,type:'dataset'}]),/conflicting/)
+  const dir=await mkdtemp(join(tmpdir(),'resource-check-'))
+  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const path=join(dir,'file')
+  const env={TEST_MODEL_PATH:path,LOOKUP_ENDPOINT:'configured'}
+  assert.deepEqual(missingResources(list,env),[model.configRef])
+  await writeFile(path,'test file',{mode:0o600})
+  assert.deepEqual(missingResources(list,env),[])
+  assert.deepEqual(missingResources(list,{...env,TEST_MODEL_PATH:'relative'}),[model.configRef])
+  if (process.platform!=='win32') {
+    assert.deepEqual(missingResources([{...model,type:'software'}],env),[model.configRef])
+    await symlink(path,path+'-link')
+    assert.deepEqual(missingResources(list,{...env,TEST_MODEL_PATH:path+'-link'}),[model.configRef])
+  }
+})
+
+test('requiredResources must have exact evidence and never supply a missing callable provider',()=>{
+  const {raw,context,lookup}=routeFixture()
+  const [skill,reuse]=raw.items
+  const quote='The lookup interface uses CHECKLIST_MODEL_PATH to load its model.'
+  const resource={name:'Checklist',type:'model',configRef:'CHECKLIST_MODEL_PATH',required:true}
+  context.sources.set('paper:1',context.sources.get('paper:1')+'\n'+quote)
+  skill.requiredResources=[resource]
+  assert.throws(()=>makeRoutingPlan(raw,context),/environment-ref/)
+  assert.equal(makeRoutingPlan(raw,context,true).items[0].decision,'skip')
+  skill.declarations.push({kind:'environment-ref',resourceRef:'paper:1',evidence:{sourceRef:'paper:1',quote}})
+  const item=makeRoutingPlan(raw,context).items[0]
+  const binding={ref:'tool:lookup',entryId:lookup.entryId,tool:lookup.tool,version:lookup.version,required:true}
+  const step={action:'run',result:'fields',failure:'stop',calls:[{when:'always',toolRef:'tool:lookup',parameters:'fields'}]}
+  const rendered=renderSkill(item,[binding],{description:'Validate fields',steps:[step,{...step,calls:[]}],positive:'complete',negative:'missing'})
+  assert.deepEqual(rendered.entry.requiredResources,[resource])
+  assert.match(rendered.files[0].content,/必需 Checklist（model）.*CHECKLIST_MODEL_PATH/)
+  assert.deepEqual(JSON.parse(rendered.files[1].content).requiredResources,[resource])
+  for (const changed of [{...resource,configRef:'MODEL_PATH'},{...resource,value:'hidden'},{...resource,configRef:'invented'}]) {
+    assert.throws(()=>makeRoutingPlan({...raw,items:[{...skill,requiredResources:[changed]},reuse]},context))
+  }
+  assert.throws(()=>makeRoutingPlan({...raw,items:[skill,{...reuse,requiredResources:[resource]}]},context))
+  const unbound={...skill,relations:[],skill:{...skill.skill,toolRefs:[]},declarations:skill.declarations.slice(1)}
+  assert.throws(()=>makeRoutingPlan({...raw,items:[unbound,reuse]},context),/提供方/)
+  assert.equal(makeRoutingPlan({...raw,items:[unbound,reuse]},context,true).items[0].decision,'skip')
+})
+
+test('resource waits propagate only to gated callers, while an independent component still delivers',async()=>{
+  const {entryAddDraftView}=await import('../commands/create/entry-add-draft.ts')
+  const {raw,context,lookup}=routeFixture()
+  const routingPlan=makeRoutingPlan(raw,context)
+  const resource={type:'service',name:'Lookup',configRef:'LOOKUP_ENDPOINT',required:true}
+  const [caller,provider]=routingPlan.items
+  routingPlan.items.push({...caller,id:'independent',skill:{...caller.skill,toolRefs:[]},relations:[],declarations:[],requires:[]})
+  const outcomes=routingPlan.items.map(({id})=>({id,outcome:id===provider.id?'reuse':'generated',
+    entryId:id===provider.id?lookup.entryId:'skill:'+id,...(id!=='independent'?{requiredResources:[resource]}:{})}))
+  const targets=outcomes.map(({id,entryId})=>({id,entryId,available:id==='independent',
+    ...(id!=='independent'?{missingResources:['LOOKUP_ENDPOINT']}:{})}))
+  const entryIds=outcomes.map(o=>o.entryId)
+  const draft={draftId:'a-'+'f'.repeat(20),revision:1,query:'lookup',feedback:[],sources:[],research:[],input:[],missing:[],materialPins:[],
+    paper:{targetType:'auto'},status:'produced',receipt:{schemaVersion:1,routingPlan,outcomes,entries:[]},
+    localInventory:{status:'added',entryIds,targets},
+    lastBuild:{entryIds,formalEntryIds:entryIds,totalCount:3,jointCheck:{status:'not-applicable',participants:[],conflicts:[]}}}
+  const waiting=entryAddDraftView(draft)
+  assert.equal(waiting.endpoint.code,'E03')
+  assert.deepEqual(waiting.componentCounts,{candidate:2,formal:1})
+  assert.deepEqual(waiting.usableEntryIds,['skill:independent'])
+  assert.equal(waiting.nextActions.some(a=>a.action==='accept-with-repair'),false)
+  assert.ok(waiting.nextActions.find(a=>a.action==='configure-resources').description.includes('LOOKUP_ENDPOINT'))
+  // A stale passing receipt may not bypass a provider that is still waiting.
+  delete targets[0].missingResources
+  targets[0].available=true
+  assert.equal(entryAddDraftView(draft).components.find(c=>c.id===caller.id).status,'candidate')
+  assert.deepEqual(entryAddDraftView(draft).usableEntryIds,['skill:independent'])
+  delete targets[1].missingResources
+  targets[1].available=true
+  const accepted=entryAddDraftView(draft)
+  assert.equal(accepted.endpoint.code,'E04')
+  assert.equal(accepted.readyCount,3)
+})
+
+test('MCP unavailable or invisible keeps a bound Skill pending until the same binding is verified',async()=>{
+  const {entryAddDraftView,entryAddAcceptanceDigest}=await import('../commands/create/entry-add-draft.ts')
+  const {raw,context,lookup}=routeFixture()
+  const routingPlan=makeRoutingPlan(raw,context)
+  const [caller,provider]=routingPlan.items
+  const skill='skill:demo/lookup-list',ids=[lookup.entryId,skill]
+  const outcomes=[{id:provider.id,outcome:'reuse',entryId:ids[0]},{id:caller.id,outcome:'generated',entryId:skill}]
+  const targets=outcomes.map(({id,entryId})=>({id,entryId,available:true}))
+  const draft={draftId:'a-'+'4'.repeat(20),revision:1,query:'lookup',feedback:[],sources:[],research:[],input:[],missing:[],materialPins:[],
+    paper:{targetType:'auto'},status:'produced',receipt:{schemaVersion:1,routingPlan,outcomes,entries:[]},
+    localInventory:{status:'registration-blocked',targets:[{id:provider.id,available:false,reason:'provider unavailable'},
+      {id:caller.id,available:false,reason:'provider not ready'}]}}
+  const digest=entryAddAcceptanceDigest(draft)
+  const view=()=>entryAddDraftView(draft)
+  assert.deepEqual(view().componentCounts,{candidate:2,formal:0})
+  assert.equal(view().ready,false)
+  assert.equal(view().endpoint.code,'E02')
+  assert.deepEqual(view().usableEntryIds,[])
+  assert.deepEqual(view().nextActions.find(a=>a.action==='retry-checks').args,['create','build','--draft',draft.draftId,'--accept',digest])
+  Object.assign(draft.localInventory.targets[0],{requiresRevision:true,reason:'fixed tool identity changed'})
+  assert.deepEqual(view().components.map(c=>c.revisionTarget),[provider.id,provider.id])
+  assert.equal(view().components[0].reason,'fixed tool identity changed')
+  assert.ok(view().nextActions.some(a=>a.action==='revise'))
+  assert.deepEqual(view().componentCounts,{candidate:2,formal:0})
+  assert.ok(!view().nextActions.some(a=>a.action==='retry-checks'))
+  const binding={owner:skill,entryId:ids[0],tool:lookup.tool,required:true,hostVisible:false}
+  const jointCheck={status:'failed',participants:[{entryId:skill}],configurationVerified:true,runtimeVerified:false,
+    registeredTools:[],bindings:[binding],conflicts:[],reason:'required tool not visible'}
+  draft.localInventory={status:'added',entryIds:ids,targets}
+  draft.lastBuild={entryIds:ids,formalEntryIds:ids,totalCount:2,jointCheck}
+  const waiting=view()
+  assert.deepEqual(waiting.componentCounts,{candidate:1,formal:1})
+  const saved={...draft,lastBuild:{...draft.lastBuild,jointCheck:{...jointCheck,status:'blocked',blockedEntryIds:[skill]}}}
+  const replay=entryAddDraftView(saved)
+  assert.deepEqual(replay.components,waiting.components)
+  assert.deepEqual(replay.jointCheck,waiting.jointCheck)
+  assert.equal(replay.jointCheck.status,'failed')
+  assert.ok(!Object.hasOwn(replay.jointCheck,'blockedEntryIds'))
+  assert.equal(saved.lastBuild.jointCheck.status,'blocked')
+  assert.equal(waiting.endpoint.code,'E03')
+  assert.deepEqual(waiting.usableEntryIds,[ids[0]])
+  assert.ok(waiting.components.find(c=>c.entryId===skill).reason.includes(lookup.tool))
+  assert.match(waiting.next,/可见性/)
+  assert.ok(!waiting.nextActions.some(a=>a.action==='accept-with-repair'))
+  Object.assign(jointCheck,{status:'passed',runtimeVerified:true,reason:undefined})
+  assert.equal(view().ready,false)
+  binding.hostVisible=true
+  assert.equal(view().endpoint.code,'E04')
+  assert.deepEqual(view().formalEntryIds,ids)
+  assert.equal(view().review.digest,digest)
+  assert.deepEqual(draft.lastBuild.formalEntryIds,ids)
+})
+
+test('interrupted joint checks keep participants as candidates and protect unrelated results',async()=>{
+  const {entryAddDraftView}=await import('../commands/create/entry-add-draft.ts')
+  const ids=['skill:one','skill:two','cli:other']
+  const jointCheck={status:'failed',participants:ids.slice(0,2).map(entryId=>({entryId})),conflicts:[],
+    configurationVerified:false,runtimeVerified:false,reason:'profile startup interrupted'}
+  const draft={draftId:'a-'+'3'.repeat(20),revision:1,query:'check',feedback:[],sources:[],research:[],input:[],missing:[],materialPins:[],
+    status:'produced',receipt:{entries:ids.map(stable_id=>({stable_id,type:stable_id.split(':')[0]}))},
+    localInventory:{status:'added',entryIds:ids},lastBuild:{entryIds:ids,formalEntryIds:ids,totalCount:3,jointCheck}}
+  const view=entryAddDraftView(draft)
+  assert.deepEqual(view.candidateEntryIds,ids.slice(0,2))
+  assert.ok(!Object.hasOwn(view,'blockedEntryIds'))
+  assert.deepEqual(view.usableEntryIds,[ids[2]])
+  assert.equal(view.ready,false)
 })

@@ -1,0 +1,53 @@
+---
+config:
+  theme: base
+  themeCSS: |
+    .edgeLabel rect {opacity: 1 !important; fill: #fff !important;}
+    .edgeLabel text {stroke: white !important; stroke-width: 4px; paint-order: stroke; stroke-linejoin: round;}
+    .edge-pattern-dotted {stroke-dasharray: 6 4 !important; stroke-width: 2px !important;}
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+  htmlLabels: false
+  themeVariables:
+    fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+    fontSize: "17px"
+    lineColor: "#60748b"
+    edgeLabelBackground: "#ffffff"
+    primaryTextColor: "#20334b"
+  flowchart:
+    htmlLabels: false
+    curve: monotoneY
+    rankSpacing: 42
+    nodeSpacing: 32
+    wrappingWidth: 300
+    padding: 14
+---
+flowchart TB
+    Scope["按 needs.id 填写 typeAssessments<br/>2-01 与 3-01 共用一次请求"]
+    Scope --> CLI["CLI<br/>有固定命令或 Python 入口吗？"]
+    Scope --> MCP["MCP<br/>有可复用的工具吗？"]
+    Scope --> Skill["Skill<br/>有独立的操作流程吗？"]
+    Scope --> Plugin["DSH Plugin<br/>需要改变宿主行为吗？"]
+    CLI --> Verify["CLI 按 functionId 汇总 choices<br/>保留每一栏的 reason"]
+    MCP --> Verify
+    Skill --> Verify
+    Plugin --> Verify
+    Verify -->|有选项| Owner["3-02　提交 items 与依赖<br/>每个功能由一个主项交付"]
+    Owner --> Plan["核对覆盖、分工与依赖<br/>按 functionIds 分发第 4 步"]
+    Verify -->|无选项| Skip["保留在 pending 和四类评估中<br/>跳过该功能的组合请求"]
+
+    classDef source fill:#eaf2ff,stroke:#5182bd,color:#183b65,stroke-width:1.4px
+    Verify -.->|只补缺漏、重复或无效行| Verify
+    Skip -->|仍有其他目标| Plan
+    Skip -->|全部无选项| E01["E01　未产出组件"]
+    Plan -.->|提案校验错误| Owner
+    Verify -->|评估重试耗尽| E01
+    Plan -->|组合校验最终失败| E01
+    classDef stop fill:#ffea88,stroke:#a47305,stroke-width:1.9px,color:#493400
+    class E01 stop
+    class Scope source
+    classDef action fill:#f1edff,stroke:#8268bf,color:#402b70,stroke-width:1.4px
+    class CLI,MCP,Skill,Plugin,Verify,Owner action
+    classDef result fill:#e4f6ee,stroke:#33856a,color:#14543f,stroke-width:1.4px
+    class Plan result
+    classDef pending fill:#f4f7fb,stroke:#8397af,color:#344760,stroke-width:1.5px
+    class Skip pending

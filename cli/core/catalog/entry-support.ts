@@ -56,10 +56,9 @@ interface SupportPolicy {
 const root = PACKAGE_ROOT
 const cache = new Map<string, unknown>()
 const digests = new Map<string, string>()
-const EVIDENCE_PREFIX = `${REPO_PATHS.devEvidenceDir}/`
-const LEGACY_EVIDENCE_PREFIX = 'data/sources/'
-function normalizeEvidencePath(path: string): string {
-  return path.startsWith(LEGACY_EVIDENCE_PREFIX) ? `${EVIDENCE_PREFIX}${path.slice(LEGACY_EVIDENCE_PREFIX.length)}` : path
+function supportFile(path: string, folder: 'configuration' | 'installations'): boolean {
+  const prefix = `${REPO_PATHS.devEvidenceDir}/${folder}/`
+  return path.startsWith(prefix) && /^[a-z0-9-]+\.json$/.test(path.slice(prefix.length))
 }
 function object(value: unknown, label: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${label} must be an object`)
@@ -86,10 +85,9 @@ export function parseEntrySupportReferences(value: unknown): EntrySupportReferen
   fields(row, ['configuration', 'installationObservation', 'configurationSha256', 'installationObservationSha256'], 'Entry support references')
   const configuration = line(row.configuration, 'configuration reference')
   const installationObservation = line(row.installationObservation, 'installation observation reference')
-  const normalizedConfig = normalizeEvidencePath(configuration)
-  const normalizedObs = normalizeEvidencePath(installationObservation)
-  if (!/^domain_resources\/policies\/dev\/evidence\/configuration\/[a-z0-9-]+\.json$/.test(normalizedConfig)
-    || !/^domain_resources\/policies\/dev\/evidence\/installations\/[a-z0-9-]+\.json$/.test(normalizedObs)) throw new Error('Entry support reference escaped its documented directory')
+  if (!supportFile(configuration, 'configuration') || !supportFile(installationObservation, 'installations')) {
+    throw new Error('Entry support reference escaped its documented directory')
+  }
   for (const name of ['configurationSha256', 'installationObservationSha256']) {
     if (row[name] !== undefined && !/^[a-f0-9]{64}$/.test(line(row[name], name))) throw new Error('Entry support reference hash is invalid')
   }
@@ -99,9 +97,8 @@ export function parseEntrySupportReferences(value: unknown): EntrySupportReferen
   }
 }
 function read(path: string): unknown {
-  const normalized = normalizeEvidencePath(path)
-  if (cache.has(normalized)) return cache.get(normalized)
-  const absolute = resolve(root, normalized)
+  if (cache.has(path)) return cache.get(path)
+  const absolute = resolve(root, path)
   const bounded = relative(root, absolute)
   if (bounded.startsWith('..') || isAbsolute(bounded)) throw new Error('support path escaped the package')
   let cursor = root
@@ -114,16 +111,16 @@ function read(path: string): unknown {
   if (!info.isFile() || info.size > 1024 * 1024) throw new Error('support data must be a bounded regular JSON file')
   const bytes = readFileSync(absolute)
   const value: unknown = JSON.parse(bytes.toString('utf8'))
-  digests.set(normalized, createHash('sha256').update(bytes).digest('hex'))
-  cache.set(normalized, value)
+  digests.set(path, createHash('sha256').update(bytes).digest('hex'))
+  cache.set(path, value)
   return value
 }
 let policy: SupportPolicy | undefined
 function loadPolicy(): SupportPolicy {
   if (policy !== undefined) return policy
   const doc = object(read(REPO_PATHS.devOverrides), 'Entry overrides policy')
-  const row = doc.support !== undefined ? object(doc.support, 'Entry support policy') : doc
-  fields(row, doc.support !== undefined ? ['excludedRepositories', 'bindings'] : ['schemaVersion', 'excludedRepositories', 'bindings'], 'Entry support policy')
+  const row = object(doc.support, 'Entry support policy')
+  fields(row, ['excludedRepositories', 'bindings'], 'Entry support policy')
   if (doc.schemaVersion !== 1 || !Array.isArray(row.excludedRepositories) || !Array.isArray(row.bindings)) throw new Error('Entry support policy schema is invalid')
   const excludedRepositories = row.excludedRepositories.map(value => {
     const item = object(value, 'excluded repository')
@@ -199,27 +196,32 @@ export function parsePackageInstallationObservation(value: unknown): PackageInst
   fields(environment, ['platform', 'node'], 'observation environment')
   const pkg = object(row.package, 'observed package')
   fields(pkg, ['name', 'version', 'directory'], 'observed package')
+  const files = evidence(row.evidence)
+  const prefix = `${REPO_PATHS.devEvidenceDir}/installations/evidence/`
+  for (const { path } of files) {
+    if (!path.startsWith(prefix) || !/^[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(path.slice(prefix.length))) {
+      throw new Error('installation evidence escaped its documented directory')
+    }
+  }
   return { source: source(row.source), scope: 'source-package', checkedAt,
     environment: { platform: line(environment.platform, 'platform'), ...(environment.node === undefined ? {} : { node: line(environment.node, 'node') }) },
     package: { name: line(pkg.name, 'package name'), version: line(pkg.version, 'package version'), directory: line(pkg.directory, 'package directory') },
-    stages: { installation: 'passed', activation: 'configure', startup: 'unverified', business: 'unverified' }, evidence: evidence(row.evidence) }
+    stages: { installation: 'passed', activation: 'configure', startup: 'unverified', business: 'unverified' }, evidence: files }
 }
 export function loadEntrySupport(entry: SupportedEntry): { configuration: EntryConfiguration; installationObservation: PackageInstallationObservation } | undefined {
   if (entry.support === undefined) return undefined
   const references = entrySupportReferences(entry)
   const published = parseEntrySupportReferences(entry.support)
-  if (references === undefined || normalizeEvidencePath(published.configuration) !== normalizeEvidencePath(references.configuration)
-    || normalizeEvidencePath(published.installationObservation) !== normalizeEvidencePath(references.installationObservation)
+  if (references === undefined || published.configuration !== references.configuration
+    || published.installationObservation !== references.installationObservation
     || (published.configurationSha256 !== undefined && published.configurationSha256 !== references.configurationSha256)
     || (published.installationObservationSha256 !== undefined && published.installationObservationSha256 !== references.installationObservationSha256)) throw new Error('Entry support does not match its exact source, component and install target')
-  const configPath = normalizeEvidencePath(references.configuration)
-  const obsPath = normalizeEvidencePath(references.installationObservation)
+  const { configuration: configPath, installationObservation: obsPath } = references
   const configuration = parseEntryConfiguration(read(configPath))
   const installationObservation = parsePackageInstallationObservation(read(obsPath))
   if (digests.get(configPath) !== references.configurationSha256 || digests.get(obsPath) !== references.installationObservationSha256) throw new Error('Entry support payload hash mismatch')
   for (const item of installationObservation.evidence) {
-    const evidencePath = normalizeEvidencePath(item.path)
-    if (!/^domain_resources\/policies\/dev\/evidence\/installations\/evidence\/[a-z0-9-]+\/[a-z0-9-]+\.json$/.test(evidencePath)) throw new Error('installation evidence escaped its documented directory')
+    const evidencePath = item.path
     const rawEvidence = read(evidencePath)
     if (digests.get(evidencePath) !== item.sha256) throw new Error('installation evidence hash mismatch')
     if (evidencePath.endsWith('/package-check-receipt.json')) {

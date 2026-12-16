@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "role": null,
+      "reuseRef": "catalog:1",
+      "binRef": null,
+      "skill": null,
+      "mechanism": null,
+      "capabilities": [],
+      "relations": [],
+      "declarations": [],
+      "gaps": [],
+      "id": "export",
+      "type": "cli",
+      "decision": "reuse",
+      "reason": "目录候选支持导出 CSV，待程序复核绑定的版本与命令。",
+      "evidence": [
+        {
+          "sourceRef": "catalog:1",
+          "quote": "Export table data as a CSV file."
+        }
+      ],
+      "functionIds": [
+        "export"
+      ]
+    },
+    {
+      "role": null,
+      "reuseRef": null,
+      "binRef": null,
+      "skill": {
+        "input": "结果表",
+        "steps": [
+          "通过给定工具导出 CSV。",
+          "逐一核对 task_id 和 result。"
+        ],
+        "output": "缺失列列表",
+        "success": "列名齐全时返回空列表，否则逐项列出缺失列。",
+        "toolRefs": [
+          "bin:export"
+        ]
+      },
+      "mechanism": null,
+      "capabilities": [
+        {
+          "domain": "general",
+          "subdomain": "data-processing",
+          "task": "validate-columns",
+          "inputs": [
+            {
+              "type": "table",
+              "format": "csv"
+            }
+          ],
+          "outputs": [
+            {
+              "type": "report"
+            }
+          ],
+          "database": [],
+          "evidence": {
+            "sourceRef": "paper:1",
+            "quote": "Export the table as CSV with the export tool, then verify task_id and result."
+          }
+        }
+      ],
+      "relations": [
+        {
+          "type": "requires",
+          "targetRef": "item:export",
+          "condition": "从源表生成待复核的 CSV 时需要导出入口。",
+          "evidence": {
+            "sourceRef": "paper:1",
+            "quote": "Export the table as CSV with the export tool, then verify task_id and result."
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "external-tool",
+          "resourceRef": "bin:export",
+          "evidence": {
+            "sourceRef": "paper:1",
+            "quote": "Export the table as CSV with the export tool, then verify task_id and result."
+          }
+        }
+      ],
+      "gaps": [
+        "导出工具的网络和文件访问范围尚未核实。"
+      ],
+      "id": "check-columns",
+      "type": "skill",
+      "decision": "generate",
+      "reason": "导出之后有独立复核步骤。",
+      "evidence": [
+        {
+          "sourceRef": "paper:1",
+          "quote": "Export the table as CSV with the export tool, then verify task_id and result."
+        }
+      ],
+      "functionIds": [
+        "check-columns"
+      ]
+    },
+    {
+      "role": "evaluationFeedback",
+      "reuseRef": null,
+      "binRef": null,
+      "skill": null,
+      "mechanism": null,
+      "capabilities": [],
+      "relations": [],
+      "declarations": [],
+      "gaps": [
+        "缺少触发条件、挂载点和可观察的差异。"
+      ],
+      "id": "follow-up",
+      "type": "dsh-plugin",
+      "decision": "skip",
+      "reason": "没有跨轮状态和干预依据。",
+      "evidence": [
+        {
+          "sourceRef": "paper:1",
+          "quote": "The agent may provide further feedback."
+        }
+      ],
+      "functionIds": [
+        "follow-up"
+      ]
+    }
+  ]
+}

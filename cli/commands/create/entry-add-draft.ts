@@ -1,9 +1,11 @@
 // LOCKED: false
+import {resourceHint} from '../../core/catalog/required-resources.js'
 import {deliveryPlan, resolveTarget} from './paper2plugin/routing.js'
-import {autoReceipt, generationProgress} from './entry-add-auto.js'
+import {hasAssessedChoice} from './paper2plugin/assess-types.js'
+import {autoReceipt, generationProgress, unassignedNeeds} from './entry-add-auto.js'
 import {registerAuto} from './entry-auto-admission.js'
-import {jointPassed} from './paper2plugin/joint.js'
-import {componentProgress} from './component-status.js'
+import {jointCheckView, jointPassed} from './paper2plugin/joint.js'
+import {componentProgress, creationEndpoint} from './component-status.js'
 import {mechanismProgress} from './entry-add-mechanisms.js'
 import assert from 'node:assert/strict'
 import {randomUUID, createHash} from 'node:crypto'
@@ -176,8 +178,11 @@ export function inspectFormalEntryAction(id: string) {
 /** 数据：草稿、回执及实际检查；算法：区分登记完成与准入通过，返回宿主可继续调用的结构化动作。 */
 export function entryAddDraftView(draft: EntryAddDraft) {
   const analysisFile = [draft.input].flat(16).find((item): item is {filename: string; content: string} => !!item && typeof item === 'object' && 'filename' in item && item.filename === 'mechanisms.json' && 'content' in item && typeof item.content === 'string')
-  const mechanisms = draft.paper?.mode === 'mechanisms' && analysisFile ? JSON.parse(analysisFile.content) : undefined
-  const receipt = autoReceipt(draft)
+  // If a retry failed, keep the earlier evidence on disk without routing
+  // the user to gaps from a previous, empty plan.
+  const planningFailed = draft.status === 'research-needed' && Boolean(draft.error)
+  const mechanisms = !planningFailed && draft.paper?.mode === 'mechanisms' && analysisFile ? JSON.parse(analysisFile.content) : undefined
+  const receipt = planningFailed ? undefined : autoReceipt(draft)
   const auto = receipt && {...receipt, routingPlan:deliveryPlan(receipt.routingPlan, receipt.outcomes)}
   const generation = auto ? generationProgress(auto) : Array.isArray(mechanisms?.mechanisms) ? mechanismProgress(mechanisms.mechanisms) : undefined
   const completed = draft.status === 'produced' && draft.localInventory?.status === 'added' && 'entryIds' in draft.localInventory && draft.localInventory.entryIds.length > 0
@@ -190,14 +195,31 @@ export function entryAddDraftView(draft: EntryAddDraft) {
     (!auto || !auto.routingPlan.pending.length && auto.outcomes.every(o => o.outcome === 'generated' || o.outcome === 'reuse'))
   const ready = completed && readyCount > 0 && readyCount === totalCount && completePlan &&
     (build ? jointPassed(build.jointCheck) && build.totalCount <= totalCount : !auto && totalCount === 1)
-  const blockedReason = draft.error ?? (local?.status === 'registration-blocked' ? local.reason
-    : draft.status === 'research-needed' ? draft.missing[0] || '没有可审阅的产物或复用方案'
-    : build?.jointCheck.status === 'failed' ? '联合验收存在冲突'
-    : build?.jointCheck.status === 'blocked' ? build.jointCheck.reason || '尚未完成联合验收'
-    : inventory && 'verificationError' in inventory ? inventory.verificationError
-    : inventory?.installationChecks?.find(row => row.check.status === 'configure')?.check.reason)
+  const endpoint = creationEndpoint({ready, readyCount, totalCount, admissionStopped: Boolean(local || build)})
+  const waiting = [...new Set(components.flatMap(c => c.missingResources ?? []))]
+  const revisions = components.filter(c => c.revisionTarget === c.id)
+  const pending = components.filter(c => c.status === 'candidate' && !c.revisionTarget)
+  const initial = !local && !build
+  const blockedReason = draft.error ?? (draft.status === 'research-needed' ? draft.missing[0] ||
+    '没有可审阅的产物或复用方案' : undefined)
+  const joint = build?.jointCheck
+  const retryJoint = joint && !jointPassed(joint) && !joint.conflicts?.length
+  const retryHint = retryJoint
+    ? (joint.reason || '联合验收未完成') + '。核对 DSH 环境与必需工具的可见性，恢复后重验原稿。'
+    : '恢复运行条件或必需依赖后，按原版本重验。'
   const nextActions: Array<{action: string; args: string[]; description: string; input?: string}> = []
+  if (!totalCount && planningFailed && draft.paper) {
+    nextActions.push({action:'retry-planning', args:['create','draft','--draft',draft.draftId],
+      description:'原始材料可用且临时故障已排除时，使用同一草稿重试规划。缺材料时先补充来源。'})
+  }
+  if (auto) for (const component of revisions) {
+    if (component.origin !== 'generated') continue
+    nextActions.push({action:'revise', args:['create','revise','--draft',draft.draftId,'--target',component.id,'--feedback'],
+      description:'修订 ' + component.id + ' 及其必需调用方，重新审阅后验收。原因 ' + component.reason,
+      input:'追加要调整的绑定、安装名或实现，保留原验收条件。'})
+  }
   for (const row of inventory?.installationChecks ?? []) {
+    if (!pending.some(c => c.entryId === row.entryId)) continue
     if (!ready && row.check.status === 'failed' && row.check.reason === missingIndependentCheckReason(row.entryId)) {
       nextActions.push({action: 'bind-independent-check', args: ['install', 'verify', row.entryId, '--checks'],
         input: '追加独立宿主检查文件路径。', description: '绑定外部验收标准，执行安装、真实行为及完整回合检查。'})
@@ -205,20 +227,24 @@ export function entryAddDraftView(draft: EntryAddDraft) {
   }
   // Rerunning installation cannot supply an absent artifact.
   const allAvailable = totalCount > 0 && readyCount === totalCount
-  if (!ready && !allAvailable && draft.status === 'produced') {
+  if (!ready && draft.status === 'produced' && pending.length) {
     const args = ['create', 'build', '--draft', draft.draftId, '--accept', digest]
     nextActions.push({
-      action: completed ? 'retry-checks' : 'accept', args,
-      description: completed ? '排除检查失败原因后重试准入，不重复生成。' : '确认本次 Entry，登记并执行准入检查。'
+      action: waiting.length ? 'configure-resources' : initial ? 'accept' : 'retry-checks', args,
+      description: waiting.length ? resourceHint(waiting) : initial ? '确认本次 Entry，登记并执行准入检查。' : retryHint
     })
     if (auto) for (const item of auto.routingPlan.items) {
       const outcome = auto.outcomes.find(o => o.id === item.id)!
-      if (outcome.outcome !== 'generated' || item.type === 'cli') continue
-      if (local && 'targets' in local && local.targets.some(t => t.id === item.id && t.available)) continue
+      if (outcome.outcome !== 'generated' || item.type === 'cli' || !pending.some(c => c.id === item.id)) continue
+      if (local && 'targets' in local && local.targets.some(t => t.id === item.id &&
+          (t.available || t.missingResources?.length && t.checksSha256))) continue
       nextActions.push({action: 'generate-checks', args: ['create', 'checks', '--draft', draft.draftId, '--target', item.id, '--out', item.id + '.mjs'],
         description: '审阅独立检查后，在 build 命令追加 --checks ' + item.id + '=' + item.id + '.mjs。'})
     }
-    if (auto) {
+    const repairable = initial || !retryJoint && pending.some(c =>
+      !c.missingResources?.length && inventory?.installationChecks?.some(r =>
+        r.entryId === c.entryId && r.check.status === 'failed'))
+    if (auto && repairable) {
       const checks = auto.routingPlan.items.flatMap(item => {
         const target = auto.outcomes.find(o => o.id === item.id)
         if (target?.outcome !== 'generated' || !['skill','dsh-plugin'].includes(item.type)) return []
@@ -227,7 +253,7 @@ export function entryAddDraftView(draft: EntryAddDraft) {
       nextActions.push({action:'accept-with-repair', args:[...args, '--repair', ...checks],
         description:checks.length ? '核对每项检查文件路径和内容，再按原条件验收。每项最多重验 10 次。'
           : '按固定版本安装并核对启动结果。仅在临时故障时重试，每项最多重验 10 次。'})
-    } else if (isPaperPluginDraft(draft)) {
+    } else if (!auto && repairable && isPaperPluginDraft(draft)) {
       nextActions.push({
         action: 'accept-with-repair',
         args: [...args, '--repair', '--checks'],
@@ -245,7 +271,9 @@ export function entryAddDraftView(draft: EntryAddDraft) {
       description:'只修订 ' + gap.id + ' 及依赖它的项，保留其他产物。原因 ' + (gap.reason ?? '生成失败').slice(0,320),
       input:'追加已核实的失败原因、需要保留的输入输出以及可验证的修正要求。'})
   }
-  const needsSource = gaps.some(o => o.outcome === 'skip' || o.outcome === 'blocked')
+  const unassigned = auto ? unassignedNeeds(auto.routingPlan) : []
+  const conflicts = auto?.routingPlan.planningIssues?.length ?? 0
+  const needsSource = unassigned.length > conflicts || gaps.some(o => o.outcome === 'skip' || o.outcome === 'blocked')
   if (needsSource) {
     nextActions.push({action:'draft-with-sources',
       args:['create','draft',...(draft.paper?.deriveFromMaterials ? [] : [draft.query]),'--type','auto',
@@ -253,22 +281,29 @@ export function entryAddDraftView(draft: EntryAddDraft) {
       description:'有新依据时，带原始材料和补充材料重新规划。核对工具入口、版本和输入输出，保留原需求。',
       input:'追加原材料路径，再为每份补充材料追加 --from 和路径。不要提供凭据或患者数据。'})
   }
-  const gapSummary = gaps.length ? '未交付 ' + gaps.length + ' 个目标。' +
-    gaps.slice(0,3).map(g=>g.id+'（'+(g.reason??g.outcome).slice(0,200)+'）').join('，') + '。' +
-    (needsSource ? '缺执行入口或依据时，核对原文与可调用的工具。获得新材料后用 create draft --from 重新规划。'
-      : '根据失败原因使用 create revise --target 单独修订。') +
+  const skipped = new Set(auto?.routingPlan.items.filter(item => item.decision === 'skip').flatMap(item => item.functionIds))
+  const assessed = auto?.routingPlan.typeAssessments?.filter(row => skipped.has(row.functionId) || !hasAssessedChoice(row)) ?? []
+  const withChoice = assessed.filter(hasAssessedChoice).length
+  const skipHint = (conflicts ? '有 ' + conflicts + ' 项功能存在规划冲突，核对 planningIssues 后用 create revise --feedback 重新规划。' : '') +
+    (withChoice ? '有 ' + withChoice + ' 项功能有选项但被跳过，先核对候选不能满足的必要条件。' : '') +
+    (assessed.length > withChoice ? '有 ' + (assessed.length - withChoice) + ' 项功能无可选入口，先核对已有输入和必需操作。' : '')
+  const details = [...gaps.map(g=>({id:g.id,reason:g.reason??g.outcome})), ...unassigned]
+  const gapSummary = details.length ? (gaps.length ? '未交付 ' + gaps.length + ' 个目标。' : '') +
+    details.slice(0,3).map(g=>g.id+'（'+g.reason.slice(0,200)+'）').join('，') + '。' +
+    skipHint + (needsSource ? '缺执行入口或依据时，核对原文与可调用的工具。获得新材料后用 create draft --from 重新规划。'
+      : gaps.length ? '根据失败原因使用 create revise --target 单独修订。' : '') +
     (allAvailable ? '现有组件已通过验收，无需重复安装。' : !completed && totalCount ? '可先验收已生成的组件。' : '') : undefined
   if (!ready) nextActions.push({action: 'revise', args: ['create', 'revise', '--draft', draft.draftId, '--feedback'], input: '在 args 末尾追加具体修改意见字符串。', description: '继承冻结材料和角色，保留原稿并生成子草稿。'})
   for (const id of progress.usableEntryIds) nextActions.push(inspectFormalEntryAction(id))
-  const firstBlocked = components.find(c => c.status === 'blocked')
-  return {...(build ? {entryIds:build.entryIds, jointCheck:build.jointCheck} : {}), ...progress, completed, ready, ...(blockedReason ? {blockedReason} : {}), inventoryRoot: defaultUserInventoryRoot(), nextActions, ...(mechanisms ? {mechanisms, generation} : {}), ...(auto ? {routingPlan: auto.routingPlan, outcomes: auto.outcomes, generation,
+  return {...(build ? {entryIds:build.entryIds, jointCheck:jointCheckView(build.jointCheck)} : {}), ...progress, endpoint, completed, ready, ...(blockedReason ? {blockedReason} : {}), inventoryRoot: defaultUserInventoryRoot(), nextActions, ...(mechanisms ? {mechanisms, generation} : {}), ...(auto ? {routingPlan: auto.routingPlan, outcomes: auto.outcomes, generation,
       admissions: local && 'targets' in local ? local.targets : []} : {}), materialFiles: draft.materialFiles ?? [], resumeCommand: 'sagemed-cli create draft --draft ' + draft.draftId, draft,
     review: {revision: draft.revision, digest, phase: 'add' as const, guidance: entryAddReviewGuidance, entries: draft.status === 'produced' ? (draft.receipt as {entries?: unknown[]})?.entries ?? [] : []},
-    next: !ready && gapSummary && (!blockedReason || !local && !draft.error) && !build?.jointCheck.blockedEntryIds.length ? gapSummary
-      : blockedReason && !build?.jointCheck.blockedEntryIds.length ? blockedReason + '。补齐条件后重试，需修改内容时用 create revise 生成子稿。'
-      : build?.jointCheck.status === 'failed' ? '联合验收有冲突。查看 jointCheck.conflicts，修订相关角色后重新构建。'
-      : build?.jointCheck.status === 'blocked' ? '联合验收未完成。查看 jointCheck.reason，恢复 DSH 环境后重新构建。'
-      : firstBlocked ? firstBlocked.id + ' 受阻。' + firstBlocked.reason
+    next: waiting.length ? resourceHint(waiting)
+      : revisions.length ? revisions[0]!.id + ' 需要修订。' + revisions[0]!.reason + '。请修订绑定、制品或组合，重新审阅后验收。'
+      : retryJoint ? retryHint
+      : !ready && gapSummary && (!blockedReason || !local && !draft.error) ? gapSummary
+      : blockedReason ? blockedReason + '。补齐条件后重试，需修改内容时用 create revise 生成子稿。'
+      : local && pending.length ? (pending[0]!.reason || '待通过准入检查') + '。' + retryHint
       : generation && generation.generated < generation.planned && completed ? '存在未交付的角色。查看 mechanisms，使用 create revise --role 补充证据或重试生成。'
       : ready ? '本次准入通过。读取当前 Formal Entry 后可接入 Harness，任务效果需另行验证。' : completed ? 'Entry 已登记，但准入尚未通过。检查 installationChecks/verificationError，修复后重试检查或生成新稿。' : draft.status === 'produced' ? '审阅实际 Entry 后使用 --accept 确认当前摘要，或 --feedback 提出修改。登记失败时先排除原因，复用原稿重试。' : '查看研究记录、错误与缺项，补充 --from 材料或使用 --feedback 提出具体改进并生成新稿。'}
 }
@@ -346,7 +381,7 @@ export async function entryAddDraftCommand(queries: string[], options: Map<strin
         assert(draft._locked === false, 'add draft is LOCKED; cannot retry registration')
         delete draft.lastBuild
         draft.additionApprovedDigest = confirmation
-        draft.localInventory = auto ? await registerAuto(draft, auto, admissionChecks, rounds)
+        draft.localInventory = auto ? await registerAuto(draft, auto, admissionChecks, rounds, options.has('--defer-unchecked'))
           : await registerProducedEntries(draft.receipt, draft.input, 'paper', admissionChecks, rounds, draft.paper?.offline)
         await saveDraft(directory, draft)
       }

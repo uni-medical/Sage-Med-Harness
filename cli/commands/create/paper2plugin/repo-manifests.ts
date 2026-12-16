@@ -4,9 +4,13 @@ const libraries = {
   'setup.cfg': 'setupcfg-lib', 'setup.py': 'setuppy-lib',
 } as const
 export const manifestPaths = Object.keys(libraries)
-type BinKind = 'pyproject-cli' | 'npm-cli' | 'cargo-cli' | 'setupcfg-cli' | 'setuppy-cli'
+type BinKind = 'python-adapter' | 'pyproject-cli' | 'npm-cli' | 'cargo-cli' | 'setupcfg-cli' | 'setuppy-cli'
 type ManifestKind = BinKind | typeof libraries[keyof typeof libraries] | 'script-or-workflow'
-export interface RepoCommand {bin: string; kind: BinKind; paths: string[]}
+export interface RepoCommand {
+  bin: string; kind: BinKind; paths: string[]
+  python?: import('./python-entries.js').PythonEntry
+  pythonProject?: {fileCount:number; missing:string[]; digest:string}
+}
 export function safeRepoPath(path: string) {
   return path.length <= 240 && path.split('/').every(segment => /^[a-zA-Z0-9_@.-]+$/.test(segment) && !/^\.+$/.test(segment))
 }
@@ -57,7 +61,8 @@ export function detectRepoCliManifest(files: Record<string, string>) {
 
 export function selectRepoCommand(commands: RepoCommand[], task: string) {
   const terms = new Set(task.toLowerCase().match(/[a-z0-9][a-z0-9_.-]*/g))
-  const named = commands.filter(item => terms.has(item.bin.toLowerCase()))
+  const named = commands.filter(item => terms.has(item.bin.toLowerCase()) ||
+    item.python && terms.has((item.python.name ?? item.python.path.split('/').at(-1)!).toLowerCase()))
   const candidates = named.length ? named : commands
   return candidates.length === 1 ? candidates[0] : undefined
 }

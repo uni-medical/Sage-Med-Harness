@@ -461,6 +461,44 @@
           "maxItems": 48,
           "uniqueItems": true
         },
+        "requiredResources": {
+          "type": "array",
+          "description": "Named runtime inputs. Values stay local. Each configRef is unique per component.",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "name",
+              "required",
+              "configRef"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "model",
+                  "dataset",
+                  "knowledge-base",
+                  "service",
+                  "software"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._+()-]{0,119}$"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "configRef": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]{1,127}$"
+              }
+            }
+          }
+        },
         "gaps": {
           "type": "array",
           "items": {
@@ -613,6 +651,9 @@
                 "maxItems": 0
               },
               "relations": {
+                "maxItems": 0
+              },
+              "requiredResources": {
                 "maxItems": 0
               },
               "declarations": {

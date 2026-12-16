@@ -197,7 +197,7 @@ export async function installCommand(argv: string[]): Promise<void> {
   let userOverride: UserInstallOverrideRow | undefined
   let resolvedSource = source
   let entryRequest: ReturnType<typeof entryInstallRequest> | undefined
-  let generatedOptions: Partial<Pick<InstallOptions, 'type' | 'generatedSkillArtifact' | 'generatedPluginArtifact' | 'generatedMcpArtifact'>> = {}
+  let generatedOptions: Partial<Pick<InstallOptions, 'type' | 'generatedPythonArtifact' | 'generatedSkillArtifact' | 'generatedPluginArtifact' | 'generatedMcpArtifact'>> = {}
   let generatedEntry = false
   if (isEntryId(source)) {
     const {loadOfficialCliEntryIndex} = await import('../../core/catalog/cli-inventory.js')
@@ -217,11 +217,17 @@ export async function installCommand(argv: string[]): Promise<void> {
     userOverride = matchingUserInstallOverride(overrides, officialEntry)
     entry = applyUserInstallOverridesToEntry(officialEntry, overrides)
     if (options.types[0] !== undefined && options.types[0] !== entry.type) throw new Error(`Entry ${source} is ${entry.type}, not ${options.types[0]}`)
-    if (entry.install === undefined && /^(?:dsh-plugin|skill|mcp):user\/added\/[a-f0-9]{24}$/.test(entry.id)) {
+    if (entry.install === undefined && /^(?:dsh-plugin|skill|mcp|cli):user\/added\/[a-f0-9]{24}$/.test(entry.id)) {
       const {loadUserInventory} = await import('../../core/catalog/user-inventory.js')
       const row = (await loadUserInventory()).entries.find(item => item.id === entry!.id)
       if (row !== undefined) {
-        if (entry.type === 'dsh-plugin') {
+        if (entry.type === 'cli' && row.stableId.startsWith('paper-python:')) {
+          const {pythonArtifact,pythonSource}=await import('../create/generated-python-install.js')
+          const artifact=pythonArtifact(row)
+          resolvedSource=pythonSource(artifact)
+          generatedOptions={type:'cli',generatedPythonArtifact:artifact}
+          generatedEntry=true
+        } else if (entry.type === 'dsh-plugin') {
           const {generatedPluginArtifact, generatedPluginSource} = await import('../create/generated-plugin-install.js')
           const artifact = generatedPluginArtifact(row)
           resolvedSource = generatedPluginSource(artifact)
