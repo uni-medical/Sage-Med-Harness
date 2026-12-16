@@ -1426,7 +1426,7 @@ test('Dual-mode JIT-to-RSI: create(mode="optimize") supports evaluationBrief and
     }
 
     const service = new CreatorService(ctx, {root: tmp, runtime, schemaValidators: SCHEMA_VALIDATORS})
-    const baseSpec = {name: 'JIT 蛋白变异助手', instructions: '初始通用版本，按要求输出 JSON。', tools: []}
+    const baseSpec = {name: 'JIT 蛋白变异助手', instructions: '初始通用版本，按要求输出 JSON。', tools: ['files']}
 
     // 1. Negative guards: build mode rejects optimization benchmark inputs; optimize mode rejects ambiguous combos
     await assert.rejects(
@@ -1626,7 +1626,7 @@ test('Session optimizationPreferences deterministically enforce Evaluator settin
     const created = await service.execute({
       action: 'create',
       mode: 'optimize',
-      spec: {name: '偏好生效测试智能体', instructions: '遵循标准流程输出 JSON。', tools: []},
+      spec: {name: '偏好生效测试智能体', instructions: '遵循标准流程输出 JSON。', tools: ['files']},
       evaluationBrief: 'Public brief for blind evaluation.',
       evaluationSettings: {maxRounds: 1, patience: 1, repetitions: 2, timeoutMs: 60000, acceptancePolicy: 'quality-first'},
       requestId: 'opt-enforce-1',
@@ -1650,7 +1650,7 @@ test('Session optimizationPreferences deterministically enforce Evaluator settin
     const createdAuto = await service.execute({
       action: 'create',
       mode: 'optimize',
-      spec: {name: '自动范围保留测试', instructions: '遵循标准流程输出 JSON。', tools: []},
+      spec: {name: '自动范围保留测试', instructions: '遵循标准流程输出 JSON。', tools: ['files']},
       evaluationBrief: 'Public brief for auto scope test.',
       evaluationSettings: {allowedChanges: ['domain-resources']},
       requestId: 'opt-enforce-2',
@@ -1665,7 +1665,7 @@ test('Session optimizationPreferences deterministically enforce Evaluator settin
     const createdCleared = await service.execute({
       action: 'create',
       mode: 'optimize',
-      spec: {name: '清除后默认测试', instructions: '遵循标准流程输出 JSON。', tools: []},
+      spec: {name: '清除后默认测试', instructions: '遵循标准流程输出 JSON。', tools: ['files']},
       evaluationBrief: 'Public brief after clearing.',
       evaluationSettings: {maxRounds: 2, patience: 1, repetitions: 2, timeoutMs: 120000},
       requestId: 'opt-enforce-3',
@@ -1799,7 +1799,7 @@ test('Pre-freeze Rubric calibration runs 1 bounded self-repair before freezing c
     const created = await service.execute({
       action: 'create',
       mode: 'optimize',
-      spec: {name: '预冻结校准自修智能体', instructions: '写出 result.json。', tools: []},
+      spec: {name: '预冻结校准自修智能体', instructions: '写出 result.json。', tools: ['files']},
       evaluationBrief: 'Evaluate gene and canonical isoform reporting.',
       evaluationSettings: {maxRounds: 4, patience: 2, repetitions: 2, timeoutMs: 180000, acceptancePolicy: 'quality-first'},
       requestId: 'prefreeze-repair-01',
@@ -1860,7 +1860,7 @@ test('Pre-freeze Rubric calibration runs 1 bounded self-repair before freezing c
     await assert.rejects(
       () => svcFail.execute({
         action: 'create', mode: 'optimize',
-        spec: {name: '双次失败不建实验', instructions: 'ok', tools: []},
+        spec: {name: '双次失败不建实验', instructions: 'ok', tools: ['files']},
         evaluationBrief: 'Always failing rubric.', requestId: 'fail-both-01',
       }, execFail),
       /Evaluator did not complete/,

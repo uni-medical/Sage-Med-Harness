@@ -1,9 +1,10 @@
+import {matchesSkillDirectory} from './paths.js'
 import {EVIDENCE_REVISION, isLegacyTool} from './compatibility.js'
 /** Observations from native receipts only; tool success is not task correctness. */
 export function taskDiagnostics(spec, run, bundled = {}) {
   const visible = new Set((run.evidence?.toolSet ?? []).map(t => t.name))
   const calls = run.toolCalls ?? []
-  const failedInvocation = call => call.status === 'failed' || call.observation?.reportedOutcome === 'failure'
+  const failedInvocation = call => call.status === 'failed' || call.observation?.reportedOutcome === 'failure' || call.observation?.connectionStatus === 'failed'
   const unverifiedInvocation = call => call.observation?.reportedOutcome === 'unverified'
   const observedCall = name => ({name, available:visible.has(name),
     completed:calls.filter(call => call.name === name && call.status === 'completed' && !failedInvocation(call) && !unverifiedInvocation(call)).length,
@@ -51,22 +52,26 @@ export function taskDiagnostics(spec, run, bundled = {}) {
       }
       if(!binding&&mcp) {
         const observations=mcp.publicTools.map(observedCall)
-        const connection=calls.filter(c=>c.name==='medical_mcp_connect'&&c.observation?.mcpEntryId===entryId&&c.observation.connectionStatus!=='unverified').at(-1)?.observation?.connectionStatus
+        const last=calls.findLast(c=>c.name==='medical_mcp_connect'&&c.observation?.mcpEntryId===entryId&&
+          c.observation.connectionAction!=='status'&&c.observation.connectionStatus!=='unverified')?.observation
+        const connection=last?.connectionStatus
         const lazyPending=mcp.activation==='lazy-native-discovery'&&!observations.some(t=>t.available)&&visible.has('medical_mcp_connect')
         const status=['requires-configuration','requires-approval','cancelled','cleanup-incomplete'].includes(connection)?connection:connection==='failed'?'mcp-connection-failed':lazyPending?'mcp-not-connected':!observations.every(t=>t.available)?'mcp-tools-missing':observations.some(t=>t.failed)?'mcp-tool-failure':observations.every(t=>t.completed)?'mcp-calls-completed':'mcp-tools-available'
         return {entryId,status,observations,portable:false,businessVerified:false,
+          ...(last?.connectionCode?{connectionCode:last.connectionCode}:{}),
           note:'Names are generated from the verified preparation and current alpha.2 MCP naming contract. Call completion is not an external-data correctness or medical validation.'}
       }
       if (!binding && skill) {
         const receipt = (bundled.skills ?? []).find(s => s.entryId === entryId)
-        const expectedSuffix = bundled.packageName && receipt ? `/node_modules/${bundled.packageName}/creator-skills/${receipt.installationId}`.toLowerCase() : null
+        const temporary=bundled.temporarySkills?.find(s=>s.entryId===entryId)
         const loaded = calls.find(c => c.name === 'skill' && c.status === 'completed' && c.observation?.loadResult === 'content-returned'
-          && c.observation.requestedSkill === c.observation.loadedSkill && expectedSuffix
-          && c.observation.resourceBase?.replaceAll('\\','/').replace(/\/$/,'').toLowerCase().endsWith(expectedSuffix))
+          && c.observation.requestedSkill === c.observation.loadedSkill && (temporary
+            ? c.observation.loadedSkill===temporary.name && matchesSkillDirectory(c.observation.resourceBase,temporary)
+            : bundled.packageName && matchesSkillDirectory(c.observation.resourceBase,receipt,bundled.packageName,bundled.bundleDirectory)))
         return {entryId, operationId: skill.operationId,
-          status: loaded ? 'skill-loaded' : visible.has('skill') ? 'packaged-skill-loader-available' : 'packaged-skill-loader-missing',
+          status: loaded ? 'skill-loaded' : temporary ? 'temporary-skill-not-loaded' : visible.has('skill') ? 'packaged-skill-loader-available' : 'packaged-skill-loader-missing',
           skillLoadVerified: !!loaded, ...(loaded ? {skillName: loaded.observation.loadedSkill, callId: loaded.callId} : {}), toolProvenanceVerified: false,
-          note: loaded ? 'The native skill result returned named content from this bundle resource directory. This verifies loading, not business dependencies or medical correctness.' : 'Packaged files and generic Skill tool presence do not prove that this particular Skill was loaded.'}
+          note: loaded ? 'The native skill result returned named content from the expected resource directory. This verifies loading, not business dependencies or medical correctness.' : 'Packaged files and generic Skill tool presence do not prove that this particular Skill was loaded.'}
       }
       if (!binding) return { entryId, status: 'source-only', toolProvenanceVerified: false }
       const observations = binding.tools.map(observedCall)

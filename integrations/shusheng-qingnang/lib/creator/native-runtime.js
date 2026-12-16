@@ -1,13 +1,19 @@
+import { visibleTools } from './tool-registry.js';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { observeToolCall, observeToolResult } from './observations.js';
-import { isLegacyTool, EVIDENCE_REVISION } from './compatibility.js';
+import {lstat,readFile,realpath} from 'node:fs/promises';
+import {matchesSkillDirectory} from './paths.js';
+import {assertRegularSkillPath} from './skill-imports.js';
+import { aggregateUsage } from './evaluation-observations.js';
+import { observeToolCall, observeToolResult, toolProgress, toolResultText } from './observations.js';
+import { REVIEWER_ID } from './contracts.js';
+import { disabledCreatorToolReason, EVIDENCE_REVISION } from './compatibility.js';
 import {normalizeRuntime, createUsageBoundary} from './strategy.js';
 
 const BASELINE = 'dsh-0.2.2-alpha.2';
 const CONFIG_KEYS = ['provider', 'model', 'reasoningEffort', 'maxTokens', 'temperature', 'stop'];
 const TOKEN_KEYS = ['inputTokens', 'outputTokens', 'totalTokens', 'cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens'];
-const MANAGEMENT_TOOLS = new Set(['plugin_manager', 'medical_creator', 'medical_ecosystem', 'med_cli', 'subagent', 'spawn_agent', 'fork_agent', 'send_message', 'interrupt_agent', 'schedule_create', 'schedule_edit']);
+const MANAGEMENT_TOOLS = new Set(['plugin_manager', 'medical_creator', 'medical_creator_rsi', 'medical_ecosystem', 'med_cli', 'subagent', 'spawn_agent', 'fork_agent', 'send_message', 'interrupt_agent', 'schedule_create', 'schedule_edit']);
 // The alpha.2 AgentLoop uses these Cordis Fiber states as inactive. A native
 // activation unloads its scope BEFORE resolving activation.result.
 const INACTIVE_FIBER_STATES = new Set([3, 4, 5]);
@@ -204,6 +210,43 @@ function toolSnapshot(definition) {
   };
 }
 
+// Resolve the winning native provider in the child's scope. A matching name
+// alone can be shadowed by a workspace or user Skill with different bytes.
+async function verifySkillBindings(agent,lock,cwd,signal) {
+  const registry=service(agent.ctx,'skills');
+  let installed,root;
+  if (lock.packageName) {
+    const profile=service(agent.ctx,'profileContext')?.dir;
+    if (!path.isAbsolute(profile??'') || !/^@local\/[a-zA-Z0-9_-]+$/.test(lock.packageName)) return false;
+    installed=path.join(profile,'node_modules',lock.packageName);
+    root=await realpath(installed);
+  }
+  for (const skill of lock.skills) {
+    const selected=await registry?.get(skill.name,{scope:agent,cwd,signal});
+    if (!selected?.invocation?.modelInvocable || selected.provider!==skill.provider ||
+        selected.name!==skill.name || !path.isAbsolute(selected.path??'')) return false;
+    let manifest=path.normalize(selected.path);
+    const leaf=path.basename(manifest);
+    if (process.platform==='win32' ? leaf.toLowerCase()!=='skill.md' : leaf!=='SKILL.md') return false;
+    if (root) {
+      // Resolve only the Profile's package link. DSH Desktop may hard-link
+      // read-only files inside that package. Never follow links below it.
+      if (!/^[a-zA-Z0-9_-]+$/.test(skill.installationId??'')) return false;
+      const suffix=path.join('creator-skills',skill.installationId,'SKILL.md');
+      if (![root,installed].some(dir=>path.relative(path.join(dir,suffix),manifest)==='')) return false;
+      manifest=path.join(root,suffix);
+      await assertRegularSkillPath(path.dirname(manifest),true);
+      const stat=await lstat(manifest);
+      if (!stat.isFile() || stat.size>2*1024*1024) return false;
+    } else {
+      if (!matchesSkillDirectory(path.dirname(manifest),skill)) return false;
+      await assertRegularSkillPath(manifest);
+    }
+    if (createHash('sha256').update(await readFile(manifest,{signal})).digest('hex')!==skill.manifestSha256) return false;
+  }
+  return true;
+}
+
 function sameTool(before, definition) {
   if (before.definition !== definition) return false;
   const after = toolSnapshot(definition);
@@ -221,6 +264,9 @@ export function createNativeRuntime(ctx, dependencies = {}) {
   let environmentRevision = 0;
   const snapshots = new Set();
   const ownedChildren=new Map();
+  // Host listeners may run before this activation's agent/created listener.
+  // A reservation suppresses workbench hooks only. It never grants ownership.
+  const startingChildren=new Set();
   const installCompensations=new WeakMap();
   const ttftHistoryByRoute = new Map();
   if (typeof ctx.on === 'function') {
@@ -231,8 +277,9 @@ export function createNativeRuntime(ctx, dependencies = {}) {
   }
 
   function capabilities(providerName = 'spawn') {
+    const listTools = typeof service(ctx, 'tools')?.getAll === 'function' ? 'tools.getAll' : 'tools.definitions';
     const required = {
-      run: ['ctx.on', 'agents.get', 'sandboxPolicy.resolve', 'subagents.startActivation', 'subagents.getProvider', 'subagents.resolveMaxDepth', 'agentPresets.list', 'tools.definitions', 'tools.get', 'tools.restrict', 'tools.guard'],
+      run: ['ctx.on', 'agents.get', 'sandboxPolicy.resolve', 'subagents.startActivation', 'subagents.getProvider', 'subagents.resolveMaxDepth', 'agentPresets.list', listTools, 'tools.get', 'tools.restrict', 'tools.guard'],
       freezeModel: ['ctx.on', 'agents.get', 'llm.resolveCallConfig'],
       installBundle: ['agents.get', 'sandboxPolicy.resolve', 'pluginManager.installBundle', 'pluginManager.cancelInstall'],
     };
@@ -242,7 +289,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     };
     const missing = Object.fromEntries(Object.entries(required).map(([name, paths]) => [name, paths.filter(path => !has(path))]));
     const provider = has('subagents.getProvider') ? service(ctx, 'subagents').getProvider(providerName) : undefined;
-    if (!provider || provider.inheritsParentContext !== false || provider.capabilities?.agentPreset !== true || provider.capabilities?.agentOptions !== true || provider.capabilities?.depthLimit !== true || typeof provider.prepareContinuable !== 'function') {
+    if (!provider || provider.inheritsParentContext !== false || provider.capabilities?.agentPreset !== true || provider.capabilities?.agentOptions !== true || provider.capabilities?.depthLimit !== true || (provider.continuable !== true && typeof provider.prepareContinuable !== 'function')) {
       missing.run.push(`${providerName}: fresh local provider with agentPreset and agentOptions`);
     }
     return {
@@ -319,7 +366,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     }
   }
 
-  async function run({ parentAgent, presetId, prompt, cwd, signal, timeoutMs, onEvent, modelSnapshot, runtime: runtimeInput = {}, executionMode = 'comparison', readOnlyReview = false, preflight = false, artifactChecks = [], refreshableMcpTools = [],lazyMcpTools=[],externalToolGuard, label = 'Medical agent trial' }) {
+  async function run({ parentAgent, presetId, prompt, cwd, signal, timeoutMs, onEvent, modelSnapshot, runtime: runtimeInput = {}, executionMode = 'comparison', readOnlyReview = false, preflight = false, requireEmptyTools = false, skillLock, mcpLock, builtinLock, artifactChecks = [], refreshableMcpTools = [],lazyMcpTools=[],externalToolGuard, label = 'Medical agent trial' }) {
     const runtime = normalizeRuntime(runtimeInput);
     const providerName = runtime.activationProvider ?? 'spawn';
     requireCapability('run', providerName);
@@ -338,12 +385,15 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       throw failure('INVALID_RUN_REQUEST', 'timeoutMs must be positive and fit a native timer.');
     }
     if (typeof readOnlyReview !== 'boolean') throw failure('INVALID_RUN_REQUEST', 'readOnlyReview must be boolean.');
+    if (presetId===REVIEWER_ID) readOnlyReview=true;
     if (!Array.isArray(refreshableMcpTools) || refreshableMcpTools.some(name => typeof name !== 'string' || !/^mcp__[^_].*__.+/.test(name)) || (preflight || readOnlyReview) && refreshableMcpTools.length) {
       throw failure('INVALID_RUN_REQUEST', 'MCP lifecycle refresh is only available for explicitly selected user-task MCP tools.');
     }
     const refreshable = new Set(refreshableMcpTools), refreshedTools = new Set();
     if(!Array.isArray(lazyMcpTools)||lazyMcpTools.some(name=>!refreshable.has(name))||externalToolGuard!==undefined&&typeof externalToolGuard!=='function')throw failure('INVALID_RUN_REQUEST','Invalid selected MCP lifecycle or external authorization guard');
     const lazy=new Set(lazyMcpTools),mcpContracts=new Map();
+    if (mcpLock && !preflight && (mcpLock.tools.length!==refreshable.size || lazy.size!==refreshable.size ||
+        mcpLock.tools.some(name=>!lazy.has(name)))) throw failure('INVALID_RUN_REQUEST','Unexpected temporary MCP selection');
     let externalAuthorizationStop,authorizationTimer,authorizationDeadline,configurationStop;
     const presets = await service(ctx, 'agentPresets').list();
     const preset = presets.find(row => row.id === presetId);
@@ -358,7 +408,10 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     const callbacks = [];
     const eventRefs = [];
     const calls = new Map();
+    let progressAttached=false;
+    const progress = !preflight && !readOnlyReview && !requireEmptyTools && presetId!==REVIEWER_ID ? toolProgress() : null;
     const streamUsage = totals();
+    const requestUsage = [];
     const sessionUsage = totals();
     const observedConfigs = [];
     let requests = 0, reportedRequests = 0, reportedMessages = 0, auxiliaryRequests = 0, transientBounceRollbacks = 0;
@@ -375,7 +428,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     const MAX_RECORDED_TOOL_DENIALS = 64;
     let timedOut = false;
     let result;
-    let preflightReached = false;
+    let preflightReached = false, releaseMcps;
     const dispose = () => {
       if (!activation) return Promise.resolve();
       toolMonitoring = false; // Native scope disposal removes its registrations.
@@ -402,26 +455,28 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       if (toolDrift) return toolDrift;
       if (!toolDefinitions) return 'The native child tool scope was not frozen before dispatch.';
       try {
-        if (executionMode === 'task') {
-          const globals = new Map(tools.definitions().map(def => [def.name, def]));
-          const inherited = tools.definitions(toolScope).filter(def => globals.get(def.name) === def || isLegacyTool(def.name)).map(def => def.name);
+        if (executionMode === 'task' && !mcpLock && !builtinLock) {
+          const globals = new Map(visibleTools(tools).map(def => [def.name, def]));
+          const inherited = visibleTools(tools, toolScope).filter(def => globals.get(def.name) === def || disabledCreatorToolReason(def.name)).map(def => def.name);
           if (inherited.length) {
             inherited.forEach(name => blockedGlobals.add(name));
             updatingRestrictions = true;
             try { disposers.push(toolScope.ctx.tools.restrict({deny: inherited})); }
             finally { updatingRestrictions = false; }
           }
-          const current = tools.definitions(toolScope);
-          if (current.some(def => globals.get(def.name) === def || isLegacyTool(def.name) || tools.get(def.name, toolScope) !== def)) return 'Inherited or inconsistent tools appeared in the native task scope.';
+          const current = visibleTools(tools, toolScope);
+          if (requireEmptyTools && current.length) return 'Tools appeared in a prompt-only preset.';
+          if (current.some(def => globals.get(def.name) === def || disabledCreatorToolReason(def.name) || tools.get(def.name, toolScope) !== def)) return 'Inherited or inconsistent tools appeared in the native task scope.';
           const changed = current.filter(def => !toolDefinitions.has(def.name) || !sameTool(toolDefinitions.get(def.name), def)).map(def => def.name);
           const removed = [...toolDefinitions.keys()].filter(name => !current.some(def => def.name === name));
+          if (skillLock && (changed.length || removed.length)) return 'Frozen Skill tool changed during execution.';
           if (changed.length || removed.length) {
             nativeToolChanges.push({changed, removed});
             toolDefinitions = new Map(current.map(def => [def.name, toolSnapshot(def)]));
           }
           return undefined;
         }
-        const current = tools.definitions(toolScope);
+        const current = visibleTools(tools, toolScope);
         const byName = new Map(current.map(def => [def.name, def]));
         if (current.some(def => !initialToolDefinitions.has(def.name) && !lazy.has(def.name) || tools.get(def.name, toolScope) !== def)
           || [...initialToolDefinitions].some(([name, initial]) => {
@@ -442,6 +497,19 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       } catch (error) { return `Cannot verify the native child tool definitions: ${errorText(error)}`; }
       return undefined;
     };
+    let skillBindingsVerified=false;
+    const checkSkills=async()=>{
+      try {
+        if (await verifySkillBindings(toolScope,skillLock,cwd,controller.signal)) {
+          skillBindingsVerified=true;
+          return;
+        }
+      } catch { controller.signal.throwIfAborted(); }
+      skillBindingsVerified=false;
+      toolDrift='Selected Skill provider or manifest does not match the frozen preset.';
+      abort(failure('TOOL_SET_DRIFT',toolDrift));
+      controller.signal.throwIfAborted();
+    };
     const enforceTools = () => {
       const reason = checkTools();
       if (reason) { toolDrift = reason; abort(failure('TOOL_SET_DRIFT', reason)); }
@@ -454,6 +522,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         if (agent.id !== childId) return;
         if (toolDefinitions) throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'Duplicate native child initialization.');
         requireParent(agent);
+        startingChildren.delete(childId);
         ownedChildren.set(agent.id,{agent,parentAgent,pauseForConfiguration:(exec,result)=>{
           if(exec.agent!==agent||exec.name!=='medical_mcp_connect'||result.status!=='requires-configuration'||result.error?.code!=='MCP_CONFIGURATION_REQUIRED')throw failure('INVALID_CONFIGURATION_PAUSE','A verified connection configuration receipt is required.');
           configurationStop={callId:exec.callId,entryId:result.entryId,status:'requires-configuration',externalOperationPerformed:false};
@@ -467,9 +536,11 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         if (typeof agent.ctx?.tools?.restrict !== 'function' || typeof agent.ctx?.tools?.guard !== 'function' || typeof agent.ctx?.fiber?.state !== 'number') {
           throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'The child lacks native Agent-scoped tool restriction and guard APIs.');
         }
-        const globalDefinitions = new Map(tools.definitions().map(def => [def.name, def]));
-        for (const def of tools.definitions(toolScope)) {
-          if (globalDefinitions.get(def.name) === def || isLegacyTool(def.name)) blockedGlobals.add(def.name);
+        if (builtinLock?.mount) disposers.push(builtinLock.mount(agent.ctx));
+        if (mcpLock?.mount) releaseMcps=mcpLock.mount(agent.ctx);
+        const globalDefinitions = new Map(visibleTools(tools).map(def => [def.name, def]));
+        for (const def of visibleTools(tools, toolScope)) {
+          if (globalDefinitions.get(def.name) === def || disabledCreatorToolReason(def.name)) blockedGlobals.add(def.name);
         }
         // A preset can shadow a global name with its own definition. Identity
         // comparison avoids removing that intentional preset-local capability.
@@ -477,33 +548,71 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         if ([...blockedGlobals].some(name => tools.get(name, toolScope) !== undefined)) {
           throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'The Host did not hide the inherited global tools.');
         }
-        // DSH runs asynchronous pre-execute policy before its synchronous guards.
-        // Keep this exact call alive while the service card is open, then let the
-        // native guards recheck scope and reserve the call immediately before dispatch.
-        if(externalToolGuard?.beforeDispatch)disposers.push(agent.ctx.on('tools/pre-execute',async(exec,next)=>{
-          const decision=await next()
-          if(exec.agent!==agent || !['allow','ask'].includes(decision.kind))return decision
+        // DSH prepares a batch serially. A child-local connector can wait for
+        // its own grant in the parallel dispatch phase, before the native
+        // timeout wrapper and before any startup, credential read or I/O.
+        const localConnect=exec=>mcpLock?.mount && externalToolGuard?.beforeDispatch &&
+          exec.agent===agent && exec.name==='medical_mcp_connect' && exec.arguments?.action==='connect'
+        const pendingConnect=new WeakSet()
+        const reserveService=exec=>{
+          if(externalToolGuard){
+            let denied;
+            try{denied=externalToolGuard(exec)}catch{denied='External service dispatch stopped because its task authorization could not be verified.';}
+            if(denied){externalAuthorizationStop=typeof denied==='string'?denied:'External service authorization is required.';toolDenials.push({callId:exec.callId,name:exec.name,reason:externalAuthorizationStop});abort(failure('TASK_EXTERNAL_AUTHORIZATION_STOP',externalAuthorizationStop));return externalAuthorizationStop;}
+            const until=externalToolGuard.deadlineAt?.();
+            if(Number.isFinite(until)&&(authorizationDeadline===undefined||until<authorizationDeadline)){
+              authorizationDeadline=until;if(authorizationTimer!==undefined)clearTimeout(authorizationTimer);
+              authorizationTimer=setTimeout(()=>{externalAuthorizationStop='The approved external-service task duration has ended.';abort(failure('TASK_AUTHORIZATION_EXPIRED',externalAuthorizationStop));},Math.max(0,Math.min(2147483647,until-Date.now())));
+            }
+          }
+          return undefined;
+        }
+        const waitForService=async exec=>{
           const signal=AbortSignal.any([controller.signal,exec.signal])
           try {
             await externalToolGuard.beforeDispatch(exec,signal)
             signal.throwIfAborted()
-            return decision
           } catch(error) {
             externalAuthorizationStop='The external service call stopped before dispatch.'
             toolDenials.push({callId:exec.callId,name:exec.name,reason:externalAuthorizationStop})
             abort(error)
-            return {kind:'deny',reason:externalAuthorizationStop}
+            throw failure('TASK_EXTERNAL_AUTHORIZATION_STOP',externalAuthorizationStop)
           }
+        }
+        if(skillLock || externalToolGuard?.beforeDispatch)disposers.push(agent.ctx.on('tools/pre-execute',async(exec,next)=>{
+          const decision=await next()
+          if(exec.agent!==agent || !['allow','ask'].includes(decision.kind))return decision
+          if (skillLock) await checkSkills()
+          if (!externalToolGuard?.beforeDispatch || localConnect(exec)) return decision
+          try { await waitForService(exec); return decision }
+          catch { return {kind:'deny',reason:externalAuthorizationStop} }
         }))
+        if(mcpLock?.mount && externalToolGuard?.beforeDispatch)disposers.push(agent.ctx.on('tools/execute',async(exec,next)=>{
+          if(!localConnect(exec))return next()
+          if(!pendingConnect.delete(exec))throw failure('TOOL_POLICY_DENIED','Unverified MCP connection attempt.')
+          await waitForService(exec)
+          const reason=enforceTools() || reserveService(exec)
+          if(reason)throw failure('TOOL_POLICY_DENIED',reason)
+          return next()
+        },{prepend:true}))
         disposers.push(agent.ctx.tools.guard(exec => {
           if (exec.agent?.id !== childId) return undefined;
           let reason = enforceTools();
           if (!reason && controller.signal.aborted) reason = 'The native trial has been stopped.';
+          if (!reason && skillLock && exec.name==='skill' && (!skillBindingsVerified ||
+              !skillLock.skills.some(s=>s.name===exec.arguments?.name))) reason='Only the selected prepared Skills may be loaded.';
+          if (!reason && mcpLock && exec.name==='medical_mcp_connect' &&
+              !(exec.arguments?.action==='status' && exec.arguments.entryId===undefined) &&
+              !mcpLock.entries.includes(exec.arguments?.entryId)) reason='Unselected MCP component.';
+          if (!reason && (skillLock || mcpLock || builtinLock) && !builtinLock?.allowed.includes(exec.name) && !(skillLock && exec.name==='skill') &&
+              !(mcpLock && (exec.name==='medical_mcp_connect' || lazy.has(exec.name)))) reason='Tool outside the frozen preset.';
           if (!reason && readOnlyReview) reason = 'Rubric review is output-only; all tool execution is denied.';
           if (!reason && typeof exec.name !== 'string') reason = 'Tool call name must be a string.';
-          if (!reason && (blockedGlobals.has(exec.name) || isLegacyTool(exec.name) || executionMode === 'comparison' && isManagementTool(exec.name))) reason = `Tool ${exec.name} is not permitted in this preset execution.`;
+          if (!reason) reason = disabledCreatorToolReason(exec.name);
+          if (!reason && requireEmptyTools) reason = 'This prompt-only preset cannot invoke tools.';
+          if (!reason && (blockedGlobals.has(exec.name) || executionMode === 'comparison' && isManagementTool(exec.name))) reason = `Tool ${exec.name} is not permitted in this preset execution.`;
           if (!reason && exec.name !== 'run_code' && !toolDefinitions.has(exec.name)) {
-            const existsInRegistry = tools.get(exec.name) !== undefined || tools.get(exec.name, toolScope) !== undefined || tools.definitions().some(def => def.name === exec.name) || tools.definitions(toolScope).some(def => def.name === exec.name);
+            const existsInRegistry = tools.get(exec.name) !== undefined || tools.get(exec.name, toolScope) !== undefined || visibleTools(tools).some(def => def.name === exec.name) || visibleTools(tools, toolScope).some(def => def.name === exec.name);
             if (!existsInRegistry && !isManagementTool(exec.name)) {
               const safeName = exec.name.length > 120 ? exec.name.slice(0, 120) + '…' : exec.name;
               const available = [...toolDefinitions.keys()].sort().join(', ');
@@ -527,19 +636,33 @@ export function createNativeRuntime(ctx, dependencies = {}) {
             abort(failure('TOOL_POLICY_DENIED', reason));
             return reason;
           }
-          if(externalToolGuard){
-            let denied;
-            try{denied=externalToolGuard(exec)}catch{denied='External service dispatch stopped because its task authorization could not be verified.';}
-            if(denied){externalAuthorizationStop=typeof denied==='string'?denied:'External service authorization is required.';toolDenials.push({callId:exec.callId,name:exec.name,reason:externalAuthorizationStop});abort(failure('TASK_EXTERNAL_AUTHORIZATION_STOP',externalAuthorizationStop));return externalAuthorizationStop;}
-            const until=externalToolGuard.deadlineAt?.();
-            if(Number.isFinite(until)&&(authorizationDeadline===undefined||until<authorizationDeadline)){
-              authorizationDeadline=until;if(authorizationTimer!==undefined)clearTimeout(authorizationTimer);
-              authorizationTimer=setTimeout(()=>{externalAuthorizationStop='The approved external-service task duration has ended.';abort(failure('TASK_AUTHORIZATION_EXPIRED',externalAuthorizationStop));},Math.max(0,Math.min(2147483647,until-Date.now())));
+          if (localConnect(exec)) {
+            pendingConnect.add(exec)
+            return undefined
+          }
+          return reserveService(exec)
+        }));
+        toolDefinitions = new Map(visibleTools(tools, toolScope).map(def => [def.name, toolSnapshot(def)]));
+        if (requireEmptyTools && toolDefinitions.size) throw failure('TOOL_SET_DRIFT','Unexpected tools in a prompt-only preset.');
+        if (skillLock || mcpLock || builtinLock) {
+          const expected=[...(skillLock?[['skill',skillLock.skillSchema]]:[]),
+            ...(mcpLock?[['medical_mcp_connect',mcpLock.connectionSchema]]:[])];
+          if (builtinLock) {
+            for (const name of builtinLock.allowed) {
+              if (builtinLock.schemas || builtinLock.required.includes(name) || toolDefinitions.has(name))
+                expected.push([name,builtinLock.schemas?.[name]]);
             }
           }
-          return undefined;
-        }));
-        toolDefinitions = new Map(tools.definitions(toolScope).map(def => [def.name, toolSnapshot(def)]));
+          // Manual rechecks may observe already connected, selected tools.
+          // Unlike a run, the check cannot discover or refresh any tools.
+          if (executionMode==='task' && mcpLock && !mcpLock.mount && (!preflight || mcpLock.recheck===true)) {
+            for (const name of mcpLock.tools) if (toolDefinitions.has(name)) expected.push([name]);
+          }
+          if (toolDefinitions.size!==expected.length || expected.some(([name,schema])=>!toolDefinitions.has(name) ||
+              schema && createHash('sha256').update(toolDefinitions.get(name).schema).digest('hex')!==schema)) {
+            throw failure('TOOL_SET_DRIFT','Unexpected tools or schemas in a frozen preset.');
+          }
+        }
         initialToolDefinitions = new Map(toolDefinitions);
         if ([...refreshable].some(name => !toolDefinitions.has(name) && !lazy.has(name) || blockedGlobals.has(name))||lazy.size&&!toolDefinitions.has('medical_mcp_connect')) throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'A selected refreshable MCP tool or its verified discovery tool is missing from the preset.');
         for(const name of refreshable)if(toolDefinitions.has(name))mcpContracts.set(name,toolDefinitions.get(name).schema);
@@ -577,6 +700,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         if (!checkSpawnProvider()) controller.signal.throwIfAborted();
         const toolFailure = enforceTools();
         if (toolFailure) throw failure('TOOL_SET_DRIFT', toolFailure);
+        if (skillLock) await checkSkills();
         if (preflight) {
           preflightReached = true;
           abort(failure('PREFLIGHT_COMPLETE', 'Preset composed; model dispatch stopped for preflight.'));
@@ -804,7 +928,11 @@ export function createNativeRuntime(ctx, dependencies = {}) {
             transientBounceRollbacks < MAX_TRANSIENT_BOUNCE_ROLLBACKS;
           if (isRetryableZeroTokenBounce) transientBounceRollbacks++;
           boundary.after(usage, {abortedBeforeGeneration: isRetryableZeroTokenBounce});
-          if (usage) { reportedRequests++; addUsage(streamUsage, usage); }
+          if (usage) {
+            reportedRequests++;
+            addUsage(streamUsage, usage);
+            requestUsage.push(aggregateUsage([usage]));
+          }
         }
       }));
       disposers.push(ctx.on('session/event', (session, event) => {
@@ -814,18 +942,40 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         if (event.type === 'turn/end' && toolMonitoring) terminalToolsChecked = !enforceTools();
         if (event.type === 'tool/call') {
           const observation = observeToolCall(event.data.name, event.data.arguments, artifactChecks);
-          calls.set(event.data.callId, { callId: event.data.callId, name: event.data.name, status: 'started', ...(observation ? {observation} : {}) });
+          const argsText = typeof event.data.arguments === 'string' ? event.data.arguments : JSON.stringify(event.data.arguments ?? '');
+          calls.set(event.data.callId, {
+            callId: event.data.callId,
+            name: event.data.name,
+            status: 'started',
+            callSeq: event.seq,
+            settled: false,
+            privateEvidence: { argumentsText: String(argsText).slice(0, 4096) },
+            ...(observation ? {observation} : {}),
+          });
+          progress?.input(calls.get(event.data.callId),String(argsText));
         }
         if (event.type === 'tool/result') {
           const callId = event.data.message?.toolCallId;
           const call = calls.get(callId);
           if (call) {
             call.status = event.data.message.isError ? 'failed' : 'completed';
+            call.resultSeq = event.seq;
+            call.settled = true;
+            call.isError = Boolean(event.data.message.isError);
             const code=event.data.error?.code;
             if(typeof code==='string'&&/^[A-Z][A-Z0-9_]{0,99}$/.test(code))call.errorCode=code;
             call.dispatchDisposition=!event.data.message.isError?'completed':toolDenials.some(row=>row.callId===callId)||recoverableDeniedCallIds.has(callId)||code==='TOOL_ABORTED_BEFORE_DISPATCH'?'not-dispatched':code==='TOOL_ABORTED'||controller.signal.aborted?'outcome-unknown':'failed';
-            const observation = observeToolResult(call, event.data.message);
+            const resultText = toolResultText(event.data.message);
+            const observation = observeToolResult(call, event.data.message, event.data.meta, resultText);
             if (observation) call.observation = observation;
+            progress?.output(call,event.data.message,resultText);
+            if (!progressAttached && progress?.text() && typeof toolScope?.ctx?.systemPrompt?.context==='function') {
+              // Only a child with a witnessed repeat needs this context.
+              const off=toolScope.ctx.systemPrompt.context({name:'qingnang:tool-progress',order:255,required:true,interpolate:false,text:progress.text});
+              if (typeof off==='function') disposers.push(off);
+              progressAttached=true;
+            }
+            call.privateEvidence = { ...(call.privateEvidence ?? {}), resultText: resultText.slice(0, 16384) };
           }
         }
         if (event.type === 'llm/retry') {
@@ -835,6 +985,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
           }
         }
         if (event.type === 'assistant/message') {
+          progress?.reset();
           if (event.data.usage) { reportedMessages++; addUsage(sessionUsage, event.data.usage); }
           const stopReason = event.data?.stopReason ?? event.data?.message?.stopReason;
           if (!event.data?.error && !['error', 'aborted'].includes(stopReason)) {
@@ -861,6 +1012,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       // alpha.2 expects a nested request; rc.5 flattened SubagentActivationSpec
       // and added tree-inspection methods (rootOf / namesOf) on SubagentRuntime.
       const flatActivation = typeof subagents.rootOf === 'function' || typeof subagents.namesOf === 'function';
+      startingChildren.add(childId);
       activation = await subagents.startActivation(flatActivation
         ? { provider: providerName, childId, label, ...taskSpec, signal: controller.signal, delivery: 'caller' }
         : { provider: providerName, childId, label, request: taskSpec, signal: controller.signal, delivery: 'caller' });
@@ -871,7 +1023,10 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     } catch (error) {
       runtimeError = { code: error.code ?? 'NATIVE_RUN_FAILED', message: errorText(error) };
     } finally {
+      toolMonitoring=false;
+      try { await releaseMcps?.(); } catch (error) { cleanupError ??= errorText(error); }
       await dispose();
+      startingChildren.delete(childId);
       ownedChildren.delete(childId);
       await Promise.all(callbacks);
       if (timer !== undefined) clearTimeout(timer);
@@ -905,7 +1060,10 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         : controller.signal.aborted ? 'aborted'
           : runtimeError ? 'error' : result?.stopReason ?? 'error';
     return {
-      childId, status: preflight && preflightReached && !toolDrift && !cleanupError && !drift && !observerError && !toolPolicyViolation && calls.size === 0 ? 'preflight-completed' : status, output: result?.output ?? [],
+      childId, status: preflight && preflightReached && !toolPolicyViolation && !toolDrift && !cleanupError && !drift && !observerError && calls.size === 0 ? 'preflight-completed' : status, output: result?.output ?? [],
+      // Preserve legacy counters. An observation requires a report
+      // from every request for the specific counter being summed.
+      ...(requests>0 && requests===reportedRequests ? {observedUsage:aggregateUsage(requestUsage)} : {}),
       usage: {
         ...Object.fromEntries(TOKEN_KEYS.map(key => [key, zeroDispatched ? 0 : (accounting[key] ?? null)])),
         requests, reportedRequests, reportedMessages, auxiliaryRequests,
@@ -917,6 +1075,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
       toolCalls: [...calls.values()].map(call=>configurationStop?.callId===call.callId?{...call,dispatchDisposition:'not-dispatched',configurationRequired:true}:call), elapsedMs: performance.now() - started,
       evidence: {
         source: 'native-host-service-receipts', baseline: BASELINE, presetId,
+        ...(skillLock ? {skillBindingsVerified} : {}),
         ...(preflight ? {preflight: {reached: preflightReached, modelDispatched: requests > 0,
           tools: [...(toolDefinitions?.values() ?? [])].map(value => ({name: value.definition.name, parameters: value.definition.parameters, output: value.definition.output?.schema}))}} : {}),
         modelSnapshot: clone(modelSnapshot), observedConfigs,
@@ -948,7 +1107,50 @@ export function createNativeRuntime(ctx, dependencies = {}) {
     };
   }
 
-  async function installBundle({ target, exec, startupServices = [], generatedBundleName, requestId = randomUUID(), onPhase }) {
+  // DSH journals approval/asked and approval/decided inside a turn. A panel
+  // save normally arrives after the proposing turn has already finished.
+  // Let DSH own the turn, consuming only our private marker before model I/O.
+  async function approveIdleSave(exec, approve) {
+    const {agent,signal}=exec;
+    const {createUserMessage}=dependencies.createUserMessage ? dependencies : await import('@deepseek-ai/dsh-llm');
+    const marker=createUserMessage({source:{kind:'qingnang-save'},content:[{type:'text',text:'Save approval'}]});
+    signal.throwIfAborted();
+    if (agent.status!=='idle' || agent.inbox.nextTurn.length || agent.inbox.nextStep.length) {
+      throw failure('SAVE_SESSION_BUSY','The conversation has pending input. Finish it before saving.');
+    }
+    let approvalSignal,approved=false,error;
+    const off=agent.ctx.on('agent/pre-step',async (step,next)=>{
+      if (step.agent!==agent || !step.messages.some(m=>m.id===marker.id)) return next();
+      // A simultaneous steering message belongs to the conversation. Leave
+      // it in the ordinary pipeline and fail this save before dispatch.
+      if (step.messages.length!==1) {
+        const decision=await next();
+        return decision.kind==='enter' ? {...decision,messages:decision.messages.filter(m=>m.id!==marker.id)} : decision;
+      }
+      if (!approvalSignal && step.step===1) {
+        approvalSignal=AbortSignal.any([signal,step.signal]);
+        try {
+          approvalSignal.throwIfAborted();
+          await approve(approvalSignal);
+          approved=true;
+        } catch (cause) { error=cause; }
+      }
+      return {kind:'enter',messages:[]};
+    },{prepend:true});
+    try {
+      agent.followup(marker);
+      await agent.whenIdle();
+      if (error) throw error;
+      if (!approved) throw failure('SAVE_APPROVAL_INCOMPLETE','The installation approval turn did not complete.');
+      approvalSignal.throwIfAborted();
+    } finally {
+      off();
+      if (agent.inbox.nextTurn.some(m=>m.id===marker.id)) agent.inbox.remove(marker.id);
+    }
+  }
+
+  async function installBundle({ target, exec, startupServices = [], generatedBundleName, requestId = randomUUID(), onPhase, panelSave = false }) {
+    let saveDecision;
     try {
       requireCapability('installBundle');
       requireParent(exec?.agent);
@@ -965,17 +1167,34 @@ export function createNativeRuntime(ctx, dependencies = {}) {
         ? dependencies : await import('@deepseek-ai/dsh-sandbox');
       if (typeof approveEscalation !== 'function') throw failure('NATIVE_RUNTIME_UNSUPPORTED', 'The official approveEscalation API is unavailable.');
       const policy = service(ctx, 'sandboxPolicy').resolve({ session: exec.agent.session });
-      await approveEscalation({
+      // Preserve DSH's typed decision before approveEscalation turns it into
+      // an exception. DSH still evaluates policy and authorizes every request.
+      const approval = service(ctx, 'approval');
+      const approver = panelSave && approval ? {
+        async request(input) {
+          const decision = await approval.request(input);
+          if (decision === 'rejected' || decision === 'cancelled') saveDecision = decision;
+          return decision;
+        }
+      } : approval;
+      const approve = signal => approveEscalation({
         requestedMode: 'danger-full-access', effectiveMode: policy.mode,
         subject: 'plugin management operation',
         justification: `Install bundle ${JSON.stringify(target)}. Profile changes persist across sessions; installed Host code runs outside the workspace sandbox. Enabling a preset can start configured plugins/MCP servers, open connections and use configured credentials, including on later Host starts. Startup services: ${JSON.stringify(startupServices)}. Startup costs may be unknown; this does not authorize task or evaluation tool calls.`,
-      }, { approver: service(ctx, 'approval'), agent: exec.agent, callId: exec.callId, toolName: 'plugin_manager', signal: exec.signal });
+      }, { approver, agent: exec.agent, callId: exec.callId, toolName: 'plugin_manager', signal });
+      if (panelSave && policy.mode!=='danger-full-access' && exec.agent.status==='idle') {
+        await approveIdleSave(exec,approve);
+      } else {
+        await approve(exec.signal);
+      }
+      requireParent(exec.agent);
       exec.signal.throwIfAborted();
       await onPhase?.({phase:'manager-dispatched',requestId});
       exec.signal.throwIfAborted();
+      requireParent(exec.agent);
     } catch (error) {
       // Only this block is known to precede every package-manager dispatch.
-      throw failure(error.code ?? 'INSTALL_NOT_DISPATCHED', errorText(error), {operationPerformed:false,stage:'pre-dispatch'});
+      throw failure(error.code ?? 'INSTALL_NOT_DISPATCHED', errorText(error), {operationPerformed:false,stage:'pre-dispatch',...(saveDecision ? {saveDecision} : {})});
     }
     const manager = service(ctx, 'pluginManager');
     let cancelling, cancellationError;
@@ -1020,6 +1239,7 @@ export function createNativeRuntime(ctx, dependencies = {}) {
   }
 
   return { capabilities, freezeModel, withOutputLimit, executionWorkspace, run, installBundle, quarantineBundle,
+    isStartingChild:agent=>startingChildren.has(agent?.id),
     ownsAgent:agent=>ownedChildren.get(agent?.id)?.agent===agent,
     parentForAgent:agent=>ownedChildren.get(agent?.id)?.agent===agent?ownedChildren.get(agent.id).parentAgent:undefined,
     pauseForConfiguration:(exec,result)=>ownedChildren.get(exec?.agent?.id)?.pauseForConfiguration(exec,result),

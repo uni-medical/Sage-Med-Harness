@@ -289,6 +289,12 @@ test('the MCP connection tool accommodates each prepared provider startup budget
   }})
   try {
     assert.equal(definition.timeoutMs,129_000)
+    assert.equal(definition.isConcurrencySafe({action:'status'}),true)
+    assert.equal(definition.isConcurrencySafe({action:'connect',entryId:'unknown'}),false)
+    for(const {entryId} of clients){
+      assert.equal(definition.isConcurrencySafe({action:'connect',entryId}),true)
+      assert.equal(definition.isConcurrencySafe({action:'reconnect',entryId}),false)
+    }
     for (const client of clients) assert.equal((await runtime.connect(client.entryId)).status,'ready')
     assert.deepEqual([...startup.values()],[30_000,120_000])
   } finally {await runtime.dispose()}
@@ -2339,7 +2345,8 @@ test('Creator imports only fixed Python proxy references and resolves them on co
     const selected = 'mcp__reports__get_metadata'
     const connected = await connectSelectedMcp(ctx, snapshot.config, [selected], async (scope, config) => {
       const noProxy = 'localhost, ::1, example.org:8443'
-      assert.deepEqual(config.env, { NO_PROXY: noProxy, no_proxy: noProxy })
+      assert.deepEqual(config.env, { NO_PROXY: noProxy, no_proxy: noProxy, FASTMCP_CHECK_FOR_UPDATES: 'off' })
+      assert.deepEqual(snapshot.config.env, {})
       scope.tools.register({ name: selected })
     }, { pythonNoProxy: snapshot.pythonNoProxy })
     assert.deepEqual(connected.available(), [selected])
@@ -2764,4 +2771,105 @@ test('MCP activation validates the assembly Profile', async () => {
     else process.env.DSH_FORGE_DSH_ENTRY = previousDsh
     await rm(root, { recursive: true, force: true })
   }
+})
+
+for(const [native,expected] of [
+  ['CONNECTION_CLOSED','MCP_TRANSPORT_CLOSED'],
+  ['MCP_CONNECTION_CLOSED','MCP_TRANSPORT_CLOSED'],
+  ['MCP_TIMEOUT','MCP_CONNECTION_TIMEOUT'],
+])test('MCP startup failure stays local until explicit reconnect: '+native,async()=>{
+  const {observeToolResult}=await import('../integrations/shusheng-qingnang/lib/creator/observations.js')
+  let attempts=0,permissions=0
+  const ctx={tools:{register(){return ()=>{}}},plugin(p){return Object.assign(p.apply({}),{dispose:async()=>{}})}}
+  const entryId='mcp:test/local/lookup'
+  const runtime=createLazyMcpRuntime(ctx,[{entryId,config:{transport:'stdio'},allowed:['lookup']}],{
+    beforeConnect:()=>{permissions++;return true},
+    connect:async()=>{
+      if(!attempts++)throw new Error('private launcher',{cause:Object.assign(new Error('private path'),{code:native})})
+      return {isReady:()=>true,available:()=>['lookup']}
+    }
+  })
+  try {
+    assert.equal((await runtime.connect(entryId)).error.code,expected)
+    assert.equal((await runtime.connect(entryId)).status,'failed')
+    assert.equal(attempts,1)
+    const receipt={status:'ok',components:runtime.status()}
+    assert.doesNotMatch(JSON.stringify(receipt),/private/)
+    const observation=observeToolResult({name:'medical_mcp_connect',observation:{mcpEntryId:entryId,connectionAction:'status'}},
+      {content:[{type:'text',text:JSON.stringify(receipt)}]})
+    assert.equal(observation.connectionCode,expected)
+    assert.equal((await runtime.reconnect(entryId)).status,'ready')
+    assert.equal(attempts,2)
+    assert.equal(permissions,2)
+  } finally {await runtime.dispose()}
+})
+
+test('uncertain native cleanup blocks only that component even when the DSH fiber resolves',async()=>{
+  const {observeToolResult}=await import('../integrations/shusheng-qingnang/lib/creator/observations.js')
+  const ids=['mcp:test/one','mcp:test/two']
+  const clients=ids.map(entryId=>({entryId,config:{transport:'stdio'},allowed:['selected']}))
+  for(const signal of ['logger','cause','code','dispose']){
+    let opened=0,closed=0,observed
+    const logger=Object.assign(()=>logger,{warn(){},error(){}})
+    const ctx={tools:{register:()=>()=>{}},plugin(plugin){
+      const child={logger},first=++opened===1
+      return Object.assign(plugin.apply(child),{dispose:async()=>{
+        if(first)closed++
+        if(first&&(signal==='logger'||signal==='dispose'))observed.get('logger')('mcp').error('mcp-client(private): cleanup incomplete')
+      }})
+    }}
+    const runtime=createLazyMcpRuntime(ctx,clients,{requireCleanDisposal:true,connect:async(child,client)=>{
+      if(client.entryId===ids[0]){
+        observed=child
+        if(signal==='cause')throw new Error('private startup timed out',{cause:new Error('mcp-client(private): previous connection cleanup is incomplete; restart the Host')})
+        if(signal==='code')throw Object.assign(new Error('private'),{code:'MCP_CLEANUP_UNCONFIRMED'})
+      }else child.logger.warn('mcp-client(other): provider stderr: database cleanup incomplete')
+      return {isReady:()=>true,available:()=>['selected']}
+    }})
+    const initial=await runtime.connect(ids[0])
+    if(signal==='dispose'){
+      assert.equal(initial.status,'ready')
+      await assert.rejects(runtime.dispose(),{code:'MCP_CLEANUP_UNCONFIRMED'})
+      assert.equal(closed,1)
+      continue
+    }
+    if(signal==='logger')assert.equal(initial.status,'ready')
+    for(const value of [signal==='logger'?await runtime.reconnect(ids[0]):initial,await runtime.reconnect(ids[0]),await runtime.connect(ids[0])]){
+      assert.equal(value.status,'cleanup-incomplete')
+      assert.equal(value.error.code,'MCP_CLEANUP_UNCONFIRMED')
+      assert.deepEqual(value.availableTools,[])
+      assert.doesNotMatch(JSON.stringify(value),/private/)
+    }
+    assert.equal(opened,1)
+    const observation=observeToolResult({name:'medical_mcp_connect',observation:{mcpEntryId:ids[0],connectionAction:'status'}},
+      {content:[{type:'text',text:JSON.stringify({status:'ok',components:runtime.status()})}]})
+    assert.equal(observation.connectionCode,'MCP_CLEANUP_UNCONFIRMED')
+    assert.equal((await runtime.connect(ids[1])).status,'ready')
+    assert.equal((await runtime.reconnect(ids[1])).status,'ready')
+    await assert.rejects(runtime.dispose(),{code:'MCP_CLEANUP_UNCONFIRMED'})
+    assert.equal(closed,1)
+  }
+})
+
+test('MCP connection failures preserve safe causes without exposing transport details',async()=>{
+  const {observeToolResult}=await import('../integrations/shusheng-qingnang/lib/creator/observations.js')
+  const {taskDiagnostics}=await import('../integrations/shusheng-qingnang/lib/creator/diagnostics.js')
+  const ctx={tools:{register(){return ()=>{}}},plugin(plugin){return Object.assign(plugin.apply({}),{dispose:async()=>{}})}}
+  const ids=['mcp:example/test/one','mcp:example/test/two']
+  const clients=ids.map(entryId=>({entryId,config:{transport:'stdio'},allowed:['selected']}))
+  const runtime=createLazyMcpRuntime(ctx,clients,{connect:async()=>{
+    throw new Error('private transport detail',{cause:Object.assign(new Error('private path'),{code:'ENOENT'})})
+  }})
+  try {
+    const failure=await runtime.connect(ids[0])
+    assert.equal(failure.error.code,'MCP_RUNTIME_MISSING')
+    assert.doesNotMatch(JSON.stringify(failure),/private/)
+    const name='medical_mcp_connect'
+    const observation=observeToolResult({name,observation:{mcpEntryId:ids[0],connectionAction:'connect'}},
+      {content:[{type:'text',text:JSON.stringify(failure)}]})
+    const diag=taskDiagnostics({entries:ids.map(id=>({id})),mcps:clients},{toolCalls:[{name,status:'completed',observation}],
+      evidence:{toolSet:[{name}]}},{mcps:ids.map(entryId=>({entryId,activation:'lazy-native-discovery',publicTools:['selected']}))})
+    assert.deepEqual(diag.bindings.map(b=>b.status),['mcp-connection-failed','mcp-not-connected'])
+    assert.equal(diag.bindings[0].connectionCode,'MCP_RUNTIME_MISSING')
+  } finally {await runtime.dispose()}
 })

@@ -653,6 +653,30 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     return verified({operationId: id, entryId: old.argv?.[2], status: old.status, phase: old.status,
       startedAt: old.startedAt, completedAt: old.completedAt, result: old, log: ''})
   }
+  // Resolve just one catalog hit. Share the public binding, never the job,
+  // owner, logs, credentials or approval. Import repeats the artifact checks.
+  async function preparedBinding(entryId) {
+    if (typeof entryId !== 'string' || !/^(skill|mcp|cli):/.test(entryId)) return
+    await setup(true)
+    const argv=['metaharness','install',entryId,'--json']
+    const original=installationOperationId(argv)
+    if (active.has(original)) return
+    const receipt=await readOptional(receiptOf(original))
+    if (!receipt) return
+    const revision=pendingPreparationRevision(await readOptional(pathOf(original)),receipt)
+    const operationId=installationOperationId(argv,revision)
+    if (active.has(operationId)) return
+    const selected=revision===undefined ? receipt : await readOptional(receiptOf(operationId))
+    const plan=selected?.data?.plan
+    if (selected?.status!=='completed' || plan?.verification!=='catalog-reviewed' ||
+      plan.requiresAllowUnreviewed!==false || plan.type!==entryId.split(':')[0] ||
+      plan.type==='cli' && !selected.cliSnapshot?.publicTool) return
+    const job=await status(operationId,true)
+    if (job.entryId===entryId && job.status==='completed' && job.bindingVerification?.status==='verified') {
+      return {entryId,operationId}
+    }
+  }
+  let displayRevision = 0
   async function list() {
     await setup(true)
     const state = join(root, 'ecosystem-state')
@@ -706,78 +730,118 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     const sameEntry = [...active.values()].find(item => item.record.entryId === entryId)
     if (sameEntry) return status(sameEntry.record.operationId)
     assert(active.size < MAX_CONCURRENT_INSTALLS, `Too many component installations running concurrently (max ${MAX_CONCURRENT_INSTALLS}); wait for one to finish before starting another`)
-    const job = {controller: new AbortController(), child: null, writes: Promise.resolve(), record: {
-      operationId, ...(revision === undefined ? {} : {preparationRevision: revision}), entryId, ownerSessionId: exec.agent?.session?.id ?? previousJob?.ownerSessionId ?? null,
+    const ownerSessionId = typeof exec.agent?.session?.id === 'string' && exec.agent.session.id.trim()
+      ? exec.agent.session.id
+      : (typeof exec.agent?.id === 'string' && exec.agent.id.trim() ? exec.agent.id : null)
+    const nativeOwnerId = typeof exec.agent?.id === 'string' && exec.agent.id.trim()
+      ? exec.agent.id
+      : ownerSessionId
+    const job = {controller: new AbortController(), child: null, writes: Promise.resolve(), nativeJobs: null, nativeOwnerId, record: {
+      operationId, ...(revision === undefined ? {} : {preparationRevision: revision}), entryId, ownerSessionId: ownerSessionId ?? previousJob?.ownerSessionId ?? null,
       args: {args: argv}, status: 'running', phase: 'queued', startedAt: stamp(), log: '', result: null}}
     let ready
     job.ready = new Promise(resolve => {ready = resolve})
+    displayRevision++
     active.set(operationId, job)
-    try {
-      await persist(job); assertOpen(); exec.signal?.throwIfAborted(); job.controller.signal.throwIfAborted()
-    } catch (error) {
-      try {
-        if (closing || job.controller.signal.aborted) {
-          job.record.status = 'outcome-unknown'; job.record.phase = 'cancelled-before-dispatch'
-          job.record.error = safeLog(error.message); job.record.completedAt = stamp()
-          await persist(job)
+
+    const launchWork = handle => {
+      if (handle?.id) job.record.nativeJobId = handle.id
+      let resolvePersisted, rejectPersisted
+      const initialPersisted = new Promise((res, rej) => { resolvePersisted = res; rejectPersisted = rej })
+      const promise = (async () => {
+        try {
+          await persist(job); assertOpen(); exec.signal?.throwIfAborted(); job.controller.signal.throwIfAborted()
+          resolvePersisted()
+        } catch (error) {
+          try {
+            if (closing || job.controller.signal.aborted) {
+              job.record.status = 'outcome-unknown'; job.record.phase = 'cancelled-before-dispatch'
+              job.record.error = safeLog(error.message); job.record.completedAt = stamp()
+              await persist(job)
+            }
+          } finally { active.delete(operationId); ready() }
+          rejectPersisted(error)
+          return
         }
-      } finally {active.delete(operationId); ready()}
-      throw error
+        // The acknowledgement ends the caller's tool call. This job has its own
+        // cancellation signal and is cancelled explicitly or on Host disposal.
+        try {
+          assertOpen(); job.controller.signal.throwIfAborted()
+          const result = await run({args: argv}, {...exec, signal: job.controller.signal,
+            onPhase: phase => {
+              if (!closing && !job.controller.signal.aborted && job.record.phase !== phase) {
+                job.record.phase = phase
+                try { handle?.updateProgress?.(phase) } catch {}
+                void persist(job).catch(() => {})
+              }
+            },
+            onChild: child => {job.child = child; job.record.pid = child.pid ?? null},
+            onOutput: text => {
+              job.record.log = safeLog(job.record.log + text)
+              try { if (text) handle?.append?.(text, {channel: 'log'}) } catch {}
+            }}, revision)
+          job.record.result = result; job.record.status = result.status
+        } catch (error) {
+          const beforeDispatch = job.record.phase === 'preflight'
+          job.record.status = beforeDispatch ? 'failed' : 'outcome-unknown'
+          job.record.error = safeLog(error.message)
+          if (beforeDispatch) job.record.result = {status:'failed', stage:'preflight', operationPerformed:false,
+            executable:false, runtimeVerified:false, next:'Preparation stopped before install. Review the preflight diagnostic and retry when the prerequisite is available.'}
+        } finally {
+          job.record.phase = job.controller.signal.aborted ? 'cancelled-checking' : 'finished'
+          job.record.completedAt = stamp()
+          try {await persist(job)} finally {active.delete(operationId)}
+        }
+      })().catch(error => {job.record.status = 'outcome-unknown'; job.record.phase = 'receipt-write-failed'; job.record.error = safeLog(error.message)})
+      return { initialPersisted, promise }
     }
-    // The acknowledgement ends the caller's tool call. This job has its own
-    // cancellation signal and is cancelled explicitly or on Host disposal.
-    job.promise = (async () => {
-      try {
-        assertOpen(); job.controller.signal.throwIfAborted()
-        const result = await run({args: argv}, {...exec, signal: job.controller.signal,
-          onPhase: phase => {if (!closing && !job.controller.signal.aborted && job.record.phase !== phase) {job.record.phase = phase; void persist(job).catch(() => {})}},
-          onChild: child => {job.child = child; job.record.pid = child.pid ?? null},
-          onOutput: text => {job.record.log = safeLog(job.record.log + text)}}, revision)
-        job.record.result = result; job.record.status = result.status
-      } catch (error) {
-        const beforeDispatch = job.record.phase === 'preflight'
-        job.record.status = beforeDispatch ? 'failed' : 'outcome-unknown'
-        job.record.error = safeLog(error.message)
-        if (beforeDispatch) job.record.result = {status:'failed', stage:'preflight', operationPerformed:false,
-          executable:false, runtimeVerified:false, next:'Preparation stopped before install. Review the preflight diagnostic and retry when the prerequisite is available.'}
-      }
-      finally {
-        job.record.phase = job.controller.signal.aborted ? 'cancelled-checking' : 'finished'
-        job.record.completedAt = stamp()
-        try {await persist(job)} finally {active.delete(operationId)}
-      }
-    })().catch(error => {job.record.status = 'outcome-unknown'; job.record.phase = 'receipt-write-failed'; job.record.error = safeLog(error.message)})
-    if (typeof exec?.nativeJobs?.start === 'function' && exec.agent) {
+
+    let initialPersisted
+    if (typeof exec?.nativeJobs?.start === 'function') {
       try {
         const nativeJobId = exec.nativeJobs.start({
           kind: 'med-install',
-          label: entryId,
-          owner: exec.agent,
-          run: () => ({
-            done: job.promise.then(() => {
-              const finalRecord = visible(copy(job.record))
-              const terminalStatus = finalRecord.status === 'completed'
-                ? 'completed'
-                : finalRecord.phase?.startsWith('cancelled')
-                  ? 'killed'
-                  : 'failed'
-              return {
-                status: terminalStatus,
-                detail: `${finalRecord.status} (operationId=${operationId})`,
-                output: JSON.stringify(finalRecord, null, 2),
-              }
-            }, error => ({
-              status: 'failed',
-              detail: safeLog(error?.message ?? String(error)),
-              output: JSON.stringify(visible(copy(job.record)), null, 2),
-            })),
-            cancel: () => { void cancel(operationId).catch(() => {}) },
-          }),
+          label: `${entryId} (operationId=${operationId})`,
+          ...(nativeOwnerId ? { owner: nativeOwnerId } : {}),
+          ...(exec.callId ? { toolCall: { callId: exec.callId, ...(exec.rootCallId ? { rootCallId: exec.rootCallId } : {}) } } : {}),
+          run: handle => {
+            const started = launchWork(handle)
+            job.promise = started.promise
+            initialPersisted = started.initialPersisted
+            return {
+              done: started.promise.then(() => {
+                const finalRecord = visible(copy(job.record))
+                const terminalStatus = finalRecord.status === 'completed'
+                  ? 'completed'
+                  : (job.controller.signal.aborted || finalRecord.phase?.startsWith('cancelled'))
+                    ? 'killed'
+                    : 'failed'
+                return {
+                  status: terminalStatus,
+                  detail: `${terminalStatus === 'killed' ? 'cancelled' : finalRecord.status} (operationId=${operationId})`,
+                  result: JSON.stringify(finalRecord, null, 2),
+                }
+              }, error => ({
+                status: 'failed',
+                detail: `${safeLog(error?.message ?? String(error))} (operationId=${operationId})`,
+                result: JSON.stringify(visible(copy(job.record)), null, 2),
+              })),
+              cancel: reason => { void cancel(operationId, { fromNative: true, reason }).catch(() => {}) },
+            }
+          },
         })
         if (nativeJobId) job.record.nativeJobId = nativeJobId
-      } catch {
-        // Host may not have @deepseek-ai/dsh-tool-jobs controller attached (e.g. stripped test harnesses).
+        job.nativeJobs = exec.nativeJobs
+      } catch (error) {
+        active.delete(operationId)
+        ready()
+        throw error
       }
+      await initialPersisted
+    } else {
+      const started = launchWork(null)
+      job.promise = started.promise
+      await started.initialPersisted
     }
     const acknowledgement = visible(copy(job.record))
     ready()
@@ -864,15 +928,22 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     await publish(() => atomic(pathOf(id), recovered))
     return {...visible(recovered), processes, recovery: 'receipt-verified', retryAllowed: false}
   }
-  async function cancel(id) {
+  async function cancel(id, { fromNative = false, reason } = {}) {
     const job = active.get(id)
     if (!job) return {...await (closing ? status(id) : admit(() => recover(id))), cancellationRequested: false}
+    if (!fromNative && !closing && job.record.nativeJobId && typeof job.nativeJobs?.kill === 'function') {
+      try {
+        job.nativeJobs.kill(job.record.nativeJobId, job.nativeOwnerId ?? undefined, reason ?? 'Component preparation cancelled by user')
+      } catch {
+        // Native job may already be terminal; fall through to ensure durable cancellation completes.
+      }
+    }
     if (job.cancellation) return job.cancellation
     return job.cancellation = Promise.resolve().then(async () => {
     let persistenceError
     job.record.phase = 'cancelling'
     const cancellationWrite = persist(job)
-    job.controller.abort(new Error('Component preparation cancelled by user'))
+    job.controller.abort(new Error(reason ?? 'Component preparation cancelled by user'))
     try {await cancellationWrite} catch (error) {persistenceError = error}
     // Only the live child object owned by this job can be terminated. Stored
     // pids are diagnostic and never used as kill targets after a restart.
@@ -902,13 +973,15 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     return start(args, exec, id, revision)
   }
   async function control(input, exec = {}) {
+    if (['retry','recover','cancel'].includes(input?.action)) displayRevision++
     assert(input && Object.keys(input).every(key => ['action','id','waitMs'].includes(key)), 'Invalid installation job controls')
     if (input.waitMs !== undefined) assert(input.action === 'status' && Number.isSafeInteger(input.waitMs) && input.waitMs >= 0 && input.waitMs <= 60000, 'waitMs must be an integer 0..60000 on status')
     if (input.action === 'list') return {jobs: await list()}
     if (input.action !== 'status' && input.action !== 'cancel') assertOpen()
     pathOf(input.id)
     let record = await status(input.id)
-    assert(!exec.agent || !record.ownerSessionId || record.ownerSessionId === exec.agent.session?.id, 'Resume the owning conversation to control this installation')
+    const callerIds = [exec.agent?.session?.id, exec.agent?.id].filter(v => typeof v === 'string' && v.trim())
+    assert(!callerIds.length || !record.ownerSessionId || callerIds.includes(record.ownerSessionId), 'Resume the owning conversation to control this installation')
     if (input.action === 'status') {
       const waitBudget = input.waitMs ?? 15000
       const liveJob = exec.agent && !closing && record.status === 'running' ? active.get(input.id) : null
@@ -953,5 +1026,5 @@ export function createInstallationJobs({root, prepare, readOptional, atomic, run
     })
     return disposal
   }
-  return {signal: lifecycle.signal, start: async (args, exec) => admit(() => start(args, exec)), control, list, dispose}
+  return {preparedBinding, displayRevision:()=>active.size ? null : displayRevision, signal: lifecycle.signal, start: async (args, exec) => admit(() => start(args, exec)), control, list, dispose}
 }

@@ -5,8 +5,78 @@ import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
+import {COMPATIBILITY_RANGE} from '../integrations/shusheng-qingnang/lib/creator/compatibility.js'
+import {visibleTools} from '../integrations/shusheng-qingnang/lib/creator/tool-registry.js'
+import {apply as applyMcpScope} from '../dist/metaharness/mcp-scope.js'
+import {isSupportedDshVersion} from '../dist/metaharness/runtime.js'
 import {metaharnessCheckCommand} from '../dist/metaharness/check-cli.js'
 import {metaHarnessCommand} from '../dist/metaharness/meta-harness-cli.js'
+
+function scopedMcp(tools) {
+  const handlers = new Map(), restrictions = []
+  const agent = {ctx: {tools: {restrict: filter => restrictions.push(filter)}}}
+  let steps = 0
+  applyMcpScope({tools, on: (event, handler) => handlers.set(event, handler)}, {siblings: ['hidden']})
+  return {
+    create: () => handlers.get('agent/created')({agent}),
+    step: () => handlers.get('agent/pre-step')({agent}, () => ++steps),
+    restrictions,
+    get steps() { return steps },
+  }
+}
+
+for (const api of ['getAll', 'definitions']) {
+  test(`selected MCP scope rechecks late registrations with ${api} before each step`, () => {
+    let rows = []
+    const tools = {[api](agent) {
+      assert.equal(this, tools)
+      assert.ok(agent.ctx.tools.restrict)
+      return rows
+    }}
+    const scope = scopedMcp(tools)
+    scope.create()
+    assert.deepEqual(scope.restrictions, [])
+    rows = [{name: 'selected'}, {name: 'hidden'}]
+    assert.equal(scope.step(), 1)
+    assert.deepEqual(scope.restrictions, [{deny: ['hidden']}])
+    rows = [{name: 'hidden'}, {}]
+    assert.throws(scope.step, /Invalid DSH tool registry/)
+    assert.equal(scope.steps, 1)
+    assert.equal(scope.restrictions.length, 1)
+  })
+
+  test(`selected MCP scope and workbench reject malformed ${api} registries`, () => {
+    for (const rows of [[{}], [{name: ' \t'}], [{name: 42}], [{name: ''}], [null], [undefined],
+      Array(1), [{name: 'hidden'}, , {name: 'selected'}], null, {}, 'invalid', [{name: 'hidden'}, {name: ' '}]]) {
+      const tools = {[api]: () => rows}
+      assert.throws(() => visibleTools(tools), /Invalid DSH tool registry/)
+      const scope = scopedMcp(tools)
+      assert.throws(scope.create, /Invalid DSH tool registry/)
+      assert.throws(scope.step, /Invalid DSH tool registry/)
+      assert.equal(scope.steps, 0)
+      assert.deepEqual(scope.restrictions, [])
+    }
+  })
+}
+
+test('selected MCP scope never falls back from a failed or opaque native registry', () => {
+  const definitions = () => assert.fail('unexpected fallback')
+  for (const tools of [undefined, {}, {getAll: true, definitions}]) {
+    assert.throws(scopedMcp(tools).step, /DSH tool enumeration is unavailable/)
+  }
+  assert.throws(scopedMcp({definitions, getAll() { throw new Error('unloaded') }}).step, /unloaded/)
+  const rows = [{name: 'hidden'}, {name: 'run_code'}]
+  const native = {definitions, getAll: () => rows}
+  assert.throws(() => visibleTools(native), /PTC/)
+  const ptc = scopedMcp(native)
+  assert.throws(ptc.step, /native DSH registry/)
+  assert.deepEqual(ptc.restrictions, [])
+  assert.equal(ptc.steps, 0)
+
+  const legacy = {definitions: () => rows}
+  assert.equal(visibleTools(legacy), rows)
+  assert.equal(scopedMcp(legacy).step(), 1)
+})
 
 async function withHarnessCli(t) {
   const root = await mkdtemp(join(tmpdir(), 'sagemed-preset-test-'))
@@ -57,6 +127,7 @@ test('the CLI exports and preserves an Agent Preset Bundle for each Harness revi
   assert.equal(receipt.bundleDirectory, join(root, id, 'preset-bundles', 'v1'))
   assert.deepEqual(JSON.parse(await readFile(join(root, id, 'assembly.json'), 'utf8')), receipt)
   const pkg = JSON.parse(await readFile(join(receipt.bundleDirectory, 'package.json'), 'utf8'))
+  assert.equal(pkg.engines.dsh, COMPATIBILITY_RANGE)
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
   const patchPath = join(receipt.bundleDirectory, 'cordis.patch.yml')
   const patch = await readFile(patchPath, 'utf8')
@@ -147,4 +218,9 @@ test('five failed Preset trial revisions keep their evidence and block further a
   assert.equal(exhausted.round, 5)
   assert.equal(exhausted.revision, 5)
   assert.equal((await readdir(join(root, id, 'trials'))).length, 5)
+})
+
+test('standalone runtime admits supported releases and rejects unknown next versions', () => {
+  for (const v of ['0.2.2-alpha.2','0.2.2-rc.5','0.2.3-alpha.4','0.3.0-alpha.1','0.3.0-rc.2']) assert.ok(isSupportedDshVersion(v), v)
+  for (const v of ['0.2.1-rc.5','0.2.3-alpha.5','0.3.0-rc.3','0.3.0','latest']) assert.equal(isSupportedDshVersion(v), false, v)
 })

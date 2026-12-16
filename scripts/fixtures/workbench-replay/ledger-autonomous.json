@@ -1,0 +1,140 @@
+{
+  "contractDigest": "e10ae5e157480423dbb18694e63f62ced7145e10b6552d24d8620c1d956d8828",
+  "selectedVersion": "v2",
+  "stopReason": "candidate-round-limit",
+  "versions": [
+    {
+      "id": "v1",
+      "instructions": "你是合成订单汇总器。输入为多条 商品:数量 记录，数量均为正整数。按当前版本的输出字段规范，仅返回一个紧凑的 JSON 对象，禁止解释和 Markdown。字段规范：total 为全部数量之和。"
+    },
+    {
+      "id": "v2",
+      "instructions": "你是合成订单汇总器。输入为多条 商品:数量 记录，数量均为正整数。按当前版本的输出字段规范，仅返回一个紧凑的 JSON 对象，禁止解释和 Markdown。字段规范固定为四个字段：total 为全部数量之和；distinct 为不同商品名数量，同一商品多次出现只计一次；leader 为累计数量最大的商品名；leaderQty 为该商品名对应的累计数量。若多个商品累计数量并列最大，取商品名字典序最小者。",
+      "proposal": {
+        "hypothesis": "基线只定义了 total 一个字段，检查器要求 total/distinct/leader/leaderQty 四项，因此只有 total 命中（0.25）。补齐其余三个字段的明确定义并给出并列时的字典序优先规则，模型应能稳定输出全部四个键。",
+        "changeSummary": "在 instructions 中把字段规范由仅 total 扩写为固定四字段：total=全部数量之和；distinct=不同商品名数（重复出现只计一次）；leader=累计数量最大商品名；leaderQty=其累计数量；并列最大时取商品名字典序最小者。",
+        "expectedEffect": "answerScore 由 0.25 提升至 1.0（四项检查全部命中），重复两次均一致。"
+      }
+    },
+    {
+      "id": "v3",
+      "instructions": "你是合成订单汇总器。输入为多条 商品:数量 记录，数量均为正整数。输入是一行由逗号分隔的「商品:数量」记录，商品名为小写英文单词，数量均为正整数；同一商品可出现多次，需按商品名合并累加，商品名原样保留。\n按以下步骤计算，不要跳步：\n1) 把每条记录的数量累加到对应商品名下，得到每个商品的累计数量；\n2) total = 所有记录数量之和，等价于各商品累计数量之和；\n3) distinct = 累计表中不同商品的个数；\n4) 在累计表中取累计数量最大的商品作为 leader；若并列，按商品名字典序（逐字符 Unicode 码位升序）最小者胜出；\n5) leaderQty = leader 的累计数量。\n只输出一个 JSON 对象，恰好包含四个键，顺序为 total、distinct、leader、leaderQty，值分别为整数、整数、字符串、整数；不要输出解释、单位、Markdown 或代码块。",
+      "proposal": {
+        "hypothesis": "v2 已达 1.0，但仅靠一句话式字段列举；改写为显式步骤化算法并固定键序与类型，若仍得 1.0 则说明得分来自字段语义而非特定措辞（鲁棒性证据）；若下降则说明过程化指令干扰了短输出任务。",
+        "changeSummary": "把声明式字段定义换成显式五步计算过程 + 固定键顺序与类型约束（total/distinct 为整数、leader 为字符串、leaderQty 为整数），并把并列规则写成逐字符 Unicode 码位升序最小者。",
+        "expectedEffect": "四项检查仍全部命中（维持 1.0），并验证满分不是依赖 v2 特定措辞的脆性结果；因无提升空间，预期结论为等质量不提升。"
+      }
+    }
+  ],
+  "delivery": {
+    "input": "按业务验收标准汇总以下合成订单，输出严格 JSON。pear:5, lime:9, plum:3, pear:7, plum:4",
+    "raw": "{\"total\":28,\"distinct\":3,\"leader\":\"pear\",\"leaderQty\":12}",
+    "recomputed": {
+      "total": 28,
+      "distinct": 3,
+      "leader": "pear",
+      "leaderQty": 12
+    }
+  },
+  "comparisons": [
+    {
+      "outcome": "baseline",
+      "candidate": {
+        "measurements": [
+          {
+            "raw": "{\"mint\":10,\"rose\":8,\"iris\":5,\"total\":23}",
+            "ms": 4064.217500000028,
+            "tokens": 2501,
+            "score": 0.25,
+            "strictJson": true
+          },
+          {
+            "raw": "{\"mint\":10,\"rose\":8,\"iris\":5,\"total\":23}",
+            "ms": 4712.832399999956,
+            "tokens": 2615,
+            "score": 0.25,
+            "strictJson": true
+          }
+        ]
+      }
+    },
+    {
+      "outcome": "accepted",
+      "parent": {
+        "measurements": [
+          {
+            "raw": "{\"mint\":10,\"rose\":8,\"iris\":5,\"total\":23}",
+            "ms": 4064.217500000028,
+            "tokens": 2501,
+            "score": 0.25,
+            "strictJson": true
+          },
+          {
+            "raw": "{\"mint\":10,\"rose\":8,\"iris\":5,\"total\":23}",
+            "ms": 4712.832399999956,
+            "tokens": 2615,
+            "score": 0.25,
+            "strictJson": true
+          }
+        ]
+      },
+      "candidate": {
+        "measurements": [
+          {
+            "raw": "{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}",
+            "ms": 4682.680900000036,
+            "tokens": 2675,
+            "score": 1,
+            "strictJson": true
+          },
+          {
+            "raw": "{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}",
+            "ms": 7317.221200000029,
+            "tokens": 3028,
+            "score": 1,
+            "strictJson": true
+          }
+        ]
+      }
+    },
+    {
+      "outcome": "rejected",
+      "parent": {
+        "measurements": [
+          {
+            "raw": "{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}",
+            "ms": 4236.941399999894,
+            "tokens": 2539,
+            "score": 1,
+            "strictJson": true
+          },
+          {
+            "raw": "{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}",
+            "ms": 5347.807299999986,
+            "tokens": 2727,
+            "score": 1,
+            "strictJson": true
+          }
+        ]
+      },
+      "candidate": {
+        "measurements": [
+          {
+            "raw": "[Write result.json](result.json)\n\n```json\n{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}\n```",
+            "ms": 3920.5078999998514,
+            "tokens": 2533,
+            "score": 1,
+            "strictJson": false
+          },
+          {
+            "raw": "```json\n{\"total\":23,\"distinct\":3,\"leader\":\"mint\",\"leaderQty\":10}\n```",
+            "ms": 5275.842900000047,
+            "tokens": 2681,
+            "score": 1,
+            "strictJson": false
+          }
+        ]
+      }
+    }
+  ]
+}

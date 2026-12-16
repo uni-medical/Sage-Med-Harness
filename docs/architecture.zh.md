@@ -256,8 +256,8 @@ OmicsClaw `0.1.2` 的两个交互入口使用上游运行清单声明的终端�
 | :--- | :--- |
 | `pnpm run build` | 编译 `src/` 并生成 `data/catalog-index.json`、`data/search-index.json` |
 | `pnpm run typecheck` | 严格类型检查 |
-| `npm run release:standalone -- --out DIR` | 构建工作台 standalone 包 |
-| `node scripts/smoke-standalone-package.mjs DIR` | 在无宿主、无配置的环境中解包并执行 CLI |
+| `npm run release:standalone -- --out DIR` | 构建工作台 standalone 包和同名 `.tgz.sha256` 校验文件 |
+| `node scripts/smoke-standalone-package.mjs DIR --require-checksum` | CI 强制核对文件名和 SHA-256，再在无宿主、无配置的环境中解包并执行 CLI。检查缺少校验文件的旧包时可省略 `--require-checksum`。 |
 | `pnpm run release:prepare` | 生成离线生态发行目录 |
 | `pnpm run entry:serve` | 启动本地 Entry 服务 |
 

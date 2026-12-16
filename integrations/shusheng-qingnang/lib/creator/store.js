@@ -5,13 +5,18 @@ import {guardPath,ensureDirectory} from './paths.js'
 import {createLegacyAtomicState} from '../atomic-legacy-state.js'
 
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
-const initial=()=>({schemaVersion:1,experiments:{},agents:{},memory:[],taskRuns:{},conversations:{},hiddenConversations:{},pinnedConversations:{},conversationTitles:{},selectedWorkspace:null,recentWorkspaces:[],optimizationPreferences:{}})
+const initial=()=>({schemaVersion:1,experiments:{},agents:{},memory:[],taskRuns:{},conversations:{},hiddenConversations:{},pinnedConversations:{},conversationTitles:{},selectedWorkspace:null,recentWorkspaces:[],optimizationPreferences:{},standardSessions:{},creatorLatchedSessions:{}})
 function valid(state){
  if(!object(state)||state.schemaVersion!==1||!object(state.experiments)||!object(state.agents)||!Array.isArray(state.memory))return false
- state.taskRuns??={};state.conversations??={};state.hiddenConversations??={};state.pinnedConversations??={};state.conversationTitles??={};state.optimizationPreferences??={}
+ state.taskRuns??={};state.conversations??={};state.hiddenConversations??={};state.pinnedConversations??={};state.conversationTitles??={};state.optimizationPreferences??={};state.standardSessions??={};state.creatorLatchedSessions??={}
+ if(state.taskRefinements!==undefined && (!object(state.taskRefinements) ||
+   !Object.values(state.taskRefinements).every(row=>object(row)&&typeof row.sessionId==='string'&&
+     Number.isSafeInteger(row.seq)&&object(row.contract)&&object(row.budget)&&Array.isArray(row.revisions)&&
+     (row.bestRevision===null || Number.isSafeInteger(row.bestRevision)&&object(row.best)&&
+       Array.isArray(row.best.files)&&Array.isArray(row.revisions[row.bestRevision]?.checks)))))return false
  if(state.selectedWorkspace===undefined)state.selectedWorkspace=null
  state.recentWorkspaces??=[]
- return object(state.taskRuns)&&object(state.conversations)&&object(state.hiddenConversations)&&object(state.pinnedConversations)&&object(state.conversationTitles)&&object(state.optimizationPreferences)&&Object.values(state.optimizationPreferences).every(object)&&(state.selectedWorkspace===null||typeof state.selectedWorkspace==='string')&&Array.isArray(state.recentWorkspaces)&&Object.values(state.experiments).every(object)&&Object.values(state.taskRuns).every(object)
+ return object(state.taskRuns)&&object(state.conversations)&&object(state.hiddenConversations)&&object(state.pinnedConversations)&&object(state.conversationTitles)&&object(state.optimizationPreferences)&&Object.values(state.optimizationPreferences).every(object)&&object(state.standardSessions)&&Object.values(state.standardSessions).every(object)&&object(state.creatorLatchedSessions)&&(state.selectedWorkspace===null||typeof state.selectedWorkspace==='string')&&Array.isArray(state.recentWorkspaces)&&Object.values(state.experiments).every(object)&&Object.values(state.taskRuns).every(object)
 }
 const failure=(code,message,status=503)=>Object.assign(new Error(message),{code,status,storePersistenceFailure:true,reloadRequired:true})
 function storageError(source){
@@ -93,18 +98,45 @@ export class CreatorStore {
  }
  recoverInterrupted(){
   this.writable()
-  const next=clone(this.state),taskRunIds=[],experimentIds=[],diagnosisIds=[]
+  const next=clone(this.state),taskRunIds=[],experimentIds=[],diagnosisIds=[],designIds=[],benchmarkImportIds=[],resumableDesignIds=[],resumableBenchmarkImportIds=[]
   for(const [id,run] of Object.entries(next.taskRuns))if(run?.status==='running'){
    run.status='outcome-unknown';run.error='Host restarted during task execution; inspect receipts before retrying';taskRunIds.push(id)
+  }
+  for(const [id,design] of Object.entries(next.evaluationDesigns??{})){
+   if(design?.status==='running'){
+    design.status='outcome-unknown'
+    design.error='Host restarted during independent evaluation design; inspect private diagnostics before another explicit attempt'
+    designIds.push(id)
+   }else if(design?.status==='prepared'||design?.status==='creating'){
+    resumableDesignIds.push(id)
+   }
+  }
+  for(const [id,imp] of Object.entries(next.benchmarkImports??{})){
+   if(imp?.status==='reading'){
+    imp.status='outcome-unknown'
+    imp.error='Host restarted during supplied benchmark import; inspect private diagnostics before another explicit attempt'
+    benchmarkImportIds.push(id)
+   }else if(imp?.status==='prepared'||imp?.status==='creating'){
+    resumableBenchmarkImportIds.push(id)
+   }
   }
   for(const [id,experiment] of Object.entries(next.experiments)){
    if(experiment?.operation?.status==='running'){
     const operation=experiment.operation,checkpoint=operation.installDispatch
-    if(operation.kind==='install'&&checkpoint?.phase==='approval-pending'&&checkpoint.requestId===operation.id){
+    // Prompt saves retain the accepted temporary version until the dispatch
+    // checkpoint. This includes a crash before the first approval callback.
+    const preparingPrompt=operation.kind==='install' && operation.promptSave &&
+     experiment.versions?.some(v=>v.id===operation.versionId && v.ephemeral && v.application==='temporary')
+    if(operation.kind==='install' && (checkpoint?.phase==='approval-pending' && checkpoint.requestId===operation.id ||
+       !checkpoint && preparingPrompt)){
      operation.status='not-dispatched';operation.operationPerformed=false
      operation.error='Host restarted before package-manager dispatch; a new explicit installation still requires native approval'
-     experiment.status='staged'
+     if(!preparingPrompt)experiment.status='staged'
     }else{operation.status='outcome-unknown';experiment.status='attention-required'}
+    if(operation.kind==='evaluate'){
+     const attempt=[experiment.baseline,...(experiment.attempts??[])].find(a=>a?.id===operation.id)
+     if(attempt?.status==='running')attempt.status='outcome-unknown'
+    }
     experimentIds.push(id)
    }
    for(const calibration of [experiment.evaluatorCalibration,...(experiment.evaluatorCalibrations??[])].filter(Boolean))if(calibration.status==='running'){calibration.status='outcome-unknown';for(const row of calibration.rows??[])if(row.status==='running')row.status='outcome-unknown';if(!experimentIds.includes(id))experimentIds.push(id)}
@@ -114,9 +146,9 @@ export class CreatorStore {
     diagnosis.status='outcome-unknown';diagnosis.error='Host restarted during trajectory diagnosis; inspect the same receipt before continuing';diagnosisIds.push(diagnosis.id)
    }
   }
-  const recovered=!!(taskRunIds.length||experimentIds.length||diagnosisIds.length)
+  const recovered=!!(taskRunIds.length||experimentIds.length||diagnosisIds.length||designIds.length||benchmarkImportIds.length)
   if(recovered)this.save(next)
-  return {recovered,taskRunIds,experimentIds,diagnosisIds,automaticReplayAllowed:false}
+  return {recovered,taskRunIds,experimentIds,diagnosisIds,designIds,benchmarkImportIds,resumableDesignIds,resumableBenchmarkImportIds,automaticReplayAllowed:false}
  }
  close(){this.closed=true}
  get(id){ensure(Object.hasOwn(this.state.experiments,id),'Unknown experiment');return clone(this.state.experiments[id])}

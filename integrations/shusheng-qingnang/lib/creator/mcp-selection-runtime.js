@@ -56,7 +56,9 @@ export async function connectSelectedMcp(ctx, config, allowed, connect, {pythonN
   const scoped = wrapContext(ctx)
   if (pythonNoProxy) {
     const bracketedHost = /(^|,)([ \t]*)\[([a-f\d:.]*:[a-f\d:.]+)\]([ \t]*)(?=,|$)/gi
-    const env = {...config.env}
+    // FastMCP checks PyPI before stdio discovery. That unrelated HTTPX request
+    // can abort startup on SOCKS hosts even for a fully local provider.
+    const env = {...config.env, FASTMCP_CHECK_FOR_UPDATES:'off'}
     env.NO_PROXY = (process.env.NO_PROXY ?? process.env.no_proxy ?? '').replace(bracketedHost, '$1$2$3$4')
     env.no_proxy = (process.env.no_proxy ?? process.env.NO_PROXY ?? '').replace(bracketedHost, '$1$2$3$4')
     config = {...config, env}

@@ -22,7 +22,7 @@ import {loadEntryProtocol, entryEffects} from './entry-workflow.js';
 import {cliSetupError} from '../cli-readiness.js';
 import {inventoryScope,inventoryEnvironment} from '../inventory-scope.js';
 import {cliDistFile} from '../cli-dist.js';
-import {createSearchPages, discoveryView, loadDiscoveryMarket, restoreLegacyInterface} from './discovery-view.js';
+import {withPreparedBindings, createSearchPages, discoveryView, loadDiscoveryMarket, restoreLegacyInterface} from './discovery-view.js';
 
 const execFileP = (file, args, options) => new Promise((resolve, reject) => {
   const {onOutput, onChild, ...nativeOptions} = options;
@@ -258,6 +258,11 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
     return typeof cliProtocol==='function'?cliProtocol(plan):protocol;
   }
 
+  let offlineSetup
+  async function ensureOfflineConfig() {
+    try {await writeFile(offlineApi, OFFLINE_CONFIG, {flag: 'wx', mode: 0o600});}
+    catch (error) {if (error.code !== 'EEXIST') throw error; assert(await readFile(offlineApi, 'utf8') === OFFLINE_CONFIG, 'offline API configuration changed');}
+  }
   async function prepare({signal} = {}) {
     signal?.throwIfAborted();
     if (!cli) throw missingCli();
@@ -269,8 +274,10 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
     // The native installer manages package trees, including virtualenv and npm
     // links. Each selected home and its launch artifacts are checked on access.
     signal?.throwIfAborted(); await scanLinks(state, {nativePackageCache:join(state,'component-homes')}); signal?.throwIfAborted();
-    try {await writeFile(offlineApi, OFFLINE_CONFIG, {flag: 'wx', mode: 0o600});}
-    catch (error) {if (error.code !== 'EEXIST') throw error; assert(await readFile(offlineApi, 'utf8') === OFFLINE_CONFIG, 'offline API configuration changed');}
+    // Concurrent first readers must not observe a half-written offline file.
+    // Share just the in-flight check and verify afresh on the next request.
+    offlineSetup ??= ensureOfflineConfig().finally(()=>{offlineSetup=undefined})
+    await offlineSetup
   }
 
   async function perform(request, args, exec = {}, preparationRevision) {
@@ -701,7 +708,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
       if (request.searchCursor) {
         assertConfigurationOpen();
         exec.signal?.throwIfAborted();
-        return searchPages.next(request.searchCursor, owner);
+        return withPreparedBindings(searchPages.next(request.searchCursor, owner), jobs, exec.signal);
       }
       const interfaceKey = request.defaultInterfaceInspection && owner ? JSON.stringify([owner,request.inspectEntry]) : null;
       let interfaceStamp;
@@ -713,7 +720,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         exec.signal?.throwIfAborted();
         const previous = interfaceReceipts.get(interfaceKey);
         if (interfaceStamp && !inventoryBusy && previous?.stamp === interfaceStamp) {
-          return {...structuredClone(previous.result), reusedInterfaceReceipt:true};
+          return withPreparedBindings({...structuredClone(previous.result), reusedInterfaceReceipt:true}, jobs, exec.signal, request);
         }
         interfaceReceipts.delete(interfaceKey);
       }
@@ -739,7 +746,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         assertConfigurationOpen();
         exec.signal?.throwIfAborted();
         const auditMarket = result.status === 'completed' && result.data?.entries?.length ? await loadDiscoveryMarket(market) : undefined;
-        return searchPages.start(result, owner, auditMarket);
+        return withPreparedBindings(searchPages.start(result, owner, auditMarket), jobs, exec.signal);
       }
       const currentMarket = request.install?.dryRun || request.inspectEntry ? await loadDiscoveryMarket(market) : undefined;
       const view=discoveryView(result, request, {market:()=>currentMarket});
@@ -751,7 +758,7 @@ export function createEcosystem(cfg, {root, signal: hostSignal, approve, runner 
         if (interfaceReceipts.size >= 32) interfaceReceipts.delete(interfaceReceipts.keys().next().value);
         interfaceReceipts.set(interfaceKey, {stamp:interfaceStamp,result:structuredClone(view)});
       }
-      return view;
+      return withPreparedBindings(view, jobs, exec.signal, request);
     },
   };
 }

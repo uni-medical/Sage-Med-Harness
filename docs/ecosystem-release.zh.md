@@ -11,14 +11,22 @@
 DSH 支持在「插件 → 添加插件」中输入 npm 包名联网安装。工作台已以 **`sagemed-harness`** 发布：
 
 ```bash
-dsh plugin --profile web add sagemed-harness
+dsh plugin --profile web add --config.package-import-method=copy sagemed-harness
 ```
+
+同机使用多个 Profile 时，在新 Profile 中用上面的复制参数安装。安装本地包时把命令末尾的 `sagemed-harness` 换成 `.tgz` 的绝对路径。这样可避免 pnpm 在不同 Profile 之间共享工作台入口文件的硬链接。添加或移除硬链接会改变文件的 `ctime`，可能触发其他 DSH 工作台热重载，导致页面退回首页。
+
+该参数只作用于本次安装。若现有 Profile 已经共享硬链接，升级或清理前请先完成待处理审批并关闭相关工作台。桌面图形界面的默认安装方式由 DSH 管理。
 
 `npm install -g sagemed-cli` 安装的是独立 CLI，不是工作台。
 
 ### 本地安装包
 
+如果收到 `.tgz` 和配套的 `.tgz.sha256`，请将两者放在同一目录中，进入该目录执行 `sha256sum -c <校验文件名>`。核对通过后再安装。同版本的不同候选包可能同名，需使用各自的校验文件。
+
 **独立工作台包（standalone）**：在兼容版本的 DSH 中打开「插件 → 添加插件」，输入独立 `.tgz` 的完整路径，安装并按回执重新加载。从工作台检索组件时默认使用包内配套的 CLI 和目录，不用另装 CLI 或填写目录。若以前设过 `catalogDir` 或 `ecosystemDir`，指向有效 CLI 的路径仍优先；指向过旧 CLI 的路径会被自动改用包内版本，并在宿主日志提示。想完全使用内置版本，请移除这些覆盖项。可用 `npm pack sagemed-harness` 下载 `.tgz`。
+
+维护者发布工作台时，请使用仓库根目录的 `npm run release:standalone -- --out <仓库外的绝对目录>` 生成归档与校验文件。直接在插件子目录执行 `npm pack` 得到的是组装中间包，缺少内置 CLI 和发行数据清理步骤。独立包只在暂存目录处理历史证据，清除构建机路径及原始命令输出，并重算公开副本的关联摘要。原始回执仍保留在源码仓库。打包和冒烟测试均检查压缩数据、嵌套 Skill 归档和开发文件。
 
 **从 0.10.0 之前的版本升级**：旧版需要手动设置 `catalogDir` 才能检索。新版自带 CLI，建议删除该配置；保留也不会出错，插件会识别旧目录并自动回退到内置 CLI。
 
@@ -108,8 +116,8 @@ node "/path/to/ecosystem/dsh-med/dist/dsh-med.js" search "PubMed" --limit 5
 
 | 用法 | 运行时 |
 | --- | --- |
-| 工作台插件 | DSH Desktop 自带的 Harness；本版支持 **DSH 0.2.2 系列**（0.2.2-alpha.2 至 0.2.2，已实测 0.2.2-rc.5）；DSH 0.2.3 更改了插件工具接口，暂不支持 |
-| 独立 CLI 执行任务 | 独立安装的 **DSH CLI / SDK 0.2.2-rc.2**，按[配置指南](metaharness-reference.zh.md#3-安装固定版本的-dsh)准备 |
+| 工作台插件 | 青囊 0.1.5 支持 Desktop 自带的 Harness 0.2.2-alpha.2 至 0.2.3-alpha.4，以及 0.3.0-alpha.1 至 0.3.0-rc.2，使用原生工具注册表 |
+| 独立 CLI 执行任务 | 使用相同版本的 DSH CLI 和 SDK，见[配置指南](metaharness-reference.zh.md#3-安装固定版本的-dsh) |
 
 两者独立配置。CLI 的 `--runtime` 是 DSH 安装目录，不是组件目录。工作台安装可能从 npm 获取 js-yaml；创造和执行使用用户已配置的模型，外部组件按需连接服务。
 

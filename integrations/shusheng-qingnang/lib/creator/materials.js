@@ -25,19 +25,29 @@ export function readMaterialSnapshot(snapshotId, manifest, root) {
   })
 }
 
-export function writeMaterialCopies(items, directory, root) {
+export function writeMaterialCopies(items, directory, root, { allowResume = false } = {}) {
   ensureDirectory(directory, root)
   for (const item of items) {
     const target = path.join(directory, safeRelative(item.name))
     ensureDirectory(path.dirname(target), root); guardPath(target, root)
-    fs.writeFileSync(target, item.bytes, { flag: 'wx' })
+    try {
+      fs.writeFileSync(target, item.bytes, { flag: 'wx' })
+    } catch (error) {
+      if (!allowResume || error?.code !== 'EEXIST') throw error
+      const info = fs.lstatSync(target)
+      ensure(info.isFile() && !info.isSymbolicLink(), 'Existing material snapshot path is not a regular file')
+      const existingBytes = fs.readFileSync(target)
+      if (sha256(existingBytes) !== sha256(item.bytes)) {
+        fs.writeFileSync(target, item.bytes)
+      }
+    }
   }
   return items.map(item => ({ name: item.name, size: item.bytes.length, sha256: sha256(item.bytes), source: item.source }))
 }
 
-export function snapshotMaterials(items, snapshotId, root) {
+export function snapshotMaterials(items, snapshotId, root, options = {}) {
   ensure(/^[a-zA-Z0-9_-]{1,120}$/.test(snapshotId), 'Invalid material snapshot id')
-  return writeMaterialCopies(items, path.join(root, 'task-inputs', snapshotId), root)
+  return writeMaterialCopies(items, path.join(root, 'task-inputs', snapshotId), root, options)
 }
 
 /** Reads are supplied by the owning Agent's native FS, never arbitrary Host IO. */

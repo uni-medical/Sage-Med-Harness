@@ -40,9 +40,9 @@ async function fixture(t, {node, content = 'synthetic entry'} = {}) {
     sandbox:{confine:async (argv,policy) => {state.confine.push({argv,policy});return {argv:['confine','--',...argv],enforcement:'partial'}}},
     subprocess:{spawn:spec => {
       state.spawns.push(spec)
-      const read = (text,lossy=false) => ({readFrom:() => ({text,lossy})})
+      const read = (text,lossy=false,spillPath) => ({readFrom:() => ({text,lossy,spillPath})})
       return {done:Promise.resolve({exitCode:state.exitCode,signal:state.signal}),
-        collected:{stdout:read(state.out,state.truncated),stderr:read(state.err)},
+        collected:{stdout:read(state.out,state.truncated,state.spillPath),stderr:read(state.err)},
         terminate:() => {state.terminated++}, waitForExit:async () => true}
     }},
   }
@@ -116,6 +116,16 @@ test('nonzero, lost output, signal, cancellation and uncertain cleanup stay visi
   ctx.subprocess.spawn = spec => ({...nativeSpawn(spec), waitForExit:async () => false})
   await assert.rejects(call({argv:[]}),{code:'CLI_CLEANUP_UNCONFIRMED'})
   assert.equal(state.spawns.length,4)
+})
+
+test('a spill file path does not turn truncated output into verified success',async t=>{
+  const {state,call}=await fixture(t)
+  state.truncated=true
+  state.spillPath=join(state.cwd,'spill.log')
+  const spilled=await call({argv:[]})
+  assert.equal(spilled.ok,false)
+  assert.equal(spilled.stdoutTruncated,true)
+  assert.equal(spilled.spillPath,state.spillPath)
 })
 
 test('a clean exit with no stdout leaves the CLI result unverified', async t => {

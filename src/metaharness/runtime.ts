@@ -24,7 +24,7 @@ import {decisionConflict, componentParticipation, installedMcpTool, hasRequiredR
 import {checkFieldRules, prepareFieldRules, type FieldRules} from './field-rules.js'
 
 const DSH_VERSION = '0.2.2-rc.2'
-const SUPPORTED_DSH_VERSION = /^0\.2\.2(?:-(?:alpha|rc)\.\d+)?$/
+const SUPPORTED_DSH_VERSION = /^0\.(?:2\.2(?:-(?:alpha\.[23]|rc\.[1-5]))?|2\.3-alpha\.[1-4]|3\.0-(?:alpha\.1|rc\.[12]))$/
 export function isSupportedDshVersion(version: unknown): version is string {
   return typeof version === 'string' && SUPPORTED_DSH_VERSION.test(version)
 }
@@ -78,15 +78,20 @@ async function configurationPaths(profile: string, bundle: string, installations
 }
 /** 数据：安装目录；算法：固定并核对 CLI/SDK 版本，在执行前验证 Node 运行条件。 */
 export async function runtimePaths(settings: Pick<HarnessSettings, 'runtime'>) {
-  const [major, minor] = process.versions.node.split('.').map(Number)
+  const [major, minor, patch] = process.versions.node.split('.').map(Number)
   assert(major! > 24 || major === 24 && minor! >= 9, 'DSH requires Node.js >=24.9.0')
   const modules = join(settings.runtime, 'node_modules')
   let pinnedVersion: string | undefined
   for (const name of ['dsh', 'dsh-sdk-client']) {
     const p = JSON.parse((await readIntakeFile(join(modules, '@deepseek-ai', name, 'package.json'), false, 100000))!.toString('utf8'))
-    assert(isSupportedDshVersion(p.version), 'runtime must pin @deepseek-ai/' + name + '@0.2.2 (e.g. ' + DSH_VERSION + ' or 0.2.2-rc.5)')
+    assert(isSupportedDshVersion(p.version), 'Unsupported @deepseek-ai/' + name + ' version. Pin ' + DSH_VERSION + ' or 0.3.0-rc.2, for example.')
     if (pinnedVersion === undefined) pinnedVersion = p.version
     else assert(p.version === pinnedVersion, 'runtime @deepseek-ai/dsh and @deepseek-ai/dsh-sdk-client versions must match')
+  }
+  if (pinnedVersion?.startsWith('0.3.') || /^0\.2\.3-alpha\.[234]$/.test(pinnedVersion ?? '')) {
+    const atLeast = (m: number, p: number) => minor! > m || minor === m && patch! >= p
+    assert(major === 24 && atLeast(22, 3) || major === 26 && atLeast(13, 1) || major! > 26,
+      'DSH ' + pinnedVersion + ' requires Node.js ^24.22.3 || >=26.13.1')
   }
   return {modules, bin: join(modules, '@deepseek-ai/dsh/lib/bin.js'), sdk: join(modules, '@deepseek-ai/dsh-sdk-client/lib/index.js')}
 }

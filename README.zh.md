@@ -44,7 +44,7 @@
 基于 DeepSeek Harness，打开侧边栏的 **Sage Med-Harness**，从一个任务出发，在对话中**创建、运行、改进并复用医学智能体**：
 
 - **按需创建**：描述任务，检索和组合所需组件，在当前对话中直接运行。
-- **持续改进**：按反馈调整提示词、技能和工具流程。开启对比优化时，在同批任务上验证新旧版本，保留有效提升，回退无效改动。
+- **持续改进**：根据任务反馈调整提示词、技能和工具流程，支持自动优化与版本管理。
 - **保存复用**：将满意的智能体保存到「我的智能体」，后续任务直接使用，也可继续改进，积累自己的医学智能体库。
 
 | 智能体工作台 |
@@ -77,13 +77,13 @@
 
 ### 方式一：DSH 智能体工作台
 
-需要 **Node.js 24.9+** 与 **DSH Harness `0.2.2`**（`0.2.2-alpha.2`–`0.2.2-rc.5`）。独立包内置 CLI 与组件目录，装完即可检索。
+工作台 **v0.1.5** 支持 DSH Harness `0.2.2-alpha.2`–`0.2.3-alpha.4` 及 `0.3.0-alpha.1`–`0.3.0-rc.2`。工作台已内置 CLI 和组件目录。
 
 1. **安装 `sagemed-harness`**
-   - **DSH Desktop**：打开 **Plugins → Add plugin**，输入 `sagemed-harness` 安装并按提示重启。
+   - **DSH Desktop**：打开 **Plugins → Add plugin**，输入 `sagemed-harness@0.1.5` 安装并按提示重启。
    - **DSH Web / CLI**：
      ```bash
-     dsh plugin --profile web add sagemed-harness
+     dsh plugin --profile web add sagemed-harness@0.1.5
      ```
 2. **打开并开始使用**
    - 点击侧边栏的 **Sage Med-Harness**，输入研究任务或从 **组件生态** / **能力星图** 选择组件带入，在对话中试用并保存到「我的智能体」。

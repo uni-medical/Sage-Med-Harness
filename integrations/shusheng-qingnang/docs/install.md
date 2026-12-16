@@ -2,21 +2,21 @@
 
 ## 一份生态发行包
 
-当前插件支持 Harness **0.2.2 系列**（0.2.2-alpha.2 至 0.2.2，已实测 0.2.2-rc.5；0.2.3 更改了插件工具接口，暂不支持）、Node **>=24.9.0**。Desktop 外壳版本不能代替 Harness 版本；其他 Harness 版本需要单独验证，不使用版本豁免强装。
+青囊 0.1.5 支持 Harness 0.2.2-alpha.2 至 0.2.3-alpha.4，以及 0.3.0-alpha.1 至 0.3.0-rc.2。Desktop 和 Harness 使用不同的版本号。独立运行 Harness 从 0.2.3-alpha.2 起需要 Node.js `^24.22.3 || >=26.13.1`，更早的兼容版本需要 Node.js 24.9 以上。
 
-解压同一份 DSH-Med 生态发行包，其中 `dsh-med/` 是已构建的原生 CLI 和目录，插件 tgz 位于发行包的插件目录。使用 DSH 原生插件管理器安装 `sagemed-harness-*.tgz`。按原生回执区分 `applied`、`restart-required` 等状态；需要重启时先结束任务。
+Desktop 0.13.2、0.14.1、0.15.0、0.15.1 分别对应 Harness 0.2.2-alpha.2、0.2.2-rc.5、0.2.3-alpha.3、0.2.3-alpha.4。在工作台选择原生工具注册表。PTC 只展示 `run_code`，无法核对逐项工具和权限，青囊会停止执行。旧版生成的包保留原兼容范围，升级宿主后如遇拒装，请重新导出并预检。不要使用版本豁免强装。
 
-**不需要另外克隆 DSH-Med 仓库。** 安装包和 CLI 来自同一源码发行。初次解析插件的 npm 依赖可能访问 npm 注册表；第三方 MCP、Python 环境、模型和医学服务按组件分别配置，并不是本发行包的完整镜像。
+使用 DSH Desktop 的插件管理器安装 `sagemed-harness-0.1.5.tgz`。独立包已内置命令行和组件目录，默认无需指定外部路径。看到 `restart-required` 时，先结束当前任务，再重启同一个 Profile。打开工作台，点击「新任务」即可使用新版调度逻辑。
 
-终端公开命令统一为 `sagemed-cli`。插件使用同包的内部 `dist/dsh-med.js` 调用原生能力；模型可见的 `med_cli` 工具名和旧记录保持兼容。
+独立包不包含模型、凭据或第三方 MCP 和 Python 运行环境。部分组件首次安装时需要联网。仅使用独立的生态发行目录或自行开发 CLI 时，才需要下面的配置。
 
 ## 配置同包 CLI
 
 在已安装的 `qingnang-creator` 插件行编辑 **config**，不要重复插入插件行。把下面路径替换为解压后实际的 `dsh-med` 目录，不是源码的插件子目录：
 
 ```yaml
-catalogDir: D:/Tools/dsh-med-ecosystem/dsh-med
-ecosystemDir: D:/Tools/dsh-med-ecosystem/dsh-med
+catalogDir: "<absolute-path-to-dsh-med>"
+ecosystemDir: "<absolute-path-to-dsh-med>"
 ecosystemTimeoutMs: 300000
 ecosystemInstallTimeoutMs: 1800000
 ```

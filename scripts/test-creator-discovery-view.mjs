@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import {mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {dirname, join} from 'node:path'
-import {createSearchPages, discoveryView, restoreLegacyInterface} from '../integrations/shusheng-qingnang/lib/creator/discovery-view.js'
+import {registerMedCliTool} from '../integrations/shusheng-qingnang/lib/creator/tools.js'
+import {createSearchPages, discoveryView, restoreLegacyInterface, withPreparedBindings} from '../integrations/shusheng-qingnang/lib/creator/discovery-view.js'
+import {prepareMcpFixture} from './prepared-skill-fixture.mjs'
+import {installationOperationId} from '../integrations/shusheng-qingnang/lib/creator/installation-jobs.js'
 import {planCli} from '../integrations/shusheng-qingnang/lib/creator/cli-policy.js'
 import {snapshotDigest} from '../dist/shared/snapshot-digest.js'
 import {normalizeToolJson} from '../integrations/shusheng-qingnang/lib/creator/tool-json.js'
@@ -41,9 +44,15 @@ assert.equal(last.nextCursor, null)
 const longEntries = entries.map(entry => ({...entry, name: '检索'.repeat(200), description: '文献'.repeat(200)}))
 let longPage = searchPages.start({...search, data: {...search.data, entries: longEntries}}, 'research-session').data
 assert.ok(longPage.returnedCount > 0 && longPage.returnedCount < 10)
+const receiptJobs = {signal:new AbortController().signal,
+  preparedBinding:async entryId=>({entryId,operationId:'f'.repeat(64)})}
 const seen = []
 while (longPage) {
   assert.ok(Buffer.byteLength(JSON.stringify(longPage)) <= 10 * 1024)
+  const bound=await withPreparedBindings({status:'completed',data:longPage},receiptJobs)
+  assert.ok(bound.data.entries.every(entry=>entry.preparedBinding?.entryId===entry.id))
+  assert.ok(Buffer.byteLength(JSON.stringify(bound.data)) <= 10 * 1024)
+  assert.ok(longPage.entries.every(entry=>!entry.preparedBinding))
   seen.push(...longPage.entries.map(entry => entry.id))
   longPage = longPage.nextCursor ? searchPages.next(longPage.nextCursor, 'research-session').data : null
 }
@@ -239,6 +248,14 @@ assert.deepEqual(details.details.quality,[{key:'cost',score:5,reason:'Usage cont
 assert.equal(discoveryView(overview, auditRequest, {market(){throw new Error('snapshot unavailable')}}).data.audit.status,'unavailable')
 assert.equal(details.status,'current')
 
+let cliDefinition
+registerMedCliTool({tools:{register:def=>{cliDefinition=def}}},{},exec=>exec)
+for (const args of [['search','papers'],['inspect',id,'--section','interfaces'],['neighbors',id,'--mode','alternatives']]) {
+  assert.equal(cliDefinition.isConcurrencySafe({args}),true)
+}
+for (const input of [null,{args:['search','--unsupported']},{args:['search','text'],research:true},
+    {args:['create','history']},{job:{action:'retry'}},{args:['metaharness','install',id,'--dry-run']},
+    {args:['metaharness','install',id]}]) assert.equal(cliDefinition.isConcurrencySafe(input),false)
 const interfaces = planCli({args: ['inspect', id, '--section', 'interfaces']})
 const field = {path: '/limit', type: 'integer', required: false, default: 3, evidence: [{quote: 'def query' }]}
 const contract = {entryId: id, source, contractDigest: 'c'.repeat(64), inputs: [field], outputs: [{id: 'ok', kind: 'non-error', fields: [field], evidence: [field.evidence]}]}
@@ -369,6 +386,7 @@ try {
   await writeFile(join(scratch,'creator','user-inventory','index.json'),'mutable inventory fixture')
   assert.equal((await ecosystem.executeTool({args:interfaces.argv},exec)).reusedInterfaceReceipt,undefined)
   assert.equal(calls.length,interfaceCalls+5)
+  await rm(join(scratch,'creator','user-inventory','index.json'))
 
   const nativeBuild = {name:'文献证据核对',instructions:'读取任务材料，逐项核对并写出要求的报告。'}
   const bundle = await createBundle(scratch,{experimentId:'exp-files',versionId:'v1',spec:nativeBuild})
@@ -389,6 +407,38 @@ try {
   assert.match(scriptPatch,/"sampleOverCapGlobResults": false/)
   assert.throws(()=>normalizeSpec({...nativeBuild,tools:['files',nativeTools[0]]}),/unique native DSH/)
   assert.throws(()=>normalizeSpec({...shortSpec,toolConfigs:{...shortSpec.toolConfigs,...fullSpec.toolConfigs}}),/configure each native plugin once/)
+  // Another conversation may reuse the verified binding, never job details.
+  const root=join(scratch,'creator'), state=join(root,'ecosystem-state')
+  const m=await prepareMcpFixture(root,{python:true,started:'unverified'})
+  try {
+    const argv=['metaharness','install',m.entryId,'--json'], operationId=installationOperationId(argv)
+    const existing=JSON.parse(await readFile(join(state,m.operationId+'.json'),'utf8'))
+    const receipt={...existing,argv,operationId,ownerSessionId:'private-owner',log:'private-log'}
+    await writeFile(join(state,operationId+'.json'),JSON.stringify(receipt))
+    entries[10]={...entries[10],id:m.entryId}
+    const page=await ecosystem.executeTool({args:['search','literature']},exec)
+    const readNext=()=>ecosystem.executeTool({args:['search','--cursor',page.data.nextCursor]},exec)
+    const reuse=await readNext()
+    assert.deepEqual(reuse.data.entries.find(e=>e.id===m.entryId)?.preparedBinding,{entryId:m.entryId,operationId})
+    assert.doesNotMatch(JSON.stringify(reuse),/private-owner|private-log/)
+    assert.ok(Buffer.byteLength(JSON.stringify(reuse.data))<=10*1024)
+    assert.deepEqual(calls.at(-1),['search','literature'])
+    interfaceAvailable=false
+    const lookup=()=>ecosystem.executeTool({args:['inspect',m.entryId,'--section','interfaces']},exec)
+    const first=await lookup()
+    assert.deepEqual(first.preparedBinding,{entryId:m.entryId,operationId})
+    assert.doesNotMatch(JSON.stringify(first),/private-owner|private-log|locate the specific source/)
+    const cached=await lookup()
+    assert.equal(cached.reusedInterfaceReceipt,true)
+    const planned=planCli({args:['metaharness','install',m.entryId,'--dry-run']})
+    const supported={status:'completed',adapter:{supported:true}}
+    assert.deepEqual((await withPreparedBindings(supported,ecosystem.jobs,undefined,planned)).preparedBinding,first.preparedBinding)
+    assert.equal((await withPreparedBindings({...supported,adapter:{supported:false}},ecosystem.jobs,undefined,planned)).preparedBinding,undefined)
+    assert.deepEqual(cached.preparedBinding,first.preparedBinding)
+    await writeFile(m.installedPath,'changed')
+    assert.equal((await readNext()).data.entries.find(e=>e.id===m.entryId).preparedBinding,undefined)
+    assert.equal((await lookup()).preparedBinding,undefined)
+  } finally {await rm(m.home,{recursive:true,force:true})}
 } finally {
   await ecosystem.dispose()
   assert.equal(dirname(await realpath(scratch)), tempRoot)

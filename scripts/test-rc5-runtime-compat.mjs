@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {createNativeRuntime} from '../integrations/shusheng-qingnang/lib/creator/native-runtime.js'
 import {createTaskAuthorizationGuard} from '../integrations/shusheng-qingnang/lib/creator/task-authorization.js'
 
-function makeFakeHost({rc5 = false} = {}) {
+function makeFakeHost({rc5 = false, registry = false, continuable = false} = {}) {
   const listeners = new Map()
   const startedSpecs = []
   const parentAgent = {
@@ -17,7 +17,7 @@ function makeFakeHost({rc5 = false} = {}) {
   const spawnProvider = {
     inheritsParentContext: false,
     capabilities: {agentPreset: true, agentOptions: true, depthLimit: true},
-    prepareContinuable: () => {},
+    ...(continuable ? {continuable:true} : {prepareContinuable: () => {}}),
   }
   const subagents = {
     getProvider: name => name === 'spawn' ? spawnProvider : undefined,
@@ -27,7 +27,7 @@ function makeFakeHost({rc5 = false} = {}) {
       startedSpecs.push(spec)
       const childId = spec.childId
       const childToolSvc = {
-        definitions: () => [...childTools.values()],
+        [registry ? 'getAll' : 'definitions']: () => [...childTools.values()],
         get: n => childTools.get(n),
         restrict: () => () => {},
         guard: () => () => {},
@@ -75,7 +75,7 @@ function makeFakeHost({rc5 = false} = {}) {
         subagents,
         agentPresets: {list: async () => [{id: 'qn-med:exp-1:v1', broken: false}]},
         tools: {
-          definitions: () => [...childTools.values()],
+          [registry ? 'getAll' : 'definitions']: () => [...childTools.values()],
           get: n => childTools.get(n),
           restrict: () => () => {},
           guard: () => () => {},
@@ -88,9 +88,10 @@ function makeFakeHost({rc5 = false} = {}) {
   return {ctx, parentAgent, startedSpecs}
 }
 
-test('dispatches nested request on alpha.2 and flattened spec on rc.5', async () => {
-  for (const rc5 of [false, true]) {
-    const {ctx, parentAgent, startedSpecs} = makeFakeHost({rc5})
+test('native activation on alpha.2, rc.5, 0.2.3-alpha.4 and 0.3.0-rc.2', async () => {
+  for (const options of [{}, {rc5:true}, {rc5:true,registry:true}, {rc5:true,registry:true,continuable:true}]) {
+    const {rc5} = options
+    const {ctx, parentAgent, startedSpecs} = makeFakeHost(options)
     const runtime = createNativeRuntime(ctx)
     const snapshot = await runtime.freezeModel(parentAgent)
     const run = await runtime.run({
