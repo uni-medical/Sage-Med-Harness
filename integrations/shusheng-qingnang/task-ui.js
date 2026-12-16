@@ -47,7 +47,7 @@
   const language=()=>window.QingnangLocale?.get()==='en'?'en':'zh';
   const displayFields=['name_zh','name_en','short_title_zh','short_title_en','description_zh','description_en','domains','disambiguated_zh','disambiguated_en'];
   function sourceName(node){const name=node.name||node.id;return name.includes(':')?name.split(':').slice(1).join(':').split('/').filter(Boolean).pop():name;}
-  function shortName(node){const lang=language(),disamb=node?.['disambiguated_'+lang];if(typeof disamb==='string'&&disamb.trim())return disamb.trim();const raw=sourceName(node);return lang==='en'&&/[\u4e00-\u9fff]/.test(raw)&&typeof node.name_en==='string'&&node.name_en.trim()?node.name_en:raw;}
+  function shortName(node){const lang=language(),raw=sourceName(node);return lang==='en'&&/[\u4e00-\u9fff]/.test(raw)&&typeof node.name_en==='string'&&node.name_en.trim()?node.name_en:raw;}
   function description(node){return node?.['description_'+language()]||node?.desc||'';}
   function retrievedNode(previous,record,id){const node={...previous,id,name:record.name,type:record.type,desc:record.description,repository:record.source?.repository,revision:record.source?.revision};for(const key of displayFields){delete node[key];if(Object.hasOwn(record,key))node[key]=record[key];}return node;}
   const RELATION_TYPES = new Set(['uses', 'requires', 'composes_with', 'alternative_to', 'contains']);
