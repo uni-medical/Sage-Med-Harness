@@ -145,6 +145,16 @@ export async function captureInstallationEnvironment(plan: InstallPlan, options:
   if (nodeProvider) environment.node = process.version
   if (outcome === 'passed' && pythonProvider) {
     if (provider === undefined) throw new Error('Python evidence requires the installed provider directory')
+    if (kind === 'generated-python' && plan.details.pythonWheelLockSha256 === undefined) {
+      // The installer measured the exact interpreter with pythonHost before
+      // starting the adapter. No private venv exists in this mode. Never
+      // report the caller's unrelated site packages as locked dependencies.
+      const runtime = plan.details.pythonRuntime
+      const measured = typeof runtime === 'string' && /^(3\.\d+\.\d+)-[\w.]+-[\w.+ -]+$/.exec(runtime)
+      if (!measured) throw new Error('Missing measured Python adapter runtime for installation evidence')
+      environment.python = measured[1]!
+      return environment
+    }
     const executable = process.platform === 'win32' ? join(provider, 'venv', 'Scripts', 'python.exe') : join(provider, 'venv', 'bin', 'python')
     // POSIX venv interpreters are normally symlinks; the command is inside the
     // already installed provider and is not an arbitrary path from a receipt.

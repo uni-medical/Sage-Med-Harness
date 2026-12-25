@@ -51,7 +51,7 @@ export function toolOutputSummary(value: unknown) {
     entryIds: o.entryIds ?? o.draft.localInventory?.entryIds ?? o.review?.entries?.map((e: any) => e.id).filter((id: unknown) => typeof id === 'string'),
     installationChecks: o.draft.localInventory?.installationChecks?.map((r: any) => ({entryId: r.entryId, trust: r.trust, status: r.check.status, reason: r.check.reason, report: r.check.report, reportPath: o.inventoryRoot && r.check.report ? join(o.inventoryRoot, r.check.report) : undefined})),
     verificationError: o.draft.localInventory?.verificationError,
-    ...(o.mechanisms ? {mechanisms: o.mechanisms.mechanisms.map((m: Record<string, unknown>) => ({role: m.role, status: m.status, outcome: m.outcome, entryId: m.entryId}))} : {}),
+    ...(o.mechanisms ? {mechanisms: o.mechanisms.mechanisms.map((m: Record<string, unknown>) => ({role: m.role, targetId:m.targetId, status: m.status, outcome: m.outcome, entryId: m.entryId}))} : {}),
     nextActions: o.nextActions, materialFileCount: o.materialFiles?.length ?? 0,
     nextStep: o.next ?? (o.ready ? '准入通过。按 nextActions 检查本次返回的 Formal Entry。' : o.completed ? '已登记。失败时读取 installationChecks.reportPath，按 nextActions 复查或修订。' : o.status === 'draft' ? '等待采纳。读取 fullOutputPath 中的 review.entries 和 materialFiles，审阅后按 nextActions 调用 create build。' : '读取 error 和 fullOutputPath，按实际状态及 nextActions 处理。')
   }

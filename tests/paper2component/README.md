@@ -2,17 +2,37 @@
 
 # Paper2Component 组件生成、安装验证与准入
 
+[按批次查安装与 QA](./domain_resources/README.md) · [D01 组件总表](./domain_resources/paper-components.json) · [离线补包与安装测试](../install/README.md) · [D01 三轮 100 篇实测](./runs/d01-feedback-20261216T1405Z/README.md)
+
+[空白库存复装记录](./runs/recovery-20261220T0520Z/fresh-inventory.json)单列每个版本的原始报告、复装报告和回执摘要。先核对 `indexSha256` 与组件表是否一致。CLI 看实际解释器、启动与依赖锁，Skill 和机制看原独立检查与集成检查结果。
+
+[安装证据复核](./runs/recovery-20261220T0520Z/README.md#安装证据如何补齐)区分补导出、换锁重装、补做原检查和判据争议，可按目标找到对应的报告摘要及验收次数。每份通过项的安装快照按草稿 ID 和图谱摘要保存。重复保存时逐字节核对原记录，内容不符时停止写入并保留原件。
+
+[CLI 输入条件复核](./runs/recovery-20261220T0520Z/cli-inputs.md)列出需要回查的参数、方法及源码行。按[逐项版本和摘要](./runs/recovery-20261220T0520Z/cli-inputs.json)核对该次扫描范围。静态调用线索与安装验收分开保存。
+
+[历史用例的交付核对](./logic/termination-analysis/fixed-cases.md#正确的断言能证明交付完整吗)说明如何检查逐条结果及实际输出。可从[补充核查记录](./runs/recovery-20261220T0520Z/result-coverage.json)回查对应的目标与证据摘要。
+
+**全量复验**　进入[本机复验记录](./runs/recovery-20261220T0520Z/README.md)，从[本轮汇总](./runs/recovery-20261220T0520Z/summary.json)核对原批次、晋级和新增数量。[最新组件表](./runs/recovery-20261220T0520Z/domain_resources/paper-components.json)包含保留的原通过项，不要与原批次相加。按 `entryId` 和版本核对[安装规格](./runs/recovery-20261220T0520Z/domain_resources/install/specs/)、[QA 资格](./runs/recovery-20261220T0520Z/domain_resources/policies/entry-qa-policy.json)及[待补条件](./runs/recovery-20261220T0520Z/configuration.md)。[机制目录](./runtime_controls/inventory.json)列出通过项，[机制候选](./runtime_controls/candidates.json)保留未通过的目标。
+
+**全量首轮**　[两份清单与独立安装记录](./runs/all-20261218T1248Z/README.md)保存在本机批次目录，可[按来源和失败原因筛选](./runs/all-20261218T1248Z/installation-report.html)。1,013 个编号中有 975 份可用材料。List2 优先走机制路线，List1 其余材料走 auto。共新建 1,567 个组件，其中 524 个 `formal`、1,043 个 `candidate`。List2 的 110 个新机制中有 27 个通过。524 个通过项均已在 Linux x64 [空白库存复装](./runs/all-20261218T1248Z/README.md#空白库存复装)，可查[最终版逐项记录](./runs/all-20261218T1248Z/rechecks/release-inventory.json)。移交旧稿时，在安装明细中搜索“移交复核”，核对原始文件中保留本机路径的 35 个插件。另有 348 次目录复用。该批记录与上方的 D01 和主目录分开保存。
+
 **批量处理 PDF**　先[生成并准备逐项检查](../../docs/examples/metaharness/README.zh.md#pdf-批量生成与验证)，审阅后串行验收。参见[批处理流程图](./logic/diagrams/04-batch/paper-batch.svg)与[断点恢复](./logic/README.md#批量生成审阅与断点恢复)。
 
-**只给论文**　运行 `sagemed-cli create draft --from ./method.pdf --type auto`，检查 `routingPlan.needs` 里的输入、实际操作、运行条件、预期结果和出处。必须有工具执行的步骤缺少入口时，保留缺口。可以在后续验收加入合成用例。参见[重跑 100 篇与 20 篇对照复测](./runs/d01-rerun-20261215T0324Z/README.md)和[同批 100 篇论文的功能提取与工程验收](./runs/d01-real-20261214T1610Z/README.md)。
+**Python 入口怎样验证**　`create checks --draft ID --target TARGET --out cases.json` 可按公开契约设计并独立复算两条用例。批次首次生成加 `--python-cases`，要求函数和方法有通过复核的用例才登记。`pythonVerification` 分列仅启动与已实测的正式组件。参见[仓库接入和缺口处理](./logic/README.md#python-cli)。
+
+**复查旧用例**　执行结果与旧答案相同，仍可能缺原文依据。可用原件和[已核对的范围](./logic/03-schema-prompts.md#补读同一份原件)复算。新段落只交给独立复算者，保留原用例和历次验收记录。
+
+**只给论文**　运行 `sagemed-cli create draft --from ./method.pdf --type auto`，检查 `routingPlan.needs` 里的输入、实际操作、运行条件、预期结果和出处。必须有工具执行的步骤缺少入口时，保留缺口。验收时按原文判据准备正常例和边界例，固定输入和预期后再实跑。参见[重跑 100 篇与 20 篇对照复测](./runs/d01-rerun-20261215T0324Z/README.md)和[同批 100 篇论文的功能提取与工程验收](./runs/d01-real-20261214T1610Z/README.md)。
 
 **复合生成**　`sagemed-cli create draft "需求" --type auto --from ./method.md` 会逐项核对已有组件，混合复用与新建。使用 `--target` 选择要生成检查或修订的目标。[五步流程](./logic/README.md) · [命令与验证边界](../../docs/cli.zh.md#一份材料生成多种组件)
 
-**自动生成的 Skill 怎样验证**　`outcomes[].skillReview` 保存正常例与边界例的模型推演。默认检查实际加载已审阅正文。无需外部工具的 Skill 还可在 `create checks` 加 `--cases cases.json`，用 DSH 实跑合成输入，在本地核对预期字段。[用例格式和模型预算](../../docs/cli.zh.md#一份材料生成多种组件) · [分步说明](./logic/README.md)
+**批量入口**　每条材料用 `route: "auto"` 或 `route: "mechanisms"`。机制入口先由 3-03 确认原文和宿主效果，两条路径从确定目标开始使用同一套生成、安装、验收和图谱导出。[清单与续跑](../../docs/examples/metaharness/README.zh.md#pdf-批量生成与验证) · [流程图](./logic/diagrams/04-batch/paper-batch.svg)
 
-**每个组件独立记录状态**　有制品或复用 ID 时为 `candidate`，验收通过后为 `formal`。重验未通过时回到 `candidate`，按 `reason` 和 `nextActions` 处理。用 `components[].status` 查看。论文只记录来源和需求。[查看状态转换图与恢复方法](./logic/README.md#51-组件状态怎样变化)
+**自动生成的 Skill 怎样验证**　`outcomes[].skillReview` 保存正常例与边界例的模型推演。生成后检查 `<name>/SKILL.md` 的 YAML 头、名称、描述、调用限制和正文。验收时核对 DSH 实际加载的目录、名称和已审阅正文。无需外部工具的 Skill 还可在 `create checks` 加 `--cases cases.json`，用 DSH 实跑由原文规则确定的正常例和边界例，在本地核对预期字段。[用例格式和模型预算](../../docs/cli.zh.md#一份材料生成多种组件) · [分步说明](./logic/README.md)
 
-本文档是 `tests/paper2component/`（合并原 `paper2resources` 与 `paper2plugin` 目录后的**唯一权威流程规范**，历史验证运行归档于 [archive-runs-20261207/](./archive-runs-20261207)），定义“从任务能力缺口出发，利用学术论文、技术文档或公开代码仓库生成、审阅、通过统一 `Install & Verify` 三阶段准入并复用组件（CLI、Agent Skill、MCP、DSH 运行机制插件）”的完整原生闭环。当前仓库通过 `sagemed-cli`（`search`、`inspect`、`create`、`install`、`metaharness`）与 `sagemed-cli-dev`（`catalog`、`repair`、`check-entry`、`forge`）提供端到端支持。以下按 `2026-12-11` 在分支 `refactor/repo-reorganization` 的本地工作树核对。 [CLI 分派](../../cli/bin/cli-routing.ts) · [Create 实现](../../cli/commands/create/create-cli.ts) · [统一安装验证引擎](../../cli/core/installer/engine/install-execution.ts) · [CLI 手册](../../docs/cli.zh.md) · [MetaHarness 指南](../../docs/metaharness.zh.md)
+**每个组件独立记录状态**　有制品或复用 ID 时为 `candidate`，验收通过后为 `formal`。重验未通过时回到 `candidate`，按 `reason` 和 `nextActions` 处理。用 `components[].status` 查看。论文只记录来源和需求。[查看状态转换图与恢复方法](./logic/README.md#51-组件状态怎样变化) 安装与 QA 和原目录共用同一套规则。异机复现时，按[交付说明](./domain_resources/README.md#交给另一台机器)核对入口、固定来源、检查与依赖，重新运行安装验收。
+
+本页介绍入口和实测结果。[五步流程](./logic/README.md)说明提示词和程序如何传递数据，[安装测试](../install/README.md)说明所有来源共用的安装器和 QA 规则。早期验证记录保留在[历史归档](./archive-runs-20261207/)。
 
 <a id="整体流程"></a>
 
@@ -26,54 +46,63 @@
 
 ```mermaid
 flowchart TD
-  Task["任务需求"] --> Search["search / inspect\n目录检索与核对"]
+  Task["任务需求"] --> Search["search / inspect<br/>目录检索与核对"]
   Search --> Coverage{"现有能力足够?"}
   Coverage -->|"已覆盖"| Formal
-  Coverage -->|"仍有缺口"| Select["用户或主 Agent (med_cli)\n发起 create draft"]
-  Select --> Local["本地 PDF / JATS XML / 文本 / .gz\n--from FILE"]
-  Select --> Web["公开文档或 GitHub 仓库\n--from URL"]
-  Select --> ById["开放学术标识符\n--from PMC_ID / DOI / arXiv"]
-  Select --> Auto["自动检索开放文献\n--search-papers"]
+  Coverage -->|"仍有缺口"| Select["用户或主 Agent (med_cli)<br/>发起 create draft"]
+  Select --> Local["本地 PDF / JATS XML / 文本 / .gz<br/>--from FILE"]
+  Select --> Web["公开文档或 GitHub 仓库<br/>--from URL"]
+  Select --> ById["开放学术标识符<br/>--from PMC_ID / DOI / arXiv"]
+  Select --> Auto["自动检索开放文献<br/>--search-papers"]
   Local --> Materials
   Web --> Materials
-  ById --> Fulltext["获取开放全文或元数据\nEurope PMC / NCBI / arXiv"]
+  ById --> Fulltext["获取开放全文或元数据<br/>Europe PMC / NCBI / arXiv"]
   Auto --> Fulltext
   Fulltext -->|"可读正文"| Materials
   Fulltext -->|"缺正文"| E01["E01 未产出组件<br/>补材料或核对规划与生成缺口"]
-  Materials["冻结正文与来源 SHA-256\n(超长参考文献仅在提示词副本裁剪)"] -->|"--type cli"| CliGen["只读 git ls-remote 钉死 40 位 commit\n识别声明式 CLI bin 或去重复用"]
-  Materials -->|"--type skill"| SkillGen["关联仓库钉死 commit + LLM 生成 SKILL.md\nkebab-case 归一化 + manifest 校验"]
-  Materials -->|"默认四维 (--type dsh-plugin)"| Assess["LLM 四维证据与机制四元组判定\nhook / state / intervention / observableEffect"]
-  Materials -->|"指定 --role 并允许复用"| Decide["检索同角色 Formal 候选\nLLM 判定复用或新建"]
+  Materials["冻结正文与来源 SHA-256<br/>(超长参考文献仅在提示词副本裁剪)"] -->|"--type cli"| CliGen["只读 git ls-remote 钉死 40 位 commit<br/>识别声明式 CLI bin 或去重复用"]
+  Materials -->|"--type skill"| SkillGen["DSH 编写 SKILL.md<br/>CLI 校验名称、描述与正文"]
+  Materials -->|"默认四维 (--type dsh-plugin)"| Assess["DSH 核对四类机制的证据<br/>hook / state / intervention / observableEffect"]
+  Materials -->|"指定 --role 并允许复用"| Decide["检索同角色 Formal 候选<br/>DSH 判定复用或新建"]
   Materials -->|"指定 --role --new-plugin"| Code
   Materials -->|"导入源码 --module --tests"| Review
-  Assess -->|"逐个 supported 角色\n受控并发生成"| Code["LLM 生成 index.mjs + tests.mjs\n+ 分级 precheckGeneratedPlugin"]
+  Assess -->|"逐个 supported 角色<br/>受控并发生成"| Code["DSH 编写 index.mjs 与 tests.mjs<br/>CLI 预检宿主接口和自测"]
   Assess -->|"缺少依据或仅静态公式"| Unsupported["保留缺口标记 unsupported"]
   Unsupported -->|"无其他制品或复用入口"| E01
   Decide -->|"新建"| Code
   Decide -->|"复用"| Review
-  CliGen --> Review["create review\n审阅证据、产物及 digest"]
+  CliGen --> Review["create review<br/>审阅证据、产物及 digest"]
   SkillGen --> Review
   Code --> Review
   Review -->|"create revise --feedback [--role ROLE]"| Materials
   Review -->|"没有组件"| E01
   Review -->|"确认复用，复核版本和接口"| Verify
-  Review -->|"create checks --draft ID --out FILE\n(Skill 确定性生成 / Plugin LLM 48K 窗口生成)"| Checks["生成并静态校验独立 checks.mjs"]
-  Checks --> Build["create build --checks FILE|ROLE=FILE\n登记 Candidate 并进入统一准入"]
+  Review -->|"Skill 加载检查"| LoadCheck["CLI 按模板生成加载检查"]
+  LoadCheck --> Build
+  Review -->|"插件行为检查"| PluginCheck["DSH 编写独立检查"]
+  PluginCheck --> Checks["CLI 校验脚本和宿主接口"]
+  Checks -.->|"脚本不合格，反馈报错"| PluginCheck
+  Checks --> Build["create build --checks FILE|ROLE=FILE<br/>登记 Candidate 并进入统一准入"]
   Review -->|"--type cli 或已有 checks 直接采纳"| Build
-  Build --> Verify["统一三阶段 Install & Verify 流水线\nStage 1: 隔离/Profile 落盘与不可变版本钉死\nStage 2: 激活、启动探测与磁盘回执 SHA-256 核验\nStage 3: 独立宿主行为 (L2) + Agent 集成回合 (L3)"]
-  Verify -->|"全部通过且合装无冲突 (formal)"| Formal["Formal\n可检索与复用的 Entry"]
-  Verify -->|"多维部分通过 (candidate)"| Partial["已通过维度立即晋级 Formal\n未通过维度留存 Candidate"]
+  Build --> Verify["统一三阶段 Install & Verify 流水线<br/>Stage 1: 隔离/Profile 落盘与不可变版本钉死<br/>Stage 2: 激活、启动探测与磁盘回执 SHA-256 核验<br/>Stage 3: 独立宿主行为 (L2) + Agent 集成回合 (L3)"]
+  Verify -->|"全部通过且合装无冲突 (formal)"| Formal["Formal<br/>可检索与复用的 Entry"]
+  Verify -->|"多维部分通过 (candidate)"| Partial["已通过维度立即晋级 Formal<br/>未通过维度留存 Candidate"]
   Verify -->|"确认绑定不符或无法合装"| Revise["candidate<br/>修订当前方案并重新审阅"]
   Verify -->|"缺配置、依赖待验收或工具不可见"| Waiting["candidate<br/>保留组件和原绑定"]
   Waiting -->|"恢复后重验原稿"| Build
   Revise --> Review
   Verify -->|"未通过"| Pending["保留 Candidate 与脱敏失败回执"]
-  Pending -->|"统一复查 / 诊断\nsagemed-cli install verify"| Verify
+  Pending -->|"统一复查 / 诊断<br/>sagemed-cli install verify"| Verify
   Pending -->|"修订子草稿 (--role 可单维)"| Review
-  Pending -->|"create build --repair\n最多重验 10 次，每轮最多 6 份提案\nL1 允许联动修 tests.mjs"| Repair["LLM 依据行号诊断、只读 checks 与历史修复"]
+  Pending -->|"插件实现失败，启用 --repair"| Repair["DSH 按诊断和历史提交提案<br/>每轮最多 6 份，最多重验 10 次"]
+  Pending -->|"Python 缺包或导入错误，启用 --repair"| Lock["CLI 筛选可用环境<br/>DSH 从合格锁中选择或放弃"]
+  Lock -->|"选中，按锁安装"| Verify
+  Lock -->|"没有可用选择"| Waiting
+  Waiting --> Result
+  Revise --> Result
   Repair -->|"修复实现或独立勘误后重验"| Verify
   Repair -->|"整轮无有效提案"| NoProgress["candidate<br/>no-progress"]
-  Repair -->|"跑满 10 轮仍未通过 (exhausted)"| Retain["留存 Candidate、10 轮回执与 checksDisputes"]
+  Repair -->|"已用完重验次数"| Retain["保留 candidate、重验记录与争议"]
   Partial --> Formal
   Checks -->|"全部检查脚本无效且无已通过项"| E02["E02 全部候选"]
   Verify -->|"汇总本轮安装和验收记录"| Result{"核对组件与功能覆盖"}
@@ -82,8 +111,8 @@ flowchart TD
   Result -->|"ready = true"| E04["E04 完整交付"]
   NoProgress --> Result
   Retain --> Result
-  Formal --> Install["sagemed-cli install ENTRY_ID [--profile NAME]\n(共享统一 Install & Verify + 双层回执)"]
-  Formal --> Use["选入 Harness\nmetaharness generate / edit -> assemble -> run"]
+  Formal --> Install["sagemed-cli install ENTRY_ID [--profile NAME]<br/>(共享统一 Install & Verify + 双层回执)"]
+  Formal --> Use["选入 Harness<br/>metaharness generate / edit -> assemble -> run"]
   classDef approved fill:#e4f4eb,stroke:#4b8668,color:#152d21
   classDef pending fill:#f0f4fb,stroke:#6481ac,color:#233952
   classDef stop fill:#ffea88,stroke:#a47305,color:#493400
@@ -121,13 +150,14 @@ flowchart TD
   - 声明式命令生成 `github:owner/repo?bin=NAME#SHA` 定位信息。Python 入口保留 `paper.json` 和 `source.py`，按静态导入收集同一提交中的配套模块，另存 `python-modules.json`，逐文件核对摘要。审阅后均走同一安装和启动流程。函数命令用 `--json` 传入命名参数，脚本沿用原参数。[CLI 生成实现](../../cli/commands/create/entry-add-paper.ts)
   - 构建后用 `create review --draft ID --graph` 复核[图谱快照](logic/03-schema-prompts.md#graph-snapshot)，分别看单项安装资格和本次组合结果。
 - **生成可执行 Agent Skill（`--type skill`）**：当论文或仓库提供的是分析流程、工具调用规程、参数/质控准则或脚本工作流时使用：
-  - 若正文含关联开源仓库，自动只读钉死其 40 位 commit SHA 并注入生成提示词，确保 `SKILL.md` 硬绑定不可变上游版本；
-  - 模型以 `maxTokens >= 32768` 生成含 YAML frontmatter、接口契约、参数阈值、最小离线自检与研究边界声明的 `SKILL.md`；
-  - CLI 自动将名称规整为合法 kebab-case（`<=64` 字符）并通过 `normalizeSkillManifest` 做零漂移校验（失败最多重试 3 次）。 [Skill 生成实现](../../cli/commands/create/entry-add-paper.ts#L168)
+  - 仅有一个关联仓库且能固定版本时，把仓库地址与完整提交号交给 DSH。
+  - DSH 按配置的输出预算编写 `SKILL.md`，包含 YAML 头、接口约定、操作步骤、自检与使用限制。
+  - CLI [核对文件头和正文](../../cli/core/installer/engine/skill-manifest.ts)。名称须为不超过 64 字符的 kebab-case，名称和描述须与声明一致。格式错误交回 DSH，含首次生成最多尝试 3 次。[Skill 生成实现](../../cli/commands/create/entry-add-paper.ts)
 - **提取运行时控制机制插件（`--type dsh-plugin`，默认）**：当论文提出了改变 Agent 执行编排（`orchestration`）、上下文与记忆（`contextMemory`）、权限治理（`permissions`）或评价反馈（`evaluationFeedback`）的运行时算法时使用：
-  - 省略 `--role` 默认并发评估四维，强制要求原文逐字引文与**机制四元组（`hook`、`state`、`intervention`、`observableEffect`）**，按受控并发（`DSH_MED_ROLE_CONCURRENCY`，默认 `2`）生成单文件零外部依赖的 `index.mjs` + `tests.mjs`（单模块上限 600 KB）并执行分级 `precheckGeneratedPlugin`；
-  - 传入 `--role ROLE` 可只补单一角色（默认先由模型判断能否复用既有同角色 Formal 组件，`--new-plugin` 强制新建）；
-  - 传入 `--module FILE --tests FILE [--role ROLE]` 可直接导入已有源码与自测进入审阅。 [四维分析与生成](../../cli/commands/create/entry-add-mechanisms.ts#L69)
+  - 省略 `--role` 时，DSH 先按角色查找动作，再统一评估四类机制，给出原文引文和 `hook`、`state`、`intervention`、`observableEffect`。CLI 核对依据，再按 `DSH_MED_ROLE_CONCURRENCY` 限制并发数，默认 2。DSH 为有依据的每个独立动作分别编写 `index.mjs` 和 `tests.mjs`，CLI 执行 `precheckGeneratedPlugin`。
+  - 对已支持但未产出制品的机制，用 `create revise --draft ID --target ID --feedback TEXT` 重试。CLI 重核原引文和计划，交给 DSH 重做该实现。重新评估整个角色用 `--role ROLE`。仅补查独立动作时使用 `--role ROLE --expand`，CLI 逐项核对原计划，沿用已有 ID、版本和制品。对子稿重新审阅和验收。
+  - 传入 `--role ROLE` 可只补一个角色。默认由 DSH 判断能否复用同角色的 `formal` 组件，`--new-plugin` 指定新建。
+  - 传入 `--module FILE --tests FILE [--role ROLE]` 可直接导入已有源码与自测进入审阅。 [四维分析与生成](../../cli/commands/create/entry-add-mechanisms.ts)
 
 ### 3.2 每步 CLI、执行方和产物总表
 
@@ -135,25 +165,27 @@ flowchart TD
 
 | 步骤 | CLI 与输入 | 谁判断或执行 | 输出与下一步 |
 |---|---|---|---|
-| 运行时配置 | `metaharness setup --runtime DIR --home DIR --profile NAME --base-url URL --model NAME --key-env VAR [--max-tokens 131072]` | CLI 校验运行时和命名 Profile（默认 `maxTokens=131072`，上限 `262144`，上下文窗口自动按 `max(196608, maxTokens*2)` 扩展预检）。模型凭据仅取自环境变量，绝不落盘。 | 模型与 DSH 部署配置。 |
+| 运行时配置 | `metaharness setup --runtime DIR --home DIR --profile NAME --base-url URL --model NAME --key-env VAR [--context-window 1000000] [--max-tokens 131072]` | CLI 校验运行时和命名 Profile。输出预算默认 `131072`，上限 `393216`。未指定总窗口时，生成的模型配置采用 `max(131072, maxTokens*2)`。模型凭据仅取自环境变量，绝不落盘。 | 模型与 DSH 部署配置。 |
 | 全源材料捕获 | `create draft QUERY --search-papers` 或 `create draft --from FILE\|PMC_ID\|DOI\|arXiv\|URL` | 原生只读解析 PDF、JATS XML、Markdown/纯文本、`.gz`、PMCID、DOI、arXiv、GitHub 仓库或 HTTPS 文档，固定原文与 SHA-256（最多 6 份）。 | 冻结材料与摘要；缺正文时返回 E01。 |
 | 生成固定版本 CLI | `create draft [QUERY] --from REPO_OR_PAPER --type cli` | 只读核对仓库、版本和命令。无声明入口时静态解析 Python 源码 | 复用回执、固定命令草稿或含本地依赖清单的 Python CLI 草稿 |
-| 生成可执行 Skill | `create draft [QUERY] --from SOURCE --type skill` | 钉死关联仓库 40 位 commit，模型以 `maxTokens >= 32768` 生成 `SKILL.md`，kebab-case 归一化 + `normalizeSkillManifest` 零漂移校验（最多重试 3 次）。 | `SKILL.md` + `paper.json` + `type: "skill"` 草稿。 |
-| 默认四维机制提取 | `create draft [QUERY] --from SOURCE`（省略 `--role`） | 模型以 `maxTokens >= 65536` 输出四维证据与机制四元组（[提示词 2](#prompt-2)）；核对逐字引文后按 `DSH_MED_ROLE_CONCURRENCY` 为全部 `supported` 角色生成代码并过分级 `precheckGeneratedPlugin`。 | `mechanisms.json` + 逐角色 `<role>.index.mjs` / `<role>.tests.mjs` / `<role>.paper.json`（最多 4 份）。 |
-| 单角色生成或复用 | `create draft [QUERY] --from SOURCE --role ROLE [--new-plugin]` | 检索同角色 Formal 候选，默认一次调用判定复用或新建（[提示词 3](#prompt-3)）；`--new-plugin` 直接生成并预检。 | 既有 Entry 复用引用，或单角色插件草稿。 |
+| 生成可执行 Skill | `create draft [QUERY] --from SOURCE --type skill` | DSH 编写 `SKILL.md`。CLI 核对文件头、名称和正文，失败时带上错误请 DSH 重新生成。 | `SKILL.md`、`paper.json` 和 Skill 草稿。 |
+| 默认四维机制提取 | `create draft [QUERY] --from SOURCE`（省略 `--role`） | DSH 返回四类机制和依据（[提示词 2](#prompt-2)）。CLI 核对引文，再由 DSH 分角色生成代码和自测。 | `mechanisms.json` 和各角色的 `index.mjs`、`tests.mjs`、`paper.json`。 |
+| 单角色生成或复用 | `create draft [QUERY] --from SOURCE --role ROLE [--new-plugin]` | CLI 检索同角色的 `formal` 候选，DSH 在生成请求中判断复用或新建（[提示词 3](#prompt-3)）。`--new-plugin` 跳过复用判断。 | 既有 Entry 复用引用或单角色插件草稿。 |
 | 导入已有实现 | `create draft --from SOURCE --module index.mjs --tests tests.mjs [--role ROLE]` | CLI 冻结导入源码及自测，直接进入审阅。 | 与模型生成一致的草稿结构。 |
 | 审阅与单维修订 | `create review --draft ID`；`create revise --draft ID --feedback TEXT [--role ROLE]`；`create history [ID]` | 审阅草稿与 `review.digest`。多维草稿传 `--role ROLE` 时**直接复用父草稿其余维度产物，仅重跑目标维度**。 [单维修订](../../cli/commands/create/entry-add-draft.ts#L213) | `draft.draftId`、`review.digest`、`review.entries`、`materialFiles`、`nextActions`。 |
-| 生成独立检查模块 | `create checks --draft ID --out FILE [--previous OLD --feedback TEXT]` | **Skill 草稿**：零模型确定性生成 `ctx.skills.list` / `ctx.skills.get` / `runTask` 检查；**Plugin 草稿**：传入各角色首尾共 48K 源码窗口生成角色分派 `checks.mjs`，经分支覆盖、`lintChecksHostApi` 与子进程动态 `import()` 冒烟校验。 | 可供审阅并按版本冻结的 `checks.mjs` 及 SHA-256。 |
+| 生成独立检查模块 | `create checks --draft ID --out FILE [--previous OLD --feedback TEXT]` | CLI 按固定模板生成 Skill 加载检查。插件的独立检查由 DSH 编写，CLI 检查分支、宿主 API 和脚本能否加载。 | 待审阅的 `checks.mjs` 及 SHA-256。 |
 | 采纳、验收和修复 | `create build --draft ID --accept DIGEST [--checks FILE\|ROLE=FILE] [--repair] [--repair-rounds N] [--freeze-checks]` | 已登记后按角色验收，通过的插件再做必要的联合验收。 | 返回 `components[].status`、`componentCounts`、`readyCount`、`totalCount`、`usableEntryIds` 和修复记录。 |
 | 安装、离线复查与装配 | `install ENTRY_ID [--profile NAME] [--checks FILE] [--repair]`；`install verify ENTRY_ID [--checks FILE]`；`install repair status\|run\|...`；`metaharness` | 统一通过 `sagemed-cli install` 命令面复用同一 `Install & Verify` 流水线完成本地安装、三阶段验证（同时支持官方 Entry 与 `user/added/*`）和双层回执修复（`sagemed-cli-dev` 保留 `check-entry` / `repair` 兼容转发及维护者专属 `sync-official`）。 | 验证报告、双层安装回执与可运行 Profile / Preset Bundle。 |
 
 ## 4. 核心提示词、弹性容错与 DSH 0.2.2 宿主契约
 
-流程中的模型调用涵盖检索式改写、Skill 合成、四维机制与四元组判定、单角色复用判定、插件与自测生成、独立检查生成及多轮准入修复。**决定 Formal 晋级的唯一判据始终是统一 `Install & Verify` 流水线中的真实隔离安装与 DSH 宿主独立断言**。 [模型调用与弹性限流](../../cli/commands/metaharness/settings.ts#L134)
+[自动选型流程](./logic/README.md)和指定类型的生成共用同一个 DSH 入口。CLI 负责验证提案、生成固定格式的文件、隔离安装、收集回执并按原 QA 规则判断结果。组件的 `formal` 资格取决于对应版本的安装、运行和适用检查，论文整稿能否交付另看 `ready`。
 
-- **直接调用模型**时，`callHarnessModel` 在单个进程内用 `DSH_MED_MODEL_CONCURRENCY` 控制并发。每次调用最多发起 12 次请求，包含首次请求。遇到 HTTP 429 或其他可重试错误，优先读取 `Retry-After` 和服务端重置时间，否则使用带随机间隔的指数退避。单次等待上限 90 秒，并受调用超时约束。外层 `callHarnessModelResilient` 另有恢复机制。
-- **DSH 执行合成任务**时，只有遇到 `RATE_LIMIT`、没有答案且尚未调用工具或只成功加载过 Skill，才允许在原超时内最多重试 5 次。等待上限依次为 12、24、48、96、120 秒。`taskCheck.attempts` 和 `repair.history[].attempts` 包含首次执行。重试不会占用修复轮次。若仍中断，仅当 `repair.retryable` 为真时才可自动续跑，须沿用同一用例并传入剩余额度。[实现](../../cli/commands/create/paper2plugin/skill-cases.ts) · [100 篇实测](./runs/d01-100-20261214T1534Z/README.md)
-- **256K 大输出预算与跨服务端自适应协商**：配置上限提升至 **`262144` tokens**（响应流上限 `16 MiB`），`metaharness setup` 默认 **`131072` tokens**，插件分析/生成/修复/检查保底 `65536` tokens（Skill 保底 `32768` tokens）。当对接较小窗口模型服务端返回 HTTP `400/422` 的 `max_tokens` / `context_length` 超限错误时，`negotiateSmallerMaxTokens` 自动解析服务端上限并透明下调重试，无需人工改配置即可跨各类 OpenAI 兼容服务端运行。
+- **首次只读分析**直接调用模型时，[`callHarnessModel`](../../cli/commands/metaharness/settings.ts) 在单个进程内用 `DSH_MED_MODEL_CONCURRENCY` 控制并发。每次调用最多发起 12 次请求，包含首次请求。遇到 HTTP 429 或其他可重试错误，优先读取 `Retry-After` 和服务端重置时间，否则使用带随机间隔的指数退避。单次等待上限 90 秒，并受调用超时约束。外层 `callHarnessModelResilient` 另有恢复机制。
+- **DSH 提交修改方案**　生成与修订、用例推导、插件独立检查和新选依赖锁都使用指定 Profile 的独立会话。CLI 校验、封装、安装和执行原 QA。已有用例只读，显式[修订已有用例](./logic/termination-analysis/fixed-cases.md#修订已有用例)必须另存并重新验证。
+- **DSH 执行固定用例**时，只有遇到 `RATE_LIMIT`、没有答案且尚未调用工具或只成功加载过 Skill，才允许在原超时内最多重试 5 次。等待上限依次为 12、24、48、96、120 秒。`taskCheck.attempts` 和 `repair.history[].attempts` 包含首次执行。重试不会占用修复轮次。若仍中断，仅当 `repair.retryable` 为真时才可自动续跑，须沿用同一用例并传入剩余额度。[实现](../../cli/commands/create/paper2plugin/dsh-session.ts) · [100 篇实测](./runs/d01-100-20261214T1534Z/README.md)
+- [固定用例的输入、预期与差异](./logic/termination-analysis/fixed-cases.md)给出手算示例。用例、组件和依赖各自留证。见[候选逐项记录](./domain_resources/observations/candidates.json)和[仅保留安装信息的复验方式](../install/README.md#哪些内容可以复用)。
+- **输出预算**　D01 最新轮次使用 `deepseek-v4.1-flash-1017`，明确传入 `--context-window 1000000 --max-tokens 393216`。总窗口包含输入与输出。模型可以提前结束。直接调用遇到 HTTP 400 或 422 且能识别更低的可用预算时，`negotiateSmallerMaxTokens` 会下调后重试。[配置说明](../../docs/cli.zh.md#一份材料生成多种组件) · [1017 版本的模型参数](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash)
 - **JSON 原始控制字符自愈**：`extractJsonObject` 内置状态机 `escapeRawControlCharsInJsonStrings`，当模型在大段代码 JSON 字符串字面量内直接输出未转义换行/制表符时自动无损转义恢复。
 
 <a id="prompt-1"></a>
@@ -166,7 +198,7 @@ flowchart TD
 
 ### 提示词 2：四维原文证据与机制四元组判定
 
-默认分析 `orchestration`、`contextMemory`、`permissions`、`evaluationFeedback` 四维（`maxTokens = max(配置, 65536)`；超长论文先经 `trimMaterialForPrompt` 裁剪纯参考文献表，提示词预算 90K 字符，引文校验仍对照完整冻结原文）。除逐字 `quote` + `sha256` 外，每个 `supported` 维度必须给出**机制四元组**：
+DSH 按配置的输出预算一次评估 `orchestration`、`contextMemory`、`permissions` 和 `evaluationFeedback`。`trimMaterialForPrompt` 对单份材料默认保留最多 90,000 字符，CLI 用完整冻结原文核对引文。除 `quote` 和 `sha256` 外，每个 `supported` 维度须给出以下四项。
 - **`hook`**：挂载到哪个真实 DSH 生命周期或服务（`systemPrompt.section` / `session/event` / `agents` / `sandboxPolicy`）；
 - **`state`**：跨 step/turn 维护的运行时状态；
 - **`intervention`**：对 Agent 执行的显式干预动作；
@@ -178,7 +210,7 @@ flowchart TD
 
 ### 提示词 3：单角色复用判定
 
-单角色生成（未传 `--new-plugin`）先检索本地同角色 Formal 候选，允许模型直接返回 `{"reuseEntryId":"准确候选ID","reason":"覆盖与局限"}` 复用既有组件，避免重复建设。 [源码](../../cli/commands/create/entry-add-paper.ts#L231)
+没有传 `--new-plugin` 时，CLI 先检索同角色的 `formal` 候选。DSH 可以返回 `{"reuseEntryId":"准确候选ID","reason":"覆盖与局限"}`。CLI 校验候选 ID 后复用对应入口。[源码](../../cli/commands/create/entry-add-paper.ts)
 
 <a id="prompt-4"></a>
 
@@ -187,17 +219,17 @@ flowchart TD
 - **DSH 0.2.2 统一契约与互斥不变量**：
   1. **无条件工具注册与无损输出**：必须调用单参数 `ctx.tools.register(def)`（禁止传入第 2 参数 `{ when }`，否则 DSH 会将该工具标为条件工具，导致未传入 `ResolvedToolSet` 的独立 `ctx.tools.execute({ calls, signal })` 直接报 `ToolNotFoundError`）；工具必须声明 `output: { schema: {}, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] }`，且 `execute(args, exec)`（第 1 参数为 `args`，第 2 参数为执行上下文 `exec`）直接返回普通无损 JSON 对象，并通过会话回退辅助函数兼容独立调用与真实 `runTask` 会话状态；
   2. **`AgentLoop` 与 `ctx.agents.setFactory` 互斥不变量**：DSH 原生 `AgentLoop` 内部自身调用 `ctx.agents.setFactory(...)` 且宿主仅允许唯一工厂，因此 `replaces: ["@deepseek-ai/dsh-agent-loop"]` 的编排插件必须在“直接挂载原生 `AgentLoop` + 注册工具/事件钩子”与“完全不挂载 `AgentLoop`、自行实现完整会话驱动 `setFactory`”之间二选一，`lintGeneratedPluginHostContract` 在静态预检与修复阶段直接拦截两者混用及 `{ when }` 条件注册。
-- **冻结前分级预检**：草稿落盘前自动执行 [precheckGeneratedPlugin](../../cli/commands/create/paper2plugin/index.ts#L196)，按 `PluginPrecheckError.fatal` 分级：
-  1. **致命（最多重试 3 次，仍失败则该角色不生成）**：`validateGeneratedPluginImports` 拦截非 `node:*` 静态导入与裸 `import('...')`（放行 `ctx.loader.import(...)`）；`lintGeneratedPluginHostContract` 拦截未声明 `replaces` 的 `sandboxPolicy` / `setFactory` 接管、`AgentLoop` + `setFactory` 同用冲突及 `ctx.tools.register(..., { when })` 条件注册；
-  2. **可修复（重试 1 次后保留进草稿）**：`tests.mjs` 断言或宿主调用细节问题记入 `precheckWarning`，保留草稿交由 `create build --repair` 在 `plugin-verification` 阶段联动修复。
+- **冻结前分级预检**　四维机制、指定单个角色和自动选型都调用 [插件生成](../../cli/commands/create/entry-add-paper.ts) 与 [预检](../../cli/commands/create/paper2plugin/index.ts)。每个目标含首次生成最多尝试 5 次。
+  1. **拒绝本次实现**　无法解析、导入未获允许的模块、接管未声明替换的宿主服务或有其他致命冲突时，CLI 把原因交回 DSH。无可保留的版本时，记录该目标的缺口，其他目标继续。
+  2. **保留可修复的草稿**　自测等仍有非致命问题时，保存最接近通过的版本，留在 `candidate`。CLI 在草稿摘要或目标的 `precheckWarning` 中记录原因。自动选型和机制路线都可在 `outcomes` 中查到这条警告。新组件的 `paper.json` 不写入本机预检日志。`create build --repair` 依据独立验收结果修复，已冻结的检查脚本在本轮只读。
 
 <a id="prompt-5"></a>
 
 ### 提示词 5：独立 `checks.mjs` 生成（`create checks`）
 
 [checks-gen.ts](../../cli/commands/create/paper2plugin/checks-gen.ts#L138) 同时覆盖 `skill` 与 `dsh-plugin` 草稿：
-- **`skill` 草稿**：零模型调用生成确定性 `checks.mjs`，在真实 DSH Profile 中断言 `await ctx.skills.list({})` 与 `await ctx.skills.get(name, {})` 可发现并加载该 Skill，且 `integrationCheck` 通过 `runTask` 完成真实回合；
-- **`dsh-plugin` 草稿**：通过 `sliceHeadAndTail(index, 48000)` 同时保留大文件顶部导出与底部 `apply(ctx)` / `ctx.tools.register` 定义，统一采用支持顶层 `ContentBlock[]` 数组（来自 `tool/result` `message.content`）的 `unwrap(raw)` 模板，区分宿主级异常 `isRejected: true` 与业务级 `{ ok: false }` 返回，校验多角色分支全覆盖、`lintChecksHostApi` 静态规则（拦截不存在的 `.session.events(`、未注入的 `ctx.reflect.get('sandboxPolicy') === undefined` 与不完整 `unwrap`）及子进程 `node --check` 语法检查，实际导出在 DSH 验收时核实，最多重试 3 次。若修复或 10 轮 `exhausted` 阶段识别出检查自身存在争议（`checksDisputes`），支持 `--previous OLD --feedback DEFECT` 审阅修订。
+- **`skill` 草稿**　CLI 生成固定的检查模板。DSH 宿主用 `ctx.skills.list` 和 `ctx.skills.get` 检查可见性和正文摘要，并用 `runTask` 测试加载。要验证任务执行，另用[固定用例](./logic/termination-analysis/fixed-cases.md)，由 DSH 推导预期并在独立会话中运行。
+- **`dsh-plugin` 草稿**　DSH 负责生成和修订独立脚本。CLI 通过 `sliceHeadAndTail(index, 48000)` 同时保留大文件顶部导出与底部 `apply(ctx)` / `ctx.tools.register` 定义，统一采用支持顶层 `ContentBlock[]` 数组（来自 `tool/result` `message.content`）的 `unwrap(raw)` 模板，区分宿主级异常 `isRejected: true` 与业务级 `{ ok: false }` 返回，校验多角色分支全覆盖、`lintChecksHostApi` 静态规则（拦截不存在的 `.session.events(`、未注入的 `ctx.reflect.get('sandboxPolicy') === undefined` 与不完整 `unwrap`）及子进程 `node --check` 语法检查，实际导出在 DSH 验收时核实，最多重试 3 次。若修复或 10 轮 `exhausted` 阶段识别出检查自身存在争议（`checksDisputes`），支持 `--previous OLD --feedback DEFECT` 审阅修订。
 
 <a id="prompt-6"></a>
 
@@ -222,9 +254,11 @@ flowchart TD
 
 ## 5. 统一三阶段 `Install & Verify` 流水线（安装与准入共用底座）
 
+复验依赖已恢复的 Skill 时，按 [安装测试说明](../install/README.md#生成的-skill-怎样核对) 核对原脚本、实际安装版本与宿主可见的工具。每个依赖只计一次，新合装记录留在消费方的验收证据中。
+
 [安装测试和恢复路径](../install/README.md)按整轮验收结果分组。E01 无制品或复用入口，跳过安装。已有组件，仍待审阅或首次验收时 `endpoint=null`。本轮停下且零通过为 E02，已有通过项且仍缺功能或组件为 E03，只有 `ready=true` 为 E04。单独安装沿用入口级回执。
 
-为消除日常安装、新生成组件准入、单组件三阶段复查与本地双层回执循环修复之间的命令割裂及重复拼装逻辑，仓库在 CLI 层将用户侧入口统一收敛至 **`sagemed-cli install`**（含直接安装、`--checks FILE` Stage 3 校验、`install verify` 与 `install repair` / `--repair`），并在底层引擎 [install-execution.ts](../../cli/core/installer/engine/install-execution.ts) 中收敛为**统一三阶段 `Install & Verify` 流水线（`runStagedInstallAndVerify`）**：
+生成入口和目录入口都走 `sagemed-cli install` 的安装、启动和适用的独立检查。`create build` 负责关联审阅版本和汇总结果。缺少必需依赖时，先查 `pendingRootDependencies`，上游通过后再按原绑定重验。`user/added` 复验保留原来源和验收条件，不接受 `--install-only` 或临时更换入口。
 
 | 阶段 | 阶段标识 | 执行内容与安全不变量 | 各组件形态覆盖 |
 |---|---|---|---|

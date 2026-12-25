@@ -13,7 +13,8 @@ import {
   entryQaIdentity,
   loadEntryQaPolicy,
   parseEntryQaPolicy,
-  type EntryQaRecord,
+  entryQaOutcome,
+  entryQaRecord,
 } from '../../core/catalog/entry-qa-policy.js'
 import {
   defaultUserInstallOverridesPath,
@@ -46,17 +47,10 @@ async function syncOfficialSubcommand(args: string[]): Promise<void> {
   const overrides = await loadUserInstallOverrides(overridesPath)
   const row = matchingUserInstallOverride(overrides, officialEntry)
   assert(row && row.trust === 'formal' && row.qa, `no verified formal user override found for ${entryId}`)
-  const fullStartupOk = row.qa.status === 'installed'
-    && row.qa.verificationMode === 'startup'
-    && ['passed', 'not-applicable'].includes(row.qa.installation)
-    && ['passed', 'not-applicable'].includes(row.qa.startup)
-  const credentialGatedOk = row.qa.status === 'installed'
-    && ['installation', 'startup'].includes(row.qa.verificationMode)
-    && row.qa.installation === 'passed'
-    && row.qa.startup === 'requires-credentials'
-    && (officialEntry.install?.requiredEnvRefs?.length ?? 0) > 0
+  const outcome = entryQaOutcome(row.qa)
   assert(
-    (fullStartupOk || credentialGatedOk) && row.qa.receiptSha256 !== undefined,
+    (outcome === 'verified' || (outcome === 'requires-credentials' && (officialEntry.install?.requiredEnvRefs?.length ?? 0) > 0))
+      && row.qa.receiptSha256 !== undefined,
     'sync-official requires passing startup verification (or verified installation with requires-credentials and required_env_refs) plus a real receiptSha256',
   )
 
@@ -64,16 +58,7 @@ async function syncOfficialSubcommand(args: string[]): Promise<void> {
   const qaPolicyPath = resolve(PACKAGE_ROOT, REPO_PATHS.qaPolicy)
   const currentPolicy = await loadEntryQaPolicy(PACKAGE_ROOT)
   const previous = currentPolicy.records[identity] ?? null
-  const nextRecord: EntryQaRecord = {
-    stableId: previous?.stableId ?? `entry:${identity.slice(0, 24)}`,
-    status: row.qa.status,
-    observedAt: row.qa.observedAt,
-    verificationMode: row.qa.verificationMode,
-    installation: row.qa.installation,
-    startup: row.qa.startup,
-    evidenceSha256: row.qa.receiptSha256,
-    eligible: true,
-  }
+  const nextRecord = entryQaRecord(identity, {...row.qa, evidenceSha256: row.qa.receiptSha256}, previous?.stableId)
 
   if (apply) {
     await assertIntakePath(qaPolicyPath)

@@ -25,7 +25,8 @@ flowchart TB
     Plan["根据 items 和 functionIds 取得需求<br/>按依赖顺序处理新建项"] --> Work["生成当前目标<br/>写入 requiredResources"]
     Plan --> Blocked["缺必需组件或调用入口<br/>暂停该项，记录原因"]
     Work --> CLI["CLI<br/>核对固定命令或 Python 源码清单"]
-    Work --> Skill["Skill<br/>核对每步的调用条件与工具绑定"]
+    Work --> Skill["Skill<br/>按实际操作给足输入材料<br/>替换一处输入构造边界例<br/>无工具绑定时预判核心结果能否区分<br/>核对每步的调用条件与工具绑定"]
+    Skill -.->|首次缺口，复核公开输入、原文和分工| Skill
     Work --> Plugin["DSH Plugin<br/>检查接口，运行自测"]
     CLI --> Record["对照完成条件预检"]
     Skill --> Record

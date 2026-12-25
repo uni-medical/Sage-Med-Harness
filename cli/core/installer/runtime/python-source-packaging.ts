@@ -1,5 +1,71 @@
 // LOCKED: false
 import { createHash } from 'node:crypto'
+import type { InstallPlan } from '../engine/types.js'
+import type { run } from '../../shared/process.js'
+
+// Read only the pinned TOML with the interpreter already selected for this
+// provider. Never invoke the build backend to decide whether to adapt it.
+const CHECK_NAMED_CONTACT = String.raw`
+import hashlib, pathlib, sys, tomllib
+path, expected, offset, size, binary = sys.argv[1:]
+data = pathlib.Path(path).read_bytes()
+if hashlib.sha256(data).hexdigest() != expected:
+    sys.exit(1)
+start = int(offset)
+original = tomllib.loads(data.decode("utf-8"))
+adapted = tomllib.loads((data[:start] + data[start+int(size):]).decode("utf-8"))
+build = original.get("build-system", {})
+project = original.get("project", {})
+if (build.get("build-backend") != "setuptools.build_meta" or "backend-path" in build
+        or "dynamic" in project or not isinstance(project.get("scripts", {}).get(binary), str)):
+    sys.exit(1)
+invalid = []
+for key in ("authors", "maintainers"):
+    for i, person in enumerate(project.get(key, [])):
+        if "email" not in person:
+            continue
+        if not isinstance(person["email"], str):
+            sys.exit(1)
+        if "@" not in person["email"]:
+            if set(person) != {"name", "email"} or not person["name"].strip():
+                sys.exit(1)
+            invalid.append((key, i))
+if len(invalid) != 1:
+    sys.exit(1)
+key, i = invalid[0]
+del project[key][i]["email"]
+if original == adapted:
+    sys.stdout.write(f"project.{key}[{i}].email")
+`
+
+// A named PEP 621 contact can retain its full attribution without an
+// unusable email. Never guess an address or rewrite the upstream checkout.
+export async function checkedCliContactOmission(
+  plan: InstallPlan, manifest: string, component: { work: string; sourceManifest: string; manifestSha256: string },
+  python: string, runner: typeof run, env: NodeJS.ProcessEnv,
+): Promise<{ manifest: string; field: string; originalSha256: string; adaptedSha256: string } | undefined> {
+  const { bin, sourceEvidence, sourceManifest, providerKind, sourceBuildPolicy, localUnits } = plan.details
+  if (plan.type !== 'cli' || providerKind !== 'github-pypi' || plan.verification !== 'provider-metadata'
+    || !plan.requiresAllowUnreviewed || !/^[0-9a-f]{40}$/.test(plan.revision ?? '') || !bin
+    || sourceBuildPolicy !== undefined || localUnits?.length || sourceManifest !== component.sourceManifest
+    || !/(?:^|\/)pyproject\.toml$/.test(sourceManifest) || manifest.length > 256 * 1024) return
+  // Only a single literal assignment. Ignore escapes, multi-line strings
+  // and all address-like values, even if a particular backend rejects them.
+  const fields = [...manifest.matchAll(/,[ \t]*email[ \t]*=[ \t]*(?:"[^"\\@\r\n]{0,320}"|'[^'\\@\r\n]{0,320}')(?=[ \t]*\})/g)]
+  if (fields.length !== 1) return
+  const digest = (content: string) => createHash('sha256').update(content).digest('hex')
+  const original = digest(manifest)
+  if (sourceEvidence?.[sourceManifest] !== original || component.manifestSha256 !== 'sha256:' + original) return
+  const match = fields[0]!
+  const prefix = manifest.slice(0, match.index)
+  const adapted = prefix + manifest.slice(match.index! + match[0].length)
+  const verdict = await runner([python, '-I', '-S', '-B', '-c', CHECK_NAMED_CONTACT, 'pyproject.toml',
+    original, String(Buffer.byteLength(prefix)), String(Buffer.byteLength(match[0])), bin],
+  { cwd: component.work, env, timeoutMs: 10_000, maxOutputBytes: 4096 })
+  if (verdict.exitCode !== 0 || verdict.limitError || verdict.stderr !== ''
+    || !/^project\.(?:authors|maintainers)\[\d{1,5}\]\.email$/.test(verdict.stdout)) return
+  return { manifest: adapted, field: verdict.stdout, originalSha256: component.manifestSha256, adaptedSha256: 'sha256:' + digest(adapted) }
+}
 
 interface ReviewedSourcePackaging {
   repository: string

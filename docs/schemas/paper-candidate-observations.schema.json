@@ -1,0 +1,623 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/paper-candidate-observations.schema.json",
+  "title": "Local observations for unverified paper components",
+  "description": "The observations explain pending work. They cannot select executable files, supply credentials, change a frozen input, or assign QA eligibility.",
+  "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "scope", "entries"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "scope": {"const": "local-verification"},
+    "entries": {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "modules": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/module"}},
+    "module": {"type": "string", "maxLength": 240, "pattern": "^[a-zA-Z_]\\w*(?:\\.[a-zA-Z_]\\w*)*$"},
+    "source": {"type": "string", "maxLength": 400, "pattern": "^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\\.py(?:#L[0-9]+| \\((?:relative import|repository tree unavailable)\\))?$"},
+    "resources": {
+      "type": "array",
+      "description": "Named runtime inputs. Values stay local. Each configRef is unique per component.",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "name",
+          "required",
+          "configRef"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "model",
+              "dataset",
+              "knowledge-base",
+              "service",
+              "software"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._+()-]{0,119}$"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "configRef": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{1,127}$"
+          }
+        }
+      }
+    },
+    "environmentGuard": {
+      "description": "Literal service configuration reads checked by the fixed source at the reported exception. No environment values, access grants or overrides of previous reports.",
+      "type":"object","additionalProperties":false,
+      "required":["location","sourceSha256","repositoryRevision","error","anyOf","bindings"],
+      "properties":{
+        "related":{
+          "description":"Other service guards on the same static top-level import paths. These were not observed failing and confer no grants.",
+          "type":"array","minItems":1,"maxItems":4,"uniqueItems":true,"items":{
+            "type":"object","additionalProperties":false,"required":["location","sourceSha256","error","anyOf","bindings"],
+            "properties":{
+              "location":{"$ref":"#/$defs/environmentGuard/properties/location"},
+              "sourceSha256":{"$ref":"#/$defs/hash"},
+              "error":{"$ref":"#/$defs/environmentGuard/properties/error"},
+              "anyOf":{"type":"boolean"},
+              "bindings":{"$ref":"#/$defs/environmentGuard/properties/bindings"}
+            },
+            "if":{"properties":{"anyOf":{"const":true}}},
+            "then":{"properties":{"bindings":{"type":"array","minItems":2,"maxItems":2}}}
+          }
+        },
+        "repositoryRevision":{"type":"string","pattern":"^[a-f0-9]{40}$"},
+        "sourceSha256":{"$ref":"#/$defs/hash"},
+        "location":{"type":"string","maxLength":400,"pattern":"^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\\.py#L[1-9][0-9]{0,8}$"},
+        "error":{"enum":["RuntimeError","ValueError"]},
+        "anyOf":{"type":"boolean"},
+        "bindings":{"type":"array","minItems":1,"maxItems":8,"uniqueItems":true,"items":{
+          "type":"object","additionalProperties":false,"required":["configRef","line"],
+          "properties":{
+            "configRef":{"type":"string","pattern":"^(?:[A-Z][A-Z0-9_]{0,39}_)?(?:API_KEY|AD_TOKEN|ACCESS_TOKEN|API_TOKEN|ENDPOINT|BASE_URL|API_VERSION)$"},
+            "line":{"type":"integer","minimum":1,"maximum":999999999}
+          }
+        }}
+      },
+      "if":{"properties":{"anyOf":{"const":true}}},
+      "then":{"properties":{"bindings":{"type":"array","minItems":2,"maxItems":2}}}
+    },
+    "inputBinding": {
+      "description": "Source evidence for a FileNotFoundError at a file reader. Never includes a path value or grants a file.",
+      "type": "object", "additionalProperties": false,
+      "required": ["repositoryRevision","location","sourceSha256","reader"],
+      "properties": {
+        "repositoryRevision": {"type":"string","pattern":"^[a-f0-9]{40}$"},
+        "sourceSha256": {"$ref":"#/$defs/hash"},
+        "location": {"type":"string","maxLength":400,"pattern":"^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\\.py#L[1-9][0-9]{0,8}$"},
+        "reader": {"enum":["open","pandas.read_csv","pandas.read_excel","pandas.read_json","pandas.read_parquet","relative-python"]},
+        "argumentLines": {
+          "description":"Consecutive calls using the same syntax and a relative Python file argument. Only the first location appears in the failure report. No path, code, loader identity or permission is inferred.",
+          "type":"array","minItems":1,"maxItems":32,"uniqueItems":true,
+          "items":{"type":"integer","minimum":1,"maximum":999999999}
+        },
+        "declaration": {
+          "type":"object", "additionalProperties":false, "required":["symbol","path","sha256","line"],
+          "properties": {
+            "symbol":{"type":"string","maxLength":80,"pattern":"^(?!.*[A-Za-z0-9]{32})[A-Za-z_]\\w*$"},
+            "path":{"type":"string","maxLength":400,"pattern":"^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\\.py$"},
+            "sha256":{"$ref":"#/$defs/hash"},
+            "line":{"type":"integer","minimum":1,"maximum":999999999}
+          }
+        }
+      },
+      "if":{"properties":{"reader":{"const":"relative-python"}}},
+      "then":{"required":["argumentLines"],"not":{"required":["declaration"]}},
+      "else":{"not":{"required":["argumentLines"]}}
+    },
+    "importSites": {
+      "description": "One literal absolute import per matching missing module in the reviewed project. This observation does not identify a distribution or establish which code path ran.",
+      "type": "object", "additionalProperties": false, "required": ["repositoryRevision","sites"],
+      "properties": {
+        "repositoryRevision": {"type":"string","pattern":"^[a-f0-9]{40}$"},
+        "sites": {"type":"array","minItems":1,"maxItems":32,"uniqueItems":true,"items":{
+          "type":"object","additionalProperties":false,"required":["module","imported","location","direct","sourceSha256"],
+          "properties":{
+            "module":{"$ref":"#/$defs/module"}, "imported":{"$ref":"#/$defs/module"},
+            "members":{
+              "description":"All literal names in the selected absolute from-import, before local aliasing. Omitted for wildcard or unreportable imports. Only a source observation, with no values, permissions or package assignments.",
+              "type":"array","minItems":1,"maxItems":16,"uniqueItems":true,
+              "items":{"type":"string","maxLength":80,"pattern":"^(?!__)(?!.*[A-Za-z0-9]{32})(?!.*[0-9]{7})[a-zA-Z_]\\w*$","not":{"pattern":"^(?:[Ss][Kk]_|[Hh][Ff]_|[Gg][Hh][PpOoUuSsRr]_|[Gg][Ii][Tt][Hh][Uu][Bb]_[Pp][Aa][Tt]_|[Aa][Kk][Ii][Aa]|[Pp][Rr][Oo][Tt][Oo][Tt][Yy][Pp][Ee]$|[Cc][Oo][Nn][Ss][Tt][Rr][Uu][Cc][Tt][Oo][Rr]$)"}}
+            },
+            "direct":{"type":"boolean"}, "sourceSha256":{"$ref":"#/$defs/hash"},
+            "pretrainedLine":{"type":"integer","minimum":2,"maximum":999999999,"description":"Line of a from_pretrained call on this top-level import in the same pinned source. No loader arguments, asset IDs, or permissions are inferred."},
+            "location":{"type":"string","allOf":[{"$ref":"#/$defs/source"}],"pattern":"#L[1-9][0-9]{0,8}$"}
+          },
+          "if":{"required":["pretrainedLine"]},"then":{"properties":{"direct":{"const":true}}}
+        }}
+      }
+    },
+    "importBinding": {
+      "description": "Static evidence for a runtime ImportError, tied to a unique provider file in the reviewed project. A declaration does not prove runtime availability. An unseen name does not rule out dynamic exports.",
+      "type": "object", "additionalProperties": false,
+      "required": ["repositoryRevision","location","sourceSha256","provider","binding"],
+      "properties": {
+        "repositoryRevision": {"type":"string","pattern":"^[a-f0-9]{40}$"},
+        "sourceSha256": {"$ref":"#/$defs/hash"},
+        "location": {"type":"string","maxLength":400,"pattern":"^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\\.py#L[1-9][0-9]{0,8}$"},
+        "provider": {
+          "type": "object", "additionalProperties": false, "required": ["path","sha256"],
+          "properties": {
+            "path": {"type":"string","maxLength":240,"pattern":"^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z_]\\w*\\.py$"},
+            "sha256": {"$ref":"#/$defs/hash"}
+          }
+        },
+        "binding": {"enum":["declared","indirect","unseen"]}
+      }
+    },
+    "pathSetting": {
+      "description": "A public setting name read by the pinned source on a failing path expression. The read and the exception may occur on separate lines. Never a value, an environment grant or a successful check.",
+      "type": "object", "additionalProperties": false,
+      "required": ["repositoryRevision", "sourceSha256", "location", "configRef", "line"],
+      "properties": {
+        "repositoryRevision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "sourceSha256": {"$ref": "#/$defs/hash"},
+        "treeSha256": {"$ref": "#/$defs/hash"},
+        "importedSource": {
+          "type": "object", "additionalProperties": false, "required": ["path","sha256"],
+          "properties": {
+            "path": {"type":"string", "maxLength": 320, "pattern": "^(?:[a-zA-Z_]\\w*/)+[a-zA-Z_]\\w*\\.py$"},
+            "sha256": {"$ref": "#/$defs/hash"}
+          }
+        },
+        "location": {"type": "string", "maxLength": 400, "pattern": "^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\\.py#L[1-9][0-9]{0,8}$"},
+        "configRef": {"type": "string", "pattern": "^(?!(?:PYTHON|NODE_|GIT_|DSH_|SAGEMED_|PIP_|UV_|LD_|DYLD_|SSH_))(?!.*(?:SECRET|PASSWORD|TOKEN|API_KEY|[A-Z0-9]{25}))[A-Z][A-Z_0-9]{0,62}_(DIR|PATH|ROOT|HOME)$"},
+        "line": {"type": "integer", "minimum": 1, "maximum": 999999999}
+      }
+    },
+    "configRead": {
+      "description": "Static literal fields downstream of a failed open. No values, grant, inferred required flags or path to mount.",
+      "type": "object", "additionalProperties": false,
+      "required": ["repositoryRevision","sourceSha256","location","origin","fields"],
+      "properties": {
+        "repositoryRevision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "sourceSha256": {"$ref": "#/$defs/hash"},
+        "location": {"$ref": "#/$defs/pythonLine"},
+        "origin": {"enum": ["working-directory","module-directory"]},
+        "fields": {
+          "type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["key","location","sourceSha256"],
+            "properties": {
+              "key": {"type": "string", "maxLength": 327, "pattern": "^(?!(?:.*\\.)?(?:[sS][kK]_|[hH][fF]_|[gG][hH][pPoOuUsSrR]_|github_pat_|__|prototype\\b|constructor\\b))(?!.*(?:[0-9]{7}|[a-zA-Z0-9]{25}))[_a-zA-Z]\\w{0,39}(?:\\.[_a-zA-Z]\\w{0,39}){0,7}$"},
+              "location": {"$ref": "#/$defs/pythonLine"},
+              "sourceSha256": {"$ref": "#/$defs/hash"}
+            }
+          }
+        }
+      }
+    },
+    "pythonLine": {"type": "string", "maxLength": 400, "pattern": "^(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\\.py#L[1-9][0-9]{0,8}$"},
+    "modelLoad": {
+      "description": "Static observation at attempt.location in reviewed Python source. No authorization to fetch assets or enable remote code.",
+      "type": "object", "additionalProperties": false,
+      "required": ["repositoryRevision", "sourceSha256", "loader"],
+      "dependentRequired": {"revision": ["literal"], "importedSource": ["literal"]},
+      "properties": {
+        "repositoryRevision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "sourceSha256": {"$ref": "#/$defs/hash"},
+        "loader": {"enum": ["transformers.from_pretrained", "sentence_transformers.SentenceTransformer", "sentence_transformers.CrossEncoder"]},
+        "importedSource": {
+          "description": "Source of an unambiguous imported literal in the same pinned project, never a local cache path.",
+          "type": "object", "additionalProperties": false, "required": ["path","sha256","line"],
+          "properties": {
+            "path": {"type": "string", "maxLength": 320, "pattern": "^(?:[a-zA-Z_]\\w*/)*[a-zA-Z_]\\w*\\.py$"},
+            "sha256": {"$ref": "#/$defs/hash"},
+            "line": {"type": "integer", "minimum": 1, "maximum": 999999999}
+          }
+        },
+        "literal": {"type": "string", "pattern": "^(?!.*(?:\\.\\.|--|\\./|\\.$))(?:[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}/)?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"},
+        "revision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "reviewCode": {"const": true}
+      }
+    },
+    "precheckGap": {
+      "type":"object","additionalProperties":false,
+      "required":["kind","sourceRef","start","end","quoteSha256","gapDraftId"],
+      "properties":{
+        "kind":{"enum":["missingRule","missingExecution"]},
+        "sourceRef":{"type":"string","pattern":"^(?:paper|repo):[1-9][0-9]{0,7}$"},
+        "start":{"type":"integer","minimum":0},"end":{"type":"integer","minimum":6},
+        "quoteSha256":{"$ref":"#/$defs/hash"},
+        "gapDraftId":{"type":"string","pattern":"^a-[a-f0-9]{20}$"}
+      }
+    },
+    "resultGap": {
+      "description": "Positions in the ordered output and success requirements before any cases were frozen.",
+      "type":"object","additionalProperties":false,
+      "required":["kind","criteriaSha256","missingResults"],
+      "properties":{
+        "kind":{"enum":["evidence","coverage"]},
+        "criteriaSha256":{"$ref":"#/$defs/hash"},
+        "missingResults":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"integer","minimum":1}}
+      }
+    },
+    "pluginRepair": {
+      "description": "Verified stopping reason and counters on the selected repair report. These observations do not grant an extra attempt.",
+      "type": "object", "additionalProperties": false,
+      "required": ["reportSha256","checksSha256","reason","actualRechecks","maxRounds","proposalAttempts","pendingProposals"],
+      "properties": {
+        "reportSha256": {"$ref": "#/$defs/hash"},
+        "checksSha256": {"$ref": "#/$defs/hash"},
+        "reason": {"enum": ["round-limit","no-progress","checks-disputed","review-required","interrupted","error"]},
+        "actualRechecks": {"type": "integer","minimum": 0,"maximum": 10},
+        "maxRounds": {"type": "integer","minimum": 1,"maximum": 10},
+        "proposalAttempts": {"type": "integer","minimum": 0,"maximum": 60},
+        "pendingProposals": {"type": "integer","minimum": 0,"maximum": 6}
+      }
+    },
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["paperNumber", "entryId", "targetId", "type", "version", "reviewDigest", "basisReportSha256", "reasonCode", "nextAction"],
+      "if": {"properties": {"nextAction": {"const": "recheck-caller"}}},
+      "then": {
+        "required": ["recoveredDependencies"],
+        "properties": {
+          "reasonCode": {"const": "dependency"}, "basisReportSha256": {"type": "null"},
+          "pendingDependencies": false, "pendingRootDependencies": false, "missingResourceRefs": false,
+          "missingFiles": false, "missingTools": false, "precheckGap": false, "attempt": false, "rescan": false
+        }
+      },
+      "else": {"properties": {"recoveredDependencies": false}},
+      "dependentSchemas": {
+        "precheckGap": {
+          "properties":{
+            "type":{"const":"skill"},"basisReportSha256":{"type":"null"},"reasonCode":{"enum":["unverified","runtime-resource","tool-visibility"]},
+            "resultGap":false,"cases":false
+          },
+          "if":{"properties":{"precheckGap":{"type":"object","properties":{"kind":{"const":"missingRule"}}}}},
+          "then":{"properties":{"nextAction":{"enum":["review-evidence","configure-resource","verify-profile"]}}},
+          "else":{"properties":{"nextAction":{"enum":["review-entrypoint","configure-resource","verify-profile"]}}}
+        },
+        "resultGap": {
+          "properties":{
+            "type":{"const":"skill"},"basisReportSha256":{"type":"null"},"reasonCode":{"enum":["oracle-unclear","runtime-resource","tool-visibility"]},
+            "precheckGap":false,"cases":false
+          },
+          "if":{"properties":{"resultGap":{"type":"object","properties":{"kind":{"const":"evidence"}}}}},
+          "then":{"properties":{"nextAction":{"enum":["review-evidence","configure-resource","verify-profile"]}}},
+          "else":{"properties":{"nextAction":{"enum":["review-coverage","configure-resource","verify-profile"]}}}
+        },
+        "sourceRestriction": {
+          "properties": {
+            "type": {"const": "cli"},
+            "nextAction": {"const": "review-source"}
+          }
+        },
+        "pluginRepair": {
+          "properties": {
+            "type": {"const": "dsh-plugin"},
+            "basisReportSha256": {"$ref": "#/$defs/hash"}
+          }
+        },
+        "lockSearch": {
+          "required": ["attempt","basisReportSha256"],
+          "properties": {
+            "type": {"const":"cli"},
+            "basisReportSha256": {"$ref":"#/$defs/hash"},
+            "attempt": {"type":"object","required":["missingImports"],"properties":{"status":false}}
+          }
+        },
+        "importSites": {
+          "required": ["attempt","basisReportSha256"],
+          "properties": {
+            "type": {"const":"cli"},
+            "basisReportSha256": {"$ref":"#/$defs/hash"},
+            "attempt": {"type":"object","required":["missingImports"],"properties":{"status":false}}
+          }
+        },
+        "importBinding": {
+          "required": ["attempt","basisReportSha256"],
+          "properties": {
+            "type": {"const":"cli"},
+            "basisReportSha256": {"$ref":"#/$defs/hash"},
+            "attempt": {
+              "type": "object", "required": ["location","startupError","failedImport","sourceReview"],
+              "properties": {"startupError":{"const":"ImportError"},"failedImport":{"type":"object","properties":{"access":false}}}
+            }
+          }
+        },
+        "pathSetting": {
+          "required": ["attempt","basisReportSha256"],
+          "properties": {
+            "type": {"const": "cli"},
+            "basisReportSha256": {"$ref": "#/$defs/hash"},
+            "attempt": {
+              "type": "object",
+              "required": ["startupCondition","startupError"],
+              "properties": {"startupCondition": {"const": "unset-path"}, "startupError": {"const": "TypeError"}}
+            }
+          },
+          "if": {"properties": {"attempt": {"type": "object", "required": ["location"]}}},
+          "then": {"properties": {"pathSetting": {"type": "object", "properties": {"treeSha256": false}}}},
+          "else": {"properties": {"pathSetting": {"type": "object", "required": ["treeSha256"]}}}
+        },
+        "environmentGuard":{
+          "required":["attempt"],
+          "properties":{
+            "type":{"const":"cli"},
+            "attempt":{"type":"object","required":["location","startupError"],
+              "properties":{"startupError":{"enum":["RuntimeError","ValueError"]}}}
+          }
+        },
+        "inputBinding": {
+          "required": ["attempt"],
+          "if":{"properties":{"inputBinding":{"type":"object","properties":{"reader":{"const":"relative-python"}}}}},
+          "else":{"properties":{"attempt":{"type":"object","required":["startupCondition"]}}},
+          "properties": {
+            "type": {"const":"cli"},
+            "attempt": {
+              "type":"object","required":["location","startupError"],
+              "properties":{"location":{"$ref":"#/$defs/source"},"startupCondition":{"const":"input-file"},"startupError":{"const":"FileNotFoundError"}}
+            }
+          }
+        },
+        "configRead": {
+          "required": ["attempt","basisReportSha256"],
+          "properties": {
+            "type": {"const":"cli"},
+            "attempt": {
+              "type": "object", "required": ["location","startupFile","startupError"],
+              "properties": {
+                "location": {"$ref": "#/$defs/pythonLine"},
+                "startupFile": {"type":"string","pattern":"(?:^|/)(?:[a-zA-Z][a-zA-Z0-9_]{0,79}_)?(?:config|settings)\\.json$"},
+                "startupError": {"const":"FileNotFoundError"}
+              }
+            }
+          }
+        },
+        "modelLoad": {
+          "required": ["attempt"],
+          "properties": {
+            "type": {"const": "cli"},
+            "attempt": {
+              "type": "object",
+              "required": ["location"],
+              "properties": {"location": {"$ref": "#/$defs/source"}, "startupCondition": {"enum": ["model-assets","offline-connection"]}}
+            }
+          }
+        }
+      },
+      "properties": {
+        "paperNumber": {"type": "integer", "minimum": 0},
+        "entryId": {"type": "string", "pattern": "^(?:cli|skill|dsh-plugin):user/added/[a-f0-9]{24}$"},
+        "targetId": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"},
+        "type": {"enum": ["cli", "skill", "dsh-plugin"]},
+        "version": {"$ref": "#/$defs/hash"},
+        "qaIdentity": {"$ref": "#/$defs/hash"},
+        "preconditionSha256": {"$ref": "#/$defs/hash"},
+        "reviewDigest": {"$ref": "#/$defs/hash"},
+        "basisReportSha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+        "reasonCode": {"enum": ["runtime-resource", "source-files", "source-root", "startup-config", "python-api", "python-modules", "python-startup", "python-packaging", "tool-visibility", "dependency", "assertion-mismatch", "same-assertions", "oracle-unclear", "check-preparation", "plugin-verification", "independent-behavior", "independent-integration", "unverified"]},
+        "nextAction": {"enum": ["configure-resource", "review-source", "review-rescan", "review-entrypoint", "review-configuration", "review-import", "review-lock", "review-startup", "review-constraints", "review-platform", "verify-profile", "verify-upstream", "recheck-caller", "review-cases", "review-load", "review-coverage", "review-evidence", "review-inputs", "review-calculation", "review-checks", "review-skill", "prepare-checks", "review-plugin", "review-behavior", "review-integration", "review-report"]},
+        "recoveredDependencies": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^(?:cli|skill|dsh-plugin):user/added/[a-f0-9]{24}$"}},
+        "sourceRestriction": {
+          "description": "Current source preflight for the reviewed Python closure. File digests only. The original reasonCode and QA status are unchanged.",
+          "type": "object", "additionalProperties": false,
+          "required": ["reason", "repositoryRevision", "sourceSha256"],
+          "properties": {
+            "reason": {"const": "possible-embedded-credential"},
+            "repositoryRevision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+            "sourceSha256": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/hash"}}
+          }
+        },
+        "pendingDependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^(?:mcp|cli|skill|dsh-plugin):[\\w@./:+-]{1,256}$"}},
+        "pendingRootDependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^(?:mcp|cli|skill|dsh-plugin):[\\w@./:+-]{1,256}$"}},
+        "missingFiles": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/source"}},
+        "missingTools": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[\\w.-]{1,512}$"}},
+        "requiredResources": {"$ref": "#/$defs/resources"},
+        "missingResourceRefs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,127}$"}},
+        "attempt": {"$ref": "#/$defs/attempt"},
+        "modelLoad": {"$ref": "#/$defs/modelLoad"},
+        "configRead": {"$ref": "#/$defs/configRead"},
+        "precheckGap": {"$ref":"#/$defs/precheckGap"},
+        "resultGap": {"$ref":"#/$defs/resultGap"},
+        "lockSearch": {"$ref": "#/$defs/lockSearch"},
+        "inputBinding": {"$ref": "#/$defs/inputBinding"},
+        "environmentGuard":{"$ref":"#/$defs/environmentGuard"},
+        "importSites": {"$ref": "#/$defs/importSites"},
+        "importBinding": {"$ref": "#/$defs/importBinding"},
+        "pathSetting": {"$ref": "#/$defs/pathSetting"},
+        "pluginRepair": {"$ref": "#/$defs/pluginRepair"},
+        "rescan": {"$ref": "#/$defs/rescan"},
+        "cases": {"$ref": "#/$defs/cases"}
+      }
+    },
+    "lockSearch": {
+      "type": "object", "additionalProperties": false,
+      "description": "Last unsuccessful search for reviewed environments tied to the selected missing-import report. Static inspection never approves a lock, changes a pin or counts as an installation.",
+      "required": ["by", "choices"],
+      "properties": {
+        "by": {"enum": ["local", "declined", "rejected", "unavailable"]},
+        "choices": {"type": "integer", "minimum": 0, "maximum": 16},
+        "excluded": {
+          "type": "object", "additionalProperties": false, "required": ["files","platform","modules","versions","metadata"],
+          "properties": {
+            "files": {"$ref": "#/$defs/lockCount"}, "platform": {"$ref": "#/$defs/lockCount"},
+            "modules": {"$ref": "#/$defs/lockCount"}, "versions": {"$ref": "#/$defs/lockCount"},
+            "metadata": {"$ref": "#/$defs/lockCount"}
+          }
+        },
+        "uncoveredModules": {"type": "array", "$ref": "#/$defs/modules", "maxItems": 32},
+        "splitImports": {"const": true},
+        "importCoverage": {
+          "type": "object", "additionalProperties": false, "required": ["total","perChoice"],
+          "properties": {"total": {"type":"integer","minimum":2},"perChoice":{"type":"integer","minimum":0}}
+        },
+        "versionConflicts": {
+          "type":"array", "minItems":1, "maxItems":8, "uniqueItems":true,
+          "items": {
+            "type":"object", "additionalProperties":false, "required":["module","available"],
+            "properties": {
+              "module":{"$ref":"#/$defs/module"},
+              "available":{"type":"array","minItems":1,"maxItems":6,"uniqueItems":true,
+                "items":{"type":"string","pattern":"^[0-9][a-zA-Z0-9.+!_]{0,99}$"}}
+            }
+          }
+        }
+      },
+      "if": {"properties": {"by":{"const":"local"}}},
+      "then": {"required":["excluded"],"properties":{"choices":{"const":0},"importCoverage":false}},
+      "else": {"properties":{"choices":{"type":"integer","minimum":1},"excluded":false,"versionConflicts":false}},
+      "dependentSchemas": {
+        "splitImports":{"properties":{"uncoveredModules":false}},
+        "versionConflicts":{"properties":{"excluded":{"type":"object","properties":{"versions":{"type":"integer","minimum":1}}}}}
+      }
+    },
+    "lockCount": {"type":"integer","minimum":0,"maximum":256},
+    "attempt": {
+      "dependentSchemas": {"startupAnyOf": {"required": ["startupConfigRefs"], "properties": {"startupConfigRefs": {"type": "array", "minItems": 2, "maxItems": 2}}}},
+      "type": "object", "additionalProperties": false, "required": ["reportSha256"],
+      "properties": {
+        "reportSha256": {"$ref": "#/$defs/hash"},
+        "status": {"enum": ["failed", "configure"], "description": "A separate installation attempt requires an archived report. Omitted for the original batch view."},
+        "lockSha256": {"$ref": "#/$defs/hash"},
+        "rechecks": {"type": "integer", "minimum": 0, "maximum": 10},
+        "missingImports": {"$ref": "#/$defs/modules"},
+        "missingDistribution": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$"},
+        "failedImport": {
+          "type": "object", "additionalProperties": false, "required": ["module", "symbol"],
+          "properties": {"access": {"const": "attribute"}, "module": {"$ref": "#/$defs/module"}, "symbol": {"type": "string", "pattern": "^[a-zA-Z_]\\w{0,119}$"}}
+        },
+        "startupError": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z.]{0,80}Error$"},
+        "location": {"$ref": "#/$defs/source"},
+        "sourceReview": {"const": true},
+        "startupFile": {"type": "string", "maxLength": 240, "pattern": "^(?:(?:(?!\\.+/)[a-zA-Z0-9_@.-]+/)*[A-Za-z0-9_][A-Za-z0-9_.-]{0,95}\\.(?:ya?ml|json|toml|ini|cfg)|[A-Za-z_][A-Za-z0-9_.-]{0,95}\\.(?:pt|pth|ckpt|safetensors|onnx))$"},
+        "startupCondition": {"enum": ["input-file", "model-assets", "offline-connection", "output-directory", "read-only-write", "settings-field", "unset-path", "dependency-attribute"], "description": "Condition observed at a reviewed Python source line or from a pinned command's terminal startup exception. unset-path indicates an absent path value. dependency-attribute indicates an import error inside a locked dependency and does not establish a version conflict. These observations supply no environment name or authorization."},
+        "startupAnyOf": {"const": true, "description": "The failed process or the verified source guard identified two alternative configuration references. This is a hint only, never an environment grant."},
+        "startupConfigRefs": {"type": "array", "uniqueItems": true, "minItems": 1, "maxItems": 8, "items": {"type": "string", "pattern": "^(?:[A-Z][A-Z0-9_]{0,39}_)?(?:API_KEY|AD_TOKEN|ACCESS_TOKEN|API_TOKEN|ENDPOINT|BASE_URL|API_VERSION)$"}}
+      }
+    },
+    "rescan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["revision", "remainingMissing", "fileCount"],
+      "properties": {
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "remainingMissing": {"type": "integer", "minimum": 0},
+        "fileCount": {"type": "integer", "minimum": 1},
+        "resolvedImports": {"$ref": "#/$defs/modules"},
+        "newImports": {"$ref": "#/$defs/modules"},
+        "failedCheck": {
+          "description": "A failure of the proposed version, separate from the original installation attempt.",
+          "type": "object", "additionalProperties": false, "required": ["entryId", "version", "attempt"],
+          "properties": {
+            "entryId": {"type": "string", "pattern": "^cli:user/added/[a-f0-9]{24}$"},
+            "version": {"$ref": "#/$defs/hash"},
+            "attempt": {"type": "object", "$ref": "#/$defs/attempt", "required": ["status"], "properties": {"status": {"const": "failed"}}}
+          }
+        },
+        "preview": {"$ref": "#/$defs/preview"},
+        "proposedScript": {"$ref": "#/$defs/proposedScript"}
+      }
+    },
+    "proposedScript": {
+      "description": "An alternate script discovered instead of the original callable. This proposal has not passed verification.",
+      "type": "object", "additionalProperties": false,
+      "required": ["entryId", "version", "name", "reportSha256", "reason"],
+      "properties": {
+        "entryId": {"type": "string", "pattern": "^cli:user/added/[a-f0-9]{24}$"},
+        "version": {"$ref": "#/$defs/hash"},
+        "name": {"type": "string", "pattern": "^py-[a-z0-9-]{1,42}-[a-f0-9]{12}$"},
+        "reportSha256": {"$ref": "#/$defs/hash"},
+        "wheelLockSha256": {"$ref": "#/$defs/hash"},
+        "reason": {"enum": ["unexpected-files", "startup", "missing-dependency"]}
+      }
+    },
+    "preview": {
+      "description": "A separate, re-frozen CLI that passed two installation and startup probes. Never evidence of acceptance for its parent.",
+      "type": "object", "additionalProperties": false,
+      "required": ["entryId", "version", "artifactSha256", "source", "name", "pythonRuntime", "rechecks", "checks"],
+      "properties": {
+        "entryId": {"type": "string", "pattern": "^cli:user/added/[a-f0-9]{24}$"},
+        "version": {"$ref": "#/$defs/hash"},
+        "artifactSha256": {"$ref": "#/$defs/hash"},
+        "source": {"type": "string", "pattern": "^user-cli:[a-f0-9]{24}@[a-f0-9]{64}$"},
+        "name": {"type": "string", "pattern": "^py-[a-z0-9-]{1,42}-[a-f0-9]{12}$"},
+        "pythonRuntime": {"type": "string", "maxLength": 100, "pattern": "^3\\.[0-9]+\\.[0-9]+-[a-zA-Z0-9_.-]+$"},
+        "wheelLockSha256": {"$ref": "#/$defs/hash"},
+        "rechecks": {"type": "integer", "minimum": 0, "maximum": 10},
+        "systemPackages": {
+          "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["package", "version", "architecture", "platform", "sha256"],
+            "properties": {
+              "package": {"type": "string", "pattern": "^[a-z][a-z0-9+.-]{0,80}$"},
+              "version": {"type": "string", "pattern": "^[0-9][a-zA-Z0-9.+~:-]{0,79}$"},
+              "architecture": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,32}$"},
+              "platform": {"type": "string", "pattern": "^[a-zA-Z0-9_.-]{1,48}$"},
+              "sha256": {"$ref": "#/$defs/hash"}
+            }
+          }
+        },
+        "checks": {
+          "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["reportSha256", "receiptSha256", "checkedAt"],
+            "properties": {
+              "reportSha256": {"$ref": "#/$defs/hash"},
+              "receiptSha256": {"$ref": "#/$defs/hash"},
+              "checkedAt": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"}
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "object", "additionalProperties": false, "required": ["sha256", "mismatches"],
+      "dependentSchemas": {
+        "issues": {"required": ["audit"], "properties": {"audit": {"const": "unresolved"}}},
+        "inputIssues": {"required": ["issues"], "properties": {"issues": {"type": "array", "contains": {"const": "inputIssue"}}}}
+      },
+      "properties": {
+        "sha256": {"$ref": "#/$defs/hash"},
+        "mismatches": {
+          "type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["path", "kind"],
+            "properties": {
+              "path": {"type": "string", "pattern": "^results(?:\\.length|\\[[0-9]+\\](?:\\.[a-z][a-z0-9_]{0,47})?)?$"},
+              "kind": {"enum": ["missing", "type", "length", "value"]}
+            }
+          }
+        },
+        "audit": {"enum": ["consistent", "disputed", "unresolved", "not-eligible"]},
+        "issues": {
+          "description": "Reasons for an inconclusive review of the same frozen pair. Excludes model text and reference answers.",
+          "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true,
+          "items": {"enum": ["inputIssue", "coverage", "unavailable", "invalid", "disagreement", "precision"]}
+        },
+        "inputIssues": {
+          "description": "Field-level reports from independent reviews in request order. Only public field names and bounded issue codes.",
+          "type": "array", "minItems": 1, "maxItems": 2,
+          "items": {
+            "type": "object", "minProperties": 1, "maxProperties": 24,
+            "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,47}$"},
+            "additionalProperties": {"enum": ["missing-input", "conflicting-input", "empty-field", "no-contrast"]}
+          }
+        },
+        "replay": {
+          "type": "object", "additionalProperties": false, "required": ["blind"],
+          "properties": {
+            "blind": {"type": "boolean"}, "feedback": {"type": "boolean"}, "confirmation": {"type": "boolean"},
+            "rechecks": {"type": "integer", "minimum": 0, "maximum": 10},
+            "mismatches": {"$ref": "#/$defs/cases/properties/mismatches"}
+          }
+        }
+      }
+    }
+  }
+}

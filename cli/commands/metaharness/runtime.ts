@@ -97,9 +97,21 @@ export async function runtimePaths(settings: Pick<HarnessSettings, 'runtime'>) {
   return {modules, bin: join(modules, '@deepseek-ai/dsh/lib/bin.js'), sdk: join(modules, '@deepseek-ai/dsh-sdk-client/lib/index.js')}
 }
 /** 数据：明确模型部署；算法：只生成凭据引用和固定模型目录，不写密钥。 */
-export function modelPatch(settings: HarnessSettings, minimal = false): object[] {
+export function modelPatch(settings: HarnessSettings, minimal = false, reasoningEffort?: 'off'|'high',
+    retryPolicy: {mode:'normal';maxRetries:number;retryableCodes?:string[];
+      backoff?:{initialDelayMs:number;maxDelayMs:number;jitterRatio:number}}={mode:'normal',maxRetries:0}): object[] {
   const effectiveWindow = settings.contextWindow ?? Math.max(DEFAULT_CONTEXT_WINDOW, settings.maxTokens * 2)
-  const row = {id: 'llm-pi-ai', name: '@deepseek-ai/dsh-llm-pi-ai', config: {providers: {'medical-model': {apiKeyEnv: settings.keyEnv, api: 'openai-completions', baseURL: settings.baseUrl, defaultMaxTokens: settings.maxTokens, defaultContextWindow: effectiveWindow, retryPolicy: {mode: 'normal', maxRetries: 0}, models: [{id: settings.model, reasoningEfforts: false, contextWindow: effectiveWindow, maxTokens: settings.maxTokens}], compat: {supportsDeveloperRole: false, supportsStore: false, maxTokensField: 'max_tokens'}}}}}
+  // A non-reasoning PI model sends no switch. DeepSeek gateways can then enable
+  // thinking by default, even for a short, schema-constrained batch response.
+  const explicitEffort = reasoningEffort !== undefined
+  const model = {id: settings.model, reasoningEfforts: explicitEffort ? {off: 'off', high: 'high'} : false,
+    contextWindow: effectiveWindow, maxTokens: settings.maxTokens}
+  const provider = {apiKeyEnv: settings.keyEnv, api: 'openai-completions', baseURL: settings.baseUrl,
+    defaultMaxTokens: settings.maxTokens, defaultContextWindow: effectiveWindow,
+    retryPolicy, models: [model],
+    compat: {supportsDeveloperRole: false, supportsStore: false, maxTokensField: 'max_tokens',
+      ...(explicitEffort ? {thinkingFormat: 'deepseek'} : {})}}
+  const row = {id: 'llm-pi-ai', name: '@deepseek-ai/dsh-llm-pi-ai', config: {providers: {'medical-model': provider}}}
   return [minimal ? {insert: [row]} : row]
 }
 /** 数据：原生基线；算法：选择官方 Bundle，拒绝把未知 Profile 当作已支持组合。 */
@@ -414,8 +426,34 @@ export function jsonObjectResponse(text: string, keys: readonly string[] = []): 
   return body && isJsonObject(body, keys) ? body : undefined
 }
 
+// The SDK's requestTimeoutMs bounds JSON-RPC replies. After input is
+// accepted, run() waits for a separate notification without a timeout.
+// The enclosing finally must close the SDK before releasing the call slot.
+export class DshTurnDeadline extends Error {}
+
+/** Recognize the runtime's own terminal stream errors. A caller deadline
+ * or a generic timeout does not establish that the previous turn stopped. */
+export function interruptedDshStream(reason?:{kind?:unknown;error?:{code?:unknown;message?:unknown}}) {
+  const error=reason?.error
+  if (reason?.kind!=='error' || typeof error?.message!=='string') return false
+  return error.code==='TIMEOUT' && /^pi-ai stream idle timeout after [1-9][0-9]*ms$/.test(error.message)
+    || error.code==='PI_AI_ERROR' && /code: Cancelled/.test(error.message) && /Server canceled request/.test(error.message)
+}
+export async function waitForDshTurn<T>(run:()=>Promise<T>,remainingMs?:number):Promise<T> {
+  if (remainingMs===undefined) return run()
+  const expired=()=>new DshTurnDeadline('DSH task deadline exceeded while waiting for turn completion')
+  if (remainingMs<=0) throw expired()
+  let timer:ReturnType<typeof setTimeout>|undefined
+  try {
+    const timeout=new Promise<never>((_,reject)=>{
+      timer=setTimeout(()=>reject(expired()),Math.min(Math.ceil(remainingMs),2_147_483_647))
+    })
+    return await Promise.race([run(),timeout])
+  } finally { clearTimeout(timer) }
+}
+
 /** 数据：已配置的 Profile 与任务；算法：收集真实 SDK 事件，仅在调用方明确允许时续接已终止的模型回合，最后关闭进程。 */
-export async function executeDsh(settings: HarnessSettings, options: {home: string; profile: string; cwd: string; prompt: string; patches?: string[]; responseFormat?: 'json-object'; responseKeys?: readonly string[]; decisionGuard?: DecisionGuard; fieldRules?: FieldRules; maxContinuations?: number; onNotification?: (notification: unknown) => void}) {
+export async function executeDsh(settings: HarnessSettings, options: {home: string; profile: string; cwd: string; prompt: string; boundTurn?:boolean; reasoningEffort?: 'off'|'high'; patches?: string[]; responseFormat?: 'json-object'; responseKeys?: readonly string[]; decisionGuard?: DecisionGuard; fieldRules?: FieldRules; maxContinuations?: number; onNotification?: (notification: unknown) => void}) {
   const maxContinuations = options.maxContinuations ?? 0
   assert(Number.isInteger(maxContinuations) && maxContinuations >= 0 && maxContinuations <= 2, 'maxContinuations must be 0..2')
   const inheritedDepth = process.env.DSH_MED_DEPTH ?? '0'
@@ -425,7 +463,7 @@ export async function executeDsh(settings: HarnessSettings, options: {home: stri
   const effectiveTimeoutMs = effectiveHarnessTimeout(settings.timeoutMs)
   const paths = await runtimePaths(settings)
   const sdk = await import(pathToFileURL(paths.sdk).href)
-  const harness = new sdk.DeepSeekHarness({dshBin: paths.bin, profile: options.profile, dshHome: options.home, processCwd: resolve(options.cwd), cwd: resolve(options.cwd), provider: 'medical-model', model: settings.model, maxTokens: settings.maxTokens, initializeTimeoutMs: SDK_STARTUP_TIMEOUT_MS, ...(effectiveTimeoutMs === 0 ? {} : {requestTimeoutMs: effectiveTimeoutMs}), patches: options.patches ?? [], env: {...process.env, DSH_MED_DEPTH: String(depth + 1)}})
+  const harness = new sdk.DeepSeekHarness({dshBin: paths.bin, profile: options.profile, dshHome: options.home, processCwd: resolve(options.cwd), cwd: resolve(options.cwd), provider: 'medical-model', model: settings.model, ...(options.reasoningEffort ? {reasoningEffort:options.reasoningEffort} : {}), maxTokens: settings.maxTokens, initializeTimeoutMs: SDK_STARTUP_TIMEOUT_MS, ...(effectiveTimeoutMs === 0 ? {} : {requestTimeoutMs: effectiveTimeoutMs}), patches: options.patches ?? [], env: {...process.env, DSH_MED_DEPTH: String(depth + 1)}})
   const started = performance.now()
   let executionFailure: {error: unknown} | undefined
   let delivery: {cleanupError: string | undefined} | undefined
@@ -441,7 +479,9 @@ export async function executeDsh(settings: HarnessSettings, options: {home: stri
     let sessionId: string | undefined, prompt = options.prompt
     for (;;) {
       // SDK 抛出异常时工作可能仍在运行，不能依据观察失败重发输入。
-      const result = await harness.run(prompt, {...(sessionId ? {sessionId} : {}), ...(options.onNotification ? {onNotification: options.onNotification} : {})}) as DshRunResult
+      const remaining=options.boundTurn && effectiveTimeoutMs ? effectiveTimeoutMs-(performance.now()-started) : undefined
+      const result = await waitForDshTurn<DshRunResult>(()=>harness.run(prompt, {...(sessionId ? {sessionId} : {}),
+        ...(options.onNotification ? {onNotification: options.onNotification} : {})}),remaining)
       if (sessionId) assert.equal(result.sessionId, sessionId, 'continuation changed the native Session identity')
       events.push(...result.events); notifications.push(...result.notifications ?? [])
       const reason = (result.events.findLast(event => event.type === 'turn/end')?.data as {reason?: {kind?: string; error?: {code?: string; message?: string}}} | undefined)?.reason
@@ -469,9 +509,7 @@ export async function executeDsh(settings: HarnessSettings, options: {home: stri
         sessionId = result.sessionId
         continue
       }
-      const error = reason?.error
-      const transient = reason?.kind === 'error' && (error?.code === 'TIMEOUT' && /^pi-ai stream idle timeout after [1-9][0-9]*ms$/.test(error.message ?? '')
-        || error?.code === 'PI_AI_ERROR' && /code: Cancelled/.test(error.message ?? '') && /Server canceled request/.test(error.message ?? ''))
+      const transient = interruptedDshStream(reason)
       const canContinue = result.finishReason === reason?.kind && (transient || reason?.kind === 'max-tokens')
       if (!canContinue || !result.sessionId || continuations.length >= maxContinuations) {
         const unwrapped = valid && json !== result.finalResponse

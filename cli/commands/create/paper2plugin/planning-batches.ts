@@ -1,6 +1,9 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
 import type {Need,Proof} from './routing.js'
+import {maxConcurrentModelCalls} from '../../metaharness/settings.js'
+import {readBatchConcurrency} from '../../metaharness/batch-quota.js'
+import {settleLimited} from '../../../core/shared/parallel.js'
 
 // A batch bounds work per response, independently of the model's context limit.
 // Leave two adjacent passages on both sides for rules spanning a cut.
@@ -30,14 +33,30 @@ export function assessmentBatches(needs: Need[]) {
   return batches
 }
 
-// The model gateway applies DSH_MED_MODEL_CONCURRENCY across stages. Await
-// siblings even on error. A failed batch must never look like an empty result.
-export async function collectBatches<T,U>(batches: T[], run:(batch:T,index:number)=>Promise<U[]>) {
-  const answers = await Promise.allSettled(batches.map(run))
-  return answers.flatMap(answer=>{
+// Start only as many independent requests as the current local quota can
+// actually run. Otherwise windows wait under their own request deadlines
+// and a valid long source may look incomplete before a model has read it.
+export async function settleBatches<T,U>(batches:T[],run:(batch:T,index:number)=>Promise<U>,maximum=32) {
+  assert(Number.isSafeInteger(maximum) && maximum>=1 && maximum<=32,'invalid model batch concurrency')
+  if (!batches.length) return []
+  const root=process.env.DSH_MED_BATCH_QUOTA_DIR
+  const ceiling=Math.min(batches.length,maximum,maxConcurrentModelCalls())
+  return settleLimited(batches,run,ceiling,root?()=>readBatchConcurrency(root):undefined)
+}
+
+export async function mapBatches<T,U>(batches:T[],run:(batch:T,index:number)=>Promise<U>) {
+  return (await settleBatches(batches,run)).map(answer=>{
     if (answer.status==='rejected') throw answer.reason
     return answer.value
   })
+}
+
+export async function collectBatches<T,U>(batches:T[],run:(batch:T,index:number)=>Promise<U[]>) {
+  return (await mapBatches(batches,run)).flat()
+}
+
+function finding(need:Need) {
+  return JSON.stringify([need.input,need.operation,need.output,need.success,need.constraints,need.evidence,need.supplementaryEvidence])
 }
 
 // Keep different findings even if two independent calls chose the same ID.
@@ -47,7 +66,7 @@ export function mergeExtracted(needs: Need[]) {
   const reserved = new Set(needs.map(n=>n.id))
   const result: Need[]=[]
   for (const n of needs) {
-    const key = JSON.stringify([n.input,n.operation,n.output,n.success,n.constraints,n.evidence,n.supplementaryEvidence])
+    const key = finding(n)
     if (seen.has(key)) continue
     seen.add(key)
     let id = n.id
@@ -62,4 +81,20 @@ export function mergeExtracted(needs: Need[]) {
     result.push(id===n.id ? n : {...n,id})
   }
   return result
+}
+
+// Resolve the two independently checked passages through both renaming and
+// grouping. A member ID is not another assignment. These are reading aids,
+// never authorizations to generate a plugin or a source of new quotations.
+export function controlFindings(needs:readonly Need[],controls:readonly Need[]) {
+  if(!controls.length)return []
+  const matches=new Set(controls.map(finding))
+  return needs.flatMap(need=>(need.parts??[need]).flatMap(part=>{
+    if(!matches.has(finding(part)))return []
+    const when=part.evidence,change=part.supplementaryEvidence?.[0]??when
+    assert(when.sourceRef.startsWith('paper:') && when.sourceRef===change.sourceRef &&
+      (part.supplementaryEvidence?.length??0)<=1,'invalid control reading')
+    return [{functionId:need.id,sourceRef:when.sourceRef,triggerPassage:when.quote,
+      actionPassage:change.quote,effect:part.output,check:part.success}]
+  }))
 }

@@ -58,22 +58,35 @@ export function resourceFields(requiredResources?: RequiredResource[]) {
 
 // Configuration is a prerequisite only. Never return the value, load weights,
 // run the configured executable, or pass credentials to generated code.
-export function missingResources(resources: readonly RequiredResource[], env: NodeJS.ProcessEnv = process.env) {
-  return resources.filter(resource => {
-    if (!resource.required) return false
-    const value = env[resource.configRef]
-    if (!value?.trim()) return true
-    if (resource.type === 'service') return false
-    try {
-      if (!isAbsolute(value) || value.split(sep).includes('..') || realpathSync(value) !== normalize(value).replace(/[\\/]$/, '')) return true
-      const info = lstatSync(value)
-      if (resource.type === 'software' ? !info.isFile() : !info.isFile() && !info.isDirectory()) return true
-      accessSync(value, resource.type === 'software' ? constants.X_OK : constants.R_OK)
-      return false
-    } catch { return true }
-  }).map(resource => resource.configRef)
+function resourceIssue(resource:RequiredResource,env:NodeJS.ProcessEnv) {
+  const value=env[resource.configRef]
+  if (!value?.trim()) return '未设置'
+  if (resource.type==='service') return
+  if (!isAbsolute(value) || value.split(sep).includes('..')) return '需要绝对路径'
+  try {
+    if (realpathSync(value)!==normalize(value).replace(/[\\/]$/,'')) return '请使用实际路径，避开符号链接'
+    const info=lstatSync(value)
+    if (resource.type==='software' ? !info.isFile() : !info.isFile() && !info.isDirectory()) return '文件类型不符'
+    accessSync(value,resource.type==='software' ? constants.X_OK : constants.R_OK)
+  } catch (error) {
+    const code=(error as NodeJS.ErrnoException).code
+    if (code==='ENOENT' || code==='ENOTDIR') return '路径不存在'
+    return resource.type==='software'?'文件不可执行':'无法读取'
+  }
 }
 
-export function resourceHint(refs: readonly string[]) {
-  return '缺少或无法访问必需资源 ' + refs.join(', ') + '。在本机配置后重新验收原组件。'
+export function missingResources(resources: readonly RequiredResource[], env: NodeJS.ProcessEnv = process.env) {
+  return resources.filter(r=>r.required && resourceIssue(r,env)).map(r=>r.configRef)
+}
+
+export function resourceHint(refs: readonly string[], resources:readonly RequiredResource[]=[],env?:NodeJS.ProcessEnv) {
+  const notes=refs.map(ref=>{
+    const field=resources.find(r=>r.configRef===ref)
+    if (!field) return ref
+    const input=field.type==='service'?'服务配置或凭据，仅在本机设置':
+      field.type==='software'?'可执行文件的绝对路径':'可读文件或目录的绝对路径'
+    const issue=env && resourceIssue(field,env)
+    return ref+'（'+field.name+'，'+input+(issue?'，'+issue:'')+'）'
+  })
+  return (env?'上次验收待补齐的资源 ':'缺少或无法访问必需资源 ') + notes.join(', ') + '。在本机配置后重新验收原组件。'
 }

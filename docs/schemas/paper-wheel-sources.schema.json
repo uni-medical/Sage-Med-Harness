@@ -1,0 +1,77 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/paper-wheel-sources.schema.json",
+  "title": "Portable artifact references for one or more reviewed Python wheel locks",
+  "description": "The CLI also validates canonical project names, wheel tags, registry paths, unique case-insensitive filenames, sorted imports and the exact digest from the selected lock.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "wheels"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "wheels": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8192,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["project", "version", "wheelTag", "filename", "sha256", "bytes"],
+        "oneOf": [
+          {"required": ["indexUrl", "url"], "properties":{"build":false}},
+          {"required": ["build", "imports"], "properties":{
+            "url": false, "indexUrl": false, "releaseCommit": false, "assetPath": false,
+            "bytes": {"type":"integer","maximum":16777216},
+            "version":{"type":"string","pattern":"^0[+]g[a-f0-9]{40}$"},
+            "wheelTag":{"type":"string","pattern":"^cp31[0-3]-cp31[0-3]-linux_x86_64$"},
+            "imports":{"type":"array","minItems":1,"maxItems":1}
+          }}
+        ],
+        "allOf": [{
+          "if": {"properties": {"bytes": {"type":"integer","exclusiveMinimum": 268435456}}},
+          "then": {"properties": {"url": {"type":"string","pattern":"^https://(?:files[.]pythonhosted[.]org/packages/|download(?:-r2)?[.]pytorch[.]org/whl/)"}}}
+        }],
+        "if": {"required":["url"],"properties": {"url": {"type":"string","pattern": "^https://github[.]com/"}}},
+        "then": {
+          "required": ["releaseCommit", "assetPath"],
+          "properties": {"indexUrl": {"type":"string","pattern": "^https://github[.]com/"}}
+        },
+        "else": {
+          "properties": {"releaseCommit": false, "assetPath": false, "indexUrl": {"not": {"type":"string","pattern": "^https://github[.]com/"}}}
+        },
+        "properties": {
+          "build": {
+            "description": "Local wheel shipped with its pin. Read-only source facts for a reviewed single Cython extension. Never a download URL or executable instruction.",
+            "type": "object", "additionalProperties": false,
+            "required": ["repository","revision","module","setupSha256","sourceSha256","buildLockSha256"],
+            "properties": {
+              "repository": {"type":"string","pattern":"^https://github[.]com/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$"},
+              "revision": {"type":"string","pattern":"^[a-f0-9]{40}$"},
+              "module": {"type":"string","pattern":"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$","maxLength":80},
+              "setupSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+              "sourceSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+              "buildLockSha256": {"type":"string","pattern":"^[a-f0-9]{64}$"}
+            }
+          },
+          "releaseCommit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+          "assetPath": {"type": "string", "pattern": "^/github-production-release-asset/[1-9][0-9]{0,15}/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"},
+          "project": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 220},
+          "version": {"type": "string", "pattern": "^[0-9][\\w.+]*$", "maxLength": 220},
+          "indexUrl": {"anyOf": [{"type":"string","pattern":"^https://download[.]pytorch[.]org/whl/cu[1-9][0-9]{2}/$"},{"enum": ["https://pypi.org/simple/", "https://download.pytorch.org/whl/cpu/", "https://www.piwheels.org/simple/"]}, {"type":"string","pattern":"^https://github\\.com/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}/releases/$"}]},
+          "wheelTag": {"type": "string", "pattern": "^[\\w.]+-[\\w.]+-[\\w.]+$", "maxLength": 220},
+          "filename": {"type": "string", "pattern": "^[a-zA-Z0-9][\\w.]*-[0-9][\\w.+]*-(?:[0-9][\\w.]*-)?[\\w.]+-[\\w.]+-[\\w.]+\\.whl$", "maxLength": 220},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "bytes": {"type": "integer", "minimum": 1, "maximum": 3221225472},
+          "url": {
+            "type": "string", "maxLength": 480,
+            "pattern": "^https://(?:files\\.pythonhosted\\.org/packages/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}|download(?:-r2)?\\.pytorch\\.org/whl/(?:cpu|cu[1-9][0-9]{2})|(?:www|archive1)\\.piwheels\\.org/simple/[a-z0-9-]+|github\\.com/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}/releases/download/[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,159})/[\\w.%+-]+\\.whl$"
+          },
+          "imports": {
+            "type": "array", "maxItems": 256, "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,119}$"}
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "paper": "0391",
+  "repository": "https://github.com/CuCl-2/ECG-Scroll",
+  "revision": "4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f",
+  "results": {
+    "score-task-verifiers": {
+      "entryId": "cli:user/added/a8e053db02e592183e95874b",
+      "inputsAndExpected": [
+        {
+          "input": {
+            "verifier": {
+              "type": "temporal_f1"
+            },
+            "pred": {
+              "intervals": [
+                [
+                  0,
+                  2
+                ]
+              ]
+            },
+            "gt": {
+              "intervals": [
+                [
+                  0,
+                  4
+                ]
+              ]
+            }
+          },
+          "expected": 1
+        },
+        {
+          "input": {
+            "verifier": {
+              "type": "temporal_f1"
+            },
+            "pred": {
+              "intervals": [
+                [
+                  0,
+                  2
+                ],
+                [
+                  0,
+                  2
+                ]
+              ]
+            },
+            "gt": {
+              "intervals": [
+                [
+                  0,
+                  2
+                ],
+                [
+                  10,
+                  12
+                ]
+              ]
+            }
+          },
+          "expected": 0.5
+        },
+        {
+          "input": {
+            "verifier": {
+              "type": "temporal_f1"
+            },
+            "pred": {
+              "intervals": [
+                [
+                  2,
+                  3
+                ]
+              ]
+            },
+            "gt": {
+              "intervals": [
+                [
+                  4,
+                  5
+                ]
+              ]
+            }
+          },
+          "expected": 0
+        },
+        {
+          "input": {
+            "verifier": {
+              "type": "temporal_f1"
+            },
+            "pred": {
+              "intervals": []
+            },
+            "gt": {
+              "intervals": []
+            }
+          },
+          "expected": 1
+        }
+      ],
+      "pythonCheck": {
+        "sha256": "cd8b86af8c61260bf72260f54294e2b3b841beed31bccc800831a5fb129a4a6d",
+        "passed": true,
+        "cases": [
+          {
+            "inputSha256": "80b4a5f462133dd6544bbea7d359745197a8cb83cc0faeb5e1d30f39a6116e97",
+            "expectedSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+            "passed": true,
+            "actualSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+          },
+          {
+            "inputSha256": "5e3d5a58e6b8ba87229605d4a0d06fc4954da796b0c8ee407ce9cdc2c0f68a6b",
+            "expectedSha256": "8d5c1b5a87c51f970807fc0c2057b3ab3aaf11638ab667dc5956edc8f5bcf138",
+            "passed": true,
+            "actualSha256": "8d5c1b5a87c51f970807fc0c2057b3ab3aaf11638ab667dc5956edc8f5bcf138"
+          },
+          {
+            "inputSha256": "a8f84a25bbf9442a5bce8500d1987d3e1b509507c1643d5da7fc47fe304fe242",
+            "expectedSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "passed": true,
+            "actualSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          },
+          {
+            "inputSha256": "d71868eb4c2c10f7445a66fd3e1e9be3e1f936a73aa47eb0d7a6c9c3644ef705",
+            "expectedSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+            "passed": true,
+            "actualSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+          }
+        ]
+      },
+      "replaySameOutput": true
+    },
+    "measure-detection-latency": {
+      "entryId": "cli:user/added/6062a4df9ac3c2c169d5edfe",
+      "inputsAndExpected": [
+        {
+          "input": {
+            "events": [
+              [
+                2,
+                6
+              ],
+              [
+                10,
+                14
+              ]
+            ],
+            "writes": [
+              {
+                "interval": [
+                  2,
+                  6
+                ],
+                "t_recorded": 5
+              },
+              {
+                "interval": [
+                  2,
+                  6
+                ],
+                "t_recorded": 3
+              },
+              {
+                "interval": [
+                  10,
+                  12
+                ],
+                "t_recorded": 13
+              }
+            ]
+          },
+          "expected": {
+            "n_events": 2,
+            "detected": 2,
+            "missed": 0,
+            "mean_latency_s": 2
+          }
+        },
+        {
+          "input": {
+            "events": [
+              [
+                2,
+                6
+              ],
+              [
+                20,
+                25
+              ]
+            ],
+            "writes": [
+              {
+                "interval": [
+                  2,
+                  6
+                ],
+                "t_recorded": 1
+              },
+              {
+                "interval": [
+                  2,
+                  6
+                ],
+                "t_recorded": 4
+              }
+            ]
+          },
+          "expected": {
+            "n_events": 2,
+            "detected": 1,
+            "missed": 1,
+            "mean_latency_s": 2
+          }
+        },
+        {
+          "input": {
+            "events": [
+              [
+                2,
+                6
+              ]
+            ],
+            "writes": []
+          },
+          "expected": {
+            "n_events": 1,
+            "detected": 0,
+            "missed": 1,
+            "mean_latency_s": null
+          }
+        },
+        {
+          "input": {
+            "events": [],
+            "writes": []
+          },
+          "expected": {
+            "n_events": 0,
+            "detected": 0,
+            "missed": 0,
+            "mean_latency_s": null
+          }
+        }
+      ],
+      "pythonCheck": {
+        "sha256": "52977e41b3649169deadd60fe806f0207b63182844086de89715d1793b2cab35",
+        "passed": true,
+        "cases": [
+          {
+            "inputSha256": "596c7d55f4f136f6ad16c7f799dd4061fc9c169b4c206a67c2d046fc5b34c0bd",
+            "expectedSha256": "16b5d04a6ba15c4c50d920e866ebbb4276c0ec89fabfc2b427ed67ae118399e1",
+            "passed": true,
+            "actualSha256": "16b5d04a6ba15c4c50d920e866ebbb4276c0ec89fabfc2b427ed67ae118399e1"
+          },
+          {
+            "inputSha256": "1fa4f8c0d4bb0fe5420f39817d508dd872dc2576dbbadc295b819407d8052026",
+            "expectedSha256": "740310107374b53458aed71d38ff528556956358b43ed3275db084b14ec2c552",
+            "passed": true,
+            "actualSha256": "740310107374b53458aed71d38ff528556956358b43ed3275db084b14ec2c552"
+          },
+          {
+            "inputSha256": "258f332199ba5414aff23e51090d92ed7ab9e60243f9664bac55e42f8ea02289",
+            "expectedSha256": "ba5230d5dc64bfd198523b7af8bce9dafc48eaa14fc867d4deff853fbe3e03cd",
+            "passed": true,
+            "actualSha256": "ba5230d5dc64bfd198523b7af8bce9dafc48eaa14fc867d4deff853fbe3e03cd"
+          },
+          {
+            "inputSha256": "716d3cbcd8d90894581c17196df0f9c7bcccb6e3a2f1498e0d77de9b01fc4bc5",
+            "expectedSha256": "bab5d650eecb5e4a45079bce6a49514fa61fd0612ea034c30fb0e722bb2c5d31",
+            "passed": true,
+            "actualSha256": "bab5d650eecb5e4a45079bce6a49514fa61fd0612ea034c30fb0e722bb2c5d31"
+          }
+        ]
+      },
+      "replaySameOutput": true
+    }
+  }
+}

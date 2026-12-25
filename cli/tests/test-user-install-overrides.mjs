@@ -11,6 +11,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
   applyUserInstallOverridesToEntry,
+  completedInstallOnly,
+  isPassingUserInstallQa,
   loadUserInstallOverrides,
   matchingUserInstallOverride,
   parseUserInstallOverrides,
@@ -23,7 +25,7 @@ import { loadCatalog } from '../core/catalog/catalog.js'
 import { loadEntryQaPolicy, parseEntryQaPolicy } from '../core/catalog/entry-qa-policy.js'
 import { loadCliEntryIndex, loadOfficialCliEntryIndex } from '../core/catalog/cli-inventory.js'
 import { findEntry, loadEntryIndex } from '../core/catalog/entry-index.js'
-import { isTransientInstallFailure, shouldDeferCredentialGatedStartup } from '../core/installer/engine/install-execution.js'
+import { buildInstallQaObservation, isTransientInstallFailure, shouldDeferCredentialGatedStartup } from '../core/installer/engine/install-execution.js'
 import { lookupUnavailableUpstream } from '../core/installer/engine/upstream-availability.js'
 import { providerProcessEnvironment } from '../core/installer/runtime/provider-process-environment.js'
 
@@ -107,6 +109,28 @@ test('two-file formal<->candidate lifecycle, saved install reuse, and iterative 
     const blockedPromote = runCli(SAGEMED_DEV_BIN, ['repair', 'promote', OFFLINE_SKILL_ID, '--reason', 'manual guess', '--json'], env)
     assert.notEqual(blockedPromote.status, 0)
     assert.match(blockedPromote.stderr, /verified passing installation/)
+
+    // A stage-one request succeeds without advancing trust or replacing prior evidence.
+    const beforeProbe = await readFile(overridesPath)
+    const probe = runCli(SAGEMED_BIN, ['install', 'repair', 'run', OFFLINE_SKILL_ID,
+      '--install-only', '--no-user-path', '--env-ref', 'LOCAL_ANALYSIS_API_KEY', '--sandbox', join(work, 'probe'), '--json'], env)
+    assert.equal(probe.status, 0, probe.stderr || probe.stdout)
+    const probeJson = JSON.parse(probe.stdout)
+    assert.equal(probeJson.promoted, false)
+    assert.equal(probeJson.effectiveTrust, 'candidate')
+    assert.equal(probeJson.roundResults[0].promoted, false)
+    assert.equal(probeJson.roundResults[0].sandboxCleaned, true)
+    assert.ok(!existsSync(join(dshHome, 'skills', 'matlab-wavelet-toolbox-v2')))
+    assert.equal(completedInstallOnly(probeJson.qa), true)
+    assert.equal(isPassingUserInstallQa(probeJson.qa), false)
+    const stage = runCli(SAGEMED_BIN, ['install', 'verify', OFFLINE_SKILL_ID, '--install-only', '--json'], env)
+    assert.equal(stage.status, 0, stage.stderr || stage.stdout)
+    const checked = JSON.parse(stage.stdout)
+    assert.equal(checked.passed, true)
+    assert.equal(checked.ready, false)
+    assert.equal(checked.checks[0].sandboxCleaned, true)
+    assert.equal(isPassingUserInstallQa(checked.checks[0].qa), false)
+    assert.deepEqual(await readFile(overridesPath), beforeProbe)
 
     // 5. Iterative repair loop via --plan-file: round 1 fails fast (nonexistent source), round 2 succeeds (offline skill source) and restores formal!
     const planFile = join(work, 'repair-plan.json')
@@ -330,6 +354,25 @@ test('user install overrides enforce parser boundaries, symlink rejection, env r
   } finally {
     await rm(work, { recursive: true, force: true })
   }
+})
+
+test('only a declared credential deferral can qualify an installation without startup evidence', () => {
+  const sample={entryId:'cli:example/tool/run',layer:'user',verificationMode:'installation',
+    outcome:{status:'installed',plan:{resolvedSource:'pypi:tool@1.0.0'}},
+    missingEnvRefs:['SERVICE_KEY'],credentialGatedStartupDeferred:false}
+  const own=buildInstallQaObservation(sample)
+  assert.equal(own.startup,'not-run')
+  assert.equal(completedInstallOnly(own),true)
+  for (const startup of ['not-run','skipped','unverified','timeout','failed','not-applicable','passed']) {
+    assert.equal(isPassingUserInstallQa({...own,startup}),false)
+  }
+  assert.equal(isPassingUserInstallQa({...own,verificationMode:'startup'}),false)
+  assert.equal(isPassingUserInstallQa(buildInstallQaObservation({...sample,
+    missingEnvRefs:[],credentialGatedStartupDeferred:true})),false)
+  const deferred=buildInstallQaObservation({...sample,credentialGatedStartupDeferred:true})
+  assert.equal(deferred.startup,'requires-credentials')
+  assert.equal(isPassingUserInstallQa(deferred),true)
+  assert.equal(completedInstallOnly(deferred),false)
 })
 
 test('entry QA policy and system layer decouple verified installability from runtime user credentials', async () => {

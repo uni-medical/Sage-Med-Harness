@@ -15,6 +15,7 @@ import type {
 import { readIntakeFile } from '../../shared/fs-lock.js'
 import { isFhirDslEntry } from '../adapters/fhir-dsl-runtime.js'
 import { isOmicverseRegistryEntry } from '../runtime/omicverse-mcp-source.js'
+import { sourcePythonStartup, sourceSmokePrefix } from '../runtime/python-resolution.js'
 import { installComponent, planInstall } from './orchestrate.js'
 import { ConfigureRequiredError } from './source-fallback.js'
 import type { InstallOptions, InstallOutcome, InstallPlan, RemoteMcpHeaderBinding } from './types.js'
@@ -63,14 +64,35 @@ const DETERMINISTIC_OVERRIDE_PATTERNS: RegExp[] = [
 export function redactInstallDiagnostic(error: unknown, env: NodeJS.ProcessEnv = process.env): string {
   let value = error instanceof Error ? error.message : String(error)
   for (const [name, secret] of Object.entries(env)) {
-    if (/(?:KEY|TOKEN|SECRET|PASSWORD)$/.test(name) && secret && secret.length >= 8) {
+    if (/KEY|TOKEN|SECRET|PASSWORD/i.test(name) && secret && secret.length >= 8) {
       value = value.split(secret).join('[redacted]')
     }
   }
-  return value
-    .replace(/sk-[A-Za-z0-9_-]+/g, '[redacted]')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .slice(0, 4000)
+  value = value
+    // Short IDs like "task-score" and "risk-level" have to survive feedback.
+    // Keep masking long token-shaped strings even without a word boundary.
+    .replace(/(?<![a-z0-9])sk-[a-z0-9_-]+|sk-[a-z0-9_-]{20,}|(?:gh[pousr]_|github_pat_)[a-z0-9_-]+|bearer\s+\S+/gi, '[redacted]')
+  // A deep import stack can consume the entire feedback budget before the
+  // terminal exception. Do not copy local paths, source or free-form output
+  // from the tail, or mistake an earlier handled failure for the final one.
+  const prefix=sourceSmokePrefix
+  const startup=sourcePythonStartup(value)
+  if(startup)return startup.report
+  if (value.length>4000 && value.startsWith(prefix)) {
+    const last=value.lastIndexOf('Traceback (most recent call last):')
+    if (last>=0) {
+      const trace=value.slice(last)
+      const failure=/^(?:[\w.]{1,120}\.)?(ModuleNotFoundError|ImportError|OSError|RuntimeError|AttributeError|TypeError|ValueError|FileNotFoundError|PermissionError|SyntaxError|KeyError|NameError):/m.exec(trace)
+      if (failure) {
+        const cause=trace.slice(failure.index)
+        const module=/^ModuleNotFoundError: No module named '([A-Za-z_][\w.]{0,119})'\s*$/.exec(cause)?.[1]
+        const library=/(?:^|[\s:])(lib(?!sk-)[A-Za-z0-9_+.-]{1,80}\.so(?:\.\d{1,4}){0,4}): cannot open shared object file: No such file or directory\b/i.exec(cause)?.[1]
+        value=prefix+failure[1]+(module?' (module '+module+')':'')+
+          (library?' (loader could not find '+library+'. Check the platform and wheel variants)':'')
+      }
+    }
+  }
+  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 4000)
 }
 
 /** 数据：安装来源定位符与当前进程环境；算法：校验定位符未嵌入进程凭据明文，违反时立即失败关闭。 */
@@ -177,8 +199,9 @@ export function buildInstallQaObservation(options: {
     : outcome.status === 'configure'
       ? 'configure'
       : 'failed'
-  const startupDeferred = (credentialGatedStartupDeferred || (verificationMode === 'installation' && missingEnvRefs.length > 0))
-    && status === 'installed'
+  // Explicit --install-only does not prove that credentials were the sole
+  // reason for deferral. Only the installer's source-aware decision does.
+  const startupDeferred = credentialGatedStartupDeferred && missingEnvRefs.length > 0 && status === 'installed'
   const fallbackDigest = createHash('sha256').update(JSON.stringify({
     entryId,
     layer,
@@ -198,7 +221,7 @@ export function buildInstallQaObservation(options: {
     activation: toInstallStageStatus(outcome.stages?.activation.status, status === 'installed' ? 'passed' : 'unverified'),
     startup: startupDeferred
       ? 'requires-credentials'
-      : toInstallStageStatus(outcome.stages?.startup.status, status === 'installed' ? 'passed' : 'failed'),
+      : toInstallStageStatus(outcome.stages?.startup.status, status === 'installed' ? 'not-run' : 'failed'),
     ...(outcome.installationId ? { installationId: outcome.installationId } : {}),
     ...(outcome.installedPath ? { installedPath: outcome.installedPath } : {}),
     receiptSha256: diskReceiptSha256 ?? fallbackDigest,
@@ -265,7 +288,7 @@ export interface BuildEntryInstallOptionsInput {
     noUserPath?: boolean | undefined
     allowUnreviewed?: boolean | undefined
   } | undefined
-  generatedOptions?: Partial<Pick<InstallOptions, 'type' | 'generatedPythonArtifact' | 'generatedSkillArtifact' | 'generatedPluginArtifact' | 'generatedMcpArtifact'>> | undefined
+  generatedOptions?: Partial<Pick<InstallOptions, 'type' | 'generatedPythonArtifact' | 'pythonGrant' | 'pythonWheelLock' | 'generatedSkillArtifact' | 'generatedPluginArtifact' | 'generatedMcpArtifact'>> | undefined
   generatedEntry?: boolean | undefined
   userOverrideTrust?: EntryTrust | undefined
   entryTrustOverride?: EntryTrust | undefined

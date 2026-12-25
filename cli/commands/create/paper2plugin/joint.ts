@@ -6,6 +6,8 @@ import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {stringify} from 'yaml'
 import {run} from '../../../core/shared/process.js'
+import {withInstallSandbox} from '../../../core/installer/engine/install-execution.js'
+import {stdioMcpProbeTimeoutMs} from '../../../core/installer/runtime/mcp.js'
 import {nativeRows, runtimePaths} from '../../metaharness/runtime.js'
 import {loadSettings} from '../../metaharness/settings.js'
 import {generatedPluginHarness, type GeneratedPluginArtifact} from '../generated-plugin-install.js'
@@ -31,16 +33,47 @@ function duplicates(kind: Conflict['kind'], registrations: Array<[string, string
   return [...owners].flatMap(([name, ids]) => ids.size > 1 ? [{kind, name, entryIds: [...ids]}] : [])
 }
 
+export interface JointProfile {home: string; profile: 'joint'; ids: ReadonlySet<string>}
+
+const hostTimeoutMs=60_000
+// Joint startup boots the host and starts the catalog providers again.
+// Reserve one bounded startup window for the group, not one per tool.
+export function jointRuntimeTimeoutMs(joint?:Pick<JointProfile,'ids'>) {
+  return hostTimeoutMs+(joint?.ids.size ? stdioMcpProbeTimeoutMs : 0)
+}
+
+async function prepareProfile(home:string) {
+  const profile = join(home,'profiles','joint')
+  await mkdir(profile,{recursive:true})
+  await writeFile(join(profile,'package.json'),JSON.stringify({name:'joint',private:true,dsh:{profile:{bundles:['@deepseek-ai/dsh-base']}}}),{flag:'wx'})
+  return profile
+}
+
+/** Keep the real MCP installs alive through the host visibility check. Each
+ * build owns its home and removes it even if registration or validation fails. */
+export async function withJointProfile<T>(bindings:readonly Binding[], offline:boolean,
+  build:(joint?:JointProfile)=>Promise<T>):Promise<T> {
+  const ids=new Set(bindings.filter(b=>b.required && b.entryId.startsWith('mcp:') && !b.entryId.startsWith('mcp:user/added/')).map(b=>b.entryId))
+  if (!ids.size || offline || process.env.DSH_MED_OFFLINE==='1') return build()
+  const parent=await mkdtemp(join(tmpdir(),'med-combination-'))
+  try {
+    const result=await withInstallSandbox(join(parent,'sandbox'),false,async home=>{
+      assert(home)
+      await prepareProfile(home)
+      return build({home,profile:'joint',ids})
+    })
+    return result.value
+  } finally {await rm(parent,{recursive:true,force:true})}
+}
+
 // Mount only the frozen modules, in a disposable named Profile. The registration observer
 // forwards calls to the real host and preserves their return values and cleanup handlers.
-async function mountTogether(artifacts: GeneratedPluginArtifact[], result: JointCheck, skills: GeneratedSkillArtifact[]) {
+async function mountTogether(artifacts: GeneratedPluginArtifact[], result: JointCheck, skills: GeneratedSkillArtifact[], joint?:JointProfile) {
   const settings = await loadSettings()
   const {bin, modules} = await runtimePaths(settings)
-  const home = await mkdtemp(join(tmpdir(), 'med-joint-'))
+  const home = joint?.home ?? await mkdtemp(join(tmpdir(), 'med-joint-'))
   try {
-    const profile = join(home, 'profiles', 'joint')
-    await mkdir(profile, {recursive: true})
-    await writeFile(join(profile, 'package.json'), JSON.stringify({name: 'joint', private: true, dsh: {profile: {bundles: ['@deepseek-ai/dsh-base']}}}))
+    const profile = joint ? join(home,'profiles',joint.profile) : await prepareProfile(home)
     const disabled = new Set(['session-title-llm', 'hmr'])
     for (const skill of skills) {
       const dir = join(home, 'skills', skill.name)
@@ -88,7 +121,7 @@ async function mountTogether(artifacts: GeneratedPluginArtifact[], result: Joint
     }
     await writeFile(join(profile, 'cordis.patch.yml'), stringify([...Array.from(disabled, id => ({id, disabled: true})), ...(inserts.length ? [{insert: inserts}] : [])]))
     const env = {PATH: process.env.PATH, LANG: 'C.UTF-8', DSH_HOME: home, ...('electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {})}
-    const opts = {cwd: profile, env, timeoutMs: 60000, maxOutputBytes: 4 * 1024 * 1024}
+    const opts = {cwd: profile, env, timeoutMs: hostTimeoutMs, maxOutputBytes: 4 * 1024 * 1024}
     const dump = await run([process.execPath, bin, '--profile', 'joint', '--dump-config'], opts)
     assert(dump.exitCode === 0 && inserts.every(row => dump.stdout.includes(row.name)), 'DSH --dump-config did not confirm every joint plugin. ' + dump.stderr.slice(-800))
     result.configurationVerified = true
@@ -103,8 +136,16 @@ async function mountTogether(artifacts: GeneratedPluginArtifact[], result: Joint
       }
       finally {await app.shutdown.shutdown(0)}
     `
-    const live = await run([process.execPath, '--input-type=module', '-e', script], opts)
+    const live = await run([process.execPath, '--input-type=module', '-e', script], {...opts,timeoutMs:jointRuntimeTimeoutMs(joint)})
     const lines = live.stdout.split(/\r?\n/)
+    if (live.limitError) {
+      const listed=lines.some(s=>s.startsWith('JOINT_VISIBLE:')) &&
+        (!skills.length || lines.some(s=>s.startsWith('JOINT_SKILLS:')))
+      const phase=listed?'shutdown':'startup'
+      throw new Error('DSH joint '+phase+' failed. '+live.limitError+'。请核对'+
+        (listed?'联合 Profile 的进程退出与资源清理。':'联合 Profile 的启动和工具注册。')+
+        '已单独安装的组件仍需联合验收。')
+    }
     const registrations: Array<[string, string]> = []
     for (const line of lines.filter(s => s.startsWith('JOINT_TOOL:'))) {
       const pair = JSON.parse(line.slice('JOINT_TOOL:'.length))
@@ -133,7 +174,7 @@ async function mountTogether(artifacts: GeneratedPluginArtifact[], result: Joint
       return
     }
     result.runtimeVerified = true
-  } finally {await rm(home, {recursive: true, force: true})}
+  } finally {if (!joint) await rm(home, {recursive: true, force: true})}
 }
 
 /** A draft can bind an unambiguous observed registration. This probe grants no admission. */
@@ -146,7 +187,7 @@ export async function observeDraftTool(artifact: GeneratedPluginArtifact) {
 }
 
 export async function checkPluginCombination(artifacts: GeneratedPluginArtifact[], skills: GeneratedSkillArtifact[] = [],
-    bindings: Array<Binding & {owner: string}> = []): Promise<JointCheck> {
+    bindings: Array<Binding & {owner: string}> = [], joint?:JointProfile): Promise<JointCheck> {
   const participants = [...artifacts, ...skills].map(({entryId, entryVersion}) => ({entryId, entryVersion}))
   const result: JointCheck = {status: 'not-applicable', participants, conflicts: [], configurationVerified: false, runtimeVerified: false}
   if (bindings.length) result.bindings = bindings.map(b => ({...b, hostVisible: false}))
@@ -155,7 +196,7 @@ export async function checkPluginCombination(artifacts: GeneratedPluginArtifact[
     result.conflicts = duplicates('replacement', artifacts.flatMap(a =>
       (generatedPluginHarness(a)?.replaces ?? []).map((name): [string, string] => [name, a.entryId])))
     result.conflicts.push(...duplicates('skill', skills.map(a => [a.name, a.entryId])))
-    if (!result.conflicts.length) await mountTogether(artifacts, result, skills)
+    if (!result.conflicts.length) await mountTogether(artifacts, result, skills, joint)
     result.status = result.conflicts.length || result.reason ? 'failed' : 'passed'
   } catch (error) {
     result.status = 'failed'

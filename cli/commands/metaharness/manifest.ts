@@ -138,14 +138,27 @@ export function assertJson(value: unknown, depth = 0): asserts value is Json {
     assertJson(item, depth + 1)
   }
 }
-/** 数据：原始 JSON 文本；算法：先校验语法，再拒绝任意层级含重名字段的对象。 */
+/** Reject non-finite numbers and duplicate member names at any depth. */
 export function parseUnambiguousJson(source: string): unknown {
+  assert(typeof source === 'string', 'expected JSON text')
+  let retained = 0
   const value: unknown = JSON.parse(source, (_key, item: unknown) => {
     assert(typeof item !== 'number' || Number.isFinite(item), 'JSON numbers must be finite')
+    if (item && typeof item === 'object' && !Array.isArray(item)) retained += Object.keys(item).length
     return item
   })
-  const document = parseDocument(source, {schema: 'json', uniqueKeys: true, strict: true})
-  assert(document.errors.length === 0, 'invalid JSON or duplicate keys')
+  // JSON.parse has already checked the grammar. Each colon outside a string
+  // introduces one member. A duplicate (even an escaped spelling) discards
+  // at least one member, and parsing never creates additional members.
+  let declared = 0
+  let quoted = false
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i]
+    if (ch === '\\') i++ // escaped character in a valid JSON string
+    else if (ch === '"') quoted = !quoted
+    else if (!quoted && ch === ':') declared++
+  }
+  assert(declared === retained, 'invalid JSON or duplicate keys')
   return value
 }
 /** 数据：对象及字段约定；算法：拒绝未知字段，以免拼写错误被静默忽略。 */

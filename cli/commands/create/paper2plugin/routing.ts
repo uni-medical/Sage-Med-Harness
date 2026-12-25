@@ -4,15 +4,14 @@ import {readFileSync} from 'node:fs'
 import {Ajv2020} from 'ajv/dist/2020.js'
 import {readRequiredResources, type RequiredResource} from '../../../core/catalog/required-resources.js'
 import {snapshotDigest} from '../../../core/shared/snapshot-digest.js'
-import {parseEntryHarness, type MechanismName} from '../entry-harness.js'
-import {knownHook} from '../entry-add-mechanisms.js'
+import {repoCitationFile, type RepoCommand} from './repo-manifests.js'
+import {knownHook, parseEntryHarness, type MechanismName} from '../entry-harness.js'
 import {locateQuote, quoteHint, type EvidenceSpan, type MaterialWindow} from './evidence.js'
 import {hasAssessedChoice, readTypeAssessments, type AssignedTypes, type TypeAssessment} from './assess-types.js'
-import type {RepoCommand} from './repo-manifests.js'
 
 export interface Proof {sourceRef: string; quote: string}
 export interface Need {id: string; input: string; operation: string; output: string; success: string; constraints: string[]; evidence: Proof; supplementaryEvidence?: Proof[]; parts?: Need[]}
-interface Port {type: string; format?: string}
+export interface Port {type: string; format?: string}
 interface Capability {domain: string; subdomain: string; task: string; inputs: Port[]; outputs: Port[]; database: string[]; evidence: Proof}
 export interface ProposalItem {
   id: string; functionIds: string[]; type: 'skill' | 'cli' | 'dsh-plugin' | 'mcp'; decision: 'generate' | 'reuse' | 'skip'
@@ -31,9 +30,36 @@ export interface Candidate {
   requiredResources?: RequiredResource[]
   bin?: string; tool?: string; tasks: unknown[]; matches: string[]
 }
-export interface Bin {ref: string; sourceRef: string; probeIndex: number; command: RepoCommand}
-export interface RoutingContext {typeAssessments?: TypeAssessment[]; needs: Need[]; candidates: Candidate[]; bins: Bin[]; sources: Map<string, string>; snapshotId: string}
-export interface Target extends ProposalItem {requires: string[]; expected: string[]}
+export interface Bin {ref: string; sourceRef: string; probeIndex: number; command: RepoCommand
+  inputCalls?:import('./python-entries.js').PythonInputCall[]}
+export interface RoutingContext {
+  passages?: readonly Proof[]; typeAssessments?: TypeAssessment[]; needs: Need[]; candidates: Candidate[]; bins: Bin[]
+  sources: Map<string, string>; snapshotId: string
+  repoFiles?: ReadonlyMap<string,ReadonlyMap<string,string>>
+}
+export interface Target extends ProposalItem {
+  requires: string[]
+  expected: string[]
+  // Determined only during a reviewed local revision, never by the proposal.
+  inputDataset?: import('./python-input-data.js').InputDataset
+}
+// A declared optional interface may be absent from the generated Skill.
+// Require an explicit empty binding list in that case, and keep the plan intact.
+export function unboundSkill(item:Target, bindings?:readonly unknown[]) {
+  return item.type==='skill' && item.decision==='generate' && !!item.skill &&
+    (bindings===undefined ? !item.skill.toolRefs.length : Array.isArray(bindings) && !bindings.length) &&
+    item.skill.toolRefs.every(ref=>{
+      const id=ref.slice(ref.indexOf(':')+1)
+      const edges=item.relations.filter(r=>r.targetRef==='item:'+id)
+      return !item.requires.includes(id) && edges.length>0 && edges.every(r=>r.type==='uses') &&
+        item.declarations.some(d=>d.kind==='external-tool' && d.resourceRef===ref)
+    })
+}
+
+export function standaloneSkill(item:Target,bindings?:readonly unknown[]) {
+  return unboundSkill(item,bindings) && !item.requires.length && item.relations.every(r=>r.type==='uses')
+}
+
 export interface RoutingPlan {
   schemaVersion: 1; needs: Need[]; items: Target[]; candidates: Candidate[]; bins: Bin[]; snapshotId: string
   evidenceSpans?: EvidenceSpan[]; materialWindows?: MaterialWindow[]; typeAssessments?: AssignedTypes[]
@@ -78,14 +104,23 @@ export function groupNeeds(needs: Need[], raw: Record<string, unknown>): Need[] 
   const groups = raw.groups
   assert(Object.keys(raw).length === 1 && Array.isArray(groups) && groups.length > 0 && groups.length <= needs.length,
     'expected groups of existing need IDs')
-  const remaining = new Map(needs.map(n => [n.id, n]))
-  const result = groups.map(ids => {
+  const byId = new Map(needs.map(n => [n.id, n]))
+  const seen = new Set<string>(), duplicates = new Set<string>(), unknown = new Set<string>()
+  for (const ids of groups) {
     assert(Array.isArray(ids) && ids.length > 0 && ids.length <= needs.length, 'expected non-empty ID group')
-    const parts = ids.map(id => {
-      const part = remaining.get(id)
-      assert(part && remaining.delete(id), 'unknown or duplicate grouped ID ' + String(id))
-      return part
-    })
+    for (const id of ids) {
+      assert(typeof id === 'string' && id.length <= 128, 'expected a literal ID from initial')
+      if (!byId.has(id)) unknown.add(id)
+      else if (seen.has(id)) duplicates.add(id)
+      else seen.add(id)
+    }
+  }
+  const missing = [...byId.keys()].filter(id => !seen.has(id))
+  assert(!missing.length && !duplicates.size && !unknown.size,
+    '分组 ID 未一一对应。只从 initial 原样复制，不缩写、不去前缀。' +
+    JSON.stringify({missing,duplicates:[...duplicates],unknown:[...unknown]}))
+  return groups.map((ids: string[]) => {
+    const parts = ids.map(id => byId.get(id)!)
     const first = parts[0]!
     if (parts.length === 1) return first
     // Primary ID comes first in the partition, but its result is delivered last.
@@ -96,8 +131,6 @@ export function groupNeeds(needs: Need[], raw: Record<string, unknown>): Need[] 
     return {...first, parts, input: join(inputs,'input'), operation: join(ordered,'operation'), output: join(parts,'output'),
       success: join(parts,'success'), constraints: [...new Set(parts.flatMap(n => n.constraints))]}
   })
-  assert(!remaining.size, 'missing grouped IDs ' + [...remaining.keys()].join(', '))
-  return result
 }
 export function dependencyOrder(items: Target[]) {
   const visiting = new Set<string>(), done = new Set<string>(), order: Target[] = []
@@ -209,10 +242,31 @@ export function resolveNeedEvidence(raw: Record<string,unknown>, needs: Need[], 
 export function proposalItems(raw: unknown) {
   if (!validate(raw)) {
     const error = validate.errors?.[0]
-    const tip = error?.keyword === 'additionalProperties'
-      ? '。请移除未声明的字段 ' + String(error.params.additionalProperty)
+    // AJV reports the path of a failed conditional but omits its constant.
+    // Return the offending target and the schema's allowed value, never its body.
+    const index = /^\/items\/(\d+)(?:\/|$)/.exec(error?.instancePath ?? '')?.[1]
+    const list = raw && typeof raw==='object' && 'items' in raw && Array.isArray(raw.items) ? raw.items : []
+    const item = index===undefined ? undefined : list[Number(index)]
+    const fields = ['id','type','decision'].flatMap(key=>{
+      const v=item && typeof item==='object' ? item[key] : null
+      return typeof v==='string' && /^[a-z][a-z0-9-]{0,63}$/.test(v) ? [key+'='+v] : []
+    })
+    const context = fields.length ? '。当前项 '+fields.join('，') : ''
+    const constraint = error?.keyword==='const' ? '。该字段必须为 '+JSON.stringify(error.params.allowedValue) :
+      error?.keyword==='enum' ? '。可选值 '+JSON.stringify(error.params.allowedValues) : ''
+    const tip = error?.instancePath === '' && error.keyword === 'required' && error.params.missingProperty === 'schemaVersion'
+      ? '。本轮只提交提案。顶层必须有两个字段 {"schemaVersion":1,"items":[...]}。不要返回上一步的 typeAssessments、choices 或单个目标对象。'
+      : error?.keyword === 'additionalProperties'
+      ? '。请移除未声明的字段 ' + String(error.params.additionalProperty).slice(0,80) +
+        (/^\/items\/\d+$/.test(error.instancePath) ? '。每项只允许 '+JSON.stringify(Object.keys(proposalSchema.$defs.item.properties))+'。不要把输入的评估行写进提案。' : '')
+      : error?.instancePath.endsWith('/decision') && item?.type==='mcp'
+      ? '。MCP 只能 reuse，须引用已有 catalog 入口。缺少匹配项时删除 MCP 占位项，把缺口写回需要它的调用方，保留其余合法项。'
       : error?.keyword === 'maxItems' && error.params.limit === 0
-      ? '。reuse 和 skip 的 relations、declarations、capabilities 必须为 []，实际调用关系或声明写在发起调用的新建项。'
+      ? '。reuse 和 skip 的 relations、declarations、capabilities 必须为 []，省略 requiredResources。用 gaps 说明缺口。仅在新建项填写自身所需的资源和实际调用关系。'
+      : error?.keyword === 'maxItems' && error.instancePath.endsWith('/evidence')
+      ? '。顶层 evidence 最多 6 条。去掉重复描述，保留本项入口与功能依据，具体调用和能力的证据写在对应字段。'
+      : error?.instancePath.match(/\/requiredResources\/\d+\/name$/)
+      ? '。资源名只写 1 至 120 个字符的短名称，首字为字母或数字，后续可含空格及 . _ + ( ) -，不能填路径、URL 或解释。先核对环境变量原文，再填写直接配置。'
       : error?.instancePath.includes('/skill/toolRefs')
       ? '。toolRefs 仅填 bin:已选CLI目标ID 或 tool:已选MCP或插件目标ID。item:目标ID 仅用于关系，目录编号或脚本名不能替代工具入口。没有可调用入口请 skip。'
       : error?.instancePath.endsWith('/mechanism/hook')
@@ -220,7 +274,7 @@ export function proposalItems(raw: unknown) {
       : error?.instancePath.endsWith('/reuseRef')
       ? '。reuseRef 只能引用已登记的 catalog 条目。没有匹配项时不要输出 MCP 占位项，在调用方记录缺口。仓库 bin 入口应设置 type=cli、decision=generate、binRef=该入口、reuseRef=null，并给出仓库证据和 capabilities。'
       : error?.instancePath.endsWith('/capabilities') ? '。新建项至少给出一个有原文证据的 capability，证据不足请 skip 并说明 gaps。' : ''
-    assert.fail(validator.errorsText(validate.errors) + tip)
+    assert.fail(validator.errorsText(validate.errors) + context + constraint + tip)
   }
   const items = raw.items
   assert(new Set(items.map(i => i.id)).size === items.length, 'duplicate target ID')
@@ -275,6 +329,49 @@ export function deliveryPlan(plan: RoutingPlan, outcomes: readonly Pick<import('
   return {...plan, pending:[...pending], ...(typeAssessments ? {typeAssessments} : {})}
 }
 
+function configMentions(item: ProposalItem, name: string) {
+  // Only a validated, whole configRef can participate in a declaration.
+  assert(/^[A-Z][A-Z0-9_]{1,127}$/.test(name), 'invalid resource configRef')
+  const token=new RegExp('\\b'+name+'\\b')
+  return item.declarations.flatMap(d=>d.kind==='environment-ref' && d.resourceRef===d.evidence.sourceRef &&
+    /^(paper|repo):/.test(d.evidence.sourceRef) ? d.evidence.quote.split(token).slice(1) : [])
+}
+
+// An on/off example alone cannot establish a path, executable or service.
+// Other mentions must still be reviewed. Never infer or assign a new key.
+export function flagOnlyConfig(item: ProposalItem, name: string) {
+  const mentions=configMentions(item,name)
+  return mentions.length>0 && mentions.every(s=>/^\s*=\s*(?:"(?:0|1|true|false|on|off)"|'(?:0|1|true|false|on|off)'|(?:0|1|true|false|on|off))(?=$|[\s`,;)])/i.test(s))
+}
+
+function unprovenConfigs(item: ProposalItem) {
+  return (item.requiredResources ?? []).map(r=>r.configRef).filter(name=>
+    !configMentions(item,name).length || flagOnlyConfig(item,name))
+}
+
+// A matching word locates a passage for review. It never grants a binding,
+// generates a configuration name or supplies a missing declaration.
+function configFeedback(items: ProposalItem[], passages: readonly Proof[]) {
+  // Repeated resources would crowd other errors out of the feedback budget.
+  const refs=new Map<string,{itemIds:string[];passageIds:number[]}>()
+  for (const item of items) for (const name of unprovenConfigs(item)) {
+    if (!refs.has(name)) refs.set(name,{itemIds:[],passageIds:[]})
+    refs.get(name)!.itemIds.push(item.id)
+  }
+  passages.forEach(({sourceRef,quote},id)=>{
+    if (!/^(paper|repo):/.test(sourceRef)) return
+    for (const token of new Set(quote.split(/[^A-Za-z0-9_]/))) {
+      const hits=refs.get(token)?.passageIds
+      if (hits && hits.length<3) hits.push(id)
+    }
+  })
+  return 'requiredResources 缺少可核对的 environment-ref。逐个核对 itemIds 中的入口。原文明确直接读取 configRef 时，' +
+    '在该项 declarations 中补齐 kind=environment-ref、resourceRef=引文来源、evidence={passageId}。' +
+    '只有开关赋值的引文不能证明资源路径或服务配置。回查实际读取点。普通输入、安装包和由依赖读取的配置不重复声明。不得猜配置名或删掉真实依赖，缺少必需入口时标为 skip 并记录缺口。' +
+    'passageIds 只定位同名词，空数组表示片段中未找到该名称。' +
+    JSON.stringify([...refs].map(([configRef,info])=>({configRef,...info})))
+}
+
 export function makeRoutingPlan(raw: Record<string, unknown> | null, context: RoutingContext, keepUnconfirmed = false,
   planningIssues: NonNullable<RoutingPlan['planningIssues']> = []): RoutingPlan {
   const {candidates, bins, sources, snapshotId, needs} = context
@@ -324,16 +421,29 @@ export function makeRoutingPlan(raw: Record<string, unknown> | null, context: Ro
       ...(['capabilities','relations','declarations'] as const).flatMap(key =>
         i[key].map(({evidence: proof}, j) => ({proof, path: key + '[' + j + '].evidence'}))),
     ]
-    const matches = proofs.map(({proof}) => resolveProof(proof, sources))
+    const matches = proofs.map(({proof}) => {
+      const match=resolveProof(proof,sources)
+      if (i.mechanism && i.decision==='generate' && match?.sourceRef.startsWith('repo:') &&
+          !repoCitationFile(context.repoFiles?.get(match.sourceRef),match.quote)) return
+      return match
+    })
     const missingProof = proofs.find((_, j) => !matches[j])
     const evidenceGap = missingProof ? '原文引文无法核对 ' + i.id + '.' + missingProof.path + ' ' + missingProof.proof.sourceRef +
       (missingProof.proof.sourceRef.startsWith('paper:') ?
         '。若依据与功能相同，可用 {"needId":"功能ID"}，可选 ' + JSON.stringify(ids) + '。否则逐字复制一段连续原文。' :
+        i.mechanism && missingProof.proof.sourceRef.startsWith('repo:') ?
+        '。请从同一提交中一个可唯一定位的文件内逐字引用，保留上下文以区分同文。不要引用路径、网址或跨文件拼接的文字。' :
         '。请从对应来源逐字复制一段连续原文，不能用论文引文替代。')
       : i.mechanism && !knownHook(i.mechanism.hook) ? '没有可核对的 DSH 挂载点'
       : i.mechanism && i.mechanism.negativeControl.trim() === i.mechanism.observableEffect.trim() ? '缺少独立的反例' : undefined
     const skip = (reason:string):Target => ({...i, decision:'skip', reason, evidence:[], skill:null, mechanism:null,
       binRef:null, reuseRef:null, capabilities:[], relations:[], declarations:[], requiredResources:[], gaps:[reason], functionIds:ids, requires:[], expected})
+    // If the last proposal cannot substantiate a binding, withhold the entire
+    // generated target. Never silently erase a call, declaration or dependency.
+    const unverified = (reason:string) => {
+      if (keepUnconfirmed && i.decision==='generate') return skip(reason)
+      assert.fail(reason)
+    }
     if (keepUnconfirmed && evidenceGap && i.decision !== 'reuse') return skip(evidenceGap)
     proofs.forEach(({proof}, index) => {
       const match = matches[index]
@@ -352,7 +462,10 @@ export function makeRoutingPlan(raw: Record<string, unknown> | null, context: Ro
     }
     if (i.binRef) {
       const bin = bins.find(b => b.ref === i.binRef)
-      assert(bin && i.evidence.some(e => e.sourceRef === bin.sourceRef), 'unverified command ' + i.id)
+      assert(bin, i.id + '.binRef 未核实 ' + i.binRef + '。仅从该功能的 choices 选择已核实的命令。')
+      if (!i.evidence.some(e => e.sourceRef === bin.sourceRef)) return unverified(i.id + '.evidence 缺少 ' + i.binRef +
+        ' 所属的 ' + bin.sourceRef + ' 引文。核对入口 ' + bin.command.bin +
+        '，引用该仓库的 passageId 或连续原文。只有论文 needId 无法核实命令。')
       claim(i.binRef,i)
     }
     if (i.mechanism) {
@@ -364,7 +477,8 @@ export function makeRoutingPlan(raw: Record<string, unknown> | null, context: Ro
     for (const r of i.relations) {
       const dep = byRef(r.targetRef)
       assert(dep !== i, i.id + ' 不能依赖自身。删除指向自身的 ' + r.targetRef +
-        ' 关系，内部操作写进本项步骤。确需另一个目标时只引用已选中的实际提供方。')
+        ' 关系，内部操作写进本项步骤。' + (entries.length===1 ? '本次只有一个目标，relations 填 []。' :
+          '只引用已选中的实际提供方，可引用 '+JSON.stringify(entries.filter(e=>e!==i&&e.decision!=='skip').map(e=>'item:'+e.id))))
       assert(dep && !seen.has(dep.id), 'unknown, duplicate or self dependency ' + r.targetRef + '。' + i.id +
         ' 只能关联同批的其他组件，每个目标至多一次。可引用 ' + JSON.stringify(entries.filter(e=>e!==i&&!seen.has(e.id)).map(e=>'item:'+e.id)))
       seen.add(dep.id)
@@ -375,18 +489,10 @@ export function makeRoutingPlan(raw: Record<string, unknown> | null, context: Ro
     const resources = new Set([...sources.keys(), ...bins.map(b => b.ref), ...entries.flatMap(t => [
       'item:' + t.id, ...(t.type === 'cli' ? ['bin:' + t.id] : t.type === 'mcp' || t.type === 'dsh-plugin' ? ['tool:' + t.id] : []),
     ]), ...(i.mechanism ? ['hook:' + i.mechanism.hook] : [])])
-    // If the last proposal cannot substantiate a binding, withhold the entire
-    // generated target. Never silently erase a call, declaration or dependency.
-    const unverified = (reason:string) => {
-      if (keepUnconfirmed && i.decision==='generate') return skip(reason)
-      assert.fail(reason)
-    }
-    for (const {configRef} of i.requiredResources ?? []) {
-      const documented = i.declarations.some(d => d.kind === 'environment-ref' &&
-        d.resourceRef === d.evidence.sourceRef && /^(paper|repo):/.test(d.evidence.sourceRef) && d.evidence.quote.split(/[^A-Za-z0-9_]/).includes(configRef))
-      if (!documented) return unverified(i.id + ' 的 requiredResources 缺少能核对 ' + configRef +
-        ' 的 environment-ref 原文声明。只能使用接口已有的配置名，不能虚构入口。')
-    }
+    const missingConfigs=unprovenConfigs(i)
+    if (missingConfigs.length) return unverified(keepUnconfirmed
+      ? i.id + ' 的 requiredResources 缺少能核对 ' + missingConfigs.join('、') + ' 的 environment-ref 原文声明。'
+      : configFeedback(entries,context.passages ?? []))
     for (const d of i.declarations) if (!resources.has(d.resourceRef)) {
       if (d.kind === 'external-tool') return unverified('unknown resource ' + d.resourceRef + '。' + i.id +
         ' 的 external-tool 不能指向 Skill 或未选目标。只能绑定可调用的 ' + JSON.stringify(tools) +

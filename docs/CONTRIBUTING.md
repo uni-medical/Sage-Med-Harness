@@ -66,6 +66,8 @@ node dist/bin/sagemed-cli-dev.js catalog validate
 - `source-reviewed`：已检查 Bundle、patch、入口和敏感数据路径。
 - `runtime-tested`：已在明确记录的 DSH 版本中安装并运行；必须附可复现实证。
 
+固定的 MCP 启动参数由本地规划测试覆盖。需要同时检查真实的 GitHub 清单时，构建后单独运行 `DSH_MED_TEST_GITHUB_PLANS=1 node --import tsx --test --test-name-pattern='fixed launch args' cli/tests/test-install-overhaul-step1.mjs`。此项会读取固定提交上的清单与入口源码，记录运行环境与结果，和离线单测分开报告。
+
 ## Medical safety / 医学安全
 
 Do not describe a component as clinically validated, safe, diagnostic, or treatment-grade without direct evidence. Disclose whether it can receive PHI, where data is sent, and whether outputs are intended only for research or decision support.

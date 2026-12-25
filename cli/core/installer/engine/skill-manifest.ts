@@ -1,6 +1,6 @@
 // LOCKED: false
 
-import { LineCounter, isMap, parseDocument, stringify } from 'yaml'
+import { LineCounter, isMap, parse, parseDocument, stringify } from 'yaml'
 
 const DSH_SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TEXT_FIELD = /^((?:name|description|whenToUse|when_to_use):[ \t]+)(.+?)(\r?)$/
@@ -76,6 +76,25 @@ function validateSkillInvocation(metadata: Record<string, unknown>): void {
     if (typeof value === 'string' && /^(?:true|false|yes|no|on|off|0|1)$/i.test(value)) continue
     throw new Error('Invalid Skill invocation setting: ' + key)
   }
+}
+
+/** Emitted Skill bytes must load as written. Only pinned imports may need normalization. */
+export function readGeneratedSkillManifest(source: string, expected?: ReviewedSkillMetadata) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(source)
+  if (!match) throw new Error('SKILL.md requires valid name/description frontmatter between two --- lines')
+  const metadata = parse(match[1]!) as Record<string, unknown>
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) throw new Error('SKILL.md requires a YAML mapping')
+  validateSkillInvocation(metadata)
+  const { name, description } = metadata
+  if (typeof name !== 'string' || !DSH_SKILL_NAME.test(name) || name.length > 64) {
+    throw new Error('invalid generated Skill name. Use a kebab-case string of at most 64 characters')
+  }
+  if (typeof description !== 'string' || !description.trim() || description.length > 4000) throw new Error('invalid generated Skill description')
+  if (expected?.name !== undefined && expected.name !== name) throw new Error('SKILL.md name must match the declared Skill name')
+  if (expected?.description !== undefined && expected.description !== description) throw new Error('SKILL.md description must match the declared Skill description')
+  const body = source.slice(match[0].length).trim()
+  if (!body) throw new Error('empty Skill instructions')
+  return { name, description, body }
 }
 
 /** DSH names consist of alphanumeric segments joined by single hyphens. */

@@ -659,6 +659,7 @@ export function mcpManagedBlock(plan: InstallPlan, prepared: PreparedMcp) {
   const localData = reviewedToolUniverseDataPlan(plan)
   const healthClawOptionalSettings = plan.details.sourceBuildPolicy === 'healthclaw-locked-stdio-v2'
     && plan.details.requiredEnvRefs?.length === 0
+  const omitMissing = new Set<string>()
   const localEnvironment: Record<string, string | Scalar<string>> = Object.fromEntries((plan.details.envRefs ?? []).map(name => {
     if (!isLocalMcpEnvReference(name)) throw new Error('MCP plan contains an invalid environment reference')
     let expression = `process.env.${name}`
@@ -670,6 +671,8 @@ export function mcpManagedBlock(plan: InstallPlan, prepared: PreparedMcp) {
       // DSH requires strings and these reviewed settings use defaults for empty values.
       expression += ' ?? ""'
     }
+    if (!plan.details.requiredEnvRefs?.includes(name) && !localData?.optionalEnvRefs.includes(name) &&
+        !healthClawOptionalSettings && !(name === BIOMCP_R_MIRROR.environment && rMirror !== undefined)) omitMissing.add(name)
     const value = new Scalar(expression)
     value.tag = 'tag:yaml.org,2002:js'
     return [name, value]
@@ -693,7 +696,22 @@ export function mcpManagedBlock(plan: InstallPlan, prepared: PreparedMcp) {
       ...(localData !== undefined && 'toolCallTimeoutMs' in localData ? { toolCallTimeoutMs: localData.toolCallTimeoutMs } : {}),
       ...(plan.details.runtimeDirectory === undefined ? {} : { cwd: plan.details.runtimeDirectory }), ...(Object.keys(localEnvironment).length === 0 ? {} : { env: localEnvironment }) }
     : { serverName: plan.details.serverName, transport: 'streamable-http', url: plan.details.url, ...(Object.keys(remoteHeaders).length === 0 ? {} : { headers: remoteHeaders }) }
-  const document = [{ insert: [{ id, name: '@deepseek-ai/dsh-mcp-client', config }] }]
+  // DSH requires a string map. Resolve only declared keys at launch, and
+  // omit absent optional references as mcpProviderEnvironment does. An empty
+  // string is distinct from an absent setting. Required keys stay required.
+  let rendered: unknown = config
+  if (plan.details.transport === 'stdio' && omitMissing.size) {
+    const fields = Object.entries(localEnvironment).map(([name, value]) => {
+      const expression = value instanceof Scalar ? value.value : JSON.stringify(value)
+      const field = '[' + JSON.stringify(name) + ']: (' + expression + ')'
+      return omitMissing.has(name) && value instanceof Scalar
+        ? '...(process.env.' + name + ' === undefined ? {} : {' + field + '})' : field
+    })
+    const env = new Scalar('({' + fields.join(', ') + '})')
+    env.tag = 'tag:yaml.org,2002:js'
+    rendered = { ...config, env }
+  }
+  const document = [{ insert: [{ id, name: '@deepseek-ai/dsh-mcp-client', config: rendered }] }]
   return { id, config, block: `${begin}\n${stringify(document).trimEnd()}\n${end}\n` }
 }
 

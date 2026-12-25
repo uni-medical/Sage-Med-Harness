@@ -19,17 +19,54 @@ import { registerServer } from '../../integrations/shusheng-qingnang/lib/server.
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const CLI_BIN = join(ROOT, 'dist', 'bin', 'sagemed-cli.js')
 
+test('the shared Entry QA schema matches the published policy and CLI eligibility rules', async () => {
+  const { Ajv2020 } = await import('ajv/dist/2020.js')
+  const { entryQaRecord, parseEntryQaPolicy } = await import('../../dist/core/catalog/entry-qa-policy.js')
+  const ajv = new Ajv2020({ strict: false, validateFormats: false, ownProperties: true })
+  const load = path => JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
+  const valid = ajv.compile(load('docs/schemas/entry-qa-policy.schema.json'))
+  const published = load('domain_resources/policies/entry-qa-policy.json')
+  assert.ok(valid(published), ajv.errorsText(valid.errors))
+  const id = 'a'.repeat(64)
+  for (const status of ['installed', 'failed', 'configure']) {
+    for (const verificationMode of ['installation', 'startup']) {
+      for (const installation of ['passed', 'not-applicable', 'failed', 'unverified']) {
+        for (const startup of ['passed', 'not-applicable', 'requires-credentials', 'not-run', 'skipped', 'failed', 'timeout']) {
+          const record = entryQaRecord(id, { status, verificationMode, installation, startup,
+            observedAt: '2026-12-17T00:00:00Z', evidenceSha256: 'b'.repeat(64) })
+          const claim = { schemaVersion: 1, records: { [id]: { ...record, eligible: true } } }
+          assert.equal(valid(claim), record.eligible, JSON.stringify(record))
+          if (!record.eligible) assert.throws(() => parseEntryQaPolicy(claim))
+          // A maintainer may withhold eligibility even when both stages passed.
+          claim.records[id].eligible = false
+          assert.ok(valid(claim), ajv.errorsText(valid.errors))
+          assert.equal(parseEntryQaPolicy(claim).records[id].eligible, false)
+        }
+      }
+    }
+  }
+})
+
 test('published QA matches live Entry identities and unavailable revisions stay candidate', async () => {
   const { findEntry, loadEntryIndex } = await import('../../dist/core/catalog/entry-index.js')
-  const { entryQaIdentity, loadEntryQaPolicy } = await import('../../dist/core/catalog/entry-qa-policy.js')
+  const { entryQaIdentity, entryQaRecord, validateFormalEntryQa, loadEntryQaPolicy } = await import('../../dist/core/catalog/entry-qa-policy.js')
   const { lookupUnavailableUpstream } = await import('../../dist/core/installer/engine/upstream-availability.js')
   const [index, policy] = await Promise.all([loadEntryIndex(), loadEntryQaPolicy(ROOT)])
   const ids = new Set(index.entries.map(entryQaIdentity))
   assert.equal(ids.size, index.entries.length)
   assert.equal(Object.keys(policy.records).length, ids.size)
+  const gated = index.entries.filter(e => e.trust === 'formal' && policy.records[entryQaIdentity(e)].startup === 'requires-credentials')
+  assert.equal(validateFormalEntryQa(index.entries, policy), gated.length)
+  if (gated.length) {
+    const sample = gated[0]
+    assert.throws(() => validateFormalEntryQa([{...sample,install:{...sample.install,requiredEnvRefs:[]}}], policy), /required_env_refs/)
+    assert.throws(() => validateFormalEntryQa([{...sample,install:{...sample.install,installability:'inspect'}}], policy), /configure/)
+  }
   for (const entry of index.entries) {
     const receipt = policy.records[entryQaIdentity(entry)]
     assert.ok(receipt, entry.id)
+    const observed = entryQaRecord(entryQaIdentity(entry), receipt, receipt.stableId)
+    assert.deepEqual(observed,receipt,entry.id)
     if (entry.trust === 'formal') assert.equal(receipt.eligible, true, entry.id)
     const github = entry.source.repository.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)$/i)
     if (!github || !lookupUnavailableUpstream(github[1], github[2], entry.source.revision)) continue
@@ -130,7 +167,26 @@ test('sandbox blocks unavailable candidates and records a local override for a f
   }
 })
 
-test('fixed launch args (--transport stdio / mcp) are placed in args, not requiredArgs, unblocking Monarch/MyGene/ClawBio', () => {
+test('fixed Python MCP launch flags stay in args and permit workbench preflight offline', async () => {
+  const { githubSourcePackagePlan } = await import('../../dist/core/installer/engine/github.js')
+  for (const args of [['--transport','stdio'], ['mcp']]) {
+    const pin = {
+      repository: 'https://github.com/fixture/launch-test', revision: '7'.repeat(40),
+      packageName: 'launch-test', kind: 'python', version: '1.0.0', bin: 'launch-test', requiredArgs: args,
+    }
+    const plan = githubSourcePackagePlan('mcp', pin.repository, pin, 'python', tmpdir(), {
+      install: { specifier: 'pypi:launch-test@1.0.0', args: [], serverName: 'launch-test' },
+    })
+    // The catalog supplies the concrete protocol tool after package planning.
+    plan.details.expectedTool = 'query'
+    assert.deepEqual(plan.details.args, args)
+    assert.equal(plan.details.requiredArgs, undefined)
+    assert.equal(installationSupport(plan, { entryId: 'mcp:fixture/launch-test/query' }).supported, true)
+  }
+})
+
+test('fixed launch args (--transport stdio / mcp) are placed in args, not requiredArgs, unblocking Monarch/MyGene/ClawBio',
+  { skip: process.env.DSH_MED_TEST_GITHUB_PLANS !== '1' }, () => {
   const home = mkdtempSync(join(tmpdir(), 'sm-reqargs-'))
   try {
     const ids = [

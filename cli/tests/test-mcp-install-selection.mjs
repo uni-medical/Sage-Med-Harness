@@ -432,6 +432,10 @@ test('a segmented Python artifact requires exact byte ranges and verifies the as
     await assert.rejects(downloadReviewedPythonArtifact({...artifact,filename:'range.whl'},home,ranged(true)),/unexpected byte range/)
     await assert.rejects(downloadReviewedPythonArtifact({...artifact,filename:'digest.whl',integrity:'sha256:'+'0'.repeat(64)},
       home,ranged()),/SHA-256 mismatch/)
+    await assert.rejects(stat(join(home,'digest.whl')),{code:'ENOENT'})
+    await assert.rejects(downloadReviewedPythonArtifact({...artifact,filename:'fallback.whl',integrity:'sha256:'+'0'.repeat(64)},
+      home,async()=>new Response(content)),/SHA-256 mismatch/)
+    await assert.rejects(stat(join(home,'fallback.whl')),{code:'ENOENT'})
   }finally{
     await rm(home,{recursive:true,force:true})
   }
@@ -1143,7 +1147,7 @@ test('fixed FHIR Hydrant preserves unauthenticated endpoint settings for the sel
     assert.equal(mcpProviderEnvironment(outcome.plan).MCP_TRANSPORT, 'stdio')
     assert.equal(mcpProviderEnvironment(outcome.plan).FHIR_BASE_URL, process.env.FHIR_BASE_URL)
     const { block } = mcpManagedBlock(outcome.plan, { command: process.execPath, args: ['/example/bin/server.js'], tools: [] })
-    assert.match(block, /MCP_TRANSPORT: stdio/)
+    assert.match(block, /\["MCP_TRANSPORT"\]: \("stdio"\)/)
     assert.match(block, /process\.env\.FHIR_BASE_URL/)
     assert.ok(!block.includes(process.env.FHIR_BASE_URL))
 
@@ -2351,6 +2355,10 @@ test('Creator imports only fixed Python proxy references and resolves them on co
     }, { pythonNoProxy: snapshot.pythonNoProxy })
     assert.deepEqual(connected.available(), [selected])
 
+    const tampered = block.replace('process.env.REPORTS_API_KEY === undefined', 'process.env.PATH === undefined')
+    assert.notEqual(tampered, block)
+    await writeFile(installedPath, tampered)
+    await assert.rejects(snapshotMcp(root, id, outcome), /Only exact native environment references are supported/)
     await writeFile(installedPath, block.replace('process.env.NO_PROXY ??', 'process.env.PATH ??'))
     await assert.rejects(snapshotMcp(root, id, outcome), /Only exact native environment references are supported/)
   } finally {

@@ -1,9 +1,12 @@
 // LOCKED: false
+import {intakeHash} from '../../../core/shared/fs-lock.js'
+import type {GitHubRepoProbe} from './literature.js'
 const libraries = {
   'pyproject.toml': 'pyproject-lib', 'package.json': 'npm-lib', 'Cargo.toml': 'cargo-lib',
   'setup.cfg': 'setupcfg-lib', 'setup.py': 'setuppy-lib',
 } as const
 export const manifestPaths = Object.keys(libraries)
+export const readmePaths = ['README.md', 'readme.md', 'README.rst', 'README.txt'] as const
 type BinKind = 'python-adapter' | 'pyproject-cli' | 'npm-cli' | 'cargo-cli' | 'setupcfg-cli' | 'setuppy-cli'
 type ManifestKind = BinKind | typeof libraries[keyof typeof libraries] | 'script-or-workflow'
 export interface RepoCommand {
@@ -13,6 +16,34 @@ export interface RepoCommand {
 }
 export function safeRepoPath(path: string) {
   return path.length <= 240 && path.split('/').every(segment => /^[a-zA-Z0-9_@.-]+$/.test(segment) && !/^\.+$/.test(segment))
+}
+
+// The routing text is a concatenation, so a matching substring alone can
+// be a path, a URL or even the boundary between two unrelated files.
+export function verifiedRepoFiles(probe: Pick<GitHubRepoProbe,'revision'|'reads'|'manifests'|'samples'|'readme'>) {
+  const files = new Map<string,string>()
+  if (!probe.revision || !/^[a-f0-9]{40}$/.test(probe.revision)) return files
+  const collect = (path:string, content:string) => {
+    if (safeRepoPath(path) && typeof content==='string' && content.trim() &&
+        Object.hasOwn(probe.reads,path) && intakeHash(content)===probe.reads[path]) files.set(path,content)
+  }
+  for (const group of [probe.manifests,probe.samples]) {
+    for (const [path,content] of Object.entries(group)) collect(path,content)
+  }
+  // A scan keeps the first readable README separately. Recover only the
+  // filename whose original byte digest matches that exact text.
+  if (probe.readme) for (const path of readmePaths) collect(path,probe.readme)
+  return files
+}
+
+export function repoCitationFile(files: ReadonlyMap<string,string> | undefined, quote:string) {
+  if (!files || !quote.trim()) return
+  let match: string | undefined
+  for (const [path,text] of files) if (text.includes(quote)) {
+    if (match!==undefined) return
+    match=path
+  }
+  return match
 }
 
 /** Only literal console scripts, npm bin mappings and explicit Cargo binary targets are evidence. */
@@ -63,6 +94,9 @@ export function selectRepoCommand(commands: RepoCommand[], task: string) {
   const terms = new Set(task.toLowerCase().match(/[a-z0-9][a-z0-9_.-]*/g))
   const named = commands.filter(item => terms.has(item.bin.toLowerCase()) ||
     item.python && terms.has((item.python.name ?? item.python.path.split('/').at(-1)!).toLowerCase()))
+  // An explicit Python identifier that missed the index must not silently
+  // select an unrelated sole entry. Arbitrary prose can still name a single CLI.
+  if (!named.length && commands.some(c=>c.python) && /^\s*(?:[A-Za-z]\w*\.[A-Za-z]\w*|[A-Za-z]\w*_\w+|py-[\w-]+)\s*$/.test(task)) return
   const candidates = named.length ? named : commands
   return candidates.length === 1 ? candidates[0] : undefined
 }

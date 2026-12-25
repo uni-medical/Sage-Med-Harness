@@ -12,6 +12,21 @@ import type {entryAddDraftView} from './entry-add-draft.js'
 
 type View=ReturnType<typeof entryAddDraftView>
 
+// Report evidence depth without changing the component lifecycle or the
+// graph digest. Omit unregistered, reused and non-Python entries.
+export function pythonVerification(nodes:readonly {origin:string;runStatus:string;pythonProject?:unknown;pythonCheck?:{passed:boolean}}[]) {
+  const totals={formalStartupOnly:0,formalWithCases:0,failedCases:0}
+  for (const n of nodes) {
+    if (n.origin!=='generated' || !n.pythonProject) continue
+    if (n.pythonCheck?.passed===false) totals.failedCases++
+    else if (n.runStatus==='formal') {
+      if (n.pythonCheck) totals.formalWithCases++
+      else totals.formalStartupOnly++
+    }
+  }
+  return totals
+}
+
 // This is a review artifact. A successful installation alone says nothing
 // about availability of a particular composition or publication approval.
 export async function paperGraph(view:Pick<View,'components'|'draft'|'review'|'ready'|'routingPlan'|'outcomes'>,
@@ -35,6 +50,14 @@ export async function paperGraph(view:Pick<View,'components'|'draft'|'review'|'r
     const references=item?.capabilities.map(claim=>claim.evidence) ?? []
     return {targetId:c.id,entryId:c.entryId,origin:c.origin,componentType:c.type,
       ...(pythonProject ? {pythonProject} : {}),
+      ...(c.missingPythonModules?.length ? {missingPythonModules:c.missingPythonModules} : {}),
+      ...(c.missingPythonDistribution ? {missingPythonDistribution:c.missingPythonDistribution} : {}),
+      ...(c.pythonStartupCondition ? {pythonStartupCondition:c.pythonStartupCondition} : {}),
+      ...(c.pythonStartupFile ? {pythonStartupFile:c.pythonStartupFile} : {}),
+      ...(c.pythonSourceReview ? {pythonSourceReview:true} : {}),
+      ...(c.pythonStartupAnyOf ? {pythonStartupAnyOf:true} : {}),
+      ...(c.pythonStartupConfigRefs?.length ? {pythonStartupConfigRefs:c.pythonStartupConfigRefs} : {}),
+      ...(c.pythonCheck ? {pythonCheck:c.pythonCheck} : {}),
       runStatus:c.status,installationStatus:row?.entry.trust ?? null,
       version:row?.version ?? outcome?.version ?? null,reportSha256:verified?.reportSha256 ?? null,
       functionIds:item?.functionIds ?? [],capabilityEvidence:references,

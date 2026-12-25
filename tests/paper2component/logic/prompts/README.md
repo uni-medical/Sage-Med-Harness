@@ -6,6 +6,8 @@
 
 五步共 19 份文档。正文以提交 `39f432384` 中各文件的重写版为底稿，保留输入标签、分节判据、字段约束、输出示例和适用的纠错模板。自动模式从 [1-02](./step1-extract-functions/02-extract-needs.prompt.md) 开始阅读。
 
+首次只读检索、提取和类型评估可直连配置的模型。制订 3-02 方案、起草、修订、设计或复核用例，以及选锁或改用其他固定版本都走[同一个 DSH 会话入口](../../../../cli/commands/create/paper2plugin/dsh-session.ts)。每次提案使用独立会话，禁止调用工具。实跑时只允许加载指定 Skill。CLI 负责拼接本阶段材料、校验返回值、保存文件和执行验收。草稿的私有研究报告记录 [`authorSessions`](../03-schema-prompts.md)，可与固定用例和修订的会话记录分开核对。
+
 | 步骤 | 提示词 |
 |---|---|
 | [步骤 1　提取论文中的真实功能](./step1-extract-functions/README.md) | [1-01　公开材料检索](./step1-extract-functions/01-pure-query-research.prompt.md)<br>[1-02　提取功能](./step1-extract-functions/02-extract-needs.prompt.md)<br>[1-03　跨批分组](./step1-extract-functions/03-group-needs.prompt.md) |
@@ -24,8 +26,14 @@
 | 1-03 → 2-01 | `groups`，每组首个 ID 代表交付结果 | CLI 根据 ID 合并原记录，保留子项 `parts`。用操作、输入、输出和约束检索目录。`<needs>` 携带本批 `functionIds`、合并后的 `needs`、主引文和补充引文。另附 `materials`、`catalog_candidates` 和 `repo_bins` |
 | 2-01 与 3-01 → 3-02 | 每个 `functionId` 一行 `typeAssessments`，四栏各给 `reuseRefs / newRefs / reason` | **两段共用一次请求**。CLI 核对每行，汇总为 `choices`。无选项的功能进入 `pending`，其余交给 3-02，沿用原候选编号 |
 | 3-02 → 第四阶段 | `items[]`，含目标 `id`、`functionIds`、复用或生成决策、依赖与证据 | CLI 校验分工和依赖。用 `functionIds` 找回原功能和 `success`，派生 `expected`。复用项保留原入口，新建项按依赖顺序生成。未交付的功能单列 |
-| 4-01 → 4-02 → 4-03 | 执行缺口或两组用例、Skill 步骤、独立复核结论 | 4-02 读取计划和绑定。4-03 获取渲染后的正文与用例输入，预期结果留在本地。有依据的缺陷退回 4-02。CLI 直接核对仓库命令，插件走 4-05 |
+| 4-01 → 4-02 → 4-03 | 执行缺口或两组用例、Skill 步骤、独立复核结论 | 4-02 读取计划和绑定。4-03 获取渲染后的正文与用例输入，预期结果留在本地。复核发现问题时，4-02 用 `previous_skill` 回看上一份送审提案、引文和问题。CLI 直接核对仓库命令，插件走 4-05 |
+| 4-01 → 5-03 → 5-04 | `requirements`、`passages`、可选的 `focus_need`、`inputs` → 固定断言 → 失败字段路径与差异类别 | 5-03 先按原文定字段，再用两例推导预期。DSH 加载 Skill 后只看输入和字段要求。CLI 本地比对，5-04 对照原文逐步复核失败原因 |
+| Python 入口 → 5-02 → 构建 | `python_contract` → `inputs` → 正序与逆序的 `expected` | 只用公开接口和功能要求。CLI 冻结两次计算都支持的用例，按原输入调用已安装命令。脚本保留启动检查 |
+| 源码缺口 → 3-02 → 子稿 | `source_review` 中的同一提交、入口、增补文件与缺失项 | DSH 决定补齐源码或重新规划。原稿保持可回查，子稿另行审阅 |
+| Python 职责 → 3-02 与 5-02 | `functionContract.component` 和 `python_contract.component` 取同一份 `target`、`functionIds`、`capabilities`、`dependencies`、`callers`、`sharedRequirements` | 按 `requirements.id` 核对当前函数的职责，区分它调用的上游和使用它的下游。独立出题不接收源码引文或其他组件的实现 |
 | 第四阶段 → 第五阶段 | 已生成的内容，或明确的失败原因 | CLI 汇总 `outcomes`、制品、复用引用和缺口。宿主按 `review.digest` 审阅，逐项构建与验收。用 `entryId` 串起 `components`、`admissions` 和 `jointCheck`，最后核对功能覆盖 |
+
+**3-02 如何定位依据**　`catalog_and_bins` 中的 `sharedRefs` 标出多个功能共用的入口，`binPassageIds` 指向仓库中可能提及命令、符号或路径的段落。两者只辅助定位，输出仍须提供可核对的证据。
 
 **运行资源如何传递**　1-02 保留资源约束。2-01 与 3-01 在 `reason` 区分没有入口和仅缺配置。3-02 按[资源字段约定](../03-schema-prompts.md#运行资源)为新建项声明 `requiredResources`。CLI 合并复用提供方和必需依赖的资源后，交给 4-01、4-02 或 4-05。5-01 按 `components[].missingResources` 告知所缺配置和重新验收命令。资源存在与否由 CLI 核实。
 
@@ -70,11 +78,11 @@
 
 - 原文编号错误回 1-02 的原批次，分组遗漏回 1-03，四栏评估只补无效行。缺少评估行不能当成四栏均空。
 - 3-02 有冲突时先纠错。最后一次仍有局部冲突，按共享功能、入口和依赖隔离，原因写入 `planningIssues`。剩余目标必须重新通过统一校验。无法安全分离或整份提案结构无效时停在 E01。
-- 4-01 两个用例输入重复时仅提交一个待删的关键输入项与预期变化，CLI 核对后生成边界例。4-03 发现正文缺陷时回 4-02。第五阶段需要改目标时，定向修订从 3-02 开始，整稿修订从 1-02 开始。修复后按原验收条件重验。
+- 4-01 提供正常输入与一处替换，CLI 核对唯一匹配的片段后生成边界例。若替换无效，只重写边界例。4-03 发现正文缺陷时回 4-02。第五阶段需要改目标时，定向修订从 3-02 开始，整稿修订从 1-02 开始。修复后按原验收条件重验。
 
 ### 从功能到 Skill 实测
 
-[5-03 的用例与执行提示词](./step5-review-and-admission/03-skill-live-synthetic-task.prompt.md)分开调用。`--paper-cases` 按目标的 `functionIds` 取回原文、功能要求和 4-01 的正常与边界输入，先制定两组预期。随后 DSH 加载实际 Skill，只接收输入和字段要求。CLI 在本地比对预期，失败时将差异交给 5-04，修订后仍用原用例复测。[批处理](../README.md#批量生成审阅与断点恢复)默认对无工具绑定的自动 Skill 执行这条路径。
+[5-03 的用例与执行提示词](./step5-review-and-admission/03-skill-live-synthetic-task.prompt.md)分开调用。`--paper-cases` 按目标的 `functionIds` 取回原文和功能要求，先定义字段。另一次请求才加入 4-01 的正常与边界输入，计算两行预期。启用修复后由新会话倒序复算。两次独立推导更正初稿后，再正序、逆序复核冻结结果。初次冻结前遇到 `inputIssue`，沿用 3-02 的分工，只返回 4-01 至 4-03 一次。已有用例只读，显式修订须[另存并复核](../termination-analysis/fixed-cases.md#修订已有用例)。随后 DSH 加载实际 Skill，只接收输入和字段要求。CLI 在本地比对预期，预期可信且执行仍有差异时交给 5-04。计划有误才由 DSH 通过 3-02 修订步骤。仅正文有误则保留计划。两者均使用 4-02、4-03 和原输入复核，再用原用例复测。[批处理](../README.md#批量生成审阅与断点恢复)默认对无工具绑定的自动 Skill 执行这条路径。
 
 ## 如何读一份模板
 

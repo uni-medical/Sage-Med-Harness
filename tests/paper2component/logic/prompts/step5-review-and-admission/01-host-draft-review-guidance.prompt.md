@@ -23,6 +23,7 @@
 ## 2. 路由分工与 Cordis 机制契约审阅
 - 2.1 唯一主项与真实入口核查（`--type auto`）：逐项核对 `typeAssessments`、`routingPlan.items`、`outcomes` 与 `routingPlan.pending`。每个可交付功能必须有且仅有 1 个主项（独立项须有互异的验收目标），优先复用版本与接口匹配的目录正式组件；Skill 所需的外部计算、检索或特定权重必须绑定到真实可执行入口，严禁靠模拟回执或角色扮演假装可执行。
 - 2.2 Cordis 插件角色与默认叠加审阅（`dsh-plugin`）：核对 `harness.role` 与 `harness.replaces`。机制插件必须挂载真实 DSH 生命周期/服务并含 `runtimeCheck`，文字描述不能代替实际宿主干预；**默认应采用 `replaces: []`（消费已有 Service + 挂载 Hook 叠加扩展）**，仅当核心机制与原生插件互斥且源码完整履行了对应原生 Service 接口契约时，才允许保留 `replaces`。
+- 2.3 若 `create review` 返回 `pythonCapabilityReviews`，按 `targetId` 和从 0 开始的 `capabilityIndex` 逐条核对。`cited-caller` 表明引文中的函数可能在调用所选入口后继续处理结果，检查该步骤由谁交付。`unresolved` 时补查跨文件调用、回调或动态绑定。定位提示不改变安装结论。
 
 ## 3. 组件状态与功能缺口
 仅给有制品或复用 ID 的组件记录 `candidate` 和 `formal` 两种状态。按 `components[].status` 逐项报告。`completed=true` 只表示已登记，整体交付还要核对 `ready`、`readyCount/totalCount` 和 `routingPlan.pending`。

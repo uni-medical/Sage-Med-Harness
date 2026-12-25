@@ -29,6 +29,46 @@ export function entryQaIdentity(entry: CatalogUnitEntry): string {
   ])).digest('hex')
 }
 
+type QaStages = Pick<EntryQaRecord, 'status' | 'verificationMode' | 'installation' | 'startup'>
+
+/** Shared by the policy reader, official repair writer and paper materializer. */
+export function entryQaOutcome(qa: QaStages): 'verified' | 'requires-credentials' | 'unverified' {
+  if (qa.status !== 'installed') return 'unverified'
+  if (qa.verificationMode === 'startup'
+      && ['passed', 'not-applicable'].includes(qa.installation)
+      && ['passed', 'not-applicable'].includes(qa.startup)) return 'verified'
+  if (['installation', 'startup'].includes(qa.verificationMode)
+      && qa.installation === 'passed' && qa.startup === 'requires-credentials') return 'requires-credentials'
+  return 'unverified'
+}
+
+export function entryQaRecord(identity: string, observation: QaStages & Pick<EntryQaRecord, 'observedAt' | 'evidenceSha256'>,
+  stableId = 'entry:' + identity.slice(0, 24)): EntryQaRecord {
+  const {status, observedAt, verificationMode, installation, startup, evidenceSha256} = observation
+  return {stableId, status, observedAt, verificationMode, installation, startup, evidenceSha256,
+    eligible: entryQaOutcome(observation) !== 'unverified'}
+}
+
+/** Validate the published trust and the declared installation contract together. */
+export function validateFormalEntryQa(entries: readonly CatalogUnitEntry[], policy: EntryQaPolicy): number {
+  const rejected: string[] = []
+  let gated = 0
+  for (const entry of entries) {
+    if (entry.trust !== 'formal') continue
+    const qa = policy.records[entryQaIdentity(entry)]
+    if (!qa?.eligible || entryQaOutcome(qa) === 'unverified') {
+      rejected.push(entry.id)
+    } else if (qa.startup === 'requires-credentials') {
+      if (!entry.install?.requiredEnvRefs?.length || entry.install.installability !== 'configure') {
+        throw new Error('Formal Entry ' + entry.id + ' uses requires-credentials QA without required_env_refs and configure installability')
+      }
+      gated++
+    }
+  }
+  if (rejected.length) throw new Error('Entry QA policy rejected ' + rejected.length + ' Formal entries (e.g. ' + rejected.slice(0, 3).join(', ') + ')')
+  return gated
+}
+
 /** 数据：未知策略JSON；算法：验证完整身份摘要与观察类型，未验证不能自行声明可保留Formal。 */
 export function parseEntryQaPolicy(raw: unknown): EntryQaPolicy {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Entry QA policy must be an object')
@@ -42,15 +82,7 @@ export function parseEntryQaPolicy(raw: unknown): EntryQaPolicy {
       if (typeof row[key] !== 'string' || /[\0\r\n]/.test(row[key])) throw new Error('Entry QA record contains an invalid field')
     }
     if (!row.stableId.startsWith('entry:') || !/^[a-f0-9]{64}$/.test(row.evidenceSha256) || !Number.isFinite(Date.parse(row.observedAt))) throw new Error('Entry QA evidence is invalid')
-    const fullStartupVerified = row.status === 'installed'
-      && row.verificationMode === 'startup'
-      && ['passed', 'not-applicable'].includes(row.installation)
-      && ['passed', 'not-applicable'].includes(row.startup)
-    const credentialGatedInstallVerified = row.status === 'installed'
-      && ['installation', 'startup'].includes(row.verificationMode)
-      && row.installation === 'passed'
-      && row.startup === 'requires-credentials'
-    if (typeof row.eligible !== 'boolean' || (row.eligible && !fullStartupVerified && !credentialGatedInstallVerified)) {
+    if (typeof row.eligible !== 'boolean' || (row.eligible && entryQaOutcome(row) === 'unverified')) {
       throw new Error('Entry QA policy cannot authorize unverified installation or startup')
     }
     records[identity] = { ...row }

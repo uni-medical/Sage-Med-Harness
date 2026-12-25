@@ -8,7 +8,7 @@ import {statDataFile} from '../../core/shared/data-file.js'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {loadEntryIndex, parseEntryIndex, entryIndexResult, type CatalogUnitEntry} from '../../core/catalog/entry-index.js'
-import {parseCapabilityRegistry, type CapabilityRegistry} from '../../core/graph/capability-registry.js'
+import {capabilityIdentity, parseCapabilityRegistry, type CapabilityRegistry} from '../../core/graph/capability-registry.js'
 import {buildCapabilityRetrievalIndex, retrieveCapabilities, type CapabilityRetrievalIndex, type RetrievalHit} from './capability-retrieval.js'
 import {computeRegistryPortIdf, semanticDirectoryNeighbors, type DirectorySemanticNeighbor} from '../../core/graph/directory-semantic-neighbors.js'
 import {semanticCompatibility} from '../metaharness/task-composition-planner.js'
@@ -227,7 +227,7 @@ export function projectSearchEntries(products: CatalogUnitEntry[], registry: Cap
   assert(products.length === registry.implementations.length, 'search source scope changed; rebuild the capability registry')
   const implementations = new Map(registry.implementations.map(e => [e.id, e])), view = applyRegistryEdits(registry, policy)
   const edited = new Map(view.implementations.map(e => [e.id, e])), excluded = new Set(view.searchExcludedEntryIds ?? [])
-  const capabilities = new Map<string, Array<Record<string, unknown>>>()
+  const capabilities = new Map<string, Array<Record<string, unknown> & {task: string; contractDigest: string}>>()
   for (const c of registry.capabilities) {
     const list = capabilities.get(c.implementationId) ?? []
     list.push({...c, description: c.task, evidenceKind: 'catalog-claim'}); capabilities.set(c.implementationId, list)
@@ -235,9 +235,10 @@ export function projectSearchEntries(products: CatalogUnitEntry[], registry: Cap
   return products.map(product => {
     const raw = implementations.get(product.id), entry = edited.get(product.id)
     assert(raw && entry && raw.type === product.type && raw.componentId === product.componentId && raw.source.repository.toLowerCase() === product.source.repository.toLowerCase() && raw.source.revision === product.source.revision && raw.selection === (product.selection ?? null), 'search source identity changed; rebuild capability registry: ' + product.id)
-    for (const c of capabilities.get(product.id) ?? []) {
-      const repository = product.source.repository.toLowerCase().replace(/\.git\/?$/, '').replace(/\/$/, '')
-      const expected = 'cap:' + snapshotDigest([product.id, product.type, repository, product.source.revision, product.componentId, product.selection ?? null, product.sourceName ?? product.name, c.task]).slice(0, 40)
+    const claims = capabilities.get(product.id) ?? []
+    const identify = capabilityIdentity(product, claims)
+    for (const c of claims) {
+      const expected = identify(c.task, c.contractDigest)
       assert(c.id === expected, 'search source tool name or capability identity changed; rebuild capability registry: ' + product.id)
     }
     const route = entryIndexResult(product)

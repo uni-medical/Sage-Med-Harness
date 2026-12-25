@@ -370,7 +370,24 @@ async function* checkedArtifactChunks(response: Response, filename: string, limi
   if (expectedSize !== undefined && size !== expectedSize) throw new Error(`reviewed Python artifact size mismatch: ${filename}`)
 }
 
-async function writeVerifiedArtifact(chunks: AsyncIterable<Uint8Array>, artifact: PinnedArtifact, target: string) {
+// A failed producer can reject pipeline() before the asynchronous file
+// open completes. Wait for close before cleanup so that a later open cannot
+// recreate a partial file after removal. Never remove another writer's file.
+async function writeArtifactChunks(chunks: AsyncIterable<Uint8Array>, target: string) {
+  const output = createWriteStream(target, { flags: 'wx', mode: 0o600 })
+  let created = false
+  output.once('open', () => { created = true })
+  const closed = new Promise<void>(resolve => output.once('close', resolve))
+  try {
+    await pipeline(chunks, output)
+  } catch (error) {
+    await closed
+    if (created) await rm(target, { force: true })
+    throw error
+  }
+}
+
+export async function writeVerifiedArtifact(chunks: AsyncIterable<Uint8Array>, artifact: Pick<PinnedArtifact,'integrity'|'filename'>, target: string) {
   async function* verified() {
     const hash = createHash('sha256')
     for await (const chunk of chunks) {
@@ -379,11 +396,15 @@ async function writeVerifiedArtifact(chunks: AsyncIterable<Uint8Array>, artifact
     }
     if (`sha256:${hash.digest('hex')}` !== artifact.integrity) throw new Error(`reviewed Python artifact SHA-256 mismatch: ${artifact.filename}`)
   }
-  await pipeline(verified(), createWriteStream(target, { flags: 'wx', mode: 0o600 }))
+  await writeArtifactChunks(verified(), target)
 }
 
 function isTransientDownloadError(error: unknown, deadline: AbortSignal): boolean {
   if (deadline.aborted) return false
+  // Source validation (including a rejected release redirect) and local
+  // filesystem failures cannot be resolved by repeating the HTTP request.
+  if (error instanceof Error && 'code' in error &&
+      ['ERR_ASSERTION', 'EEXIST', 'EACCES', 'EPERM', 'EROFS', 'ENOSPC', 'ENOENT', 'ENOTDIR'].includes(String(error.code))) return false
   const message = error instanceof Error ? error.message : String(error)
   if (/unexpected byte range|exceeds the byte limit|SHA-256 mismatch|HTTP 4\d\d/i.test(message)) return false
   return true
@@ -438,12 +459,9 @@ async function downloadReviewedArtifactParts(
               await response.body?.cancel()
               throw new Error(`reviewed Python artifact returned an unexpected byte range: ${artifact.filename}`)
             }
-            await rm(parts[index]!, { force: true }).catch(() => undefined)
-            await pipeline(checkedArtifactChunks(response, artifact.filename, size, size),
-              createWriteStream(parts[index]!, { flags: 'wx', mode: 0o600 }))
+            await writeArtifactChunks(checkedArtifactChunks(response, artifact.filename, size, size), parts[index]!)
             break
           } catch (error) {
-            await rm(parts[index]!, { force: true }).catch(() => undefined)
             if (attempt === 2 || !isTransientDownloadError(error, deadline) || controller.signal.aborted) {
               controller.abort(error)
               return
@@ -464,6 +482,9 @@ async function downloadReviewedArtifactParts(
 }
 
 export async function downloadReviewedPythonArtifact(artifact: PinnedArtifact, directory: string, fetcher: typeof globalThis.fetch): Promise<string> {
+  if (!artifact.filename || artifact.filename === '.' || artifact.filename === '..' || /[\\/\0:]/.test(artifact.filename)) {
+    throw new Error('Invalid reviewed Python artifact filename')
+  }
   const limit = artifact.bytes ?? 16 * 1024 * 1024
   const timeout = artifact.downloadTimeoutMs ?? (limit > 64 * 1024 * 1024 ? 600_000 : 120_000)
   const signal = AbortSignal.timeout(timeout)
@@ -475,12 +496,10 @@ export async function downloadReviewedPythonArtifact(artifact: PinnedArtifact, d
   } else {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        await rm(target, { force: true }).catch(() => undefined)
         const response = await fetcher(artifact.url, { redirect: 'error', signal })
         await writeVerifiedArtifact(checkedArtifactChunks(response, artifact.filename, limit, artifact.bytes), artifact, target)
         break
       } catch (error) {
-        await rm(target, { force: true }).catch(() => undefined)
         if (attempt === 2 || !isTransientDownloadError(error, signal)) throw error
         await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)))
       }

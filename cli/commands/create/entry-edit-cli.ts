@@ -7,7 +7,7 @@ import {PACKAGE_ROOT} from '../../core/shared/paths.js'
 import {addUserEntries, type UserEntry} from '../../core/catalog/user-inventory.js'
 import {resourceHint} from '../../core/catalog/required-resources.js'
 import {completedReuse, verifyWithRecovery} from './paper2plugin/admission-loop.js'
-import {checkUserEntryInstallations, installationDiagnostic} from './user-entry-install-check.js'
+import {verifyUserEntry, installationDiagnostic} from './user-entry-install-check.js'
 
 export const entryEditHelp = `dsh-med metaharness edit：Entry 编辑与 API 配置
 
@@ -96,7 +96,7 @@ export function entryAddResult(raw: unknown): Record<string, unknown> & {complet
 }
 
 // The catalog snapshot establishes identity. Online builds must also observe the selected runtime.
-export async function verifyReuse(id: string, rounds: number, offline = false) {
+export async function verifyReuse(id: string, rounds: number, offline = false, joint?:import('./paper2plugin/joint.js').JointProfile) {
   if (offline || process.env.DSH_MED_OFFLINE === '1') {
     return {passed:true, verification:{source:'catalog' as const, actualRechecks:0, failures:[] as string[]}}
   }
@@ -106,7 +106,7 @@ export async function verifyReuse(id: string, rounds: number, offline = false) {
       const checked = await runEntryChecks([id])
       return {passed:checked.ready && checked.checks[0]?.trust === 'formal', missingResources:checked.checks[0]?.missingResources ?? [], reason:checked.interrupted[0]?.reason || checked.checks[0]?.check.reason}
     }
-    const checked = await verifyOfficialCatalogEntries([id], {installOnly:false, diagnostic:false})
+    const checked = await verifyOfficialCatalogEntries([id], {installOnly:false, diagnostic:false, ...(joint?{profile:joint.profile,jointHome:joint.home}:{})})
     const row = checked.checks[0]
     return {missingResources:row?.missingResources ?? [], passed:checked.passed && row?.effectiveTrust === 'formal' && completedReuse(row.stageSummary), stages:row?.stageSummary,
       reason:checked.interrupted[0]?.reason || (row?.qa as {error?:string} | undefined)?.error ||
@@ -119,7 +119,8 @@ export async function verifyReuse(id: string, rounds: number, offline = false) {
 }
 
 /** 数据：已生成的组件回执和冻结材料；算法：只追加本地用户集合，登记失败保留明确状态，重试登记不重复生成。 */
-export async function registerProducedEntries(receipt: unknown, materials?: unknown, origin: UserEntry['origin'] = 'paper', admissionChecks?: Buffer | Map<string, Buffer>, rounds = 0, offline = false) {
+export async function registerProducedEntries(receipt: unknown, materials?: unknown, origin: UserEntry['origin'] = 'paper', admissionChecks?: Buffer | Map<string, Buffer>, rounds = 0,
+  {offline=false,force=false,verifiedLocks}:{offline?:boolean;force?:boolean;verifiedLocks?:import('./python-install-feedback.js').VerifiedPythonLocks}={}) {
   try {
     const reuse = (receipt as {reuseEntryIds?: unknown})?.reuseEntryIds
     if (reuse !== undefined) {
@@ -148,13 +149,7 @@ export async function registerProducedEntries(receipt: unknown, materials?: unkn
         if (admissionChecks instanceof Map && !checks) continue
         // Plugins consume the same budget in repairPaperPlugin against their frozen host checks.
         const limit = id.startsWith('dsh-plugin:') ? 0 : rounds
-        const result = await verifyWithRecovery(limit, async round => {
-          const [row] = await checkUserEntryInstallations([id], undefined, undefined,
-            {...(checks ? {checks} : {}), force:round > 0, reuseFailed:!checks && !rounds})
-          if (!row) throw Error('missing installation check ' + id)
-          return row
-        }, row => row.check.status === 'passed' ? undefined : row.missingResources?.length ? '待补齐必需资源' : row.check.reason)
-        installationChecks.push({...result.value, actualRechecks:result.actualRechecks, failures:result.failures})
+        installationChecks.push(await verifyUserEntry(id,limit,{...(checks?{checks}:{}),offline,force,...(verifiedLocks?{verifiedLocks}:{})}))
       }
       return {...added, installationChecks}
     } catch (error) {

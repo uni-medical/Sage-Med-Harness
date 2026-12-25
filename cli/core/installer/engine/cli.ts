@@ -55,7 +55,7 @@ import { probePythonHttpCli, reviewedPythonHttpCli, reviewedPythonHttpCliPath, p
 import { applyPythonCliLookupRepair } from '../runtime/python-cli-lookup-repair.js'
 import { CliActivationRollbackError, CliSelectionRequired, GithubLocator, GithubReleaseLocator, InstallOptions, InstallPlan, InstallationReceipt, NpmResolution, PreparedMcp, PypiResolution, RemoteMcpLookup, ResolvedCliArtifact, ResolvedGithub } from './types.js'
 import { assertOwnedPath, beginStartupCheck, boundedBody, boundedJson, clearIncompleteProvider, CLI_FETCH_ATTEMPTS, CLI_RETRY_DELAYS_MS, completeStartupCheck, COMPONENT_TYPES, defaultFetch, describeFetchError, dshHome, exactCatalogMatch, FRAMEWORK_CONSOLE_SCRIPTS, installationId, installExecution, isSafeRegularFile, missingNodePackageName, NPM_PACKAGE, npmDependencyEnvironment, packageJsonSourceIdentity, parseAllowBuildKey, parsePypiLocator, platformAssetMatch, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, replaceTextFile, runtimePlatform, SAFE_COMMAND, sha256Bytes, slug, sourceNodeInterpreter, startupRequested, stripCollisionHint, toolUniverseDependencyRequirements, USER_AGENT, verifyProviderReceipt, VERSION, withInstallStateLock } from './shared.js'
-import { cloneEnvGroupVenv, currentPythonWheelTags, ensureVenvPip, groupingPythonRequirements, inspectPythonWheelRequirements, inspectWheelConsoleScripts, installPythonDependencyWheels, legacyFastMcpResolutionRequirements, listPackageConsoleScripts, listVenvConsoleScripts, probeStdioMcpToolsOrConfigure, providerVenvEnvironment, pyprojectConsoleScripts, pyprojectProjectIdentity, pythonCommand, pythonConsoleLaunch, pythonModuleLaunch, pythonProxyRequirements, selectPypiCliWheel, validateResolvedPythonWheels, venvEntrypoint, venvPipCommand, venvPython, verifyProxyWheel, wheelMatchesTags } from './python.js'
+import { cloneEnvGroupVenv, currentPythonWheelTags, ensureVenvPip, groupingPythonRequirements, inspectPythonWheelRequirements, inspectWheelConsoleScripts, installPythonDependencyWheels, legacyFastMcpResolutionRequirements, listPackageConsoleScripts, listVenvConsoleScripts, probeStdioMcpToolsOrConfigure, providerVenvEnvironment, pyprojectConsoleScripts, pyprojectProjectIdentity, pythonCommand, pythonConsoleLaunch, pythonModuleLaunch, pythonProxyRequirements, resolvePythonDependencyWheels, selectPypiCliWheel, validateResolvedPythonWheels, venvEntrypoint, venvPipCommand, venvPython, verifyProxyWheel, wheelMatchesTags } from './python.js'
 import { catalogMatch, compileGithubNpmTypescript, detectGithubType, fetchJson, githubGitTreeEntries, githubLocalUnitTreePaths, githubRaw, githubSourcePackagePlan, githubTree, inspectGithubLocalUnits, isRetryableGithubFetchError, parseGithubLocator, parseGithubReleaseLocator, recoverGithubNpmEntrypoint, resolveGithub, resolvePackageEntrypoint, safeGithubSubpath, tryGithubRaw, verifyGithubSourcePackageReceipt } from './github.js'
 import { ensureLegacyFastMcp, mcpArgs, mcpProviderEnvironment, prepareMcpRuntimeDirectory, probeNpmMcpOrInstallMissing, probeStdioMcpToolsPinned, rebuildNpmNativeDependency, smitheryName, validateRemoteMcpHost } from './mcp.js'
 
@@ -489,7 +489,7 @@ async function inspectGithubMcpSourcePin(fetcher: typeof fetch, locator: GithubL
   // manifests may supply build context, but never replace that component.
   const readManifest = async (name: string): Promise<{ text: string; path: string; directory?: string } | undefined> => {
     for (const path of [ `${prefix}${name}` ]) {
-      const text = await tryGithubRaw(fetcher, github, path)
+      const text = await tryGithubRaw(fetcher, github, path, type === 'cli' ? runner : undefined)
       if (text !== undefined) return { text, path, ...(path === name || directory === undefined ? {} : { directory }) }
     }
     return undefined
@@ -1255,16 +1255,14 @@ export async function preparePypiMcp(plan: InstallPlan, options: InstallOptions)
     const compatibilityRequirements = [...legacyFastMcpResolutionRequirements(declaredRequirements), ...pythonProxyRequirements(mcpProviderEnvironment(plan))]
     const installRequirements = [...(plan.details.pythonRequirements ?? []), ...compatibilityRequirements]
     const runtimeRequirements = [...declaredRequirements, ...compatibilityRequirements]
-    let resolved: Awaited<ReturnType<typeof runner>>
     if (plan.details.pythonDependencyPolicy === 'tooluniverse-no-markitdown-all-v1') {
       const root = await runner([...basePython, '-m', 'pip', 'download', '--disable-pip-version-check', '--no-input', '--only-binary=:all:', '--no-deps', '--dest', artifactDirectory, downloadedWheel], { cwd: staging, env: providerEnvironment(), timeoutMs: 900_000 })
       if (root.exitCode !== 0) throw new Error(`could not download the reviewed ToolUniverse wheel: ${root.stderr.trim() || root.stdout.trim()}`)
       const requirements = toolUniverseDependencyRequirements(await inspectPythonWheelRequirements(join(artifactDirectory, plan.details.wheelFilename!), basePython, staging, runner), installRequirements)
-      resolved = await runner([...basePython, '-m', 'pip', 'download', '--disable-pip-version-check', '--no-input', '--only-binary=:all:', '--dest', artifactDirectory, ...requirements], { cwd: staging, env: providerEnvironment(), timeoutMs: 900_000 })
+      await resolvePythonDependencyWheels(basePython, staging, artifactDirectory, [], requirements, 'MCP', runner)
     } else {
-      resolved = await runner([...basePython, '-m', 'pip', 'download', '--disable-pip-version-check', '--no-input', '--only-binary=:all:', ...localWheels, '--dest', artifactDirectory, downloadedWheel, ...installRequirements], { cwd: staging, env: providerEnvironment(), timeoutMs: 900_000 })
+      await resolvePythonDependencyWheels(basePython, staging, artifactDirectory, localWheels, [downloadedWheel, ...installRequirements], 'MCP', runner)
     }
-    if (resolved.exitCode !== 0) throw new Error(`could not resolve Python MCP wheel dependencies: ${resolved.stderr.trim()}\n${resolved.stdout.trim().slice(-6000)}`.trim())
     await verifyProxyWheel(artifactDirectory, compatibilityRequirements)
     const artifactNames = (await readdir(artifactDirectory)).sort()
     validateResolvedPythonWheels(artifactNames, plan.details.wheelFilename!, 'Python MCP')
@@ -1422,8 +1420,7 @@ export async function preparePypiCli(plan: InstallPlan, options: InstallOptions)
     const sourceBuilds = artifactRequirements.length === 0 ? [] : await prepareReviewedPythonWheels({ type: plan.type, entrypoint: plan.details.entrypoint!, packageName: plan.details.packageName!, version: plan.details.version!, integrity: plan.details.integrity!, basePython, cwd: staging, artifactDirectory, fetch: options.fetch ?? defaultFetch(), run: runner, env: providerEnvironment() })
     const localWheels = sourceBuilds.length === 0 ? [] : ['--find-links', artifactDirectory]
     if (boltzEngine) localWheels.push(await downloadReviewedPythonArtifact(boltzTorch, downloadDirectory, options.fetch ?? defaultFetch()))
-    const resolved = await runner([...basePython, '-m', 'pip', 'download', '--disable-pip-version-check', '--no-input', '--only-binary=:all:', ...localWheels, '--dest', artifactDirectory, downloadedWheel, ...cliRequirements], { cwd: staging, env: providerEnvironment(), timeoutMs: 900_000 })
-    if (resolved.exitCode !== 0) throw new Error(`could not resolve Python CLI wheel dependencies: ${resolved.stderr.trim() || resolved.stdout.trim()}`)
+    await resolvePythonDependencyWheels(basePython, staging, artifactDirectory, localWheels, [downloadedWheel, ...cliRequirements], 'CLI', runner)
     const artifactNames = (await readdir(artifactDirectory)).sort()
     validateResolvedPythonWheels(artifactNames, plan.details.wheelFilename!, 'Python CLI')
     const artifactIntegrities = Object.fromEntries(await Promise.all(artifactNames.map(async name => [name, `sha256:${createHash('sha256').update(await readFile(join(artifactDirectory, name))).digest('hex')}`])))

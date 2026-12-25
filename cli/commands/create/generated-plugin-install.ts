@@ -1,15 +1,16 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
 import {parseEntryHarness, type EntryHarness} from './entry-harness.js'
-import {probeGeneratedMechanism} from './generated-plugin-probe.js'
+import {checkPluginSyntax, pairedControlIssue, passingControls, controlFailure, hasTestCases, missingTestCases, testFailureDetail, moduleDiagnostic} from './paper2plugin/tool-contract.js'
+import {probeGeneratedMechanism, probeRuntime} from './generated-plugin-probe.js'
 import {lstat, mkdir, mkdtemp, readdir, rename, rm, writeFile} from 'node:fs/promises'
 import {homedir} from 'node:os'
-import {dirname, isAbsolute, join, resolve} from 'node:path'
+import {dirname, join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {stringify} from 'yaml'
 import {assertIntakePath, readIntakeFile, withIntakeFileLock, withManagedProcessLock} from '../../core/shared/fs-lock.js'
 import {snapshotDigest} from '../../core/shared/snapshot-digest.js'
-import {globalDshEntry, run} from '../../core/shared/process.js'
+import {run} from '../../core/shared/process.js'
 import {atomicWrite} from '../metaharness/store.js'
 import type {UserEntry} from '../../core/catalog/user-inventory.js'
 import type {InstallOptions, InstallPlan} from '../../core/installer/engine/index.js'
@@ -66,23 +67,22 @@ export async function planGeneratedPlugin(source: string, options: InstallOption
     actions: ['install pinned Plugin, execute tests and verify native Profile composition'], warnings: ['Installation and tests do not establish task accuracy.'], details: {providerKind: 'generated-plugin', packageName, sha256: a.digest, version: a.entryVersion}}
 }
 
-/** A named Profile needs a compatible local SDK even when no model is configured. */
-async function generatedPluginRuntime(cwd: string) {
-  const {loadOptionalSettings} = await import('../metaharness/settings.js')
-  const configured = await loadOptionalSettings()
-  if (configured !== undefined) return {runtime: configured.runtime}
-  const entry = process.env.DSH_FORGE_DSH_ENTRY ?? await globalDshEntry(cwd).catch(cause => {
-    throw new Error('Generated Plugin installation requires a local DSH CLI and SDK. Set DSH_FORGE_DSH_ENTRY to the installed @deepseek-ai/dsh/lib/bin.js.', {cause})
-  })
-  const runtime = resolve(entry, '../../../../..')
-  assert(isAbsolute(entry) && resolve(entry) === join(runtime, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'),
-    'DSH_FORGE_DSH_ENTRY must identify the installed @deepseek-ai/dsh/lib/bin.js')
-  return {runtime}
-}
 /** 数据：已落盘代码和独立检查；算法：不继承密钥，验证真实工具注册及非空测试，完整保留失败输出。 */
-export async function verifyGeneratedPlugin(directory: string, harness?: EntryHarness, modules?: string) {
+export async function verifyGeneratedPlugin(directory: string, harness?: EntryHarness, modules?: string, paired=false) {
+  if (paired) {
+    const {validateGeneratedPluginImports}=await import('./paper2plugin/index.js')
+    const read=async (name:string)=>(await readIntakeFile(join(directory,name),false,8*1024*1024))!.toString('utf8')
+    const [plugin,tests]=await Promise.all([read('index.mjs'),read('tests.mjs')])
+    try {
+      validateGeneratedPluginImports(plugin,tests)
+      await checkPluginSyntax(plugin,tests)
+      const issue=await pairedControlIssue(tests)
+      if (issue) throw new Error(issue)
+    }
+    catch (error) {throw new GeneratedPluginVerificationError(error instanceof Error ? error.message : String(error))}
+  }
   const {runtimePaths} = await import('../metaharness/runtime.js')
-  modules ??= (await runtimePaths(await generatedPluginRuntime(directory))).modules
+  modules ??= (await runtimePaths(await probeRuntime(directory))).modules
   const validator = pathToFileURL(join(modules, '@deepseek-ai/dsh-tools/lib/index.js')).href
   const probe = `const m=await import('./index.mjs');const names=[];if(!m.inject?.includes('tools')||typeof m.apply!=='function')throw Error('environment Plugin must register tools; declare --role for a mechanism Plugin');const {assertSupportedJsonSchema}=await import(${JSON.stringify(validator)});await m.apply({tools:{register(t){assertSupportedJsonSchema(t.output.schema);if(typeof t.execute!=='function'||typeof t.output.render!=='function'||typeof t.name!=='string'||!t.name||names.includes(t.name))throw Error('invalid tool registration');names.push(t.name)}}},{});if(!names.length)throw Error('no registered tools');console.log(JSON.stringify({toolNames:names}))`
   const electronNode = process.env.ELECTRON_RUN_AS_NODE === '1' || 'electron' in process.versions ? {ELECTRON_RUN_AS_NODE: '1'} : {}
@@ -91,15 +91,25 @@ export async function verifyGeneratedPlugin(directory: string, harness?: EntryHa
   const contract = mechanism ? await probeGeneratedMechanism(directory, modules, undefined, harness) : await run([process.execPath, '--input-type=module', '-e', probe], {cwd: directory, env, timeoutMs: 15000, maxOutputBytes: 1024 * 1024})
   const tests = await run([process.execPath, '--test', '--test-reporter=tap', 'tests.mjs'], {cwd: directory, env, timeoutMs: 60000, maxOutputBytes: 1024 * 1024})
   const checks = await readIntakeFile(join(directory, 'checks.mjs'), true) ? await run([process.execPath, '--test', '--test-reporter=tap', 'checks.mjs'], {cwd: directory, env, timeoutMs: 60000, maxOutputBytes: 1024 * 1024}) : null
-  const passed = (r: typeof tests) => r.exitCode === 0 && /# tests [1-9]/.test(r.stdout) && /^# Subtest: (?!.*\.(?:mjs|js|ts)\s*$).+/m.test(r.stdout)
-  const report = {role: harness?.role ?? 'environment', validation: mechanism ? 'native-profile-self-check' : 'tool-registration-and-tests', observedAt: new Date().toISOString(), passed: contract.exitCode === 0 && passed(tests) && (!checks || passed(checks)), contract, tests, checks}
+  const passed = (r: typeof tests) => r.exitCode === 0 && hasTestCases(r.stdout)
+  const controls = !paired || passingControls(tests.stdout)
+  const report = {role: harness?.role ?? 'environment', validation: mechanism ? 'native-profile-self-check' : 'tool-registration-and-tests', observedAt: new Date().toISOString(), passed: contract.exitCode === 0 && controls && passed(tests) && (!checks || passed(checks)), contract, tests, checks}
   await atomicWrite(join(directory, 'verification.json'), JSON.stringify(report, null, 2) + '\n')
-  const failure = contract.exitCode !== 0 ? 'native contract (exit ' + contract.exitCode + '): ' + (contract.stderr ? contract.stderr.slice(0, 1600) : contract.stdout.slice(-1600))
-    : !passed(tests) ? 'tests: ' + (tests.stderr || tests.stdout.split('\n').filter(line => /not ok|error:|expected:|actual:|# fail/.test(line)).slice(0, 12).join('\n')).slice(0, 1600)
-    : checks && !passed(checks) ? 'checks: ' + (checks.stderr || checks.stdout).slice(0, 1600) : ''
-  if (!report.passed) throw new GeneratedPluginVerificationError('generated Plugin verification failed; ' + failure + '; see ' + join(directory, 'verification.json'))
+  // A failing node:test suite can also make the native probe exit non-zero.
+  // Keep the first assertion and bounded context on other failing cases.
+  const contractError = moduleDiagnostic(contract.stderr,directory).trim()
+  const failure = [
+    passed(tests) && !controls && controlFailure(tests.stdout),
+    tests.exitCode === 0 && !passed(tests) && missingTestCases,
+    tests.exitCode !== 0 && 'tests: ' + testFailureDetail(tests,directory,paired),
+    contract.exitCode !== 0 && 'native contract (exit ' + contract.exitCode + '): ' +
+      (contractError.slice(0, 1600) ||
+        (passed(tests) ? moduleDiagnostic(contract.stdout,directory).slice(-1600) : 'see tests above')),
+    checks && !passed(checks) && 'checks: ' + testFailureDetail(checks,directory),
+  ].filter(Boolean).join('; ')
+  if (!report.passed) throw new GeneratedPluginVerificationError('generated Plugin verification failed; ' + failure + '; see verification.json')
   const observed = mechanism ? contract.stdout.split('\n').find(line => line.startsWith('DSH_MED_PROBE:'))?.slice('DSH_MED_PROBE:'.length) : contract.stdout
-  assert(observed, 'missing actual Plugin observation: ' + contract.stderr.slice(-1600))
+  assert(observed, 'missing actual Plugin observation: ' + contractError.slice(-1600))
   return JSON.parse(observed).toolNames as string[]
 }
 function withGeneratedPluginProfileLock<T>(profile: string, operation: () => Promise<T>): Promise<T> {
@@ -120,7 +130,7 @@ export async function installGeneratedPlugin(plan: InstallPlan, options: Install
   const a = await resolveGeneratedPlugin(plan.resolvedSource, options), directory = plan.destination!, profile = resolve(directory, '../../..')
   assert(directory === join(profile, 'node_modules', plan.details.packageName!), 'generated Plugin destination mismatch')
   const {nativeRows, runtimePaths} = await import('../metaharness/runtime.js')
-  const runtimeSelection = await generatedPluginRuntime(resolve(options.cwd ?? process.cwd()))
+  const runtimeSelection = await probeRuntime(resolve(options.cwd ?? process.cwd()))
   const runtime = await runtimePaths(runtimeSelection)
   await assertIntakePath(directory); await mkdir(profile, {recursive: true})
   return withGeneratedPluginProfileLock(profile, async () => {
@@ -149,7 +159,8 @@ export async function installGeneratedPlugin(plan: InstallPlan, options: Install
         await rm(staging, {recursive: true, force: true})
       }
     }
-    plan.details.tools = await verifyGeneratedPlugin(directory, harness, runtime.modules)
+    const evidence=JSON.parse(a.files.find(f=>f.path==='paper.json')!.content)
+    plan.details.tools = await verifyGeneratedPlugin(directory, harness, runtime.modules, Boolean(evidence.mechanism))
     assert(snapshotDigest((await readdir(directory)).filter(n => n !== 'verification.json').sort()) === snapshotDigest(files.map(f => f.path).sort()), 'generated Plugin file set changed during verification')
     for (const f of files) assert((await readIntakeFile(join(directory, f.path), false, 8 * 1024 * 1024))!.toString() === f.content, 'generated Plugin changed during verification')
     const path = join(profile, 'package.json'), before = await readIntakeFile(path, true, 200000)

@@ -156,9 +156,11 @@ function initializedVersion(response: JsonRpcResponse): string {
   return version
 }
 
+export const stdioMcpProbeTimeoutMs=120_000
+
 /** Start a local stdio MCP server and require initialize plus tools/list to succeed. */
 export async function probeStdioMcpTools(command: string, args: readonly string[], options: { cwd: string; env?: NodeJS.ProcessEnv; timeoutMs?: number }): Promise<McpProbeResult> {
-  const timeoutMs = remainingProcessTimeout(options.timeoutMs ?? 120_000)
+  const timeoutMs = remainingProcessTimeout(options.timeoutMs ?? stdioMcpProbeTimeoutMs)
   return await new Promise<McpProbeResult>((resolve, reject) => {
     const child = spawn(command, [...args], {
       cwd: options.cwd,

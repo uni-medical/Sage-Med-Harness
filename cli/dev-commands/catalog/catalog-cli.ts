@@ -1,7 +1,7 @@
 // LOCKED: false
 import { loadCatalog } from '../../core/catalog/catalog.js'
 import { loadEntryIndex } from '../../core/catalog/entry-index.js'
-import { entryQaIdentity, loadEntryQaPolicy } from '../../core/catalog/entry-qa-policy.js'
+import { loadEntryQaPolicy, validateFormalEntryQa } from '../../core/catalog/entry-qa-policy.js'
 import { PACKAGE_ROOT } from '../../core/shared/paths.js'
 import { catalogHelp, catalogValidationHelp } from '../../bin/cli-routing.js'
 
@@ -25,19 +25,7 @@ export async function catalogCommand(args: string[]): Promise<void> {
     const [installTargets, entryIndex, qaPolicy] = await Promise.all([loadCatalog(), loadEntryIndex(), loadEntryQaPolicy(PACKAGE_ROOT)])
     if (entryIndex.unmappedInstallTargets.length > 0) throw new Error(`Entry Index has ${entryIndex.unmappedInstallTargets.length} unmapped install targets`)
     if (installTargets.length !== entryIndex.counts.installTargets) throw new Error('Entry Index install-target count does not match the formal catalog')
-    const qaIneligible = entryIndex.entries.filter(entry => entry.trust === 'formal' && qaPolicy.records[entryQaIdentity(entry)]?.eligible !== true).map(entry => entry.id)
-    if (qaIneligible.length > 0) throw new Error(`Entry QA policy rejected ${qaIneligible.length} Formal entries (e.g. ${qaIneligible.slice(0, 3).join(', ')})`)
-    let qaCredentialGatedFormal = 0
-    for (const formalEntry of entryIndex.entries) {
-      if (formalEntry.trust !== 'formal') continue
-      const qaRecord = qaPolicy.records[entryQaIdentity(formalEntry)]
-      if (qaRecord?.startup === 'requires-credentials') {
-        if (!formalEntry.install?.requiredEnvRefs?.length || formalEntry.install.installability !== 'configure') {
-          throw new Error(`Formal Entry ${formalEntry.id} uses requires-credentials QA without required_env_refs and configure installability`)
-        }
-        qaCredentialGatedFormal += 1
-      }
-    }
+    const qaCredentialGatedFormal = validateFormalEntryQa(entryIndex.entries, qaPolicy)
     const contract = { countingUnit: entryIndex.countingUnit, mcpUnit: entryIndex.mcpUnit, providerIsEntry: entryIndex.providerIsEntry, installTargetIsEntry: entryIndex.installTargetIsEntry }
     const qaSummary = { formalEntriesVerified: entryIndex.counts.formalEntries, credentialGatedFormal: qaCredentialGatedFormal, policyRecords: Object.keys(qaPolicy.records).length }
     const warnings = entryIndex.revisionMismatches.length === 0 ? [] : [`${entryIndex.revisionMismatches.length} component/catalog revision mismatches were isolated from Formal trust`]

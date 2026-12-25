@@ -2,6 +2,7 @@
 
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { reviewedMcpAlias } from '../../core/catalog/catalog-locator.js'
 import { catalogResult, catalogResultForPlatform, loadCatalog } from '../../core/catalog/catalog.js'
 import { parseEcosystemEntry, type EcosystemEntry } from '../../dev-commands/forge/ecosystem/ecosystem-entry.js'
 import { entryIndexResult, loadEntryIndex } from '../../core/catalog/entry-index.js'
@@ -601,7 +602,7 @@ export async function searchComponents(query: string, options: SearchOptions = {
     const isFormal = item.metadata?.entryTrust === 'formal' || item.provider === 'biomedical-catalog'
     const target = isFormal ? targets.get(`${item.type}\0${item.metadata?.installTarget ?? item.installSource ?? ''}`) : undefined
     const sourceToolName = item.metadata?.sourceName ?? item.name
-    const toolName = target?.verification.runtimeToolAliases?.[sourceToolName] ?? sourceToolName
+    const toolName = reviewedMcpAlias(target, sourceToolName) ?? sourceToolName
     const availability = target === undefined
       ? { platform: environment.platform, readyMeaning: 'installation-route-only' as const, installation: { status: 'unverified' as const }, protocol: { status: 'unverified' as const }, business: { status: 'unverified' as const } }
       : { ...evaluateRuntimeEvidence(catalogEvidenceSubject(target, environment.platform), evidence.records, { ...environment, ...(options.verificationNow === undefined ? {} : { now: options.verificationNow }), ...(item.type === 'mcp' && item.metadata?.entryTrust !== undefined ? { toolName } : {}) }), catalogReview: { status: target.verification.status, checkedAt: target.verification.checkedAt, testedPlatforms: target.verification.testedPlatforms ?? [] } }

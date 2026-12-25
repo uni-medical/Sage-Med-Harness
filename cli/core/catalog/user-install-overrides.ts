@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { assertIntakePath, readIntakeFile, withIntakeFileLock } from '../shared/fs-lock.js'
 import { defaultUserInventoryRoot } from './user-inventory.js'
-import { entryQaIdentity, type EntryQaPolicy, type EntryQaRecord } from './entry-qa-policy.js'
+import { entryQaIdentity, entryQaOutcome, type EntryQaPolicy, type EntryQaRecord } from './entry-qa-policy.js'
 import type { CatalogUnitEntry, EntryIndex, EntryTrust } from './entry-index.js'
 import type { CatalogEntry, ComponentType } from './marketplace-types.js'
 
@@ -260,14 +260,14 @@ export function parseUserInstallQaObservation(raw: unknown): UserInstallQaObserv
 
 /** True only when a local QA observation proves installation succeeded and startup passed, is not applicable, or is gated strictly on user credentials. */
 export function isPassingUserInstallQa(qa: UserInstallQaObservation | undefined): boolean {
-  if (!qa) return false
-  if (qa.status !== 'installed') return false
-  if (!['passed', 'not-applicable'].includes(qa.installation)) return false
-  if (qa.startup === 'requires-credentials') return qa.installation === 'passed'
-  if (qa.verificationMode === 'startup') {
-    return ['passed', 'not-applicable'].includes(qa.startup)
-  }
-  return qa.startup !== 'failed'
+  return qa !== undefined && entryQaOutcome(qa) !== 'unverified'
+}
+
+/** Completing an explicitly requested install stage does not confer trust. */
+export function completedInstallOnly(qa: UserInstallQaObservation): boolean {
+  return qa.verificationMode === 'installation' && qa.status === 'installed' &&
+    ['passed', 'not-applicable'].includes(qa.installation) &&
+    ['passed', 'not-applicable', 'skipped', 'not-run', 'unverified'].includes(qa.startup)
 }
 
 /** Validate the user's install-overrides.json document at its parser boundary. */

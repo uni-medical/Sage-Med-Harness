@@ -2,9 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {message} from './index.mjs'
-test('证据要求的默认值、覆盖及非法配置', () => {
+test('positive', () => {
   assert.equal(message(), '结果应包含证据来源、日期和未解决项。')
   assert.equal(message({message: '核对发表日期'}), '核对发表日期')
+})
+test('negative', () => {
   assert.throws(() => message({message: ''}), /invalid/)
   assert.throws(() => message({message: 'x'.repeat(2001)}), /invalid/)
 })

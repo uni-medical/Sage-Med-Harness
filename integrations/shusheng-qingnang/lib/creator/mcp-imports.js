@@ -42,6 +42,32 @@ const pythonNoProxyReferences = new Map(pythonNoProxyKeys.map((key, index) => {
   const fallback = pythonNoProxyKeys[1-index]
   return [`(process.env.${key} ?? process.env.${fallback} ?? "").replace(${bracketedHost}, "$1$2$3$4")`, key]
 }))
+// Recognize the installer's optional stdio map against the approved field
+// names. Never evaluate a YAML expression or import a supplied value.
+function optionalEnvironment(value, plan, fixed) {
+  if (!value.startsWith('({') || plan.details.transport !== 'stdio') return
+  const fields = configurationFields(plan)
+  if (!fields.some(field => !field.required)) return
+  const parts = [], environment = {}
+  const field = (name, expression) => '[' + JSON.stringify(name) + ']: (' + expression + ')'
+  for (const {name,required} of fields) {
+    const item = field(name,'process.env.'+name)
+    parts.push(required ? item : '...(process.env.'+name+' === undefined ? {} : {'+item+'})')
+    environment[name] = {$medEnv:name}
+  }
+  if (pythonStdioProviders.includes(plan.details.providerKind)) {
+    for (const [expression,key] of pythonNoProxyReferences) {
+      parts.push(field(key,expression))
+      environment[key] = {$medPythonNoProxy:key}
+    }
+  }
+  for (const [name,literal] of Object.entries(fixed)) {
+    parts.push(field(name,JSON.stringify(literal)))
+    environment[name] = literal
+  }
+  if (value === '({'+parts.join(', ')+'})') return environment
+}
+
 async function assertMcpPreparationFile(path, limit) {
   const target = resolve(path)
   let cursor = target
@@ -485,6 +511,8 @@ export async function snapshotMcp(root, entryId, outcome, parseYaml) {
       if(mirror && value===`process.env.${mirror.environment} || ${JSON.stringify(mirrorPath)}`) {
         return {$medEnv:mirror.environment,$medFallback:mirrorPath}
       }
+      const declared=optionalEnvironment(value,plan,fixedEnvironment)
+      if(declared)return declared
       const proxyKey=pythonNoProxyReferences.get(value)
       assert(proxyKey,'Only exact native environment references are supported')
       return {$medPythonNoProxy:proxyKey}

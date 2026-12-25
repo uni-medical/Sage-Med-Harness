@@ -10,7 +10,7 @@ import { homedir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { ProxyAgent } from 'undici'
-import { catalogLocatorKey } from '../../catalog/catalog-locator.js'
+import { catalogLocatorKey, reviewedMcpAlias } from '../../catalog/catalog-locator.js'
 import { parseComposedDshRows } from './profile-attestation.js'
 import {withManagedProcessLock} from '../../shared/fs-lock.js'
 import { githubIdentity, isExactPythonVersion, type SourceFallbackPin } from './source-fallback.js'
@@ -327,7 +327,7 @@ export function toolUniverseSelectionPlan(
   }
   const name = selection.name.trim()
   if (name === '' || name.length > 256 || /[\0\r\n]/.test(name)) throw new Error('ToolUniverse Tool selection has an invalid name')
-  const expectedTool = catalog.verification.runtimeToolAliases?.[name] ?? name
+  const expectedTool = reviewedMcpAlias(catalog, name) ?? name
   const runtimeDirectory = join(home, 'dsh-med', 'runtime', 'mcp', serverName)
   const selectionFile = join(runtimeDirectory, 'selected-tools.txt')
   return {

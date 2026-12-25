@@ -4,6 +4,7 @@ import {resourceFields, resourceHint, withServiceRefs, type RequiredResource} fr
 import {userEntryId} from '../../core/catalog/user-inventory.js'
 import type {AutoEntry, AutoReceipt} from './entry-add-auto.js'
 import type {EntryAddDraft} from './entry-add-draft.js'
+import {pythonStartupCondition, type PythonStartupCondition} from './python-startup.js'
 import {jointPassed, type JointCheck} from './paper2plugin/joint.js'
 import {dependencyOrder, workflowBindingGap} from './paper2plugin/routing.js'
 
@@ -19,13 +20,84 @@ export interface Component extends ComponentRef {
   status: EntryTrust
   reason?: string
   revisionTarget?: string
+  pendingDependencies?: string[]
+  pendingRootDependencies?: string[]
   missingResources?: string[]
+  missingPythonModules?: string[]
+  missingPythonDistribution?: string
+  pythonStartupConfigRefs?: string[]
+  pythonStartupAnyOf?: true
+  pythonSourceReview?: true
+  pythonStartupFile?: string
+  pythonStartupCondition?: PythonStartupCondition
+  pythonCheck?: import('./python-checks.js').PythonCheck
+}
+
+// Follow only unverified mandatory edges. An absent binding is a gap in its
+// own right: never substitute a different Entry just because its name matches.
+export function withDependencyRoots<T extends {entryId:string;pendingDependencies?:string[]}>(rows:T[]):Array<T & {pendingRootDependencies?:string[]}> {
+  const edges=new Map(rows.map(r=>[r.entryId,r.pendingDependencies]))
+  return rows.map(row=>{
+    if (!row.pendingDependencies?.length) return row
+    const todo=[...row.pendingDependencies], roots:string[]=[], seen=new Set([row.entryId])
+    while (todo.length) {
+      const id=todo.pop()!
+      if (seen.has(id)) continue
+      seen.add(id)
+      const upstream=edges.get(id)
+      if (!upstream?.length) roots.push(id)
+      else for (const next of upstream) if (!seen.has(next)) todo.push(next)
+    }
+    // A source batch can include cycles across drafts. Keep the direct
+    // dependencies visible even if that graph has no resolvable leaf.
+    return roots.length ? {...row,pendingRootDependencies:roots.sort()} : row
+  })
+}
+
+// Rank *rechecks*, never promotions. Walk the actual pending graph. A
+// missing version or cyclic branch cannot be satisfied by a single root.
+interface Pending {
+  entryId:string
+  pendingDependencies?:string[]
+  nextAction?:string
+  revisionTarget?:string
+  missingResources?:string[]
+}
+export function dependencyRecovery(rows:Pending[]) {
+  const byId=new Map<string,Pending>()
+  const ambiguous=new Set<string>()
+  for (const row of rows) {
+    if (byId.has(row.entryId)) ambiguous.add(row.entryId)
+    byId.set(row.entryId,row)
+  }
+  const callers=new Map<string,Set<string>>()
+  for (const row of rows) for (const dep of row.pendingDependencies ?? []) {
+    if (!callers.has(dep)) callers.set(dep,new Set())
+    callers.get(dep)!.add(row.entryId)
+  }
+  const priorities:{entryId:string;recheck:string[]}[]=[]
+  for (const [entryId,row] of byId) {
+    if (ambiguous.has(entryId) || row.pendingDependencies?.length || !callers.has(entryId)) continue
+    const chain=[entryId], seen=new Set(chain)
+    for (const id of chain) for (const target of callers.get(id) ?? []) {
+      const child=byId.get(target)!
+      if (seen.has(target) || ambiguous.has(target) || child.revisionTarget || child.missingResources?.length ||
+          child.nextAction && child.nextAction!=='verify-upstream' ||
+          !child.pendingDependencies?.every(dep=>seen.has(dep))) continue
+      seen.add(target)
+      chain.push(target)
+    }
+    if (chain.length>1) priorities.push({entryId,recheck:chain.slice(1)})
+  }
+  return priorities.sort((a,b)=>b.recheck.length-a.recheck.length || (a.entryId<b.entryId?-1:1))
 }
 
 export function componentSummary(components: Component[]) {
   const componentCounts: Record<EntryTrust, number> = {candidate: 0, formal: 0}
   for (const component of components) componentCounts[component.status]++
-  return {components, componentCounts, totalCount: components.length, readyCount: componentCounts.formal}
+  const recovery=dependencyRecovery(components.filter(c=>c.status==='candidate'))
+  return {components, componentCounts, totalCount: components.length, readyCount: componentCounts.formal,
+    ...(recovery.length?{dependencyRecovery:recovery}:{})}
 }
 
 // Only completed attempts have an endpoint. Planning and generation failures
@@ -90,10 +162,28 @@ export function componentProgress(draft: EntryAddDraft, auto?: AutoReceipt) {
   const joint = build?.jointCheck
   const components = new Map<string, Component>()
   const standalone = auto ? [] : receiptComponents(draft)
-  const assess = (row: ComponentRef, gap?: string, requires: string[] = []): Component => {
+  const assess = (row: Omit<Component,'status'>, gap?: string, requires: string[] = []): Component => {
     const {id, entryId} = row
+    if (local || build) {
+      const pending=requires.flatMap(key=>{
+        const parent=components.get(key)
+        return parent?.status==='candidate' ? [parent.entryId] : []
+      })
+      if (pending.length) row={...row,pendingDependencies:[...new Set(pending)].sort()}
+    }
     const target = targets?.find(t => t.id === id)
     const check = inventory?.installationChecks?.find(r => r.entryId === entryId)
+    if (check?.missingPythonModules) row={...row,missingPythonModules:check.missingPythonModules}
+    if (check?.missingPythonDistribution) row={...row,missingPythonDistribution:check.missingPythonDistribution}
+    if (check?.check.status==='failed' && row.type==='cli') {
+      const condition=pythonStartupCondition(check.check.reason)
+      if (condition) row={...row,pythonStartupCondition:condition}
+    }
+    if (check?.pythonStartupFile) row={...row,pythonStartupFile:check.pythonStartupFile}
+    if (check?.pythonSourceReview) row={...row,pythonSourceReview:true}
+    if (check?.pythonStartupConfigRefs) row={...row,pythonStartupConfigRefs:check.pythonStartupConfigRefs}
+    if (check?.pythonStartupAnyOf) row={...row,pythonStartupAnyOf:true}
+    if (check?.pythonCheck) row={...row,pythonCheck:check.pythonCheck}
     const candidate = (reason: string, revisionTarget?: string): Component =>
       ({...row, status:'candidate', reason, ...(revisionTarget ? {revisionTarget} : {})})
     // Point callers at the original target to revise instead of suggesting
@@ -110,11 +200,14 @@ export function componentProgress(draft: EntryAddDraft, auto?: AutoReceipt) {
     const waiting = target?.missingResources ?? check?.missingResources ??
       (local && 'missingResources' in local ? local.missingResources : undefined)
     if (waiting?.length) return {...row, status:'candidate', requiredResources:withServiceRefs(row.requiredResources, waiting),
-      missingResources:waiting, reason:target?.reason ?? check?.check.reason ?? resourceHint(waiting)}
+      missingResources:waiting, reason:target?.reason ?? check?.check.reason ?? resourceHint(waiting,row.requiredResources)}
     const failure = jointFailure(joint, entryId)
     if (failure) return candidate(failure)
     const dependency = requires.find(key => components.get(key)?.status !== 'formal')
-    if (dependency) return candidate('等待必需依赖通过验收 ' + dependency)
+    if (dependency) {
+      const reason=components.get(dependency)?.reason
+      return candidate('等待必需依赖通过验收 ' + dependency+(reason?'（'+reason.slice(0,400)+'）':''))
+    }
     if (local?.status === 'registration-blocked' || !(build?.entryIds ?? inventory?.entryIds)?.includes(entryId)) {
       return candidate(target?.reason || local?.reason || '登记或复用未完成')
     }
@@ -141,7 +234,7 @@ export function componentProgress(draft: EntryAddDraft, auto?: AutoReceipt) {
   } else {
     for (const row of standalone) components.set(row.entryId, assess(row))
   }
-  const rows = [...components.values()]
+  const rows = withDependencyRoots([...components.values()])
   const ids = (status: EntryTrust) => rows.filter(r => r.status === status).map(r => r.entryId)
   const formalEntryIds = ids('formal')
   return {...componentSummary(rows), formalEntryIds, usableEntryIds: formalEntryIds,

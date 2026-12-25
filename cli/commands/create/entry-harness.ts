@@ -1,6 +1,13 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
 
+// Names exposed by the DSH host contract, shared with the analysis prompt.
+export const mechanismHooks = ['agents', 'systemPrompt', 'session', 'session/event', 'tools', 'sandboxPolicy', 'permissions', 'userApproval', 'compaction', 'sessions', 'agent', 'step', 'turn', 'tool', 'model', 'prompt', 'permission', 'context', 'messages', 'events']
+export function knownHook(hook: string) {
+  const name = hook.replace(/^ctx\./, '')
+  return /^[\w-]+(?:[./][\w-]+)*$/.test(name) && mechanismHooks.some(root => name === root || name.startsWith(root + '.') || name.startsWith(root + '/'))
+}
+
 export const mechanismNames = ['orchestration', 'contextMemory', 'permissions', 'evaluationFeedback'] as const
 export type MechanismName = typeof mechanismNames[number]
 export type HarnessRole = 'environment' | MechanismName

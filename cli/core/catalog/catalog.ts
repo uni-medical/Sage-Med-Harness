@@ -124,8 +124,11 @@ function parseGithubSourcePinSpecifier(specifier: string, label: string): { path
   return query === expected ? { ...(path === undefined ? {} : { path }), ...(bin === undefined ? {} : { bin }) } : undefined
 }
 
-/** Strictly validate a versioned catalog document at the filesystem boundary. */
-export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): CatalogEntry {
+/** Only a caller holding the exact inventory version may resolve a private artifact.
+ * Official catalog loaders never supply this binding and require public, pinned sources. */
+export interface InventoryBinding { entryId: string; version: string; specifier: string }
+
+export function parseCatalogEntry(raw: unknown, label = 'catalog entry', binding?: InventoryBinding): CatalogEntry {
   const source = object(raw, label)
   exactKeys(source, ['schema_version', 'type', 'provider_ref', 'name', 'category', 'description', 'source', 'install', 'verification'], label)
   if (source.schema_version !== 1) throw new Error(`${label}.schema_version must be 1`)
@@ -139,30 +142,48 @@ export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): Catalo
   const repositorySource = object(source.source, `${label}.source`)
   exactKeys(repositorySource, ['repository', 'revision'], `${label}.source`)
   const repository = text(repositorySource.repository, `${label}.source.repository`).replace(/\/$/, '')
-  if (!GITHUB_REPOSITORY.test(repository)) throw new Error(`${label}.source.repository must be a GitHub repository URL`)
-  const repositoryIdentity = new URL(repository).pathname.replace(/^\//, '').replace(/\.git$/, '')
-  const repositoryLocator = `github:${repositoryIdentity}`
-  const revision = text(repositorySource.revision, `${label}.source.revision`)
-  if (!REVISION.test(revision)) throw new Error(`${label}.source.revision must be a full lowercase Git commit`)
+  const revision = text(repositorySource.revision, label + '.source.revision')
+  const localKey = binding && /^(?:skill|cli|dsh-plugin):user\/added\/([a-f0-9]{24})$/.exec(binding.entryId)?.[1]
+  if (binding && (!localKey || !binding.entryId.startsWith(type + ':') || !/^[a-f0-9]{64}$/.test(binding.version))) {
+    throw new Error(label + ' needs an exact inventory Entry binding')
+  }
+  const privateSource = localKey && type !== 'cli' && repository === 'user-inventory:' + localKey
+  if (privateSource) {
+    if (revision !== binding!.version) throw new Error(label + '.source.revision must match the inventory version')
+  } else {
+    if (!GITHUB_REPOSITORY.test(repository)) throw new Error(label + '.source.repository must be a GitHub repository URL')
+    if (!REVISION.test(revision)) throw new Error(label + '.source.revision must be a full lowercase Git commit')
+  }
+  const repositoryIdentity = privateSource ? repository : new URL(repository).pathname.replace(/^\//, '').replace(/\.git$/, '')
+  const repositoryLocator = 'github:' + repositoryIdentity
 
   const installSource = object(source.install, `${label}.install`)
   exactKeys(installSource, ['kind', 'specifier', 'selector', 'profile', 'normalize_skill_manifest', 'integrity', 'lock_integrity', 'lock_file', 'lock_sha256', 'integrities', 'dependency_integrities', 'endpoint', 'server_name', 'args', 'env_refs', 'required_env_refs', 'python_requirements', 'python_dependency_policy', 'source_paths', 'source_integrity', 'python_path', 'python_module', 'python_object', 'runtime_directory_env', 'artifacts'], `${label}.install`)
   const installKind = componentType(installSource.kind, `${label}.install.kind`)
   if (installKind !== type) throw new Error(`${label}.install.kind must match type`)
   const specifier = text(installSource.specifier, `${label}.install.specifier`)
+  const local = Boolean(binding && specifier.startsWith('user-'))
+  if (binding) {
+    const prefix = 'user-' + (type === 'dsh-plugin' ? 'plugin' : type) + ':' + localKey + '@'
+    if (specifier !== binding.specifier || (local
+      ? !specifier.startsWith(prefix) || !/^[a-f0-9]{64}$/.test(specifier.slice(prefix.length)) || (type !== 'cli' && !privateSource)
+      : type !== 'cli' || !specifier.startsWith('github:'))) throw new Error(label + '.install.specifier does not match its inventory Entry')
+    // Private sources cannot opt into arbitrary provider launch parameters.
+    exactKeys(installSource, ['kind', 'specifier', 'profile', 'lock_file', 'lock_sha256', 'env_refs', 'required_env_refs'], label + '.install')
+  }
   const githubSourcePin = parseGithubSourcePinSpecifier(specifier, `${label}.install.specifier`)
-  if (type === 'dsh-plugin' && githubSourcePin === undefined && !GITHUB_SPECIFIER.test(specifier)) throw new Error(`${label}.install.specifier must pin a full Git commit`)
-  if (type === 'dsh-plugin' && !specifier.endsWith(`#${revision}`)) throw new Error(`${label}.install.specifier must use source.revision`)
+  if (!local && type === 'dsh-plugin' && githubSourcePin === undefined && !GITHUB_SPECIFIER.test(specifier)) throw new Error(`${label}.install.specifier must pin a full Git commit`)
+  if (!local && type === 'dsh-plugin' && !specifier.endsWith(`#${revision}`)) throw new Error(`${label}.install.specifier must use source.revision`)
   const skillSpecifier = type === 'skill' ? parseGithubSkillSpecifier(specifier, `${label}.install.specifier`) : undefined
-  if (type === 'skill' && skillSpecifier === undefined) throw new Error(`${label}.install.specifier must select a GitHub Skill at a full Git commit`)
-  if (type === 'skill' && !specifier.endsWith(`#${revision}`)) throw new Error(`${label}.install.specifier must use source.revision`)
-  if (type === 'dsh-plugin' || type === 'skill') {
+  if (!local && type === 'skill' && skillSpecifier === undefined) throw new Error(`${label}.install.specifier must select a GitHub Skill at a full Git commit`)
+  if (!local && type === 'skill' && !specifier.endsWith(`#${revision}`)) throw new Error(`${label}.install.specifier must use source.revision`)
+  if (!local && (type === 'dsh-plugin' || type === 'skill')) {
     if (!specifier.startsWith(`github:${repositoryIdentity}#`) && !specifier.startsWith(`github:${repositoryIdentity}?`)) throw new Error(`${label}.install.specifier must use source.repository`)
   }
   if (type === 'cli' && GITHUB_RELEASE_CLI_SPECIFIER.test(specifier) && !specifier.startsWith(`github:${repositoryIdentity}?release=`)) throw new Error(`${label}.install.specifier must use source.repository`)
   const selector = installSource.selector === undefined ? undefined : text(installSource.selector, `${label}.install.selector`)
   if (selector !== undefined && (type === 'skill' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(selector))) throw new Error(`${label}.install.selector is invalid for this component type`)
-  const id = selector !== undefined
+  const id = binding ? binding.entryId : selector !== undefined
     ? `${repositoryLocator}?${type}=${encodeURIComponent(selector)}`
     : skillSpecifier?.selection !== undefined
     ? `${repositoryLocator}?skill=${skillSpecifier.selection}`
@@ -179,7 +200,7 @@ export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): Catalo
   const githubMcp = githubMcpSpecifier !== undefined
   const githubSourceMcp = type === 'mcp' && githubSourcePin !== undefined
   if ((githubMcp || githubSourceMcp) && (!specifier.startsWith(`github:${repositoryIdentity}`) || !specifier.endsWith(`#${revision}`))) throw new Error(`${label}.install.specifier must use source.repository and source.revision`)
-  if (type === 'cli' && !NPM_CLI_SPECIFIER.test(specifier) && !pypiCli && !GITHUB_RELEASE_CLI_SPECIFIER.test(specifier) && githubSourcePin === undefined) throw new Error(`${label}.install.specifier must pin an exact npm, PyPI, GitHub Release, or GitHub source`)
+  if (!local && type === 'cli' && !NPM_CLI_SPECIFIER.test(specifier) && !pypiCli && !GITHUB_RELEASE_CLI_SPECIFIER.test(specifier) && githubSourcePin === undefined) throw new Error(`${label}.install.specifier must pin an exact npm, PyPI, GitHub Release, or GitHub source`)
   if (type === 'cli' && githubSourcePin !== undefined && (!specifier.startsWith(`github:${repositoryIdentity}`) || !specifier.endsWith(`#${revision}`))) throw new Error(`${label}.install.specifier must use source.repository and source.revision`)
   const integrity = installSource.integrity === undefined ? undefined : text(installSource.integrity, `${label}.install.integrity`)
   const npmMcp = type === 'mcp' && NPM_MCP_SPECIFIER.test(specifier)
@@ -195,7 +216,12 @@ export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): Catalo
   const lockFile = installSource.lock_file === undefined ? undefined : text(installSource.lock_file, `${label}.install.lock_file`)
   const lockSha256 = installSource.lock_sha256 === undefined ? undefined : text(installSource.lock_sha256, `${label}.install.lock_sha256`)
   if ((lockFile === undefined) !== (lockSha256 === undefined)) throw new Error(`${label}.install.lock_file and lock_sha256 must be provided together`)
-  if (lockFile !== undefined) {
+  if (lockFile !== undefined && local && type === 'cli') {
+    const digest = /^sha256:([0-9a-f]{64})$/.exec(lockSha256!)?.[1]
+    if (!digest || lockFile !== 'pinned_deps/' + digest + '.txt') {
+      throw new Error(label + '.install.lock_file must match its reviewed Python wheel digest')
+    }
+  } else if (lockFile !== undefined) {
     if (!npmMcp) throw new Error(`${label}.install.lock_file is only valid for an npm MCP`)
     if (lockFile.includes('\\') || lockFile.startsWith('/') || !lockFile.endsWith('.package-lock.json') || lockFile.split('/').some(part => part === '' || part === '.' || part === '..' || part.includes(':'))) {
       throw new Error(`${label}.install.lock_file must be a safe package-lock path below data/locks`)
@@ -256,7 +282,7 @@ export function parseCatalogEntry(raw: unknown, label = 'catalog entry'): Catalo
   }
   let envRefs: string[] | undefined
   if (installSource.env_refs !== undefined) {
-    if ((!npmMcp && !pypiMcp && !githubMcp && !githubSourceMcp) || !Array.isArray(installSource.env_refs) || installSource.env_refs.length === 0 || installSource.env_refs.some(value => typeof value !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(value)) || new Set(installSource.env_refs).size !== installSource.env_refs.length) {
+    if ((!binding && !npmMcp && !pypiMcp && !githubMcp && !githubSourceMcp) || !Array.isArray(installSource.env_refs) || installSource.env_refs.length === 0 || installSource.env_refs.some(value => typeof value !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(value)) || new Set(installSource.env_refs).size !== installSource.env_refs.length) {
       throw new Error(`${label}.install.env_refs must contain unique uppercase environment variable names for a local package MCP`)
     }
     envRefs = [...installSource.env_refs].sort() as string[]

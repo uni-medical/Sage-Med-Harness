@@ -5,9 +5,10 @@ import type {CapabilityRegistry} from './capability-registry.js'
 import {interfaceDigest, interfaceTextDigest, parseInterfaceContractStore,
   type InterfaceContract, type InterfaceField, type InterfaceSnapshot, type InterfaceContractStore} from './interface-contracts.js'
 import {pythonArtifact} from '../../commands/create/generated-python-install.js'
-import {inspectPythonFiles} from '../../commands/create/paper2plugin/python-entries.js'
+import {inspectPythonFiles, pythonInputAnnotation, pythonInputs} from '../../commands/create/paper2plugin/python-entries.js'
+import {returnsRecords} from '../../commands/create/paper2plugin/python-json-types.js'
 
-function fieldTypes(annotation:string) {
+export function pythonFieldTypes(annotation:string) {
   const scalar:Record<string,InterfaceField['type']>={str:'string',int:'integer',float:'number',bool:'boolean',dict:'object',list:'array'}
   const value=annotation.replace(/\s/g,'').replace(/^typing\./,'')
   const nullable=/^Optional\[/.test(value) || /\|None$/.test(value)
@@ -33,15 +34,19 @@ export async function pythonInterfaceStore(registry:CapabilityRegistry, rows:Use
     const source=repository+'/blob/'+revision+'/'+(directory ? directory+'/' : '')+python.path
     const sha256=interfaceTextDigest(content)
     assert(sha256===python.sha256 && python.signature && content.includes(python.signature),'invalid Python source evidence')
-    const found=await inspectPythonFiles({[python.path]:content})
+    const found=await inspectPythonFiles({[python.path]:content},'declarations',undefined,[python])
     assert(found.some(e=>interfaceDigest(e)===interfaceDigest(python)),'Python interface does not match its source')
     const id='iface-src:'+interfaceDigest([source,sha256]).slice(0,40)
     const snapshot:InterfaceSnapshot={id,source,repository,revision,sha256,content}
     snapshots.set(id,snapshot)
     const evidence=[{snapshotId:id,quote:python.signature}]
-    const inputs=python.parameters.map(({name,annotation,required})=>({path:'/'+name,...fieldTypes(annotation),required,evidence}))
+    const inputs=pythonInputs(python).map(({path,annotation,required,signature})=>({path:'/'+path,
+      ...pythonFieldTypes(pythonInputAnnotation(path,annotation,spec.argumentAdapters)),required,
+      evidence:[{snapshotId:id,quote:signature}]}))
     const outputs=python.name ? [{id:'result',kind:'non-error' as const,evidence,fields:[
-      {path:'/result',...fieldTypes(python.returns),required:true,evidence}]}] : []
+      {path:'/result',...pythonFieldTypes(python.resultModel?'dict':returnsRecords(python)?'list[dict]':python.returns),required:true,evidence},
+      ...python.resultModel?.fields.map(({name,annotation,quote})=>({path:'/result/'+name,
+        ...pythonFieldTypes(annotation),required:true,evidence:[{snapshotId:id,quote}]}))??[]]}] : []
     const body:Omit<InterfaceContract,'contractDigest'>={entryId:row.id,source:{repository,revision},
       channel:'cli-argv',extraction:'python-ast',inputCoverage:python.name?'partial':'missing',
       parameterCoverage:python.name?'complete':'partial',inputs,outputs,

@@ -1,4 +1,12 @@
 // LOCKED: false
+import type {CatalogEntry} from './marketplace-types.js'
+
+/** The source selector stays unchanged. Only the pinned provider can
+ * supply a different protocol name for installation, search and creation. */
+export function reviewedMcpAlias(provider: CatalogEntry | undefined, name: string): string | undefined {
+  const aliases = provider?.type === 'mcp' ? provider.verification.runtimeToolAliases : undefined
+  return aliases && Object.hasOwn(aliases, name) ? aliases[name] : undefined
+}
 
 /** Data: a catalog locator. Algorithm: fold only GitHub repository identity; keep paths, refs, commands and selectors case-sensitive. */
 export function catalogLocatorKey(input: string): string {

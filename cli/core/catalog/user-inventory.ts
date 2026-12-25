@@ -13,7 +13,7 @@ import {Worker} from 'node:worker_threads'
 import {assertIntakePath, readIntakeFile, withIntakeFileLock, entryWriterWaitMs} from '../shared/fs-lock.js'
 import {PACKAGE_ROOT} from '../shared/paths.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
-import {parseCapabilityRegistry, type CapabilityRegistry, type CapabilityRecord, type CapabilityRelation} from '../graph/capability-registry.js'
+import {capabilityIdentity, parseCapabilityRegistry, type CapabilityRegistry, type CapabilityRecord, type CapabilityRelation} from '../graph/capability-registry.js'
 import {readRequiredResources} from './required-resources.js'
 import {parseCatalogUnitEntry, type CatalogUnitEntry} from './entry-index.js'
 import {my_logger} from '../shared/my-logger.js'
@@ -134,7 +134,7 @@ function relations(raw: unknown, registry: CapabilityRegistry | undefined): User
   })
 }
 /** 数据：用户文件或生产 API 记录；算法：保留原文，以独立命名空间生成 Candidate，只有真实固定来源允许携带安装定义。 */
-function normalize(raw: unknown, origin: UserEntry['origin'], registry?: CapabilityRegistry, input?: unknown): UserEntry {
+export function normalizeUserEntry(raw: unknown, origin: UserEntry['origin'], registry?: CapabilityRegistry, input?: unknown): UserEntry {
   const wrapper = object(raw, 'user Entry'), source = object(wrapper.entry ?? wrapper, 'user Entry body')
   readRequiredResources(source.requiredResources)
   const type = source.type === 'mcp-tool' ? 'mcp' : String(source.type); assert(['mcp', 'cli', 'skill', 'dsh-plugin'].includes(type), 'invalid user Entry type')
@@ -204,7 +204,7 @@ export function verifyUserInventoryRows(entries: UserEntry[]): void {
     assert(row && ['file', 'production-api', 'paper'].includes(row.origin) && !seen.has(row.id) && row.id === userEntryId(row.entry.type, row.stableId) && row.entry.id === row.id, 'invalid user Entry content binding')
     // Rebuild the derived Entry with the original pinned source; target bindings are checked against current data when composed.
     const targetRegistry = {implementations: row.relations.map(relation => ({id: relation.to, ...relation.target}))} as CapabilityRegistry
-    let rebuilt = normalize({entry: row.raw, capabilities: row.capabilities, relations: row.relations, materials: row.materials}, row.origin, targetRegistry)
+    let rebuilt = normalizeUserEntry({entry: row.raw, capabilities: row.capabilities, relations: row.relations, materials: row.materials}, row.origin, targetRegistry)
     // 重建已重新计算完整来源摘要，直接核对该结果，避免重复散列相同全文。
     assert(row.version === rebuilt.version, 'invalid user Entry content binding')
     if (row.installationCheck) rebuilt = withInstallationCheck(rebuilt, row.installationCheck)
@@ -297,7 +297,7 @@ export async function saveUserInstallationCheck(id: string, version: string, che
     const row = current.entries.find(row => row.id === id)
     assert(row?.version === version, 'user Entry changed during installation check')
     const targetRegistry = {implementations: row.relations.map(relation => ({id: relation.to, ...relation.target}))} as CapabilityRegistry
-    const base = normalize({entry: row.raw, capabilities: row.capabilities, relations: row.relations, materials: row.materials}, row.origin, targetRegistry)
+    const base = normalizeUserEntry({entry: row.raw, capabilities: row.capabilities, relations: row.relations, materials: row.materials}, row.origin, targetRegistry)
     const changed = withInstallationCheck(base, check)
     parseUserInventory({_locked: false, schemaVersion: 1, kind: 'dsh-med-user-inventory', entries: [changed], digest: inventoryDigest([changed])})
     // 当前集合刚完整校验，仅替换已校验的目标记录，其余对象原样保留；总摘要仍重新计算。
@@ -332,7 +332,7 @@ export async function addUserEntries(raw: unknown, options: {apply: boolean; roo
   assert(Array.isArray(list) && list.length > 0 && list.length <= 200, 'user add requires 1..200 entries')
   if (source.missing !== undefined) assert(Array.isArray(source.missing) && !source.missing.length, 'production receipt still has missing materials')
   const incoming: UserEntry[] = []; let bytes = 0
-  for (const value of list) {const row = normalize(value, options.origin ?? 'file', options.registry, options.materials); bytes += Buffer.byteLength(JSON.stringify(row)); assert(bytes <= 64 * 1024 * 1024, 'user Entry batch exceeds 64 MiB'); incoming.push(row)}
+  for (const value of list) {const row = normalizeUserEntry(value, options.origin ?? 'file', options.registry, options.materials); bytes += Buffer.byteLength(JSON.stringify(row)); assert(bytes <= 64 * 1024 * 1024, 'user Entry batch exceeds 64 MiB'); incoming.push(row)}
   assert(new Set(incoming.map(row => row.id)).size === incoming.length, 'duplicate user Entry identities in input')
   let entryIds: string[] = [], addedEntryIds: string[] = [], reusedEntryIds: string[] = []
   const append = (current: Pick<UserInventory, '_locked' | 'entries'>): UserInventory => {
@@ -378,11 +378,11 @@ export function withUserInventory(native: CapabilityRegistry, inventory: UserInv
   for (const row of inventory.entries) {
     assert(!existing.has(row.id), 'user Entry ID collides with native inventory')
     const entry = row.entry, ids: string[] = [], paperAdmission = paperMechanismAdmission(row)
+    const identify = capabilityIdentity(entry, row.capabilities)
     for (const rawClaim of row.capabilities) {
       const claim = paperMechanismCapability(row, rawClaim, paperAdmission)
-      const repository = entry.source.repository.toLowerCase().replace(/\.git\/?$/, '').replace(/\/$/, '')
-      const id = 'cap:' + snapshotDigest([entry.id, entry.type, repository, entry.source.revision, entry.componentId, entry.selection ?? null, entry.sourceName ?? entry.name, claim.task]).slice(0, 40)
-      next.capabilities.push({id, implementationId: entry.id, ...claim, contractDigest: snapshotDigest(claim)}); ids.push(id)
+      const contractDigest = snapshotDigest(claim), id = identify(claim.task, contractDigest)
+      next.capabilities.push({id, implementationId: entry.id, ...claim, contractDigest}); ids.push(id)
       const evidence = {kind: 'user-declaration' as const, source: path + '#' + entry.id, contentSha256: createHash('sha256').update(claim.task).digest('hex'), locator: null, quote: claim.task}
       const relationId = 'rel:' + snapshotDigest([entry.id, id, row.version]).slice(0, 40)
       next.relations.push({id: relationId, type: 'provides', from: entry.id, to: id, evidence, condition: null, observed: false})

@@ -14,7 +14,7 @@ export function harnessStoreRoot(root?: string): string {return resolve(root ?? 
 /** 数据：Harness ID 与统一根目录；算法：只生成规范的直接子目录路径。 */
 export function harnessDirectory(id: string, root?: string): string {return join(harnessStoreRoot(root), identifier(id))}
 /** 数据：受管文件与可选提交检查；算法：独占写临时文件，检查后原子替换，拒绝符号链接。 */
-export async function atomicWrite(path: string, contents: string, beforeCommit?: () => Promise<void>): Promise<void> {
+export async function atomicWrite(path: string, contents: string | Uint8Array, beforeCommit?: () => Promise<void>): Promise<void> {
   await assertIntakePath(path)
   const temporary = path + '.' + randomUUID() + '.tmp'
   try {await writeFile(temporary, contents, {flag: 'wx', mode: 0o600}); await beforeCommit?.(); await rename(temporary, path)}

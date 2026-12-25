@@ -9,6 +9,7 @@ import type { ComponentType } from '../../core/catalog/marketplace-types.js'
 import {
   applyUserInstallOverridesToEntry,
   defaultUserInstallOverridesPath,
+  completedInstallOnly,
   isPassingUserInstallQa,
   loadUserInstallOverrides,
   matchingUserInstallOverride,
@@ -53,6 +54,9 @@ export const userInstallRepairHelp = `sagemed-cli install repair（别名 instal
       执行统一三阶段安装修复循环（也可简写为 sagemed-cli install ENTRY_ID --repair ...）：
         - 失败或需配置时自动记录脱敏证据并在本地置为 candidate（退出码 2）；
         - 真实安装与校验（及可选 --checks Stage 3 契约）通过后自动保存参数至用户文件，并恢复/晋升为 formal（退出码 0）。
+      user/added/* 组件沿用原入口和验收条件，默认最多重验 10 次。生成的 Python CLI 缺包时，由具名 DSH Profile 从 DSH_MED_PYTHON_WHEEL_STORE 提供的已审阅锁中选取新环境。DSH 不可用时不切换。
+      用户新增组件可指定 --checks、--max-rounds、--json，始终在独立目录内完整复验。
+      官方目录可指定 --install-only 仅检查安装阶段，成功时保留当前资格。
       支持的安装覆写参数：
         --source LOCATOR --type TYPE --profile NAME --skill NAME --bin NAME
         --asset ID --entrypoint PATH --version VERSION --sha256 SHA --strip-components N
@@ -420,12 +424,20 @@ async function runSubcommand(args: string[]): Promise<void> {
   if (!entryId || entryId.startsWith('--')) throw new Error('repair run requires an ENTRY_ID')
   if (USER_ADDED_ID.test(entryId)) {
     const options = parseRunOptions(rest)
+    // Never discard an installation-only request and execute an unrequested
+    // startup probe. User Entries must preserve the reviewed source and scope.
+    assert(!options.spec.installOnly,'--install-only 仅适用于官方目录。用户新增组件需要完整复验，本次未执行。')
+    assert(!Object.keys(options.spec).length && options.planFile===undefined && options.sandbox===undefined &&
+      options.reason===undefined && !options.noUserPath,
+      'user/added/* 复验使用原审阅入口与独立目录，仅支持 --checks、--max-rounds 和 --json。')
     const verifyArgs = [
       entryId,
       ...(options.checksPath ? ['--checks', options.checksPath] : []),
       ...(options.json ? ['--json'] : []),
     ]
-    return installVerifyCommand(verifyArgs)
+    const repairRounds=rest.includes('--max-rounds') ? options.maxRounds : 10
+    assert(repairRounds<=10,'generated component repair supports at most 10 rechecks')
+    return installVerifyCommand(verifyArgs,{repairRounds})
   }
 
   const options = parseRunOptions(rest)
@@ -627,6 +639,18 @@ async function runSubcommand(args: string[]): Promise<void> {
       return
     }
 
+    if (candidateSpec.installOnly && completedInstallOnly(qa)) {
+      // A plan may include a full check after this probe. A partial success
+      // must neither overwrite a prior Formal record nor promote a candidate.
+      if (idx + 1 < allowedRounds) continue
+      const payload = {status, entryId, officialTrust: officialEntry.trust,
+        effectiveTrust: matchingUserInstallOverride(await loadUserInstallOverrides(overridesPath), officialEntry)?.trust ?? officialEntry.trust,
+        promoted: false, roundsExecuted: roundResults.length, roundResults, qa, officialCatalogUnchanged: true}
+      if (options.json) process.stdout.write(JSON.stringify(payload, null, 2) + '\n')
+      else process.stdout.write(entryId + ' 安装检查通过。未完成启动验收，组件资格保持不变。\n')
+      return
+    }
+
     const failReason = attempt.reason ?? options.reason ?? `repair round ${idx + 1} ${status}: ${(qa.error ?? 'verification did not pass').slice(0, 400)}`
     await recordUserInstallDemotion({
       entry: officialEntry,
@@ -656,7 +680,7 @@ async function runSubcommand(args: string[]): Promise<void> {
     remainingRounds,
     lastError: lastRound?.qa.error ?? 'installation or startup verification did not pass',
     roundResults,
-    nextCommand: `sagemed-cli install repair run ${officialEntry.id} --source <WORKING_SOURCE> [--install-only]`,
+    nextCommand: `sagemed-cli install repair run ${officialEntry.id} --source <WORKING_SOURCE>`,
     userOverridesPath: overridesPath,
   }
   if (options.json) process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`)

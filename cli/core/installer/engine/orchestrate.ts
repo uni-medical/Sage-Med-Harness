@@ -24,6 +24,7 @@ import { tmpdir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { parse } from 'yaml'
 import { x as extractTar } from 'tar'
+import { reviewedMcpAlias } from '../../catalog/catalog-locator.js'
 import { defaultCatalogDirectory, loadCatalog } from '../../catalog/catalog.js'
 import type { CatalogEntry } from '../../catalog/marketplace-types.js'
 import { loadEntryIndex } from '../../catalog/entry-index.js'
@@ -54,7 +55,7 @@ import { toolUniverseChrombpnet, validToolUniverseChrombpnetModelPath } from '..
 import { toolUniverseExpert, validToolUniverseExpertPort } from '../adapters/tooluniverse-expert.js'
 import { isToolUniverseRService } from '../adapters/tooluniverse-r-runtime.js'
 import { toolUniverseCpuWheels } from '../adapters/tooluniverse-cpu-torch.js'
-import { reviewedPythonPackagingManifest, reviewedPythonPackagingPolicy } from '../runtime/python-source-packaging.js'
+import { checkedCliContactOmission, reviewedPythonPackagingManifest, reviewedPythonPackagingPolicy } from '../runtime/python-source-packaging.js'
 import { projectRequiresPython } from '../runtime/python-interpreter-selection.js'
 import { bootstrapReviewedSourcePythonPip } from '../runtime/python-source-pip-bootstrap.js'
 import { pythonVersionsEquivalent } from '../runtime/python-version-equivalence.js'
@@ -79,7 +80,7 @@ import { createInstallStageReport } from './install-stage-tracker.js'
 import { configuredSourcePackagePolicy } from './configured-source-packages.js'
 import { CliActivationRollbackError, CliSelectionRequired, InstallOptions, InstallOutcome, InstallPlan, InstallationReceipt, McpToolSelectionState, NpmResolution, PreparedMcp, PypiResolution, ResolvedCliArtifact, ResolvedGithub, UninstallOutcome } from './types.js'
 import { assertOwnedPath, beginStartupCheck, completeStartupCheck, composedDshRows, defaultFetch, DSH_PLUGIN_SKIP_BUILD_FLAGS, dshEnvironment, dshHome, emitInstallStages, ensureManagedDirectory, GIT_LOCK_NAMES, GITHUB_NAME, installationId, installationStatePath, installExecution, isSafeRegularFile, isTransientGitFetchError, materializeReviewedBuildLfs, MCP_REMOTE, npmDependencyEnvironment, omitExportedSourceLinks, parsePypiLocator, pinnedSourceTreeCache, pluginStagingRoot, profileDependencyValue, providerEnvironment, providerTreeIntegrity, publishPreparedDirectory, readInstallationReceipt, remoteProbeHeaders, removeProfilePackage, replaceTextFile, reportProgress, runtimePlatform, safeProfile, sha256Bytes, slug, SOURCE_PYTHON_DEPENDENCY_CONTRACT_POLICY_VERSION, sourceCargoExecutable, sourceFallbackPin, sourcePinWithIdentity, sourceWeasyPrintDllDirectory, startupRequested, toolUniverseSelectionPlan, validateTypeOptions, verifyProviderReceipt, withInstallStateLock, writeReceipt } from './shared.js'
-import { cloneEnvGroupVenv, completeSourcePythonCliPackage, ensureVenvPip, legacyFastMcpResolutionRequirements, mergedPythonRequirements, preferredPythonRetry, providerVenvEnvironment, pyprojectDependencySpecs, pythonCommand, pythonProxyRequirements, sourcePythonContractEnvironment, sourcePythonContractLedgers, venvPipCommand, venvPython, verifyGithubPythonReceipt } from './python.js'
+import { assertSourceCliGitPins, cloneEnvGroupVenv, completeSourcePythonCliPackage, ensureVenvPip, legacyFastMcpResolutionRequirements, mergedPythonRequirements, preferredPythonRetry, providerVenvEnvironment, pyprojectDependencySpecs, pythonCommand, pythonProxyRequirements, sourcePythonContractEnvironment, sourcePythonContractLedgers, venvPipCommand, venvPython, verifyGithubPythonReceipt } from './python.js'
 import { githubNodeSourceLaunch, githubSourcePackagePlan, inspectPlugin, locateGithubNpmDirectory, materializePinnedGithubPaths, parseGithubLocator, parseGithubReleaseLocator, pinnedGithubSourcePaths, pinnedGithubSourcePlan, pipInstallGithubPython, resolveGithub, safeGithubArchivePath, safeGithubSubpath, sourcePythonComponentDirectory, sourcePythonWorkdir, verifyGithubSourcePackageReceipt } from './github.js'
 import { containsComposedMcp, ensureLegacyFastMcp, existingMcpIdentities, locateManagedMcpBlock, mayReplaceOwnedMcpBlock, mcpArgs, mcpManagedBlock, mcpProviderEnvironment, mergeGlobalMcpPatch, npmMcpProviderPath, prepareGithubPythonMcp, prepareMcpRuntimeDirectory, prepareMcpToolSelection, probeGithubNpmMcp, probeStdioMcpToolsPinned, pypiMcpProviderPath, removeMcpConfiguration, removeMcpToolSelection, resolveMcp, restoreMcpToolSelection, validateMcpEnvironmentValue, validateRemoteMcpHost } from './mcp.js'
 import { activateCli, cliProtocol, deactivateCli, inferType, inspectCliOwnedFiles, inspectGithubMcpSourcePlan, locateCargoBin, npmCliProviderId, parseNpmLocator, persistSourceCliLaunch, planIsolatedCliRuntime, pnpmBlockedBuildKeys, prepareFixedCli, prepareNpmCli, prepareNpmMcp, preparePypiCli, preparePypiMcp, pypiCliProviderId, removeCliOwnedFiles, resolveFixedUrlCli, resolveGithubNpmEntrypoint, resolveGithubReleaseCli, resolveNpm, resolvePypi, smokeSourceCli, sourceCliPackageRollbackPending, sourceCliPackageRolledBack, sourceNpmWorkdir, sourcePythonLaunch, writePnpmAllowBuilds } from './cli.js'
@@ -223,10 +224,9 @@ export async function planInstall(input: string, options: InstallOptions = {}): 
   }
   if (entryTool !== undefined) {
     if (plan.type !== 'mcp') throw new Error('An expected MCP Entry Tool requires an MCP installation')
-    const aliases = inferred.catalog?.verification.runtimeToolAliases
     const serverName = plan.details.serverName
     const providerPath = plan.details.providerPath
-    const alias = aliases !== undefined && Object.hasOwn(aliases, entryTool) ? aliases[entryTool] : undefined
+    const alias = reviewedMcpAlias(inferred.catalog, entryTool)
     plan.details.expectedTool = alias ?? entryTool
     if (plan.details.dshPluginEntry !== undefined && plan.details.dshPluginTools?.includes(plan.details.expectedTool) === false) {
       const { dshPluginEntry, ...details } = plan.details
@@ -1722,6 +1722,7 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
     const windowsManifest = await reviewedAppleHealthWindowsManifest(plan.details.repository!, plan.revision!, plan.details.packageName!,
       originalBuildManifest, path => readFile(join(work, path), 'utf8'))
     const pythonExtras = reviewedPythonMcpExtras(plan.details.repository!, plan.revision!, plan.details.packageName!, plan.details.version!, plan.type === 'mcp' ? 'mcp' : 'cli')
+    assertSourceCliGitPins(plan, originalBuildManifest, pythonExtras)
     const runtimeRequirements = [...new Set([...(plan.details.pythonRequirements ?? []), ...pyprojectDependencySpecs(windowsManifest?.manifest ?? originalBuildManifest, pythonExtras)])]
     const rVersion = needsR ? await localRVersion(prepared, runner) : undefined
     const compatibilityRequirements = [...(sourcePolicy?.constraints ?? []), ...(deepCell?.requirements ?? []), ...legacyFastMcpResolutionRequirements(runtimeRequirements), ...pythonProxyRequirements(providerEnvironment()),
@@ -1764,6 +1765,23 @@ async function prepareGithubPypiMcp(plan: InstallPlan, options: InstallOptions):
       return basePython
     }
     await createGithubPypiVenv(policy?.python)
+    // Only the private staging export is writable. Preserve the original
+    // source digest and dependency contract across installation and replay.
+    if (buildManifest === originalBuildManifest && policy === undefined && sourcePolicy === undefined
+      && localPackaging === undefined && scanpyBuild === undefined && windowsManifest === undefined) {
+      const python = venvPython(prepared)
+      const omission = await checkedCliContactOmission(plan, buildManifest, component, python, runner, providerVenvEnvironment(python))
+      if (omission !== undefined) {
+        const { manifest, ...evidence } = omission
+        if (!await isSafeRegularFile(buildManifestPath) || await readFile(buildManifestPath, 'utf8') !== originalBuildManifest)
+          throw new Error('source-python-component: build manifest changed during metadata verification')
+        await writeFile(buildManifestPath, manifest)
+        await writeFile(join(prepared, buildAdaptationFile), JSON.stringify({
+          _locked: false, repository: plan.details.repository, revision: plan.revision, ...evidence,
+          reason: 'omit a non-address from a named contact in the staging copy only; verified all other TOML values',
+        }, null, 2) + '\n', { flag: 'wx' })
+      }
+    }
     try {
       await pipInstallGithubPython(venvPython(prepared), work, selected, plan.details.packageName!, prepared, runner, plan.details.localUnits ?? [], pythonExtras, constraints, [...(policy?.requirements ?? []), ...compatibilityRequirements, ...localWheelRequirements], plan.type === 'mcp' ? [] : ['export', 'web', 'cli'])
     } catch (error) {

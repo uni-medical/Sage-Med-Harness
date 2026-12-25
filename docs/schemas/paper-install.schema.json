@@ -1,0 +1,254 @@
+{
+  "_locked": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dsh-med.local/schemas/paper-install.schema.json",
+  "title": "Local installation evidence for generated paper components",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "draftId", "reviewDigest", "graphDigest", "entries", "wheelLocks", "digest"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "kind": {"const": "dsh-med-paper-install"},
+    "draftId": {"type": "string", "pattern": "^a-[0-9a-f]{20}$"},
+    "reviewDigest": {"$ref": "#/$defs/hash"},
+    "graphDigest": {"$ref": "#/$defs/hash"},
+    "digest": {"$ref": "#/$defs/hash"},
+    "entries": {"type": "array", "items": {"$ref": "#/$defs/entry"}},
+    "wheelLocks": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/hash"},
+      "additionalProperties": {
+        "type": "object", "minProperties": 1, "maxProperties": 256,
+        "propertyNames": {"pattern": "^[a-zA-Z0-9][a-zA-Z0-9_+.-]{1,215}\\.whl$"},
+        "additionalProperties": {"$ref": "#/$defs/hash"}
+      }
+    }
+  },
+  "$defs": {
+    "handoff": {
+      "title": "Resolved installation evidence from the catalog specification and reviewed paper ledger",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "scope", "paperNumber", "sourceSha256", "draftId", "reviewDigest", "graphDigest", "source", "qaIdentity", "entry", "reuse"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "scope": {"const": "local-verification"},
+        "paperNumber": {"type": "integer", "minimum": 0},
+        "sourceSha256": {"$ref": "#/$defs/hash"},
+        "draftId": {"$ref": "#/properties/draftId"},
+        "reviewDigest": {"$ref": "#/$defs/hash"},
+        "graphDigest": {"$ref": "#/$defs/hash"},
+        "qaIdentity": {"$ref": "#/$defs/hash"},
+        "entry": {"$ref": "#/$defs/entry"},
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repository", "revision"],
+          "properties": {
+            "repository": {"type": "string", "pattern": "^(?:user-inventory:[0-9a-f]{24}|https://github\\.com/[\\w.-]+/[\\w.-]+)$"},
+            "revision": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}
+          }
+        },
+        "reuse": {
+          "type": "object",
+          "description": "Paths for locks and pip inputs are relative to the export root. inputs points to separately provided, authorized material. No trust transfers on import.",
+          "additionalProperties": false,
+          "required": ["kind", "inputs"],
+          "properties": {
+            "kind": {"enum": ["generated", "github-python", "github-command"]},
+            "inputs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["entry"],
+              "properties": {
+                "entry": {"type": "string", "pattern": "^entries/[0-9a-f]{64}\\.json$"},
+                "checks": {"type": "string", "pattern": "^checks/[0-9a-f]{64}\\.(mjs|json)$"}
+              }
+            },
+            "revisionUrl": {"type": "string", "pattern": "^https://github\\.com/[\\w.-]+/[\\w.-]+/tree/[0-9a-f]{40}$"},
+            "sourceFiles": {
+              "type": "array", "minItems": 1, "maxItems": 1024, "uniqueItems": true,
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["path", "sha256", "url"],
+                "properties": {
+                  "path": {"type": "string", "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[\\w.+-]+(?:/[\\w.+-]+)*$", "maxLength": 1024},
+                  "sha256": {"$ref": "#/$defs/hash"},
+                  "url": {"type": "string", "pattern": "^https://raw\\.githubusercontent\\.com/[\\w.-]+/[\\w.-]+/[0-9a-f]{40}/[\\w.%/-]+$", "maxLength": 4096}
+                }
+              }
+            },
+            "entryPath": {"type": "string", "pattern": "^(?!.*(?:^|/)\\.{1,2}/)[\\w.+-]+(?:/[\\w.+-]+)*\\.py$", "maxLength": 1024},
+            "wheelLock": {"type": "string", "pattern": "^install/pinned_deps/[0-9a-f]{64}\\.txt$"},
+            "wheelSources": {"const": "install/pinned_deps/wheel-sources.json"},
+            "requirements": {"type": "string", "pattern": "^install/requirements/[0-9a-f]{64}\\.txt$"}
+          },
+          "dependentRequired": {"wheelSources": ["wheelLock", "requirements"], "requirements": ["wheelSources"]},
+          "oneOf": [
+            {"properties": {"kind": {"const": "generated"}, "revisionUrl": false, "sourceFiles": false, "entryPath": false, "wheelLock": false}},
+            {"properties": {"kind": {"const": "github-command"}, "entryPath": false, "wheelLock": false}, "required": ["revisionUrl", "sourceFiles"]},
+            {"properties": {"kind": {"const": "github-python"}}, "required": ["revisionUrl", "sourceFiles", "entryPath"]}
+          ]
+        },
+        "runtimeLockSha256": {"$ref": "#/$defs/hash"},
+        "supplementaryRuntime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pythonRuntime", "checkedAt", "reportSha256", "receiptSha256"],
+          "properties": {
+            "pythonRuntime": {"$ref": "#/$defs/config/properties/pythonRuntime"},
+            "checkedAt": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"},
+            "reportSha256": {"$ref": "#/$defs/hash"},
+            "receiptSha256": {"$ref": "#/$defs/hash"}
+          }
+        }
+      }
+    },
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "entryId": {"type": "string", "pattern": "^(?:skill|cli|mcp|dsh-plugin):[\\w@./:+-]+$"},
+    "version": {"type": "string", "pattern": "^[a-zA-Z0-9][\\w.+-]{0,127}$"},
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["entryId", "version", "targetId", "type", "config"],
+      "properties": {
+        "entryId": {"type": "string", "pattern": "^(?:skill|cli|mcp|dsh-plugin):user/added/[0-9a-f]{24}$"},
+        "version": {"$ref": "#/$defs/hash"},
+        "targetId": {"type": "string", "pattern": "^[\\w@./:+-]{1,256}$"},
+        "type": {"enum": ["skill", "cli", "mcp", "dsh-plugin"]},
+        "config": {"$ref": "#/$defs/config"}
+      }
+    },
+    "config": {
+      "type": "object", "additionalProperties": false,
+      "dependentRequired": {"pythonPinChanges": ["wheelLockSha256"]},
+      "required": ["source", "requires", "bindings", "requiredEnvRefs", "receiptSha256", "reportSha256"],
+      "properties": {
+        "source": {"type": "string", "pattern": "^(?:user-(?:skill|plugin|cli|mcp):[a-f0-9]{24}@[a-f0-9]{64}|github:[\\w.-]+/[\\w.-]+(?:/[\\w./-]+)?(?:\\?bin=[\\w.-]+)?#[a-f0-9]{40})$"},
+        "name": {"type": "string", "pattern": "^@?[\\w.-]+(?:/[\\w.-]+)?$"},
+        "revision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "pythonRuntime": {"type": "string", "pattern": "^[\\w.+-]{1,100}$"},
+        "pythonCacheFiles": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "name",
+              "sha256"
+            ],
+            "dependentRequired": {
+              "bytes": [
+                "type"
+              ],
+              "type": [
+                "bytes"
+              ],
+              "source": [
+                "bytes",
+                "type"
+              ]
+            },
+            "properties": {
+              "ref": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]{1,127}$"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 512,
+                "pattern": "^(?!.*(?:^|/)\\.\\.?(?:/|$))[A-Za-z0-9_.+-]{1,160}(?:/[A-Za-z0-9_.+-]{1,160})*$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "type": {
+                "enum": [
+                  "dataset",
+                  "knowledge-base",
+                  "model"
+                ]
+              },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "url",
+                  "revision"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https://[^\\s?#]+$"
+                  },
+                  "revision": {
+                    "type": "string",
+                    "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+                  }
+                }
+              }
+            },
+            "if": {
+              "required": [
+                "bytes"
+              ]
+            },
+            "else": {
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9_]{0,63}_CACHE_DIR$"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64})$"
+                }
+              }
+            }
+          }
+        },
+        "pythonGrantedRefs": {"allOf": [{"$ref": "#/$defs/config/properties/requiredEnvRefs"}, {"type": "array", "minItems": 1, "maxItems": 32}]},
+        "requiredEnvRefs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,127}$"}},
+        "requires": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["entryId", "version"],
+          "properties": {"entryId": {"$ref": "#/$defs/entryId"}, "version": {"$ref": "#/$defs/version"}}
+        }},
+        "bindings": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["entryId", "version", "required", "tool"],
+          "properties": {
+            "ref": {"type": "string", "pattern": "^[\\w@./:+-]{1,256}$"},
+            "entryId": {"$ref": "#/$defs/entryId"},
+            "version": {"$ref": "#/$defs/version"},
+            "required": {"type": "boolean"},
+            "tool": {"type": "string", "pattern": "^[\\w.-]+$"},
+            "bin": {"type": "string", "pattern": "^[\\w.+-]+$"}
+          }
+        }},
+        "pythonPinChanges": {
+          "type": "array", "minItems": 1, "maxItems": 256, "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["declared", "installed"],
+            "properties": {
+              "declared": {"type": "string", "maxLength": 240, "pattern": "^[a-zA-Z0-9][\\w.-]*[ \\t]*==[ \\t]*[0-9]+(?:\\.[0-9]+)*$"},
+              "installed": {"type": "string", "pattern": "^[0-9][\\w.+!]{0,99}$"}
+            }
+          }
+        },
+        "wheelLockSha256": {"$ref": "#/$defs/hash"},
+        "checksSha256": {"$ref": "#/$defs/hash"},
+        "receiptSha256": {"$ref": "#/$defs/hash"},
+        "reportSha256": {"$ref": "#/$defs/hash"}
+      }
+    }
+  }
+}

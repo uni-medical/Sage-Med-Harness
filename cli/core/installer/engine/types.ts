@@ -25,6 +25,10 @@ export interface InstallExecutionContext {
 export interface InstallOptions {
   /** Frozen generated Skill materials; enables installation in another Harness without sharing the source inventory. */
   generatedPythonArtifact?: GeneratedPythonArtifact
+  pythonGrant?: import('../../../commands/create/python-grants.js').PythonGrant
+  pythonWheelLock?: import('../../../commands/create/python-wheels.js').WheelLock
+  pythonWheelCache?: string
+  fetchPythonWheels?: boolean
   generatedSkillArtifact?: GeneratedSkillArtifact
   generatedPluginArtifact?: GeneratedPluginArtifact
   generatedMcpArtifact?: GeneratedMcpArtifact
@@ -172,6 +176,9 @@ export interface InstallPlanDetails {
   requiredHeaders?: string[]
   requiredQueryParameters?: string[]
   dependencyIntegrities?: Record<string, string>
+  pythonWheelLockSha256?: string
+  pythonRuntime?: string
+  pythonCheckBaseSha256?: string
   pythonRequirements?: string[]
   npmRuntimeRequirements?: string[]
   npmRuntimePolicy?: string

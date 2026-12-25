@@ -1,18 +1,20 @@
 // LOCKED: false
+import {maxPythonBytes} from './python-entries.js'
 import {paperPrompts} from './prompt-text.js'
 import {section} from './prompt-section.js'
 import assert from 'node:assert/strict'
 import {DOMParser, type Element, type Node} from '@xmldom/xmldom'
 import {intakeHash} from '../../../core/shared/fs-lock.js'
-import {run} from '../../../core/shared/process.js'
+import {assertShareableSource, githubHead, repositoryGet, repositoryTree, pinnedBlob, RepositoryCredentialError} from './github-snapshot.js'
+import {defaultPythonSnapshotBytes,discoverPython,type PythonDiscoveryIndex,type PythonScan,type ScanTask} from './python-discovery.js'
 import {object, text} from '../../metaharness/manifest.js'
 import {loadSettings} from '../../metaharness/settings.js'
 import {workflowHttpGet} from '../../../core/shared/workflow-http.js'
 import {callHarnessModelResilient, extractJsonObject, type PaperMaterial} from './index.js'
 
-import {freezePythonProjects, type PythonProjects} from './python-project.js'
-import {inspectPythonFiles, pythonPaths, type PythonEntry} from './python-entries.js'
-import {detectRepoCliManifest, manifestPaths, repoCommands, safeRepoPath} from './repo-manifests.js'
+import {pythonMetadataLimit,freezePythonCandidateBatches,type PythonProjects} from './python-project.js'
+import {pythonPaths, type PythonEntry} from './python-entries.js'
+import {detectRepoCliManifest, manifestPaths, readmePaths, repoCommands, safeRepoPath} from './repo-manifests.js'
 export {detectRepoCliManifest} from './repo-manifests.js'
 
 const api = 'https://www.ebi.ac.uk/europepmc/webservices/rest/'
@@ -173,30 +175,25 @@ export interface GitHubRepoProbe extends ReturnType<typeof detectRepoCliManifest
   pythonFile?: string
   pythonProjects?: PythonProjects
   pythonScanIssue?: string
+  pythonScan?: PythonScan
+  pythonIndex?: PythonDiscoveryIndex
 }
 
 const gitSegment = (s: string) => /^[A-Za-z0-9_.-]+$/.test(s) && !/^\.+$/.test(s)
 
 /** 只读探测 GitHub 仓库：优先用 git ls-remote 钉死 40 位不可变 commit（不消耗 GitHub REST 60 次/小时限额），读取 README 与打包清单。 */
-export async function probeGitHubRepoReadOnly(owner: string, repo: string, get = workflowHttpGet, pin?: {revision: string; subdirectory: string; pythonPath?: string}): Promise<GitHubRepoProbe> {
+export async function probeGitHubRepoReadOnly(owner: string, repo: string, get = workflowHttpGet, pin?: {revision: string; subdirectory: string; pythonPath?: string}, task:ScanTask={}): Promise<GitHubRepoProbe> {
   assert(gitSegment(owner) && gitSegment(repo), 'invalid GitHub repository path')
   const repository = `https://github.com/${owner}/${repo}`
   const subdirectory = pin?.subdirectory ?? ''
   assert(!pin || /^[0-9a-f]{40}$/.test(pin.revision) && (!subdirectory || safeRepoPath(subdirectory)), 'expected full commit SHA and a safe repository directory')
   let revision: string | null = pin?.revision ?? null
   if (!revision && get === workflowHttpGet) {
-    const ls = await run(['git', '-c', 'credential.helper=', 'ls-remote', `${repository}.git`, 'HEAD'], {
-      cwd: process.cwd(),
-      env: {...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GCM_GUI_PROMPT: 'false'},
-      timeoutMs: 15_000,
-      maxOutputBytes: 64 * 1024,
-    }).catch(() => null)
-    const sha = ls?.exitCode === 0 ? ls.stdout.trim().split(/\s+/)[0] : undefined
-    if (sha && /^[0-9a-f]{40}$/i.test(sha)) revision = sha.toLowerCase()
+    revision=await githubHead(repository).catch(()=>null) ?? null
   }
   if (!revision) {
     try {
-      const res = await get('https://api.github.com/repos/' + owner + '/' + repo + '/commits/HEAD', AbortSignal.timeout(15000))
+      const res = await repositoryGet(get,'https://api.github.com/repos/' + owner + '/' + repo + '/commits/HEAD')
       const sha = JSON.parse(res.bytes.toString('utf8'))?.sha
       if (res.status === 200 && typeof sha === 'string' && /^[a-f0-9]{40}$/i.test(sha)) revision = sha.toLowerCase()
     } catch { /* Do not read floating content after a failed pin. */ }
@@ -204,19 +201,56 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
   const manifests: Record<string, string> = {}, samples: Record<string, string> = {}, reads: Record<string, string> = {}
   let readme = ''
   let pythonEntries:PythonEntry[] = [], pythonScanIssue:string|undefined
-  let pythonProjects:PythonProjects|undefined, tree:unknown
+  let pythonProjects:PythonProjects|undefined, pythonScan:PythonScan|undefined,pythonIndex:PythonDiscoveryIndex|undefined
+  let tree:Awaited<ReturnType<typeof repositoryTree>>|undefined
+  let withheldPython=false
+  const blobs=new Map<string,{mode:string;type:string;sha?:string;size?:number}>()
   if (revision) {
     const prefix = subdirectory ? subdirectory + '/' : ''
     const base = 'https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + revision + '/'
+    const captured=new Map<string,{content:string;status:string;bytes:number}>()
+    let cacheBytes=0
+    const cacheLimit=8*1024*1024
     const read = async (path: string, limit: number, directory=prefix) => {
       assert(safeRepoPath(path), 'unsafe repository path')
       try {
-        const res = await get(base + directory + path, AbortSignal.timeout(10000))
-        if (res.status !== 200) return {status: res.status === 404 ? 'missing' : 'unavailable'}
-        if (res.bytes.length > limit) return {status: 'too-large'}
-        const content = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(res.bytes)
-        return {status: intakeHash(res.bytes), content}
+        const key=directory+path
+        const blob=blobs.get(key)
+        if (tree && (!blob || blob.type!=='blob' || !['100644','100755'].includes(blob.mode))) return {status:'missing'}
+        if (blob?.size!==undefined && blob.size>limit) return {status:'too-large'}
+        const cached=captured.get(key)
+        if(cached){
+          if(cached.bytes>limit)return {status:'too-large'}
+          captured.delete(key)
+          captured.set(key,cached)
+          return {status:cached.status,content:cached.content}
+        }
+        const fetch=async()=>{
+          const res=await get(base+key,AbortSignal.timeout(10000))
+          if (res.status!==200) throw Error('HTTP '+res.status)
+          return res.bytes
+        }
+        const bytes=blob?.sha ? await pinnedBlob(blob.sha,fetch) : await fetch()
+        if (bytes.length>limit) return {status:'too-large'}
+        if (!blob?.sha) assertShareableSource(bytes)
+        const content=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)
+        const status=intakeHash(bytes)
+        // The cache limits retained working bytes, never scan coverage.
+        // All cached content has passed the same immutable source checks.
+        if(blob?.sha && bytes.length<=cacheLimit){
+          while(cacheBytes+bytes.length>cacheLimit && captured.size){
+            const oldest=captured.keys().next().value!
+            cacheBytes-=captured.get(oldest)!.bytes
+            captured.delete(oldest)
+          }
+          const previous=captured.get(key)
+          if(previous)cacheBytes-=previous.bytes
+          captured.set(key,{status,content,bytes:bytes.length})
+          cacheBytes+=bytes.length
+        }
+        return {status,content}
       } catch (error) {
+        if (error instanceof RepositoryCredentialError && path.endsWith('.py')) withheldPython=true
         return {status: error instanceof Error && /^HTTP 404\b/.test(error.message) ? 'missing' : 'unavailable'}
       }
     }
@@ -227,7 +261,7 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
       reads[path] = result.status
       if (result.content !== undefined) manifests[path] = result.content
     }
-    for (const path of ['README.md', 'readme.md', 'README.rst', 'README.txt']) {
+    for (const path of readmePaths) {
       const result = await read(path, 256000)
       reads[path] = result.status
       if (result.content) {readme = result.content; break}
@@ -242,28 +276,74 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
         if (entryPaths.size === 8) break
       }
     }
-    // No unpinned files, checkout, package installation or imports during discovery.
     if (!commands.length) {
-      if (pin?.pythonPath) {
-        assert(safeRepoPath(pin.pythonPath) && pin.pythonPath.endsWith('.py'))
-        entryPaths.add(pin.pythonPath)
-      }
+      if (pin?.pythonPath) assert(safeRepoPath(pin.pythonPath) && pin.pythonPath.endsWith('.py'))
       try {
-        const reply=await get('https://api.github.com/repos/'+owner+'/'+repo+'/git/trees/'+revision+'?recursive=1',AbortSignal.timeout(15000))
-        assert(reply.status===200 && reply.bytes.length<=8*1024*1024)
-        const listing=object(JSON.parse(reply.bytes.toString('utf8')))
-        assert(typeof listing.sha==='string' && /^[a-f0-9]{40}$/.test(listing.sha) && !listing.truncated)
-        const candidates=pythonPaths(listing,prefix)
-        tree=listing
-        if (!pin?.pythonPath) for (const path of candidates) entryPaths.add(path)
+        tree=await repositoryTree(repository,revision,get)
+        for (const row of tree.tree) blobs.set(row.path,row)
       } catch {
         pythonScanIssue='未能核对固定提交的完整源码树。可指定 .py 文件，有导入依赖时需要重新读取源码树。'
+      }
+      const candidates=pin?.pythonPath ? [pin.pythonPath] : tree ? pythonPaths(tree,prefix) : []
+      if (candidates.length) {
+        const selected=await discoverPython(candidates,async path=>(await read(path,maxPythonBytes)).content,
+          repository,subdirectory,task,async prompt=>{
+            const reply=await callHarnessModelResilient(prompt,await loadSettings())
+            return extractJsonObject(reply.content)
+          })
+        pythonIndex=selected.index
+        if (selected.entries.length) {
+          try {
+            const files:Record<string,string>={}
+            const folders=new Set([prefix,''])
+            for (const entry of selected.entries) {
+              const parts=(prefix+entry.path).split('/').slice(0,-1)
+              // At most one enclosing dependency directory per selected entry.
+              for (let n=parts.length;n>0;n--) {
+                const dir=parts.slice(0,n).join('/')+'/'
+                if (['pyproject.toml','setup.cfg','requirements.txt'].some(name=>blobs.has(dir+name))) {
+                  folders.add(dir)
+                  break
+                }
+              }
+            }
+            for (const folder of folders) {
+              for (const name of ['pyproject.toml','setup.cfg','requirements.txt']) {
+                const file=folder+name
+                const data=folder===prefix && name!=='requirements.txt' ? manifests[name] : (await read(file,64000,'')).content
+                if (data!==undefined) files[file]=data
+              }
+            }
+            const frozen=await freezePythonCandidateBatches(tree,prefix,selected.entries,selected.samples,
+              async path=>(await read(path,pythonMetadataLimit(path)??maxPythonBytes,'')).content,
+              files,task.snapshotBytes??defaultPythonSnapshotBytes)
+            for(const [path,content] of Object.entries(frozen.samples)){
+              samples[path]=content
+              reads[path]=intakeHash(content)
+            }
+            pythonEntries=frozen.entries
+            pythonProjects=frozen.projects
+            for(const item of pythonIndex.entries){
+              const reason=frozen.deferred.get(item.path)
+              if(item.frozen && reason){item.frozen=false;item.deferred=reason}
+            }
+          } catch {
+            for(const item of pythonIndex.entries)if(item.frozen){item.frozen=false;item.deferred='project-unavailable'}
+          }
+        }
+        pythonScan={...selected.scan,frozen:pythonEntries.length}
+        const deferred=pythonIndex.entries.filter(item=>item.deferred).length
+        if(pythonScan.skippedFiles || pythonScan.failedBatches || pythonScan.frozen!==pythonScan.discovered){
+          pythonScanIssue=`Python 索引覆盖 ${pythonScan.scannedFiles}/${pythonScan.eligibleFiles} 个文件；已发现 ${pythonScan.discovered} 项，冻结 ${pythonScan.frozen} 项，${deferred} 项待补冻结，${pythonScan.failedBatches} 批模型预选失败。其余入口可从 pythonIndex 按固定版本和命令名继续选择。`
+        }
       }
     }
     const paths = [...entryPaths]
     try {
-      const listing = await get('https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + prefix + 'examples?ref=' + revision, AbortSignal.timeout(10000))
-      const items: unknown = JSON.parse(listing.bytes.toString('utf8'))
+      const examples=prefix+'examples/'
+      const items:unknown=tree ? tree.tree.filter(r=>r.path.startsWith(examples) && r.type==='blob' && ['100644','100755'].includes(r.mode))
+        .map(r=>({type:'file',name:r.path.slice(examples.length)})) :
+        JSON.parse((await repositoryGet(get,'https://api.github.com/repos/'+owner+'/'+repo+'/contents/'+examples.slice(0,-1)+'?ref='+revision)).bytes.toString('utf8'))
       if (Array.isArray(items)) {
         const names = items.flatMap(row => row?.type === 'file' && typeof row.name === 'string' && gitSegment(row.name)
           && /\.(?:md|txt|py|js|mjs|rs|sh|json|ya?ml)$/i.test(row.name) ? ['examples/' + row.name] : [])
@@ -284,23 +364,14 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
       reads[path] = result.status
       if (result.content !== undefined) samples[path] = result.content
     }
-    if (!commands.length && entryPaths.size) {
-      const sources=Object.fromEntries([...entryPaths].filter(p=>samples[p]).map(p=>[p,samples[p]!]))
-      if (Object.keys(sources).length<entryPaths.size) pythonScanIssue='部分 Python 源码缺失或超出读取上限。'
-      try {
-        const entries=await inspectPythonFiles(sources)
-        if (entries.length) pythonProjects=await freezePythonProjects(tree,prefix,entries,samples,
-          async path=>(await read(path,128000,'')).content)
-        pythonEntries=entries
-      } catch {pythonScanIssue='无法静态核实 Python 入口或导入路径，请核对 Python 3 环境、文件类型和源码。'}
-    }
   }
+  if (withheldPython) pythonScanIssue=[pythonScanIssue,'已跳过疑似包含凭据的 Python 源文件。请核对上游清理后的固定提交。'].filter(Boolean).join(' ')
   return {owner, repo, repository, revision, subdirectory, ...detectRepoCliManifest(manifests), readme, manifests, samples, reads,
-    ...(pythonProjects ? {pythonProjects} : {}), ...(pin?.pythonPath ? {pythonFile: pin.pythonPath} : {}), ...(pythonEntries.length ? {pythonEntries} : {}), ...(pythonScanIssue ? {pythonScanIssue} : {})}
+    ...(pythonScan ? {pythonScan} : {}), ...(pythonIndex?{pythonIndex}:{}), ...(pythonProjects ? {pythonProjects} : {}), ...(pin?.pythonPath ? {pythonFile: pin.pythonPath} : {}), ...(pythonEntries.length ? {pythonEntries} : {}), ...(pythonScanIssue ? {pythonScanIssue} : {})}
 }
 
 /** 抓取公开 GitHub 仓库元数据与 README（及打包清单摘要），或公开 HTTPS 网页正文（HTML/Markdown/纯文本），作为 create --from 的只读参考材料。 */
-export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpGet): Promise<PaperMaterial> {
+export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpGet, task:ScanTask={}): Promise<PaperMaterial> {
   assert(isPublicHttpsUrl(rawUrl), 'expected a public HTTPS URL without credentials')
   const url = new URL(rawUrl)
   const gh = url.hostname.toLowerCase() === 'github.com' ? url.pathname.replace(/^\/|\/$/g, '').replace(/\.git$/, '').split('/') : null
@@ -308,7 +379,7 @@ export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpG
     const owner = gh[0]!, repo = gh[1]!
     const file = gh[2]==='blob' && gh.slice(4).join('/').endsWith('.py')
     assert(gh.length === 2 || (gh[2] === 'tree' || file) && gh[3] && /^[0-9a-f]{40}$/.test(gh[3]), 'use a repository root, pinned tree or /blob/<full commit SHA>/<file.py>')
-    const probe = await probeGitHubRepoReadOnly(owner, repo, get, gh[3] ? {revision: gh[3], subdirectory: file ? gh.slice(4,-1).join('/') : gh.slice(4).join('/'), ...(file ? {pythonPath:gh.at(-1)!}:{})} : undefined)
+    const probe = await probeGitHubRepoReadOnly(owner, repo, get, gh[3] ? {revision: gh[3], subdirectory: file ? gh.slice(4,-1).join('/') : gh.slice(4).join('/'), ...(file ? {pythonPath:gh.at(-1)!}:{})} : undefined,task)
     assert(probe.revision, 'unable to pin GitHub commit')
     if (file) assert(probe.pythonEntries?.length, probe.pythonScanIssue ?? 'no supported Python entry in this file')
     assert(probe.readme || Object.keys(probe.manifests).length || probe.pythonEntries?.length, 'no readable README, package manifest or Python entry at pinned commit')
@@ -320,6 +391,8 @@ export async function captureWebOrRepoSource(rawUrl: string, get = workflowHttpG
       `Packaging: ${probe.manifestKind}${probe.bins.length ? ` (bins: ${probe.bins.join(', ')})` : ''}`,
       probe.readme ? `\n--- README ---\n${probe.readme}` : '',
       probe.subdirectory ? 'Directory: ' + probe.subdirectory : '',
+      probe.pythonScanIssue??'',
+      ...(probe.pythonEntries?.map(e=>'Python: '+e.path+' '+(e.name ?? '__main__')+' '+e.description) ?? []),
       manifestBlocks,
     ].filter(Boolean).join('\n')
     assert(summary.trim().length > 0, 'GitHub repository has no readable metadata or README')

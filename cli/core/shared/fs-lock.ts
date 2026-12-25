@@ -108,6 +108,9 @@ export function intakeChild(root: string, path: string): string {
 
 export const maximumLockWaitMs = 5400000
 
+/** Raised only when the requested lock cannot be acquired within its wait budget. */
+export class FileLockBusy extends Error {}
+
 /** 数据：调用方明确提供的提交预算；算法：旧调用保留 45 分钟，新工具显式申请更长预算，避免旧外层计时器先终止检查。 */
 export function entryWriterWaitMs(): number {
   const raw = process.env.DSH_MED_ENTRY_WAIT_MS
@@ -164,8 +167,8 @@ async function intakeLockTurn(directory: string, own: string, now: number): Prom
   return live[0] === own
 }
 
-/** 数据：持有者身份；算法：完整写入临时 inode 后独占发布锁，进程中断时不会留下空锁。 */
-async function openIntakeLock(path: string, content?: string): Promise<FileHandle> {
+/** Publish only a complete file. A racing writer can never replace it. */
+async function createIntakeFile(path: string, content?: string | Buffer): Promise<FileHandle> {
   if (content === undefined) return open(path, 'wx')
   const temporary = path + '.' + randomUUID() + '.tmp'
   const handle = await open(temporary, 'wx', 0o600)
@@ -179,6 +182,23 @@ async function openIntakeLock(path: string, content?: string): Promise<FileHandl
   } finally {await unlink(temporary)}
 }
 
+/** A repeat save of the same immutable artifact is idempotent. Always
+ * compare the actual file before handing its location to another process. */
+export async function saveImmutableIntake(path:string,content:Buffer) {
+  await assertIntakePath(path)
+  let handle:FileHandle
+  try {handle=await createIntakeFile(path,content)}
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code!=='EEXIST') throw error
+    const prior=await readIntakeFile(path,false,content.length)
+    if (!prior?.equals(content)) throw Error('immutable record differs from the saved bytes')
+    return
+  }
+  await handle.close()
+  const written=await readIntakeFile(path,false,content.length)
+  if (!written?.equals(content)) throw Error('immutable record failed verification after writing')
+}
+
 /** 数据：跨语言共享锁及等待预算；算法：有等待预算者按到达顺序排队，最终仍排他创建原锁并核对身份，只清理自己的文件。 */
 export async function withIntakeFileLock<T>(path: string, operation: (assertOwned: () => Promise<void>) => Promise<T>, waitMs = 0, owner?: object): Promise<T> {
   if (!Number.isSafeInteger(waitMs) || waitMs < 0 || waitMs > maximumLockWaitMs) throw Error('invalid lock wait budget')
@@ -187,7 +207,7 @@ export async function withIntakeFileLock<T>(path: string, operation: (assertOwne
   let handle: FileHandle | undefined, identity: Stats | undefined, ticket: IntakeWaiter | undefined
   const content = JSON.stringify({_locked: false, pid: process.pid, ...owner})
   const arrived = Date.now(), deadline = arrived + waitMs, directory = path + '.waiters'
-  const busy = () => new Error('Entry writer is busy: ' + path + '; retry the same command after the active writer finishes. Do not delete, rename or overwrite shared locks or transaction files.')
+  const busy = () => new FileLockBusy('Entry writer is busy: ' + path + '; retry the same command after the active writer finishes. Do not delete, rename or overwrite shared locks or transaction files.')
   try {
     if (waitMs) {
       await assertIntakePath(directory); await mkdir(directory, {recursive: true}); await assertIntakePath(directory)
@@ -207,7 +227,7 @@ export async function withIntakeFileLock<T>(path: string, operation: (assertOwne
         if (turn && !await ownsIntakeLock(ticket.path, ticket.identity)) throw Error('Entry writer waiter ownership changed; retry without removing shared locks')
       }
       if (turn) {
-        try {handle = await openIntakeLock(path, owner === undefined ? undefined : content)}
+        try {handle = await createIntakeFile(path, owner === undefined ? undefined : content)}
         catch (error) {if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error}
       }
       if (handle) break
@@ -249,9 +269,9 @@ export async function currentRunProcess() {
 }
 
 /** 数据：运行所属进程；算法：仅在本机相同 PID 视图确认旧进程已经结束。 */
-export async function runProcessExited(value: unknown): Promise<boolean> {
+export async function runProcessExited(value: unknown, runner?: Awaited<ReturnType<typeof currentRunProcess>>): Promise<boolean> {
   if (!value || typeof value !== 'object') return false
-  const recorded = value as Record<string, unknown>, local = await currentRunProcess()
+  const recorded = value as Record<string, unknown>, local = runner ?? await currentRunProcess()
   if (!local || recorded.boot !== local.boot || recorded.namespace !== local.namespace || recorded.uid !== local.uid
       || !Number.isSafeInteger(recorded.pid) || Number(recorded.pid) <= 0 || typeof recorded.started !== 'string'
       || !/^\d+$/.test(recorded.started)) return false
@@ -289,7 +309,7 @@ export async function withManagedProcessLock<T>(path: string, operation: (assert
       const child = spawn(flock, ['-E', '79', ...mode, '3'], {stdio: ['ignore', 'ignore', 'ignore', guard.fd]})
       child.once('error', reject); child.once('close', done)
     })
-    assert(code !== 79, 'managed writer is busy: ' + path)
+    if (code === 79) throw new FileLockBusy('managed writer is busy: ' + path)
     assert(code === 0, 'could not acquire managed lock guard: ' + path)
     await assertGuard()
     const marker = await readIntakeFile(path, true, 16000)

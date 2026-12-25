@@ -9,7 +9,7 @@ import { parse, stringify } from 'yaml'
 import { probeStdioMcpTools } from '../runtime/mcp.js'
 import { ConfigureRequiredError, isConfigureFailure, isExactPythonVersion, missingEnvNames, missingRequiredArgs, type SourceFallbackPin } from './source-fallback.js'
 import type { CatalogEntry, InstallStageReport } from '../../catalog/marketplace-types.js'
-import { run } from '../../shared/process.js'
+import { remainingProcessTimeout, run } from '../../shared/process.js'
 import { inferEnvGroup, prewarmPythonEnvGroups, PYTHON_ENV_GROUPS } from '../runtime/env-groups.js'
 import { selectPythonInterpreter } from '../runtime/python-interpreter-selection.js'
 import { createInstallStageReport } from './install-stage-tracker.js'
@@ -319,6 +319,22 @@ export function pyprojectOptionalSpecs(manifest: string, extra: string): string[
   return pyprojectStringArraySpecs(pyprojectTableBody(manifest, 'project.optional-dependencies') ?? '', extra)
 }
 
+/** A commit for the CLI itself does not pin Git URLs declared by that CLI.
+ * Inspect the same direct dependencies selected for pip, before creating a build environment. */
+export function assertSourceCliGitPins(plan: InstallPlan, manifest: string, extras: readonly string[]) {
+  if (plan.type !== 'cli' || !plan.requiresAllowUnreviewed) return
+  for (const spec of pyprojectDependencySpecs(manifest, [...extras, 'export', 'web', 'cli'])) {
+    const direct = /^(?:[a-z0-9._-]+(?:\[[^\]]+\])?\s*@\s*)?git\+(\S+)/i.exec(spec.trim())
+    if (!direct) continue
+    const [location, fragment, extra] = direct[1]!.split('#')
+    if (!/^https:\/\/[a-z0-9.-]+(?::[0-9]+)?\/[^@?#\\%]+@[a-f0-9]{40}$/i.test(location!) ||
+        extra !== undefined || fragment !== undefined && (!/^subdirectory=[a-z0-9._/-]+$/i.test(fragment) ||
+          fragment.slice('subdirectory='.length).split('/').some(part => !part || part === '.' || part === '..'))) {
+      throw new Error('source-python-component: direct Git dependency in pyproject.toml requires a public HTTPS URL and full 40-character commit. Review a pinned upstream revision before retrying.')
+    }
+  }
+}
+
 export function missingPythonModuleSpec(text: string): string | undefined {
   const match = /No module named ['"]([A-Za-z][A-Za-z0-9_]*)['"]/.exec(text)
   if (match === null) return undefined
@@ -391,6 +407,22 @@ export function pythonProxyRequirements(environment: NodeJS.ProcessEnv): string[
   const socks = Object.entries(environment).some(([name, value]) =>
     /^(?:http|https|all)_proxy$/i.test(name) && /^socks5h?:\/\//i.test(value?.trim() ?? ''))
   return socks ? ['socksio==1.0.0', 'PySocks==1.7.1'] : []
+}
+
+/** Dependency resolution can use the remaining install budget. A standalone download retains its own limit. */
+export async function resolvePythonDependencyWheels(
+  python: readonly string[], staging: string, artifactDirectory: string, localWheels: readonly string[],
+  requirements: readonly string[], label: 'CLI' | 'MCP', runner: typeof run,
+): Promise<void> {
+  const resolved = await runner([...python, '-m', 'pip', 'download', '--disable-pip-version-check', '--no-input',
+    '--only-binary=:all:', ...localWheels, '--dest', artifactDirectory, ...requirements],
+  { cwd: staging, env: providerEnvironment(), timeoutMs: remainingProcessTimeout() || 900_000 })
+  if (resolved.exitCode === 0) return
+  // A partial package list or an interrupted progress bar does not identify a missing distribution.
+  const reason = resolved.limitError ?? (label === 'MCP'
+    ? [resolved.stderr.trim(), resolved.stdout.trim().slice(-6000)].filter(Boolean).join('\n')
+    : resolved.stderr.trim() || resolved.stdout.trim())
+  throw new Error(`could not resolve Python ${label} wheel dependencies: ${reason}`.trim())
 }
 
 export async function verifyProxyWheel(directory: string, requirements: readonly string[]): Promise<void> {

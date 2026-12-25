@@ -59,18 +59,86 @@
       "properties": {
         "entry": {"$ref": "#/$defs/sourcePath", "pattern": "\\.py$"},
         "root": {"anyOf": [{"const": ""}, {"$ref": "#/$defs/sourcePath"}]},
+        "srcRoot": {"$ref":"#/$defs/sourcePath","pattern":"(?:^|/)src$|^[a-zA-Z_][a-zA-Z0-9_]*$"},
+        "supportRoots": {"type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": {"$ref": "#/$defs/sourcePath"}},
         "missing": {"$ref": "#/$defs/strings"},
-        "files": {"type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": {
+        "importArgumentReaders": {"description":"Pinned modules that consume process arguments when imported, including a rescanned entry file with an unchanged named function. Function and method adapters keep their own command line separate.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/sourcePath","pattern":"\\.py$"}},
+        "importSelection": {
+          "description":"A reviewed adapter copy omits only missing, unreferenced names from one local import. The source manifest retains the complete original files. sha256 binds the derived caller.",
+          "type":"object","additionalProperties":false,"required":["caller","provider","module","line","omitted","sha256"],
+          "properties":{
+            "caller":{"$ref":"#/$defs/sourcePath","pattern":"\\.py$"},
+            "provider":{"$ref":"#/$defs/sourcePath","pattern":"\\.py$"},
+            "module":{"type":"string","maxLength":240,"pattern":"^[A-Za-z][A-Za-z0-9_]{0,119}(?:\\.[A-Za-z][A-Za-z0-9_]{0,119})*$"},
+            "line":{"type":"integer","minimum":1,"maximum":262144},
+            "omitted":{"type":"array","minItems":1,"maxItems":32,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_]{0,119}$"}},
+            "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+          }
+        },
+        "functionPrefix": {
+          "description":"A reviewed standalone function and its initialization prefix. When an unrelated file read precedes the function, importLine starts the contiguous block of imports and the function. Verify both the complete module and the selected lines on every load.",
+          "type":"object","additionalProperties":false,"required":["name","firstLine","lastLine","inputLine","sha256"],
+          "properties":{
+            "name":{"type":"string","pattern":"^[a-zA-Z][a-zA-Z0-9_]{0,127}$"},
+            "firstLine":{"type":"integer","minimum":1,"maximum":262144},
+            "lastLine":{"type":"integer","minimum":1,"maximum":262144},
+            "inputLine":{"type":"integer","minimum":1,"maximum":262144},
+            "importLine":{"type":"integer","minimum":2,"maximum":262144},
+            "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+          }
+        },
+        "startupGroups": {"description":"File and line of each literal directory loop. Paths are empty unless also declared as temporary diagnostic logs. The installer compares the complete group with an independent scan.","type":"array","minItems":1,"maxItems":64,"uniqueItems":true,"items":{
+          "type":"object","additionalProperties":false,"required":["file","line","paths","logs"],
+          "properties":{
+            "file":{"$ref":"#/$defs/sourcePath","pattern":"\\.py$"},
+            "line":{"type":"integer","minimum":1},
+            "paths":{"type":"array","minItems":1,"maxItems":8,"uniqueItems":true,"items":{"$ref":"#/$defs/sourcePath"}},
+            "logs":{"type":"array","maxItems":8,"uniqueItems":true,"items":{"$ref":"#/$defs/sourcePath"}}
+          }
+        }},
+        "startupLogDirectories": {"description":"Source-declared Python log directories in a disposable per-call copy. Never mounted into the installed source.","type":"array","minItems":1,"maxItems":8,"uniqueItems":true,"items":{"$ref":"#/$defs/sourcePath","pattern":"^(?:(?!__)[A-Za-z_][A-Za-z0-9_]{0,63}/)*(?!__)[A-Za-z_][A-Za-z0-9_]{0,63}$"}},
+        "importOutputDirectories": {"description":"Literal parent directories for write-only outputs or diagnostic logs during function import in a private working directory. The caller's directory is restored before invoking the function.","type":"array","minItems":1,"maxItems":8,"uniqueItems":true,"items":{"$ref":"#/$defs/sourcePath","pattern":"^(?:(?!__)[A-Za-z0-9_][A-Za-z0-9_-]{0,63}/){0,3}(?!__)[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$"}},
+        "startupDirectories": {"description":"Empty source-relative startup directories. The installer checks the source declaration and the directory tree before launch.","type":"array","minItems":1,"maxItems":64,"uniqueItems":true,"items":{"$ref":"#/$defs/sourcePath","pattern":"(?:^|/)\\.?(?!__)[A-Za-z_][A-Za-z0-9_]{0,63}$"}},
+        "guardedMissing": {"type":"array","minItems":1,"maxItems":8192,"uniqueItems":true,"items":{"$ref":"#/$defs/sourcePath","pattern":"\\.py$"}},
+        "dependencies": {"type":"array","maxItems":8192,"items":{
+          "type":"object","additionalProperties":false,"required":["module","scope"],
+          "properties":{
+            "module":{"type":"string","pattern":"^[a-zA-Z]\\w{0,119}$"},
+            "scope":{"enum":["direct","conditional"]},
+            "bytecodePath":{"$ref":"#/$defs/sourcePath","pattern":"(?:^|/)__pycache__/[a-zA-Z]\\w{0,119}\\.cpython-\\d{2,3}(?:\\.opt-[12])?\\.pyc$"},
+            "cythonSourcePath":{"$ref":"#/$defs/sourcePath","pattern":"(?:^|/)[a-zA-Z]\\w{0,119}\\.pyx$"},
+            "declaration":{"type":"object","additionalProperties":false,"required":["file","sha256","requirement"],"properties":{
+              "file":{"$ref":"#/$defs/sourcePath"},"sha256":{"$ref":"#/$defs/hash"},"requirement":{"type":"string","maxLength":240}
+            }}
+          }
+        }},
+        "files": {"type": "array", "minItems": 1, "maxItems": 512, "uniqueItems": true, "items": {
           "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
-          "properties": {"path": {"$ref": "#/$defs/sourcePath", "pattern": "\\.py$"}, "sha256": {"$ref": "#/$defs/hash"}}
+          "properties": {"path": {"$ref": "#/$defs/sourcePath", "pattern": "(?:\\.py|(?:^|[/_-])(?:labels|classes|categories|enums)\\.json|(?:^|/)(?:VERSION|version)(?:\\.txt)?)$"}, "sha256": {"$ref": "#/$defs/hash"}}
         }}
       }
     },
     "node": {
+      "dependentSchemas": {"pythonStartupAnyOf": {"required": ["pythonStartupConfigRefs"], "properties": {"pythonStartupConfigRefs": {"type": "array", "minItems": 2, "maxItems": 2}}}},
       "type": "object", "additionalProperties": false,
       "required": ["targetId", "entryId", "origin", "componentType", "runStatus", "installationStatus", "version", "reportSha256", "functionIds", "capabilityEvidence", "requiredResources", "missingResources", "interface"],
       "properties": {
         "pythonProject": {"$ref": "#/$defs/pythonProject"},
+        "missingPythonModules":{"type":"array","uniqueItems":true,"minItems":1,"items":{"type":"string","pattern":"^[A-Za-z_][\\w.]*$"}},
+        "missingPythonDistribution":{"type":"string","minLength":1,"maxLength":100,"pattern":"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$"},
+        "pythonSourceReview":{"const":true},
+        "pythonStartupFile":{"description":"Missing startup input. Relative config paths require a reviewed sibling. A bare model filename is an observation only, never authorization to install or load it.","type":"string","maxLength":240,"pattern":"^(?:(?:[A-Za-z0-9_@.-]+/)*[A-Za-z0-9_][A-Za-z0-9_.-]{0,95}\\.(?:ya?ml|json|toml|ini|cfg)|[A-Za-z_][A-Za-z0-9_.-]{0,95}\\.(?:pt|pth|ckpt|safetensors|onnx))$"},
+        "pythonStartupCondition": {"enum": ["input-file", "model-assets", "offline-connection", "output-directory", "read-only-write", "settings-field", "unset-path", "dependency-attribute"], "description": "Condition observed at a reviewed Python source line. dependency-attribute records a failed import inside a locked dependency. These observations grant no resources or permissions."},
+        "pythonStartupAnyOf": {"const": true, "description": "The failed process or the verified source guard identified two alternative configuration references. This is a hint only, never an environment grant."},
+        "pythonStartupConfigRefs":{"type":"array","uniqueItems":true,"minItems":1,"maxItems":8,"items":{"type":"string","pattern":"^(?:[A-Z][A-Z0-9_]{0,39}_)?(?:API_KEY|AD_TOKEN|ACCESS_TOKEN|API_TOKEN|ENDPOINT|BASE_URL|API_VERSION)$"}},
+        "pythonCheck":{"type":"object","additionalProperties":false,"required":["sha256","passed","cases"],"properties":{
+          "sha256":{"$ref":"#/$defs/hash"},"passed":{"type":"boolean"},
+          "cases":{"type":"array","minItems":1,"maxItems":16,"items":{
+            "type":"object","additionalProperties":false,"required":["inputSha256","expectedSha256","passed"],
+            "properties":{"inputSha256":{"$ref":"#/$defs/hash"},"expectedSha256":{"$ref":"#/$defs/hash"},
+              "actualSha256":{"$ref":"#/$defs/hash"},"passed":{"type":"boolean"}}
+          }}
+        }},
         "targetId": {"type": "string"},
         "entryId": {"type": "string"},
         "origin": {"enum": ["generated", "reuse"]},

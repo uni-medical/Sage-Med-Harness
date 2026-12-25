@@ -66,7 +66,7 @@ ${JSON.stringify(
 ## 3. YAML Frontmatter 硬约束（严格对齐 normalizeSkillManifest）
 skillMd 字符串必须以规范 YAML frontmatter 开头，并严格满足：
 - 3.1 分隔线格式：第 1 行精确为 `---`，头部结束后以独立一行 `---` 闭合，随后空一行开始 `# <name>` 正文标题。
-- 3.2 name 字段：必须与返回 JSON 顶层的 name 完全一致，严格匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`（仅限小写字母、数字与单连字符，长度 <= 64）。
+- 3.2 name 字段：必须与返回 JSON 顶层的 name 完全一致，严格匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`（仅限小写字母、数字与单连字符，长度 <= 64）。 名称若会被 YAML 当作数字、布尔值或 null，须用双引号确保它仍是字符串。
 - 3.3 description 字段：内容与返回 JSON 顶层的 description 完全一致，写明适用输入、核心产出和应使用本 Skill 的情形；必须使用**标准双引号包裹的单行字符串**（例如 `description: "..."`），避免英文冒号 `:` 或方括号导致 YAML 解析报错；文字内不要使用英文双引号和反斜杠；长度非空且 <= 500 字符。
 - 3.4 调用策略键名限制：通常无需额外添加策略键；若确需设置，仅允许使用连字符键名 `disable-model-invocation` 或 `user-invocable`（取值为 `true` / `false`），严禁使用驼峰键名（如 `disableModelInvocation`、`modelInvocable`、`userInvocable`）。
 
@@ -81,7 +81,7 @@ skillMd 在 frontmatter 闭合后，须依次包含以下 7 个二级章节（�
 - 4.7 `## 限制`：逐条列出方法适用边界、模型替换差异或未覆盖场景（与顶层 JSON 的 limitations 保持一致），并在末尾固定写明：`仅供研究流程参考。工程检查不证明科学或临床有效性。`（这句固定声明不必写入 limitations 数组。）
 
 ## 5. 唯一 JSON 输出格式
-输出前复核：name 与 description 在两处一致；七节齐全；两个自检例能按步骤推得；限制两处一致。
+输出前按 YAML 解析头部，确保 name 和 description 都是非空字符串，逐字等于顶层同名字段。七节齐全；两个自检例能按步骤推得；限制两处一致。
 
 只输出 1 个合法 JSON 对象，顶层固定且仅含 name、description、skillMd、limitations 四个键，禁止在 JSON 外输出 Markdown 代码围栏或任何额外解释文字。除标识符、命令、公式和专有名词外，文字用中文书写；skillMd 中的换行、双引号和反斜杠按 JSON 规则转义：
 {"name":"kebab-case-skill-name","description":"简洁清晰的触发条件、输入输出与核心能力说明（<=500字）","skillMd":"---\\nname: kebab-case-skill-name\\ndescription: \\"...\\"\\n---\\n\\n# kebab-case-skill-name\\n\\n## 输入\\n...","limitations":["适用范围、外部依赖或模型差异限制1（<=2000字，最多30条）"]}

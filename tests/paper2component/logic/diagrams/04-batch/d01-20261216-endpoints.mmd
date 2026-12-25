@@ -1,0 +1,50 @@
+---
+title: D01　·　100 篇论文实测　·　2026-12-16
+config:
+  theme: base
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+  htmlLabels: false
+  themeVariables:
+    fontFamily: "Noto Sans CJK SC, Microsoft YaHei, sans-serif"
+    fontSize: "16px"
+    lineColor: "#647990"
+    edgeLabelBackground: "#ffffff"
+    primaryTextColor: "#1e3552"
+    titleColor: "#153355"
+  flowchart:
+    htmlLabels: false
+    curve: monotoneY
+    rankSpacing: 30
+    nodeSpacing: 30
+    wrappingWidth: 360
+    padding: 14
+    diagramPadding: 20
+---
+flowchart TB
+    Papers(["100 篇论文　·　逐份校验方法原文"]) --> Plan("从原文提取功能<br/>检索目录和关联仓库，规划组件")
+    Plan -->|12 篇规划未完成| E01("E01　未产出组件 · 28 篇<br/>规划未完成 12　无可用选项 4<br/>全部跳过 9　生成或预检未通过 3")
+    Plan -->|88 篇有计划| Gen("709 项归组功能<br/>178 项没有可用选项")
+    Gen -->|16 篇无制品或复用项| E01
+    Gen -->|72 篇有组件| Check("核对制品、脚本与用例<br/>新建 282 个　复用 32 次")
+    Check -->|17 篇没有通过的独立检查| E02("E02　全部候选 · 33 篇<br/>保留原因和原组件，补齐条件后重验")
+    Check -->|55 篇进入安装验收| Install("隔离安装、启动或加载<br/>按需联合验收，导出 55 份图谱快照")
+    Install -->|16 篇均未通过| E02
+    Install -->|39 篇至少通过一项| Review("核对主项、依赖与功能覆盖<br/>56 项功能的主项通过")
+    Review -->|39 篇仍有缺口| E03("E03　部分交付 · 39 篇<br/>仍有候选 29　仅缺功能 10")
+    Review -->|0 篇 ready = true| E04("E04　完整交付 · 0 篇<br/>本轮计划的验收要求全部满足")
+    classDef input fill:#173955,stroke:#173955,color:#fff,stroke-width:1.4px
+    classDef analyze fill:#eaf3ff,stroke:#4779b9,color:#183f70,stroke-width:1.5px
+    classDef build fill:#f1edff,stroke:#8669bc,color:#412b70,stroke-width:1.5px
+    classDef ready fill:#e2f6ee,stroke:#25816a,color:#124c40,stroke-width:1.5px
+    classDef wait fill:#f4f7fb,stroke:#8397af,color:#344760,stroke-width:1.5px
+    classDef summary fill:#e8f6f8,stroke:#3c8496,color:#164f60,stroke-width:1.5px
+    classDef stop fill:#ffea88,stroke:#a47305,stroke-width:1.9px,color:#493400
+    class Papers input
+    class Plan,Gen analyze
+    class Check,Review,Install summary
+
+    class E01,E02,E03,E04 stop
+    click E01 href "../../termination-analysis/E01.md" "查看 E01 的判定和恢复方法" _self
+    click E02 href "../../termination-analysis/E02.md" "查看 E02 的判定和恢复方法" _self
+    click E03 href "../../termination-analysis/E03.md" "查看 E03 的判定和恢复方法" _self
+    click E04 href "../../termination-analysis/E04.md" "查看 E04 的判定和恢复方法" _self

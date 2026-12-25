@@ -8,6 +8,7 @@ import { basename, delimiter, dirname, join, relative, resolve, sep } from 'node
 import { parse, stringify } from 'yaml'
 import { x as extractTar } from 'tar'
 import { githubIdentity, isExactPythonVersion, type SourceFallbackPin } from './source-fallback.js'
+import { matchingPythonPins } from '../runtime/python-resolution.js'
 import type { CatalogEntry, ComponentType } from '../../catalog/marketplace-types.js'
 import { npmArgv, run } from '../../shared/process.js'
 import { isOptionalSkillDataset, SKILL_HTTP_TIMEOUT_MS, SKILL_MAX_FILES, SKILL_MAX_FILE_BYTES, SKILL_TREE_MAX_RESPONSE_BYTES } from './skill-limits.js'
@@ -182,7 +183,9 @@ export async function githubRaw(fetcher: typeof fetch, source: ResolvedGithub, p
   return new TextDecoder().decode(await boundedBody(response, 2 * 1024 * 1024, `${path} exceeds 2 MiB`))
 }
 
-export async function tryGithubRaw(fetcher: typeof fetch, source: ResolvedGithub, path: string): Promise<string | undefined> {
+export async function tryGithubRaw(fetcher: typeof fetch, source: ResolvedGithub, path: string, manifestRunner?: typeof run): Promise<string | undefined> {
+  if (manifestRunner && process.env.DSH_MED_OFFLINE === '1' && process.env.DSH_GITHUB_SOURCE_TRANSPORT === 'git'
+    && nativeGithubTransport(fetcher)) return pinnedGitManifest(source, path, manifestRunner)
   try { return await githubRaw(fetcher, source, path) } catch (error) {
     if (error instanceof GithubHttpError && error.status === 404) return undefined
     throw error
@@ -197,50 +200,59 @@ export async function githubRawBytes(fetcher: typeof fetch, source: ResolvedGith
   return await boundedBody(response, SKILL_MAX_FILE_BYTES, `${path} exceeds ${SKILL_MAX_FILE_BYTES / 1024 / 1024} MiB`)
 }
 
-export async function githubGitTreeEntries(source: ResolvedGithub, paths: readonly string[] = [], runner: typeof run = run): Promise<GithubTreeEntry[]> {
+function assertPinnedTreeRequest(source: ResolvedGithub, paths: readonly string[]): void {
   if (!GITHUB_NAME.test(source.owner) || !GITHUB_NAME.test(source.repo) || !SHA.test(source.revision)) throw new Error('GitHub tree inspection requires a fixed commit')
   if (paths.some(path => path === '.' || safeGithubSubpath(path) !== path)) throw new Error('pinned GitHub layout path is unsafe')
+}
+
+async function inspectPinnedGitTree<T>(
+  source: ResolvedGithub, paths: readonly string[], runner: typeof run,
+  inspect: (entries: GithubTreeEntry[], directory: string, env: NodeJS.ProcessEnv) => Promise<T>,
+): Promise<T> {
+  const directory = await mkdtemp(join(tmpdir(), 'dsh-med-tree-'))
+  const started = performance.now()
+  const timeout = (limit: number): number => {
+    if (paths.length === 0) return limit
+    const remaining = 60_000 - (performance.now() - started)
+    if (remaining <= 0) throw new Error('pinned GitHub layout metadata exceeded its 60000ms budget')
+    return Math.max(1, Math.ceil(Math.min(limit, remaining)))
+  }
+  try {
+    const env = { ...providerEnvironment(), GIT_TERMINAL_PROMPT: '0', GIT_NO_REPLACE_OBJECTS: '1' }
+    for (const argv of [
+      ['git', 'init', '--bare', '--template=', directory],
+      ['git', '-C', directory, 'fetch', '--no-recurse-submodules', '--depth', '1', '--filter=blob:none', `https://github.com/${source.owner}/${source.repo}.git`, source.revision],
+    ]) {
+      const result = await runner(argv, { cwd: directory, env, timeoutMs: timeout(600_000) })
+      if (result.exitCode !== 0) throw new Error(`could not fetch pinned GitHub tree: ${result.stderr.trim() || result.stdout.trim()}`)
+    }
+    const commit = await runner(['git', '-C', directory, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}'], { cwd: directory, env, timeoutMs: timeout(10_000) })
+    if (commit.exitCode !== 0 || commit.stdout.trim().toLowerCase() !== source.revision.toLowerCase()) throw new Error('GitHub tree does not match the requested commit')
+    const tree = await runner(['git', '-C', directory, 'ls-tree', '-r', '-z', '--full-tree', source.revision, ...(paths.length === 0 ? [] : ['--', ...paths])], {
+      cwd: directory, env, timeoutMs: timeout(120_000), maxOutputBytes: paths.length === 0 ? SKILL_TREE_MAX_RESPONSE_BYTES : 12 * 1024 * 1024,
+    })
+    if (tree.exitCode !== 0) throw new Error(`could not list pinned GitHub tree: ${tree.stderr.trim()}`)
+    const entries: GithubTreeEntry[] = []
+    for (const line of tree.stdout.split('\0')) {
+      const match = /^([0-7]{6}) (blob|commit) ([a-f0-9]{40})\t(.+)$/s.exec(line)
+      if (match !== null) {
+        const path = match[4]!
+        if (paths.length > 0 && (safeGithubArchivePath(path) !== path || !paths.some(prefix => path === prefix || path.startsWith(prefix + '/')))) throw new Error('pinned GitHub layout tree escapes its selected paths')
+        entries.push({ mode: match[1]!, type: match[2]!, sha: match[3]!, path })
+      } else if (paths.length > 0 && line !== '') throw new Error('pinned GitHub layout tree has invalid metadata')
+    }
+    return await inspect(entries, directory, env)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}
+
+export async function githubGitTreeEntries(source: ResolvedGithub, paths: readonly string[] = [], runner: typeof run = run): Promise<GithubTreeEntry[]> {
+  assertPinnedTreeRequest(source, paths)
   const key = `${source.owner}/${source.repo}#${source.revision}${paths.length === 0 ? '' : '\0' + JSON.stringify(paths)}`
   let pending = runner === run ? githubGitTreeCache.get(key) : undefined
   if (pending === undefined) {
-    pending = (async () => {
-      const directory = await mkdtemp(join(tmpdir(), 'dsh-med-tree-'))
-      const started = performance.now()
-      const timeout = (limit: number): number => {
-        if (paths.length === 0) return limit
-        const remaining = 60_000 - (performance.now() - started)
-        if (remaining <= 0) throw new Error('pinned GitHub layout metadata exceeded its 60000ms budget')
-        return Math.max(1, Math.ceil(Math.min(limit, remaining)))
-      }
-      try {
-        const env = { ...providerEnvironment(), GIT_TERMINAL_PROMPT: '0', GIT_NO_REPLACE_OBJECTS: '1' }
-        for (const argv of [
-          ['git', 'init', '--bare', '--template=', directory],
-          ['git', '-C', directory, 'fetch', '--no-recurse-submodules', '--depth', '1', '--filter=blob:none', `https://github.com/${source.owner}/${source.repo}.git`, source.revision],
-        ]) {
-          const result = await runner(argv, { cwd: directory, env, timeoutMs: timeout(600_000) })
-          if (result.exitCode !== 0) throw new Error(`could not fetch pinned GitHub tree: ${result.stderr.trim() || result.stdout.trim()}`)
-        }
-        const commit = await runner(['git', '-C', directory, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}'], { cwd: directory, env, timeoutMs: timeout(10_000) })
-        if (commit.exitCode !== 0 || commit.stdout.trim().toLowerCase() !== source.revision.toLowerCase()) throw new Error('GitHub tree does not match the requested commit')
-        const tree = await runner(['git', '-C', directory, 'ls-tree', '-r', '-z', '--full-tree', source.revision, ...(paths.length === 0 ? [] : ['--', ...paths])], {
-          cwd: directory, env, timeoutMs: timeout(120_000), maxOutputBytes: paths.length === 0 ? SKILL_TREE_MAX_RESPONSE_BYTES : 12 * 1024 * 1024,
-        })
-        if (tree.exitCode !== 0) throw new Error(`could not list pinned GitHub tree: ${tree.stderr.trim()}`)
-        const entries: GithubTreeEntry[] = []
-        for (const line of tree.stdout.split('\0')) {
-          const match = /^([0-7]{6}) (blob|commit) ([a-f0-9]{40})\t(.+)$/s.exec(line)
-          if (match !== null) {
-            const path = match[4]!
-            if (paths.length > 0 && (safeGithubArchivePath(path) !== path || !paths.some(prefix => path === prefix || path.startsWith(prefix + '/')))) throw new Error('pinned GitHub layout tree escapes its selected paths')
-            entries.push({ mode: match[1]!, type: match[2]!, sha: match[3]!, path })
-          } else if (paths.length > 0 && line !== '') throw new Error('pinned GitHub layout tree has invalid metadata')
-        }
-        return entries
-      } finally {
-        await rm(directory, { recursive: true, force: true })
-      }
-    })()
+    pending = inspectPinnedGitTree(source, paths, runner, async entries => entries)
     if (runner === run) {
       githubGitTreeCache.set(key, pending)
       if (githubGitTreeCache.size > 12) githubGitTreeCache.delete(githubGitTreeCache.keys().next().value!)
@@ -248,6 +260,28 @@ export async function githubGitTreeEntries(source: ResolvedGithub, paths: readon
     }
   }
   return await pending
+}
+
+// In an offline git-backed replay the manifest must come from the same
+// immutable commit as the build. Check the object ID after decoding, so
+// truncation or a lossy conversion can never be mistaken for source bytes.
+export async function pinnedGitManifest(source: ResolvedGithub, path: string, runner: typeof run = run): Promise<string | undefined> {
+  assertPinnedTreeRequest(source, [path])
+  return inspectPinnedGitTree(source, [path], runner, async (entries, directory, env) => {
+    if (entries.length === 0) return undefined
+    const entry = entries[0]!
+    if (entries.length !== 1 || entry.path !== path || entry.type !== 'blob' || !entry.sha || !SHA.test(entry.sha)
+      || !['100644', '100755'].includes(entry.mode)) {
+      throw new Error('pinned GitHub manifest must be one regular file')
+    }
+    const result = await runner(['git', '-C', directory, 'cat-file', 'blob', entry.sha],
+      { cwd: directory, env, timeoutMs: 25_000, maxOutputBytes: 2 * 1024 * 1024 })
+    const bytes = Buffer.from(result.stdout, 'utf8')
+    if (result.exitCode !== 0 || result.limitError || bytes.byteLength > 2 * 1024 * 1024
+      || createHash('sha1').update('blob ' + bytes.byteLength + '\0').update(bytes).digest('hex') !== entry.sha)
+      throw new Error('pinned GitHub manifest bytes do not match the selected object')
+    return result.stdout
+  })
 }
 
 function nativeGithubTransport(fetcher: typeof fetch): boolean {
@@ -875,6 +909,39 @@ export function pinLockedGithubDependencies(manifest: string, lock: string): { m
   return { manifest, pins }
 }
 
+// pip prints its verdict on stderr and often puts the conflicting package
+// constraints on stdout. Never replay an arbitrary build transcript, URLs,
+// contact details or local paths as part of the extracted explanation.
+function githubPipDiagnostic(result: {stderr: string; stdout: string}): string {
+  const message = result.stderr.trim() || result.stdout.trim()
+  const invalid = /(?:^|\n)[ \t]*configuration error: `(project\.(?:authors|maintainers)\[\d{1,5}\]\.email)` must be (?:idn-)?email\b/i.exec(message)
+  if (invalid) return `invalid pyproject.toml metadata, ${invalid[1]} must be an email address. Review the pinned source metadata.`
+  if (!/^(?:ERROR:\s*)?ResolutionImpossible\b/im.test(message)) return message
+  const details = new Set<string>()
+  const name = '[a-z0-9][a-z0-9._-]{0,99}'
+  const release = '[0-9][a-z0-9.!+*-]{0,63}'
+  const constraint = '(?:[=><!~]{1,3})' + release
+  const rule = new RegExp('^(?:The user requested (?:\\(constraint\\) )?|' + name + ' ' + release + ' depends on )' +
+    name + '(?:\\[' + name + '(?:,' + name + '){0,5}\\])?(?:' + constraint + '(?:,' + constraint + '){0,7})?$', 'i')
+  for (const stream of [result.stdout, result.stderr]) {
+    const conflict = /(?:^|\n)The conflict is caused by:[ \t]*\r?\n/.exec(stream)
+    if (!conflict) continue
+    const lines = stream.slice(conflict.index + conflict[0].length).split(/\r?\n/, 24)
+    for (const line of lines) {
+      if (!/^[ \t]+\S/.test(line) || details.size >= 6) break
+      const item = line.trim()
+      if (item.length <= 180 && rule.test(item) && !/\b(?:sk-|gh[pousr]_|github_pat_)/i.test(item)) details.add(item)
+    }
+  }
+  if (!details.size) return message
+  const lines = [...details]
+  // pip also reports ResolutionImpossible when both pins agree but no artifact can be installed.
+  const reason = matchingPythonPins(lines)
+    ? '(matching pins). Check package availability for the selected Python, platform and index.'
+    : '(conflicting dependencies).'
+  return 'ERROR: ResolutionImpossible ' + reason + ' ' + lines.join(' | ')
+}
+
 export async function pipInstallGithubPython(
   python: string,
   work: string,
@@ -938,13 +1005,22 @@ export async function pipInstallGithubPython(
   const effectiveConstraints = [...new Set([...constraints, ...pythonCompatibilityConstraints(selectedRequirements), ...sourceFastMcpConstraints(selectedRequirements)])]
   const constraintFile = join(cwd, 'dsh-med-source-constraints.txt')
   if (effectiveConstraints.length > 0) await writeFile(constraintFile, effectiveConstraints.join('\n') + '\n')
-  const install = async (targets: string[]) => runner(venvPipCommand(python, ['install', '--disable-pip-version-check', '--no-input', '--no-user', ...(effectiveConstraints.length === 0 ? [] : ['--constraint', constraintFile]), ...targets]), { cwd, env: buildEnvironment, timeoutMs: 2_400_000 })
+  const install = async (targets: string[]) => {
+    const result = await runner(venvPipCommand(python, ['install', '--disable-pip-version-check', '--no-input', '--no-user', ...(effectiveConstraints.length === 0 ? [] : ['--constraint', constraintFile]), ...targets]), { cwd, env: buildEnvironment, timeoutMs: 2_400_000 })
+    // A partial pip transcript is not a resolver verdict. Don't look for
+    // sibling projects in it or bury the deadline below upstream Git output.
+    if (result.limitError) {
+      const step = targets[0] === '--no-deps' ? 'source build' : 'dependency installation'
+      throw new Error(`github-pypi installation failed: ${result.limitError} (${step})`)
+    }
+    return result
+  }
   // Resolve all selected extras alongside the source and its local dependencies.
   const installTarget = withPythonExtras(target, selectedExtras)
   const sourceTargets = [...ordered, installTarget]
   let localTargets = [...requirements, ...sourceTargets]
   const identity = await install(['--no-deps', ...sourceTargets])
-  if (identity.exitCode !== 0) throw new Error(`github-pypi installation failed: ${identity.stderr.trim() || identity.stdout.trim()}`)
+  if (identity.exitCode !== 0) throw new Error(`github-pypi installation failed: ${githubPipDiagnostic(identity)}`)
   let result = await install(localTargets)
   if (result.exitCode !== 0) {
     const combined = `${result.stderr}\n${result.stdout}`
@@ -956,14 +1032,14 @@ export async function pipInstallGithubPython(
       result = await install(localTargets)
     }
   }
-  if (result.exitCode !== 0) throw new Error(`github-pypi installation failed: ${result.stderr.trim() || result.stdout.trim()}`)
+  if (result.exitCode !== 0) throw new Error(`github-pypi installation failed: ${githubPipDiagnostic(result)}`)
   if (selectedRequirements.some(requirement => /^fastmcp\b/i.test(requirement.trim()))
       && !selectedRequirements.some(requirement => /^fastmcp\s*@\s*git\+/i.test(requirement.trim()))
       && !requiresModernStandaloneFastMcp(selectedRequirements)) {
     // Resolve with the source projects and their declared dependencies together;
     // standalone range installs can replace a valid exact FastMCP/MCP pairing.
     const capped = await install([...localTargets, 'mcp<2', 'fastmcp<3'])
-    if (capped.exitCode !== 0) throw new Error(`could not resolve compatible FastMCP 2 and MCP SDK 1: ${capped.stderr.trim() || capped.stdout.trim()}`)
+    if (capped.exitCode !== 0) throw new Error(`could not resolve compatible FastMCP 2 and MCP SDK 1: ${githubPipDiagnostic(capped)}`)
   }
 }
 

@@ -101,6 +101,12 @@ npx --no-install sagemed-cli search "PubMed" --limit 5
 
 </details>
 
+### 归集本地安装记录
+
+批量生成前，在同一私有目录中为每批设置 `DSH_MED_USER_INVENTORY` 和 `DSH_MED_FORMAL_INVENTORY`，例如 `$PRIVATE/inventory` 和 `$PRIVATE/formal`。续跑时保持这两个路径不变。`create build` 会返回 `installation.file`，指向本轮新建组件通过验收后的[安装配置](schemas/paper-install.schema.json)。参见 [Python 依赖与复验](cli.zh.md#从-python-仓库生成-cli)。
+
+下载已审阅的 Python 依赖时，安装器在独立暂存目录中校验文件大小和 SHA-256。校验失败会等文件关闭，清理本次创建的文件并返回错误。已有同名文件会保留。遇到重名、无写入权限或磁盘已满时，请检查暂存目录，网络重试无法解决这类问题。若 GitHub 发布文件的跳转目标与登记的资产不符，安装器会立即拒绝。
+
 ### 离线生态包
 
 将完整生态包解压到用户可写的位置。插件安装使用其中的 `plugin/*.tgz`；独立运行 CLI 使用：
@@ -157,3 +163,7 @@ node dist/dsh-med.js --help
 </details>
 
 [CLI 使用指南](cli.zh.md) · [执行任务与复用智能体](metaharness.zh.md) · [许可证](licenses.md)
+
+### 生成机制的未挂载对照
+
+独立集成检查可通过 `runBaselineTask({prompt,responses})` 在同一 DSH SDK 的另一份临时 Profile 执行真实回合，该 Profile 未加载待测插件。启用路径仍由原 `runTask` 验收，实际基线会话及事件回放记录在同一安装检查回执中。

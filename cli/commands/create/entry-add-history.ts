@@ -15,6 +15,7 @@ function roundView(draft: EntryAddDraft, continued = false) {
     ...(generation ? {generation} : {}), ...(admissions ? {admissions} : {}),
     entries:(Array.isArray(receipt?.entries) ? receipt.entries : []).filter(row => row && typeof row === 'object').map(row => {const entry=(row.entry ?? row) as Record<string,unknown>;return {id:entry.stable_id ?? entry.id,name:entry.name,type:entry.type,description:entry.description}}),
     ...(jointCheck ? {jointCheck} : {}),
+    ...(draft.buildHistory ? {buildHistory:draft.buildHistory} : {}),
     entryIds:draft.lastBuild?.entryIds ?? local?.entryIds ?? [],sources:draft.sources,missing:draft.missing,error:draft.error ?? local?.reason ?? null,
     materialFiles:draft.materialFiles ?? [],updatedAt:draft.updatedAt}
 }

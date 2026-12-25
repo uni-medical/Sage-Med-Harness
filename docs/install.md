@@ -99,6 +99,12 @@ npx --no-install sagemed-cli search "PubMed" --limit 5
 
 </details>
 
+### Keep local installation records together
+
+Before a batch, set `DSH_MED_USER_INVENTORY` and `DSH_MED_FORMAL_INVENTORY` to separate subdirectories of one private directory, such as `$PRIVATE/inventory` and `$PRIVATE/formal`. Use the same paths when resuming. After `create build`, `installation.file` points to the [installation snapshot](schemas/paper-install.schema.json) for generated components that passed this build. See [Python dependencies and verification](cli.md#create-a-cli-from-python-source).
+
+For reviewed Python downloads, the installer checks the size limits and SHA-256 in the staging directory. If verification fails, it waits for the file to close and removes only the file it created. If the name is already in use, the existing file stays intact. Check the staging directory for name conflicts, write permissions or insufficient disk space. These errors stop the download without a network retry. A GitHub release redirect that does not match the recorded asset is rejected on the first request.
+
 ### Offline ecosystem bundle
 
 Extract the complete bundle to a user-writable location. Install the workbench using `plugin/*.tgz`, or run the CLI directly:

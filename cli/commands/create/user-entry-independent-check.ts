@@ -5,19 +5,21 @@ import {dirname, join, resolve} from 'node:path'
 import {mkdir, writeFile} from 'node:fs/promises'
 import {intakeChild, readIntakeFile} from '../../core/shared/fs-lock.js'
 import {atomicWrite} from '../metaharness/store.js'
-import {loadSettings} from '../metaharness/settings.js'
+import type {EntryHarness} from './entry-harness.js'
 import {runtimePaths} from '../metaharness/runtime.js'
-import {probeGeneratedMechanism} from './generated-plugin-probe.js'
+import {probeGeneratedMechanism, probeRuntime} from './generated-plugin-probe.js'
 import type {UserEntry} from '../../core/catalog/user-inventory.js'
 
+interface NativeTaskObservation {sessionId:string;modelRequests:number;eventTypes:string[]}
+interface SessionReplay {validated:true;sessions:number;events:number}
 interface CheckPolicy {schemaVersion: 1; entryVersion: string; file: string; sha256: string; subjectEntryId?: string}
 export interface IndependentObservation {
   policy: CheckPolicy; passed: boolean; result: Awaited<ReturnType<typeof probeGeneratedMechanism>>
-  observation: {nativeProfile: true; hotReload?: boolean; runtimeAssertions: number; hostCalls: string[]; phase?: string; tasks?: Array<{sessionId: string; modelRequests: number; eventTypes: string[]}>; modelMode?: string; sessionReplay?: {validated: true; sessions: number; events: number}} | null
+  observation: {nativeProfile: true; hotReload?: boolean; runtimeAssertions: number; hostCalls: string[]; phase?: string; tasks?: NativeTaskObservation[]; modelMode?: string; sessionReplay?: SessionReplay; baselineTasks?: Array<NativeTaskObservation & {sessionReplay:SessionReplay}>} | null
   integration?: {passed: boolean; result: Awaited<ReturnType<typeof probeGeneratedMechanism>>; observation: IndependentObservation['observation']}
 }
 export function missingIndependentCheckReason(id: string): string {
-  return 'Formal requires independent behavior and integration checks; run check --scope entry --id ' + id + ' --checks FILE (exports runtimeCheck and integrationCheck)'
+  return 'Formal requires independent behavior and integration checks. Run sagemed-cli install verify ' + id + ' --checks FILE (exports runtimeCheck and integrationCheck)'
 }
 const sha = (value: Buffer | string) => createHash('sha256').update(value).digest('hex')
 const validSubject = (id: unknown) => id === undefined || typeof id === 'string' && /^dsh-plugin:user\/added\/[a-f0-9]{24}$/.test(id)
@@ -78,22 +80,34 @@ export async function verifiedCommandPaths(root: string, row: UserEntry, invento
 }
 
 export async function runIndependentCheck(parent: string, row: UserEntry, installed: string, policy: CheckPolicy, commandPaths: string[] = []): Promise<IndependentObservation> {
-  const runtime = await runtimePaths(await loadSettings()), path = resolve(parent, policy.file)
+  const path = resolve(parent, policy.file)
   assert(sha((await readIntakeFile(path, false, 2 * 1024 * 1024))!) === policy.sha256, 'independent check source changed')
   // A repaired version runs its own bundle while the frozen checker can still select the original logical Entry.
   const parameters = {path, commandPaths, entryId: policy.subjectEntryId ?? row.id, role: row.entry.harness?.role ?? 'environment', type: row.entry.type as 'skill' | 'dsh-plugin' | 'mcp'}
-  const result = await probeGeneratedMechanism(installed, runtime.modules, {...parameters, phase: 'runtime'}, row.entry.harness)
+  const {runtime, passed, integration} = await probeIndependentContract(installed, parameters, row.entry.harness)
+  assert(sha((await readIntakeFile(path, false, 2 * 1024 * 1024))!) === policy.sha256, 'independent check changed during execution')
+  return {policy, passed, result:runtime.result, observation:runtime.observation, ...(integration ? {integration} : {})}
+}
+
+// Both catalog and user Entries run the same checks in a fresh named probe
+// Profile. With deterministic integration replies only the local SDK is needed.
+export async function probeIndependentContract(
+  installed: string,
+  parameters: Omit<NonNullable<Parameters<typeof probeGeneratedMechanism>[2]>, 'phase'>,
+  harness?: EntryHarness,
+  cwd = process.cwd(),
+) {
+  const runtime = await runtimePaths(await probeRuntime(cwd))
+  const result = await probeGeneratedMechanism(installed, runtime.modules, {...parameters, phase: 'runtime'}, harness)
   const observation = probeObservation(result)
-  let passed = observedBehavior(result, observation)
+  const behavior = {passed:observedBehavior(result, observation), result, observation}
   let integration: IndependentObservation['integration']
-  if (passed) {
-    const result = await probeGeneratedMechanism(installed, runtime.modules, {...parameters, phase: 'integration'}, row.entry.harness)
+  if (behavior.passed) {
+    const result = await probeGeneratedMechanism(installed, runtime.modules, {...parameters, phase: 'integration'}, harness)
     const observation = probeObservation(result)
     integration = {result, observation, passed: observedBehavior(result, observation) && completedIntegration(observation)}
-    passed = integration.passed
   }
-  assert(sha((await readIntakeFile(path, false, 2 * 1024 * 1024))!) === policy.sha256, 'independent check changed during execution')
-  return {policy, passed, result, observation, ...(integration ? {integration} : {})}
+  return {runtime:behavior, integration, passed:integration?.passed === true}
 }
 
 /** 数据：独立进程输出；算法：只接受唯一宿主回执，避免混入额外伪造标记。 */
@@ -107,7 +121,18 @@ function observedBehavior(result: IndependentObservation['result'], observation:
 }
 /** 数据：集成观察；算法：要求独立 Profile 中有模型请求和完整真实 Agent 回合，注明确定性适配器。 */
 function completedIntegration(observation: IndependentObservation['observation']): boolean {
-  return observation?.phase === 'integration' && observation.modelMode === 'deterministic-adapter' && Array.isArray(observation.tasks) && observation.tasks.length > 0 && observation.tasks.every(t => typeof t.sessionId === 'string' && t.sessionId && t.modelRequests > 0 && t.eventTypes.includes('turn/start') && t.eventTypes.includes('turn/end'))
+  const complete=(task:NativeTaskObservation)=>typeof task.sessionId==='string'&&Boolean(task.sessionId)&&
+    task.modelRequests>0&&Array.isArray(task.eventTypes)&&task.eventTypes.includes('turn/start')&&task.eventTypes.includes('turn/end')
+  if(observation?.phase!=='integration'||observation.modelMode!=='deterministic-adapter'||
+    !Array.isArray(observation.tasks)||!observation.tasks.length||!observation.tasks.every(complete))return false
+  if(observation.baselineTasks===undefined)return true
+  const ids=new Set(observation.tasks.map(task=>task.sessionId))
+  return Array.isArray(observation.baselineTasks)&&observation.baselineTasks.length>0&&observation.baselineTasks.every(task=>{
+    if(!complete(task)||ids.has(task.sessionId)||task.sessionReplay?.validated!==true||
+      task.sessionReplay.sessions!==1||!(task.sessionReplay.events>0))return false
+    ids.add(task.sessionId)
+    return true
+  })
 }
 
 /** 数据：已存安装报告的附加观察；算法：读取时再次校验检查源码、版本和实际断言，拒绝缺失或漂移的通过证据。 */

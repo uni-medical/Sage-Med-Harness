@@ -37,6 +37,19 @@ export interface CapabilityRecord {
   id: string; implementationId: string; domain: string; subdomain: string; task: string
   inputs: SemanticDataType[]; outputs: SemanticDataType[]; database: string[]; contractDigest: string
 }
+/** A task can have several interfaces. Only ambiguous task names require
+ * a contract digest in the ID. Identical claims still collide and fail validation. */
+export function capabilityIdentity(entry: CatalogUnitEntry, claims: readonly {task: string}[]) {
+  const seen = new Set<string>(), overloaded = new Set<string>()
+  for (const {task} of claims) {
+    if (seen.has(task)) overloaded.add(task)
+    seen.add(task)
+  }
+  const source = [entry.id, entry.type, repositoryKey(entry.source.repository), entry.source.revision,
+    entry.componentId, entry.selection ?? null, entry.sourceName ?? entry.name]
+  return (task: string, contractDigest: string) => 'cap:' + digest(overloaded.has(task)
+    ? [...source, task, contractDigest] : [...source, task]).slice(0, 40)
+}
 export interface CapabilityRelation {
   id: string; type: 'provides' | 'uses' | 'requires'; from: string; to: string
   evidence: { kind: 'standardized-claim' | 'declared-tool-call' | 'documented-tool-reference' | 'reviewed-task-requirement' | 'user-declaration';
@@ -87,12 +100,13 @@ export function buildCapabilityRegistry(products: CatalogUnitEntry[], semantics:
       source: p.source, componentId: p.componentId, selection: p.selection ?? null, callable: s.callable,
       ...(s.mechanismRole === undefined ? {} : { harness: p.harness! }),
       planned: explicitPlannedScope(unit?.facts ?? []) !== undefined || /\bplanned (?:workflow|implementation|search method)\b|\bnot yet implemented\b/i.test(s.description), capabilities: [] }
+    const identify = capabilityIdentity(p, s.capabilities)
     for (const c of s.capabilities) {
       const contract = { domain: c.domain, subdomain: c.subdomain, task: c.task, inputs: c.inputs, outputs: c.outputs, database: c.dataSources }
-      const id = `cap:${digest([p.id, p.type, repositoryKey(p.source.repository), p.source.revision, p.componentId, p.selection ?? null, p.sourceName ?? p.name, c.task]).slice(0, 40)}`
+      const contractDigest = digest(contract), id = identify(c.task, contractDigest)
       implementation.capabilities.push(id)
-      capabilities.push({ id, implementationId: p.id, ...contract, contractDigest: digest(contract) })
-      relate('provides', p.id, id, { kind: 'standardized-claim', source: s.sourceRef, contentSha256: digest(contract), locator: null, quote: c.task })
+      capabilities.push({ id, implementationId: p.id, ...contract, contractDigest })
+      relate('provides', p.id, id, { kind: 'standardized-claim', source: s.sourceRef, contentSha256: contractDigest, locator: null, quote: c.task })
     }
     implementations.push(implementation)
     if (p.type !== 'skill' || unit === undefined) continue

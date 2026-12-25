@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {lstat, mkdir, readdir, rename, rm, writeFile} from 'node:fs/promises'
 import {dirname, join, resolve} from 'node:path'
 import {homedir} from 'node:os'
-import {parse} from 'yaml'
+import {readGeneratedSkillManifest} from '../../core/installer/engine/skill-manifest.js'
 import {snapshotDigest} from '../../core/shared/snapshot-digest.js'
 import {assertIntakePath, readIntakeFile} from '../../core/shared/fs-lock.js'
 import type {UserEntry} from '../../core/catalog/user-inventory.js'
@@ -31,11 +31,7 @@ export function generatedSkillArtifact(row: Pick<UserEntry, 'id' | 'version' | '
   const manifest = files.find(file => file.path === 'SKILL.md')
   assert(manifest, 'generated Skill has no SKILL.md')
   assert(!manifest.encoding, 'SKILL.md must be UTF-8 text')
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(manifest.content)
-  assert(match, 'SKILL.md requires valid name/description frontmatter')
-  const metadata = parse(match[1]!) as Record<string, unknown>
-  assert(metadata && typeof metadata === 'object' && !Array.isArray(metadata) && typeof metadata.name === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(metadata.name) && metadata.name.length <= 64, 'invalid generated Skill name')
-  assert(typeof metadata.description === 'string' && metadata.description.trim() && metadata.description.length <= 4000, 'invalid generated Skill description')
+  const metadata = readGeneratedSkillManifest(manifest.content)
   const body = {schemaVersion: 1 as const, entryId: row.id, entryVersion: row.version, name: metadata.name, description: metadata.description, files}
   return {...body, digest: snapshotDigest(body)}
 }

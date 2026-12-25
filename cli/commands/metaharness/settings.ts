@@ -5,11 +5,18 @@ import {join, resolve} from 'node:path'
 import {mkdir} from 'node:fs/promises'
 import {randomUUID, createHash} from 'node:crypto'
 import {readIntakeFile, assertIntakePath} from '../../core/shared/fs-lock.js'
-import {reserveBatchCall} from './batch-quota.js'
+import {reserveBatchCall,ProviderQuotaPause,ProviderAuthPause,requireModelKey,type ProviderStop} from './batch-quota.js'
 import {atomicWrite, harnessStoreRoot} from './store.js'
-import {identifier, object, text} from './manifest.js'
+import {identifier, object, parseUnambiguousJson, text} from './manifest.js'
 
 export interface HarnessSettings {schemaVersion: 1; runtime: string; home: string; profile: string; baseUrl: string; model: string; keyEnv: string; maxTokens: number; contextWindow?: number; timeoutMs: number}
+
+/** A different model may review an earlier failure on the same named deployment. */
+export function sameDshDeployment(before:HarnessSettings,after:HarnessSettings) {
+  return before.profile===after.profile&&before.baseUrl===after.baseUrl&&before.runtime===after.runtime&&
+    before.keyEnv===after.keyEnv&&before.home===after.home
+}
+
 /** 数据：部署配置；算法：保存环境变量名，不接收或保存密钥值。 */
 export function parseSettings(value: unknown): HarnessSettings {
   const s = object(value, ['schemaVersion', 'runtime', 'home', 'profile', 'baseUrl', 'model', 'keyEnv', 'maxTokens', 'contextWindow', 'timeoutMs'])
@@ -19,7 +26,7 @@ export function parseSettings(value: unknown): HarnessSettings {
   const url = new URL(text(s.baseUrl, 'base URL', 2000))
   assert(['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash, 'invalid model URL')
   assert(typeof s.keyEnv === 'string' && /^[A-Z][A-Z0-9_]{0,99}$/.test(s.keyEnv), 'keyEnv must be an environment variable name')
-  assert(Number.isSafeInteger(s.maxTokens) && Number(s.maxTokens) >= 256 && Number(s.maxTokens) <= 262144, 'invalid maxTokens')
+  assert(Number.isSafeInteger(s.maxTokens) && Number(s.maxTokens) >= 256 && Number(s.maxTokens) <= 393216, 'invalid maxTokens: expected 256..393216')
   if (s.contextWindow !== undefined) assert(Number.isSafeInteger(s.contextWindow) && Number(s.contextWindow) > Number(s.maxTokens)
     && Number(s.contextWindow) <= 16_777_216, 'invalid contextWindow: must exceed maxTokens')
   assert(Number.isSafeInteger(s.timeoutMs) && (s.timeoutMs === 0 || Number(s.timeoutMs) >= 1000 && Number(s.timeoutMs) <= 3600000), 'invalid timeoutMs: use 0 for unlimited')
@@ -64,7 +71,7 @@ const maximumModelBytes = 16 * 1024 * 1024
 
 let activeModelCalls = 0
 const modelWaitQueue: Array<() => void> = []
-function maxConcurrentModelCalls(): number {
+export function maxConcurrentModelCalls(): number {
   const raw = Number(process.env.DSH_MED_MODEL_CONCURRENCY)
   return Number.isSafeInteger(raw) && raw >= 1 && raw <= 32 ? raw : 4
 }
@@ -164,8 +171,22 @@ export function effectiveHarnessTimeout(configured: number, inherited = inherite
 
 export interface ModelCallOptions {temperature?: number; enableThinking?: boolean}
 
+// A 429 can be either a temporary rate limit or a depleted allowance.
+// Only structured provider codes can turn backoff into a quota stop.
+function providerStop(status:number,body:string):ProviderStop {
+  if(status===401)return 'auth'
+  if(![402,403,429].includes(status) || body.length>65536)return false
+  try {
+    const packet=object(parseUnambiguousJson(body))
+    const failure=packet.error===undefined ? packet : object(packet.error)
+    const codes=[failure.code,failure.type].filter((v):v is string=>typeof v==='string' && v.length<=80)
+    if(codes.some(code=>/^(?:invalid_api_key|authentication_error)$/i.test(code)))return 'auth'
+    return codes.some(code=>/^(?:(?:key_|account_)?quota_(?:exhausted|exceeded)|insufficient_(?:quota|balance)|billing_hard_limit_reached)$/i.test(code))
+  } catch {return false}
+}
+
 export async function callHarnessModel(prompt: string, settings: HarnessSettings, root?: string, callOptions?: ModelCallOptions): Promise<{content: string; usage: ModelUsage}> {
-  const key = process.env[settings.keyEnv]; assert(key, 'missing model credential environment variable: ' + settings.keyEnv)
+  const key=await requireModelKey(settings.keyEnv)
   const temperature = callOptions?.temperature ?? 0
   assert(typeof temperature === 'number' && Number.isFinite(temperature) && temperature >= 0 && temperature <= 1.5, 'invalid model temperature')
   const timeout = effectiveHarnessTimeout(settings.timeoutMs)
@@ -210,14 +231,17 @@ export async function callHarnessModel(prompt: string, settings: HarnessSettings
         await new Promise(resolveDelay => setTimeout(resolveDelay, backoffMs))
         continue
       }
-      const until = response.status === 429 ? Date.now() + parseRetryDelayMs(response.headers,attempt) : 0
+      const errSnippet = response.ok ? '' : await readModelResponse(response).catch(() => '')
+      const stop=providerStop(response.status,errSnippet)
+      const until = !stop && response.status === 429 ? Date.now() + parseRetryDelayMs(response.headers,attempt) : 0
       if (release) {
         let usage
         try {if (response.ok) usage = JSON.parse(rawBody)?.usage}
-        finally {await release(until,usage)}
+        finally {await release(until,usage,stop)}
       }
       if (response.ok) break
-      const errSnippet = await readModelResponse(response).catch(() => '')
+      if(stop==='auth')throw new ProviderAuthPause()
+      if(stop)throw new ProviderQuotaPause()
       if (useThinking && [408, 502, 504, 524].includes(response.status)) useThinking = false
       const smaller = negotiateSmallerMaxTokens(response.status, errSnippet, effectiveMaxTokens)
       if (smaller !== undefined && attempt < maxAttempts) {

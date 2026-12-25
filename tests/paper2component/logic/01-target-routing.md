@@ -31,7 +31,7 @@
 
 | 类型 | 可用依据与引用 | 怎样避免重复 |
 |---|---|---|
-| CLI | 复用已登记命令用 `catalog:编号`。新建时优先选择固定提交中声明的命令。没有命令时可选静态核实的 [Python 函数或脚本](./README.md#python-cli)，两者都用 `bin:编号` | 核对用途、版本、参数和子目录。检查 `command.pythonProject.missing`，按入口保留源码缺口，单独记录外部依赖 |
+| CLI | 复用已登记命令用 `catalog:编号`。新建时优先选择固定提交中声明的命令。没有命令时可选静态核实的 [Python 函数、类方法或脚本](./README.md#python-cli)，两者都用 `bin:编号` | 核对用途、版本、参数和子目录。检查 `command.pythonProject.missing`，按入口保留源码缺口，单独记录外部依赖 |
 | MCP | 只可引用已有目录项，确认模型可见的工具名、参数和返回字段 | 匹配服务名称还不够。工具不合适时留下缺口 |
 | Skill | 新建用 `workflow`。须能按原文执行，明确输入、操作、输出和完成判据 | 只有一条自解释命令时不再包装。同一流程的中间结果不另立主项 |
 | DSH Plugin | 新建引用有依据的机制角色，核对原文、挂载点、状态、干预动作和可观察变化 | 静态规则、普通计算或一次性评分不足以证明需要改变宿主行为 |
@@ -69,8 +69,9 @@
 | 仅缺已确认的运行资源 | 新建或复用项记 `candidate`，列出 `missingResources`。配置后重验原稿，等待期间不走实现修复 | 已审阅的制品、入口绑定和独立检查 |
 | 绑定仍有效，但必需组件待验收或工具不可见 | 相关调用方记 `candidate`。检查 `jointCheck.bindings` 与 DSH 环境，恢复后重验原稿 | 入口、调用约定和独立通过项 |
 | 确认绑定或制品与审阅内容不符 | 相关项留在 `candidate`，按 `revisionTarget` 修订目标并重新审阅 | 冻结的原稿和原验收记录 |
+| Python 缺模块、导入名称不兼容或 `pip check` 失败 | [5-05](./prompts/step5-review-and-admission/05-plugin-admission-repair.prompt.md)由 DSH 根据报错和历史，从已审阅的合格环境中选编号。即使只剩一个选项也需要 DSH 选择。原样重放已安装或显式指定的锁时无需重新选择。按原检查重验，与临时故障共用 10 次额度 | 入口版本、原检查、用过的锁和报告摘要 |
 | 安装或启动暂时失败 | [安装重试](../../../cli/commands/create/paper2plugin/admission-loop.ts)识别临时故障后退避重试。缺配置、凭据或平台条件时先补条件 | 已审阅版本、制品和检查条件 |
-| Skill 固定用例不符 | 对无外部工具的单个自动 Skill，`create checks --draft ID --target TARGET --cases cases.json --out checks.mjs --repair` 先[盲评失败规则](./prompts/step5-review-and-admission/04-skill-failure-rule-review-and-revise.prompt.md)，再修订子稿 | 原用例和预期值。只把失败字段路径交给规则复核员 |
+| Skill 固定用例不符 | 先用公开字段和差异类别重算，通过后无提示确认，共用两次重验。仍不符时[按原文复核](./prompts/step5-review-and-admission/04-skill-failure-rule-review-and-revise.prompt.md)，DSH 只在计划有误时重写步骤。正文修订后沿用原输入复核，执行步骤变化才重验 | 原始输入和预期保留。分歧记入 `caseAudit`。显式修订预期时由 DSH 独立推导并另存，经两次复算确认后再验收 |
 | 插件实现不符 | [5-05](./prompts/step5-review-and-admission/05-plugin-admission-repair.prompt.md)按阶段限制可改文件。只有在自测阶段且获准时才可修自测 | 角色、原始要求和独立检查。修复方不能改独立检查 |
 | 独立检查脚本无效 | 含首次最多生成 3 次。无法通过时只重做 `checkFailures` 列出的目标，其余脚本保留 | 组件版本、草稿摘要、原验收要求和重验额度 |
 | 独立检查本身可疑 | 无效脚本退回 [5-02](./prompts/step5-review-and-admission/02-independent-checks-generate.prompt.md)。符合条件的争议交 [5-06](./prompts/step5-review-and-admission/06-independent-checks-referee.prompt.md)核对同一行、同一次调用和对应输入 | 人工提供、来源不明或 `--freeze-checks` 冻结的检查只读。证据不足暂停争议项 |
@@ -85,7 +86,24 @@
 | 实际重验 | 每次命令每项最多 10 次，可通过 `--repair-rounds` 下调 | 首次验收不计。通过即停，最后一次仍失败则保留结果，不追加下一次 |
 | 自动检查勘误 | 每次构建最多采用 2 次 | 由独立裁判处理，采纳后重新验收，消耗该项的重验次数，不重置上限 |
 
-生成重试、请求重发、草稿修订与实际重验分别计数。详见[公共循环](../../../cli/commands/create/paper2plugin/admission-loop.ts)、[Skill 修订](../../../cli/commands/create/paper2plugin/skill-recheck.ts)、[插件修复](../../../cli/commands/create/paper2plugin/repair.ts)和[检查裁决](../../../cli/commands/create/paper2plugin/checks-review.ts)。
+生成重试、请求重发、草稿修订与实际重验分别计数。批量任务暂停后核对同一目标、用例摘要和剩余轮次。首次实跑已完成时，恢复后的第一次实跑占一轮。详见[公共循环](../../../cli/commands/create/paper2plugin/admission-loop.ts)、[Skill 修订](../../../cli/commands/create/paper2plugin/skill-recheck.ts)、[插件修复](../../../cli/commands/create/paper2plugin/repair.ts)和[检查裁决](../../../cli/commands/create/paper2plugin/checks-review.ts)。
+
+<a id="local-plugin-revision"></a>
+
+### 已有本地实现时，怎样只修一个插件
+
+先用 `create review --draft ID` 核对目标 ID、角色、失败记录和依赖。对已经生成且没有受影响下游的插件，使用同一个修订入口。
+
+```bash
+sagemed-cli create revise --draft "$DRAFT" --target "$TARGET" \
+  --feedback "$FEEDBACK" --module "$WORK/index.mjs" --tests "$WORK/tests.mjs"
+```
+
+CLI 只接收这两个 UTF-8 文件，每份至多 600,000 字节。实现或自测须有实际变化。缺文件、路径含意外符号链接、选中其他类型、存在下游依赖或混用重新规划选项时，CLI 拒绝本次提交。它不会自动调用模型重写。
+
+子稿继承上轮反馈摘要，保留原文、角色、分工、绑定和其他目标。预检覆盖宿主服务声明、调用方式、插件加载和自测。审阅新摘要后，沿用已经冻结的独立脚本和原验收要求，再走 `create build` 和安装复验。只有自测失败时才可将单改自测作为批次修复。独立验收失败时回查实现与证据。若脚本本身有误，保留失败记录，单独审查脚本，不能让实现适配错误的断言。
+
+每次实际重验沿同一目标累计。前 9 次已用完时，最后一次只验当前提案。10 次用完后保留最后的失败证据。提交新文件、换目录或续跑都不能清零。
 
 ## 5. 何时算完成
 

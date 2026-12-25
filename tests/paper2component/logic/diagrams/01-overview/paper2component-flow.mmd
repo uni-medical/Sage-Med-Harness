@@ -21,37 +21,46 @@ config:
     diagramPadding: 20
 ---
 flowchart TB
-    Source(["论文、可选的仓库和用户需求"]) --> Prep("①　提取有原文依据的功能<br/>按独立交付结果分组")
+    Source(["冻结材料，核对编号与来源"]) -->|自动选型 · 其余 List 1| Prep("①　分批提取功能并补读运行控制<br/>保留原文与历次结果，按独立交付分组")
+    Source -->|只提取机制 · List 2 优先| Mechanism("3-03　核对四类宿主机制<br/>按角色核对原文与补读<br/>绑定触发、干预和启停效果")
     Prep -->|归组后的 needs 与引文| Match("②　检索已有入口，核对可复用范围")
     Match -->|功能、候选和仓库入口| Assess("③　按功能评估四种类型<br/>仅为有选项的功能规划主项和依赖")
     Prep -.->|局部错误，带反馈重试| Prep
-    Assess -.->|补齐无效行或修正提案| Assess
+    Assess -.->|带反馈纠错，同稿续接已完成提案| Assess
     Prep -->|缺材料、无方法或提取失败| E01("E01　未产出组件<br/>核对材料、规划或生成缺口")
     Assess -->|评估或规划最终失败| E01
 
     Assess -->|无选项或已隔离的冲突| Gap
     Assess -->|已校验的 items| Plan{"逐项目标分流"}
+    Mechanism -->|有证据的目标| Plan
+    Mechanism -->|无可核实的机制| E01
     Plan -->|复用| Reuse("核对目录 ID、版本和入口")
     Plan -->|新建| Generate("④　按依赖顺序生成并预检<br/>记录 requiredResources")
     Plan -->|跳过| Gap("记录该项缺口<br/>独立目标继续")
-    Generate -.->|可修正，只重做该项| Generate
+    Generate -.->|可修正，只重做该项<br/>沿用同稿已完成提案| Generate
     Generate -->|缺必要条件或重试耗尽| Gap
     Reuse --> Review("⑤　逐项审阅 candidate<br/>对照功能清单检查缺口")
     Generate -->|制品和 outcomes| Review
     Gap --> Review
     Review -->|没有组件| E01
-    Review -.->|整稿修订| Prep
-    Review -.->|定向修订，沿用原评估| Assess
+    Review -.->|整稿修订或定向原文复核| Prep
+    Review -.->|其他 auto 定向修订，沿用原评估| Assess
 
-    Review -->|有组件，审阅通过| Checks("按类型准备独立检查<br/>失败只重做对应脚本")
-    Checks -.->|脚本错误，带反馈重试| Checks
+    Mechanism <-.-|机制修订，重看相应角色| Review
+    Review -->|有组件，审阅通过| Checks("准备独立检查，冻结固定断言或原文规则<br/>仅加载目标 Skill，独立覆盖按要求分批<br/>复杂双用例并行，失败审查按记录继续")
+    Checks -.->|反馈规则或格式，预留最终独立确认| Checks
     Checks -->|确认摘要| Verify("逐项登记、安装与验收<br/>未通过保留 candidate 和原因")
-    Verify -.->|可修复，按原条件重验| Verify
-    Verify --> Result("联合验收并核对必需依赖<br/>通过记 formal，再核对功能覆盖")
+    Verify -.->|按失败类型修复或换依赖锁<br/>每项重验 ≤ 10 次| Verify
+    Verify --> Result("联合验收并核对必需依赖<br/>通过记 formal 并保存安装配置<br/>再核对功能覆盖")
     Checks -->|检查未通过，保留原因| Result
     Result -->|已有 formal，仍有缺口| E03("E03　部分交付<br/>保留通过项，补交未完成项")
     Result -->|有组件，零通过| E02("E02　全部候选<br/>按原因修复或补齐条件")
     Result -->|ready = true| E04("E04　完整交付<br/>本轮工程验收通过")
+    Review -.->|需要核对原文口径| SourceCorrection["补读同一原件<br/>核对已审阅范围和所选功能 ID"]
+    Checks -.->|原文支持但功能归纳有误| SourceCorrection
+    SourceCorrection -.->|重新提取受影响的功能| Prep
+    Review -.->|已核实插件安装失败，沿原计划| Generate
+    Verify -.->|独立确认检查缺陷，局部失败可重写并审阅| Checks
     classDef input fill:#173955,stroke:#173955,color:#fff,stroke-width:1.4px
     classDef analyze fill:#eaf3ff,stroke:#4779b9,color:#183f70,stroke-width:1.5px
     classDef build fill:#f1edff,stroke:#8669bc,color:#412b70,stroke-width:1.5px
@@ -60,15 +69,17 @@ flowchart TB
     classDef summary fill:#e8f6f8,stroke:#3c8496,color:#164f60,stroke-width:1.5px
     classDef stop fill:#ffea88,stroke:#a47305,stroke-width:1.9px,color:#493400
     class Source input
-    class Prep,Match,Assess,Verify analyze
-    class Plan,Generate,Checks build
+    class Prep,Match,Assess,Mechanism,Verify analyze
+    class Plan,Generate,Checks,SourceCorrection build
     class Reuse ready
     class Gap wait
     class Review,Result summary
-    linkStyle 3,4,12,21,23 stroke:#c45a39,stroke-width:2.2px,color:#a13215
-    linkStyle 18,19 stroke:#7750bc,stroke-width:2.2px,color:#6635a6
+    linkStyle 4,5,15,25,27 stroke:#c45a39,stroke-width:2.2px,color:#a13215
+    linkStyle 21,22,23,33,34,35,36 stroke:#7750bc,stroke-width:2.2px,color:#6635a6
 
     class E01,E02,E03,E04 stop
+    click SourceCorrection href "../../termination-analysis/fixed-cases.md" "查看同原件补读与定向修订" _self
+    click Mechanism href "../../prompts/step3-types-and-dependencies/03-default-four-role-mechanisms.prompt.md" "查看四角色评估" _self
     click E01 href "../../04-termination-points.md#e01" "查看 E01 的判据和下一步" _self
     click E02 href "../../04-termination-points.md#e02" "查看 E02 的判据和下一步" _self
     click E03 href "../../04-termination-points.md#e03" "查看 E03 的判据和下一步" _self

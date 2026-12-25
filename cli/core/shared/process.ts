@@ -10,6 +10,8 @@ export interface ProcessResult {
   exitCode: number
   stdout: string
   stderr: string
+  /** Set by the supervisor only. Child stderr may be very long or misleading. */
+  limitError?: `process output exceeded ${number} bytes` | `process timed out after ${number} ms`
 }
 
 const inheritedLocks = new AsyncLocalStorage<readonly number[]>()
@@ -214,9 +216,11 @@ export async function run(argv: readonly string[], options: { cwd: string; env?:
       await termination
       if (forceTimer !== undefined) clearTimeout(forceTimer)
       removeStreamHandlers()
-      const outputError = outputExceeded ? `process output exceeded ${maxOutputBytes} bytes` : timedOut ? `process timed out after ${timeoutMs} ms` : ''
+      const limitError: ProcessResult['limitError'] = outputExceeded ? `process output exceeded ${maxOutputBytes} bytes`
+        : timedOut ? `process timed out after ${timeoutMs} ms` : undefined
       const stderrText = Buffer.concat(stderr).toString('utf8')
-      resolve({ exitCode: cancelled ? 130 : outputExceeded || timedOut || streamError ? 1 : code ?? 1, stdout: Buffer.concat(stdout).toString('utf8'), stderr: [stderrText, outputError, terminationError, streamError].filter(Boolean).join('\n') })
+      resolve({ exitCode: cancelled ? 130 : outputExceeded || timedOut || streamError ? 1 : code ?? 1, stdout: Buffer.concat(stdout).toString('utf8'), stderr: [stderrText, limitError, terminationError, streamError].filter(Boolean).join('\n'),
+        ...(limitError ? {limitError} : {}) })
     })
   })
 }

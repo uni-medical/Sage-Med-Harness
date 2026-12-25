@@ -39,7 +39,8 @@ export interface InterfaceContractStore {
   schemaVersion: 1; artifact: 'dsh-med-interface-contracts'; registryDigest: string
   snapshots: InterfaceSnapshot[]; interfaces: InterfaceContract[]
 }
-const pointer = /^\/(?:[^~/]|~[01])+$/
+// Nested JSON arguments keep their true path. Reject unsafe keys at every depth.
+const pointer = /^(?:\/(?!(?:__proto__|prototype|constructor)(?:\/|$))(?:[^~/]|~[01])+){1,16}$/
 const types = new Set(['string','integer','number','boolean','object','array','unknown'])
 const object = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 
@@ -70,7 +71,7 @@ export function parseInterfaceContractStore(raw: unknown, registry: CapabilityRe
       if (!Array.isArray(fields)) throw new Error('invalid interface fields')
       const paths = new Set<string>()
       for (const f of fields) {
-        if (!object(f) || typeof f.path !== 'string' || !pointer.test(f.path) || ['__proto__','prototype','constructor'].includes(f.path.slice(1)) || paths.has(f.path) || !types.has(f.type) || !(f.itemType === null || types.has(f.itemType)) || !(f.nullable === null || typeof f.nullable === 'boolean') || !(f.required === null || typeof f.required === 'boolean') || (f.type !== 'array' && f.itemType !== null) || (f.enum !== undefined && (!Array.isArray(f.enum) || !f.enum.every(v=>v===null||['string','number','boolean'].includes(typeof v))))) throw new Error('invalid or duplicate interface field')
+        if (!object(f) || typeof f.path !== 'string' || !pointer.test(f.path) || paths.has(f.path) || !types.has(f.type) || !(f.itemType === null || types.has(f.itemType)) || !(f.nullable === null || typeof f.nullable === 'boolean') || !(f.required === null || typeof f.required === 'boolean') || (f.type !== 'array' && f.itemType !== null) || (f.enum !== undefined && (!Array.isArray(f.enum) || !f.enum.every(v=>v===null||['string','number','boolean'].includes(typeof v))))) throw new Error('invalid or duplicate interface field')
         paths.add(f.path); checkEvidence(f.evidence)
         if(f.unresolvedConstraints!==undefined&&(!Array.isArray(f.unresolvedConstraints)||!f.unresolvedConstraints.every(x=>typeof x==='string'&&x.length)))throw Error('invalid unresolved constraints')
         if(f.constraints!==undefined){

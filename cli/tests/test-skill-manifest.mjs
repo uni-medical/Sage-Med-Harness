@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { normalizeSkillManifest } from '../../dist/core/installer/engine/skill-manifest.js'
+import { normalizeSkillManifest, readGeneratedSkillManifest } from '../../dist/core/installer/engine/skill-manifest.js'
 import { repairPinnedSkillManifest } from '../../dist/core/installer/engine/skill-manifest-repairs.js'
 import { installComponent } from '../../dist/core/installer/engine/orchestrate.js'
 import { materializeGithubSkill } from '../../dist/core/installer/engine/skill.js'
@@ -283,5 +283,21 @@ test('installs and snapshots the same normalized Skill over the normal installer
   } finally {
     await rm(skillHome, { recursive: true, force: true })
     await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('generated Skills are checked as emitted, including the DSH policy and the declared metadata', () => {
+  const meta = {name:'review-table', description:'Review: "table" #1'}
+  const file = ['---','name: review-table','description: '+JSON.stringify(meta.description),
+    'user-invocable: true','disable-model-invocation: false','---','','# Instructions','Count the rows.',''].join('\n')
+  assert.deepEqual(readGeneratedSkillManifest(file,meta),{...meta,body:'# Instructions\nCount the rows.'})
+  for (const field of ['name','description']) {
+    assert.throws(()=>readGeneratedSkillManifest(file,{...meta,[field]:'different'}),new RegExp(field))
+  }
+  for (const invalid of ['\n'+file,file.replace('review-table','review--table'),file.replace('review-table','true'),
+    file.replace('review-table','x'.repeat(65)),file.replace('review-table','review-table\nname: duplicate'),
+    file.replace('user-invocable','userInvocable'),file.replace('false','maybe'),file.split('# Instructions')[0],
+    file.replace(JSON.stringify(meta.description),'"  "'),file.replace('\n---\n','\n---  \n')]) {
+    assert.throws(()=>readGeneratedSkillManifest(invalid))
   }
 })

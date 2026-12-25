@@ -6,7 +6,8 @@ import { openPromise, type Entry, type ZipFile } from 'yauzl'
 
 interface AuditedEntry { entry: Entry; path: string; directory: boolean }
 
-async function withAuditedZip<T>(file: string, strip: number, consume: (zip: ZipFile, entries: AuditedEntry[]) => Promise<T>): Promise<T> {
+async function withAuditedZip<T>(file: string, strip: number, consume: (zip: ZipFile, entries: AuditedEntry[]) => Promise<T>,
+  limits={entries:10_000,bytes:512*1024*1024}): Promise<T> {
   if (!Number.isInteger(strip) || strip < 0 || strip > 16) throw new Error('CLI archive stripComponents is invalid')
   const zip = await openPromise(file, { autoClose: false, validateEntrySizes: true, strictFileNames: true })
   try {
@@ -18,7 +19,7 @@ async function withAuditedZip<T>(file: string, strip: number, consume: (zip: Zip
     for await (const entry of zip.eachEntry()) {
       count += 1
       pathBytes += Buffer.byteLength(entry.fileName)
-      if (count > 10_000 || entry.fileName.length > 1024 || pathBytes > 4 * 1024 * 1024) throw new Error('CLI archive metadata exceeds its safety limit')
+      if (count > limits.entries || entry.fileName.length > 1024 || pathBytes > 4 * 1024 * 1024) throw new Error('CLI archive metadata exceeds its safety limit')
       const type = (entry.externalFileAttributes >>> 16) & 0xf000
       if (type === 0xa000) throw new Error(`CLI archive contains a symbolic link: ${entry.fileName}`)
       if (![0, 0x4000, 0x8000].includes(type) || entry.isEncrypted() || ![0, 8].includes(entry.compressionMethod)) throw new Error(`CLI archive entry type is not allowed: ${entry.fileName}`)
@@ -28,7 +29,7 @@ async function withAuditedZip<T>(file: string, strip: number, consume: (zip: Zip
       if (/[\\:\0]/.test(entry.fileName) || parts.some(part => part === '' || part === '.' || part === '..' || (process.platform === 'win32' && (/[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part))))) throw new Error(`CLI archive contains an unsafe path: ${entry.fileName}`)
       if (!Number.isSafeInteger(entry.uncompressedSize) || entry.uncompressedSize < 0) throw new Error('CLI archive entry has an invalid size')
       bytes += entry.uncompressedSize
-      if (bytes > 512 * 1024 * 1024) throw new Error('CLI archive exceeds 512 MiB after extraction')
+      if (bytes > limits.bytes) throw new Error('CLI archive exceeds '+limits.bytes/(1024*1024)+' MiB after extraction')
       if (directory && entry.uncompressedSize !== 0) throw new Error('CLI archive directory contains file data')
       const path = parts.slice(strip).join('/')
       if (path === '') {
@@ -49,6 +50,16 @@ async function withAuditedZip<T>(file: string, strip: number, consume: (zip: Zip
   } finally {
     zip.close()
   }
+}
+
+// Native wheels can contain thousands of headers. Apply the same path,
+// collision and entry-type checks as CLI archives before handing them to pip.
+export async function inspectWheelZip(file:string,largeRecorded=false) {
+  return withAuditedZip(file,0,async (_zip,entries)=>{
+    const metadata=entries.filter(e=>/^[^/]+\.dist-info\/METADATA$/.test(e.path))
+    if (metadata.length!==1 || metadata[0]!.entry.uncompressedSize>1024*1024) throw Error('invalid wheel metadata')
+    return entries.reduce((sum,item)=>sum+item.entry.uncompressedSize,0)
+  },{entries:50_000,bytes:(largeRecorded ? 8 : 1)*1024**3})
 }
 
 export async function inspectCliZip(file: string, strip: number): Promise<Array<{ path: string; executable: boolean }>> {

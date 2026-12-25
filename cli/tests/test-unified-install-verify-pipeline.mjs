@@ -52,6 +52,43 @@ function makeFixtureStages() {
   }
 }
 
+test('a missing Python path is a startup finding, without inferring a path or credential',async()=>{
+  const {sourcePythonStartup,missingPathArgument}=await import('../core/installer/runtime/python-resolution.ts')
+  const prefix='source CLI smoke check failed: '
+  const header='Traceback (most recent call last):\n'
+  const frame='  File "/private/projects/settings.py", line 7, in run\n    use(os.getenv("FAKE_SETTING"))\n'
+  for(const n of [1,120]){
+    const message=prefix+header+frame.repeat(n)+missingPathArgument
+    const observed=sourcePythonStartup(message)
+    assert.equal(observed.condition,'unset-path')
+    assert.equal(observed.action,'review-startup')
+    assert.equal(redactInstallDiagnostic(message,{}),observed.report)
+    assert.deepEqual(sourcePythonStartup(observed.report),observed)
+    assert.deepEqual(sourcePythonStartup(message.replaceAll('\n',' ')),observed)
+    assert.doesNotMatch(JSON.stringify(observed),/FAKE_SETTING|private|settings\.py/)
+  }
+  for(const unsafe of [prefix+missingPathArgument,prefix+header+missingPathArgument,
+    header+frame+missingPathArgument,prefix+header+frame+'ValueError: '+missingPathArgument+' followed by another cause',
+    prefix+header+frame+missingPathArgument+'\n'+header+frame+'ValueError: missing argument'])
+    assert.equal(sourcePythonStartup(unsafe),undefined)
+})
+
+test('long Python startup traces retain the terminal error without exposing the stack or suggesting an automatic install',()=>{
+  const prefix='source CLI smoke check failed: '
+  const trace='Traceback (most recent call last):\n'+'  File "/local/home/private/module.py", line 11\n'.repeat(112)
+  const missing='libsample.so.13: cannot open shared object file: No such file or directory'
+  const diagnostic=reason=>redactInstallDiagnostic(prefix+trace+reason,{})
+  const detail=diagnostic('OSError: '+missing+'\nprivate path /home/user')
+  assert.match(detail,/OSError.*libsample\.so\.13/)
+  assert.doesNotMatch(detail,/home|private|module\.py/)
+  assert.equal(diagnostic('OSError: '+missing+'\n'+trace+"ModuleNotFoundError: No module named 'sample.driver'\n"),
+    prefix+'ModuleNotFoundError (module sample.driver)')
+  assert.equal(diagnostic('ImportError: /home/private/libfoo.so: cannot open shared object file: No such file or directory'),prefix+'ImportError')
+  assert.equal(diagnostic('RuntimeError: libsk-fixture.so: cannot open shared object file: No such file or directory'),prefix+'RuntimeError')
+  assert.equal(redactInstallDiagnostic(prefix+'short diagnosis',{}),prefix+'short diagnosis')
+  assert.equal(redactInstallDiagnostic('x'.repeat(4100),{}).length,4000)
+})
+
 test('Stage 1: secret-free source guard, diagnostic redaction, readEntryChecks, option merging, and immutable revision precheck', async () => {
   const fakeEnv = {
     UNIT_TEST_API_KEY: 'super-secret-value-12345',
@@ -70,6 +107,11 @@ test('Stage 1: secret-free source guard, diagnostic redaction, readEntryChecks, 
   assert.ok(!redacted.includes('\u0007'))
   assert.match(redacted, /\[redacted\]/)
   assert.equal(installationDiagnostic, redactInstallDiagnostic)
+  const labels='structured-task-accuracy-eval risk-level mask-rate'
+  assert.equal(redactInstallDiagnostic(labels,{}),labels)
+  assert.equal(redactInstallDiagnostic('Xsk-'+'a'.repeat(26),{}),'X[redacted]')
+  assert.equal(redactInstallDiagnostic('Xsk-'+'test-token',{demo_key_2:'sk-'+'test-token'}),'X[redacted]')
+  assert.equal(redactInstallDiagnostic('Bearer fake-value github_pat_fixture sk-fixture',{}),'[redacted] [redacted] [redacted]')
 
   const work = await mkdtemp(join(tmpdir(), 'sagemed-checks-guard-'))
   try {
