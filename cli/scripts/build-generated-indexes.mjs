@@ -16,7 +16,11 @@ export const GENERATED_INDEXES = Object.freeze(['dist/indexes/catalog-index.json
 /** Data: tracked sources. Algorithm: rebuild deterministically; report bytes, never guess. */
 export async function buildGeneratedIndexes() {
   const catalog = await buildCatalogIndex()
-  const search = await buildLocalSearchIndex(resolve(root, 'domain_resources/entry-index.json'), resolve(root, 'domain_resources/semantics/entries.jsonl'))
+  const search = await buildLocalSearchIndex(
+    resolve(root, 'domain_resources/entry-index.json'),
+    resolve(root, 'domain_resources/semantics/entries.jsonl'),
+    resolve(root, 'generated_components/relations.json'),
+  )
   await writeLocalSearchIndex(search, resolve(root, 'dist/indexes/search-index.json'))
   return { catalogEntries: catalog.entries, searchEntries: search.entries.length }
 }

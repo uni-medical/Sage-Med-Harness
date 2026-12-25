@@ -5,6 +5,7 @@ import {resolve} from 'node:path'
 import {loadCapabilityRegistry} from '../../dist/core/graph/capability-registry.js'
 import {parseGeneratedComponentsGraph} from '../../dist/core/graph/generated-components-graph.js'
 import {openComponentRelationReader} from '../../dist/core/graph/component-relations-reader.js'
+import {decodeAtlas} from '../../integrations/shusheng-qingnang/lib/atlas.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const raw = JSON.parse(readFileSync(resolve(root, 'generated_components/relations.json'), 'utf8'))
@@ -40,4 +41,19 @@ assert(replacementEdge, 'expected native replacement edge')
 assert(reader.relations(replacementEdge.from).some(r => r.id === replacementEdge.id && r.evidenceNamespace === 'generated-components'))
 
 await reader.checkSnapshot()
-console.log('generated-components graph test passed:', graph.counts)
+
+const atlasRaw = JSON.parse(readFileSync(resolve(root, 'graph/atlas/atlas.json'), 'utf8'))
+const atlas = decodeAtlas(atlasRaw)
+assert.equal(atlas.meta.counts.catalogEntries, 9909)
+assert.equal(atlas.meta.counts.generatedEntries, 1453)
+assert.equal(atlas.meta.counts.totalEntries, 11363)
+assert.equal(atlas.meta.counts.capabilities, 13233)
+assert.equal(atlas.nodes.length, 24596)
+assert.equal(atlas.edges.length, 2675)
+assert.deepEqual(atlas.meta.counts.relationsByType, {requires: 656, composes_with: 1551, alternative_to: 468})
+
+const searchIndex = JSON.parse(readFileSync(resolve(root, 'dist/indexes/search-index.json'), 'utf8'))
+assert.equal(searchIndex.entries.length, 11369)
+assert.equal(searchIndex.entries.filter(e => e.metadata?.generatedComponent === 'true').length, 1453)
+
+console.log('generated-components graph + atlas + search-index test passed:', graph.counts)
