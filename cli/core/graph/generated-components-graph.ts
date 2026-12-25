@@ -155,6 +155,13 @@ export function parseGeneratedComponentsGraph(raw: unknown): GeneratedComponents
   return graph
 }
 
+/** Load and validate the optional sibling generated_components/relations.json snapshot. */
+export async function loadGeneratedComponentsGraph(path = defaultGeneratedComponentsRelationsPath()): Promise<GeneratedComponentsGraph | undefined> {
+  const bytes = await readIntakeFile(path, true, maxGraphBytes)
+  if (!bytes) return undefined
+  return parseGeneratedComponentsGraph(JSON.parse(bytes.toString('utf8')))
+}
+
 /** Open the optional sibling generated_components/relations.json snapshot and verify targets against the official registry. */
 export async function openGeneratedComponentsGraph(registry: CapabilityRegistry, path = defaultGeneratedComponentsRelationsPath()) {
   const bytes = await readIntakeFile(path, true, maxGraphBytes)

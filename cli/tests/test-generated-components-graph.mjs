@@ -7,6 +7,7 @@ import {parseGeneratedComponentsGraph, withGeneratedComponents, withoutGenerated
 import {openComponentRelationReader} from '../../dist/core/graph/component-relations-reader.js'
 import {nativeRegistry} from '../../dist/core/catalog/user-inventory.js'
 import {loadSearchSnapshot, prepareSearch} from '../../dist/commands/search/search-cli.js'
+import {createDirectoryAgentTools} from '../../dist/core/graph/directory-agent-tools.js'
 import {decodeAtlas} from '../../integrations/shusheng-qingnang/lib/atlas.js'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -75,4 +76,16 @@ const {response} = prepareSearch(searchSnapshot, 'process-adherence-score', {sou
 assert(response.entries.some(e => e.id === 'skill:user/added/058b27a7b17f8df40dd5545a' && e.inventoryOrigin?.route === 'generated-components' && e.readOnly === true))
 await searchSnapshot.assertCurrent()
 
-console.log('generated-components graph + atlas + search-index + search-cli test passed:', graph.counts)
+const defaultTools = await createDirectoryAgentTools()
+await assert.rejects(() => defaultTools.act('inspect generated', {kind: 'inspect-entry', entryId: 'skill:user/added/058b27a7b17f8df40dd5545a'}), /unknown, excluded or planned Entry ID/)
+await defaultTools.close()
+
+const generatedTools = await createDirectoryAgentTools({includeGenerated: true})
+const inspected = await generatedTools.act('inspect generated', {kind: 'inspect-entry', entryId: 'skill:user/added/058b27a7b17f8df40dd5545a', section: 'overview'})
+assert.equal(inspected.items[0].value.readOnly, true)
+assert.equal(inspected.items[0].value.inventoryRoute, 'generated-components')
+const deps = await generatedTools.act('generated deps', {kind: 'neighbors', entryId: 'skill:user/added/75cce52cbc7f27770e8aa62c', mode: 'dependencies'})
+assert(deps.items.some(item => item.value?.componentRelation?.evidenceNamespace === 'generated-components' && item.value?.target?.readOnly === true))
+await generatedTools.close()
+
+console.log('generated-components graph + atlas + search-index + search-cli + neighbors/inspect test passed:', graph.counts)

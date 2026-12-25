@@ -89,7 +89,7 @@ export async function inspectCommand(args: string[]): Promise<void> {
     Object.assign(raw, next)
   }
   const action = parseDirectoryAgentAction(raw)
-  const tools = await createDirectoryAgentTools({...(view ? {view} : {}), ...(options.has('--material-manifest') ? {materialManifest: options.get('--material-manifest')!} : {}), ...(options.has('--material-root') ? {materialRoot: options.get('--material-root')!} : {})})
+  const tools = await createDirectoryAgentTools({includeGenerated: true, ...(view ? {view} : {}), ...(options.has('--material-manifest') ? {materialManifest: options.get('--material-manifest')!} : {}), ...(options.has('--material-root') ? {materialRoot: options.get('--material-root')!} : {})})
   try {
     const result = await tools.act(task, action)
     process.stdout.write(JSON.stringify(result) + '\n')

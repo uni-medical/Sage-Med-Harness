@@ -17,6 +17,7 @@ import type {composeDependencyContext} from './dependency-composition.js'
 import {defaultUserInventoryRoot, loadUserInventory, userInventoryView} from '../catalog/user-inventory.js'
 import {dirname, resolve} from 'node:path'
 import {defaultComponentRelationsPath, openComponentRelationReader} from './component-relations-reader.js'
+import {defaultGeneratedComponentsRelationsPath, loadGeneratedComponentsGraph, withGeneratedComponents} from './generated-components-graph.js'
 
 export type DirectoryAgentAction = (
   | {kind: 'search'; query?: string}
@@ -59,6 +60,7 @@ type Options = Parameters<typeof createDirectoryQueryServices>[0] & {
   interfacePath?: string
   serviceFactory?: (registry: CapabilityRegistry) => Promise<DirectoryQueryServices>
   view?: 'compact'
+  includeGenerated?: boolean
 }
 
 function compactText(value: unknown, limit = 240) {
@@ -131,7 +133,9 @@ function dependencyGraphRows(root: DependencyRoot, entryId: string, depth: numbe
 /** Single-action tools for a native Agent. No internal model, planner, retry loop or tool executor. */
 export async function createDirectoryAgentTools(options: Options = {}) {
   if (Boolean(options.materialManifest) !== Boolean(options.materialRoot)) throw Error('material manifest requires an explicit managed root')
-  const registry = freezeDigestSnapshot(structuredClone(options.registry ?? await loadCapabilityRegistry(options.registryPath)))
+  const baseRegistry = options.registry ?? await loadCapabilityRegistry(options.registryPath)
+  const generatedGraph = options.includeGenerated && !options.registry ? await loadGeneratedComponentsGraph() : undefined
+  const registry = freezeDigestSnapshot(structuredClone(generatedGraph ? withGeneratedComponents(baseRegistry, generatedGraph, defaultGeneratedComponentsRelationsPath()) : baseRegistry))
   const userBinding = registry.userInventory
   const followsDefaultInventory = !options.registry && resolve(options.registryPath ?? defaultCapabilityRegistryPath()) === defaultCapabilityRegistryPath()
   const userRoot = userBinding ? dirname(userBinding.path) : followsDefaultInventory ? defaultUserInventoryRoot() : undefined
@@ -160,6 +164,7 @@ export async function createDirectoryAgentTools(options: Options = {}) {
   const card = (id: string) => {
     const e = entries.get(id)!
     return {entryId: e.id, name: e.name, type: e.type, callable: e.callable, source: e.source,
+      ...(e.generatedEntry ? {readOnly: true, inventoryRoute: 'generated-components' as const} : {}),
       descriptionPreview: Array.from(e.description).slice(0, 200).join(''), descriptionTruncated: Array.from(e.description).length > 200,
       capabilityCount: e.capabilities.length, runtimeBinding: 'not-assessed-in-profile'}
   }
@@ -251,7 +256,7 @@ export async function createDirectoryAgentTools(options: Options = {}) {
       } else if (action.kind === 'inspect-entry') {
         const section = action.section ?? 'overview', e = entry(action.entryId, task.excludedEntryIds)
         context.section = section
-        if (section === 'overview') rows = [{...e, runtimeBinding: 'not-assessed-in-profile', evidenceKind: 'catalog-claim'}]
+        if (section === 'overview') rows = [{...e, ...(e.generatedEntry ? {readOnly: true, inventoryRoute: 'generated-components' as const} : {}), runtimeBinding: 'not-assessed-in-profile', evidenceKind: 'catalog-claim'}]
         else if (section === 'capabilities') rows = registry.capabilities.filter(c => c.implementationId === e.id).map(c => ({...c, evidenceKind: 'standardized-catalog-claim', parametersBound: false}))
         else if (section === 'materials') {
           const service = await useBackend(); rows = await service.listMaterials(e.id, task.question)

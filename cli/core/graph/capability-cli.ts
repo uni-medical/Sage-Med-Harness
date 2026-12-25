@@ -9,6 +9,7 @@ import {findCompositionPaths} from './composition-paths.js'
 import {composeDependencyContext} from './dependency-composition.js'
 import {requireDirectoryReference} from './directory-reference.js'
 import {openComponentRelationReader} from './component-relations-reader.js'
+import {loadGeneratedComponentsGraph, withGeneratedComponents} from './generated-components-graph.js'
 
 export async function capabilityCommand(command: 'capabilities'|'relations'|'compose', args: string[]): Promise<void> {
   const positional: string[] = [],candidateIds:string[]=[]; let json=false,limit=20,type:string|undefined,from:string|undefined,to:string|undefined,maxHops=4,pathLimit=5,dependencyRoot:string|undefined,maxDepth=1,maxEntries=12,maxEdges=64
@@ -44,7 +45,9 @@ export async function capabilityCommand(command: 'capabilities'|'relations'|'com
   }
   if(command==='capabilities'&&positional.length!==1)throw new Error('capabilities requires one quoted query')
   if(command==='relations'&&positional.length!==1)throw new Error('relations requires one Entry or capability ID')
-  const registry=await loadCapabilityRegistry()
+  const baseRegistry=await loadCapabilityRegistry()
+  const generatedGraph=command==='relations'?await loadGeneratedComponentsGraph():undefined
+  const registry=generatedGraph?withGeneratedComponents(baseRegistry,generatedGraph):baseRegistry
   if(dependencyFlags.size&&!dependencyRoot)throw Error('dependency limits require --dependencies')
   if(dependencyRoot){
     if(positional.length||candidateIds.length||routeFlags.size)throw Error('compose --dependencies cannot be mixed with capability, path or candidate arguments')
