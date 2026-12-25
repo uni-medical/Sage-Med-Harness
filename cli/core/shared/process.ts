@@ -307,7 +307,11 @@ export async function globalDshEntry(cwd: string): Promise<string> {
 }
 
 /** Resolve a shell-free DSH CLI argv prefix for fresh-profile verification. */
-export async function dshArgv(cwd: string): Promise<string[]> {
+export async function dshArgv(cwd: string, explicitEntry?: string): Promise<string[]> {
+  if (explicitEntry !== undefined) {
+    await access(explicitEntry)
+    return [process.execPath, explicitEntry]
+  }
   const override = process.env.DSH_FORGE_DSH_ENTRY
   if (override !== undefined) {
     await access(override)

@@ -40,6 +40,8 @@ export interface InstallOptions {
   profile?: string
   /** Named Profile used to check an MCP's home-wide registration during assembly. */
   mcpValidationProfile?: string
+  /** Explicit @deepseek-ai/dsh/lib/bin.js entry from metaharness setup, avoiding reliance on PATH. */
+  dshEntry?: string
   dryRun?: boolean
   allowUnreviewed?: boolean
   /** Allow explicit user/repair overrides (--bin/--server-name/--skill/--entrypoint/etc.) over a reviewed catalog recipe. */

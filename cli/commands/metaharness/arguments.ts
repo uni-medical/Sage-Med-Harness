@@ -1,6 +1,6 @@
 export const newHarnessCommands = ['generate', 'show', 'list', 'edit', 'assemble', 'run', 'agent', 'feedback', 'setup', 'guidance']
 
-const explicitCommands = new Set([...newHarnessCommands, 'compose', 'install', 'uninstall'])
+const explicitCommands = new Set([...newHarnessCommands, 'compose', 'check', 'install', 'uninstall'])
 const helpFlags = new Set(['--help', '-h', '--help-all'])
 
 /** Keep explicit operations intact; a task or task-file shortcut uses the existing host Agent. */

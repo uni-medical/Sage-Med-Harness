@@ -1019,7 +1019,7 @@ export async function assertOwnedPath(root: string, target: string, label: strin
 export async function removeProfilePackage(plan: InstallPlan, packageName: string, options: InstallOptions): Promise<void> {
   const profile = safeProfile(plan.profile)
   const cwd = resolve(options.cwd ?? process.cwd())
-  const dsh = await dshArgv(cwd)
+  const dsh = await dshArgv(cwd, options.dshEntry)
   const runner = options.run ?? run
   const env = dshEnvironment(options)
   const lockPath = join(dshHome(options), 'profiles', profile, '.dsh-med-install.lock')

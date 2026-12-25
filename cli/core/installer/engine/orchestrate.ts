@@ -1084,7 +1084,7 @@ async function snapshotPluginProfile(profileDirectory: string, packageName: stri
 /** 数据：固定 Plugin 计划与旧回执；算法：核对 Profile 归属，装配失败时恢复已有依赖。 */
 async function installPlugin(plan: InstallPlan, options: InstallOptions, previous: InstallPlan | undefined, persist: (path: string) => Promise<void>): Promise<string> {
   const cwd = resolve(options.cwd ?? process.cwd())
-  const dsh = await dshArgv(cwd)
+  const dsh = await dshArgv(cwd, options.dshEntry)
   const profile = plan.profile!
   const env = dshEnvironment(options)
   const runner = options.run ?? run
@@ -1952,7 +1952,7 @@ async function installMcpUnderProviderLock(plan: InstallPlan, options: InstallOp
     const cwd = resolve(options.cwd ?? process.cwd())
     let validation: Awaited<ReturnType<typeof run>>
     try {
-      const dsh = plan.details.providerKind==='generated-mcp' ? await generatedMcpDsh(plan) : await dshArgv(cwd)
+      const dsh = plan.details.providerKind==='generated-mcp' ? await generatedMcpDsh(plan) : await dshArgv(cwd, options.dshEntry)
       const profile = safeProfile(options.mcpValidationProfile ?? options.profile)
       validation = await (options.run ?? run)([...dsh, '--profile', profile, '--dump-config'], { cwd, env: dshEnvironment(options), timeoutMs: 120_000 })
     } catch (error) {

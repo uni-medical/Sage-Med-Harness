@@ -317,7 +317,7 @@ export async function assembleHarness(id: string, root?: string) {
           continue
         }
         const outcome = await installComponent(entry.install.source, {
-          ...entry.install, dshHome: home, cwd: directory, configureUserPath: false, reuseExistingSkill: true, entryTrust: 'formal',
+          ...entry.install, dshHome: home, dshEntry: runtime.bin, cwd: directory, configureUserPath: false, reuseExistingSkill: true, entryTrust: 'formal',
           ...(entry.type === 'dsh-plugin' || entry.install.source.startsWith('user-mcp:') ? {profile: h.launch.profile} : {}),
           ...(entry.type === 'mcp' ? {mcpValidationProfile: h.launch.profile} : {}),
           ...(/^user-(plugin|skill):/.test(entry.install.source) ? {allowUnreviewed: true} : {}),

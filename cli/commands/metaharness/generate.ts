@@ -1,10 +1,13 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {join} from 'node:path'
 import {loadCliEntryIndex} from '../../core/catalog/cli-inventory.js'
 import {entryInstallRequest} from '../../core/catalog/entry-index.js'
 import {loadSearchSnapshot, prepareSearch} from '../search/search-cli.js'
 import {snapshotDigest} from '../../core/shared/snapshot-digest.js'
 import {my_logger} from '../../core/shared/my-logger.js'
+import {loadOptionalSettings} from './settings.js'
 import {assertJson, defaultMechanisms, defaultRequiredOutputs, identifier, MAX_HARNESS_ENTRIES, mechanismNames, object, parseHarnessReview, parseManifest, selectedHarnessEntries, text, type HarnessEntry, type HarnessManifest, type HarnessReview} from './manifest.js'
 import {createStoredHarness, loadStoredHarness, parseHarnessEdit, reviseStoredHarness} from './store.js'
 
@@ -64,14 +67,28 @@ export function parseGenerationPlan(value: unknown) {
   return {instructions: text(plan.instructions, 'instructions'), entries, review}
 }
 
+/** 数据：已配置的 metaharness 设置（若存在）；算法：读取已绑定运行时中 @deepseek-ai/dsh 的实际版本，未配置时回退至默认基线版本。 */
+async function resolveCompatibilityDshVersion(root?: string): Promise<string> {
+  const settings = await loadOptionalSettings(root).catch(() => undefined)
+  if (!settings?.runtime) return '0.3.0-rc.4'
+  try {
+    const pkg = JSON.parse(await readFile(join(settings.runtime, 'node_modules', '@deepseek-ai', 'dsh', 'package.json'), 'utf8')) as {version?: unknown}
+    if (typeof pkg.version === 'string' && pkg.version.trim()) return pkg.version
+  } catch {
+    // 未安装或不可读时保留默认基线版本。
+  }
+  return '0.3.0-rc.4'
+}
+
 /** 数据：任务、明确选集和缺口；算法：生成可审阅声明，默认机制可编辑，不自动推断能力已覆盖。 */
 export async function generateHarness(options: {id: string; query: string; instructions?: string; entries?: string[]; review?: HarnessReview; gaps?: string[]; baseProfile?: string; preset?: string; root?: string}) {
   const id = identifier(options.id), query = text(options.query, 'query', 1200)
   const preset = options.preset === undefined ? null : identifier(options.preset)
   const selected = await resolveHarnessEntries(options.entries ?? [])
+  const dshVersion = await resolveCompatibilityDshVersion(options.root)
   const gaps = options.gaps ?? [], now = new Date().toISOString()
   const h: HarnessManifest = parseManifest({schemaVersion: 1, kind: 'dsh-med-metaharness', id, revision: 1, status: 'draft',
-    compatibility: {dshVersion: '0.3.0-rc.4', ...(selected.snapshot ? {inventorySnapshot:selected.snapshot} : {})},
+    compatibility: {dshVersion, ...(selected.snapshot ? {inventorySnapshot:selected.snapshot} : {})},
     task: {query, instructions: options.instructions ?? query}, ...placeEntries(selected.entries),
     dsh: {baseProfile: options.baseProfile ?? 'sdk', bundle: {name: '@local/' + id.replaceAll('_', '-'), version: '1.0.0'}, preset},
     launch: {mode: preset === null ? 'subprocess' : 'in-process', profile: 'med-' + id, providerName: 'med-' + id, toolName: 'med_' + id.replaceAll('-', '_'), deployment: null},

@@ -998,7 +998,7 @@ export async function removeMcpConfiguration(plan: InstallPlan, options: Install
     await replaceTextFile(path, next)
     try {
       const cwd = resolve(options.cwd ?? process.cwd())
-      const dsh = plan.details.providerKind === 'generated-mcp' ? await generatedMcpDsh(plan) : await dshArgv(cwd)
+      const dsh = plan.details.providerKind === 'generated-mcp' ? await generatedMcpDsh(plan) : await dshArgv(cwd, options.dshEntry)
       const validation = await (options.run ?? run)([...dsh, '--profile', safeProfile(plan.profile ?? options.profile), '--dump-config'], { cwd, env: dshEnvironment(options), timeoutMs: 120_000 })
       const id = 'mcp-' + serverName.toLowerCase().replace(/_/g, '-')
       const rows = composedDshRows(validation.stdout)
