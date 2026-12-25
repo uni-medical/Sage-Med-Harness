@@ -1,6 +1,7 @@
 // LOCKED: false
 import { assertNoIntakePublication } from '../entry/entry-intake-state.js'
 import { readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { readDataText } from '../shared/data-file.js'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -121,7 +122,7 @@ export function matchStandardizedEntries(productEntries: ReturnType<typeof parse
 }
 
 /** Merge formal product identity with reviewed standardization once at build time. */
-export async function buildLocalSearchIndex(entryIndexPath: string, standardizationPath: string): Promise<LocalSearchIndex> {
+export async function buildLocalSearchIndex(entryIndexPath: string, standardizationPath: string, generatedRelationsPath?: string): Promise<LocalSearchIndex> {
   const product = parseEntryIndex(JSON.parse(await readFile(entryIndexPath, 'utf8')))
   const standardizedById = new Map<string, ReturnType<typeof parseEcosystemEntry>>()
   const standardizedEntries: ReturnType<typeof parseEcosystemEntry>[] = []
@@ -140,6 +141,67 @@ export async function buildLocalSearchIndex(entryIndexPath: string, standardizat
     const text = [standardized.name, standardized.description, ...standardized.tags, ...standardized.capabilities.flatMap(capability => [capability.domain, capability.subdomain, capability.task, ...capability.inputs.map(input => input.type), ...capability.outputs.map(output => output.type), ...capability.database])].join(' ')
     return { ...result, name: standardized.name, description: standardized.description, categories: [...standardized.tags], standardized, metadata: { ...result.metadata, sourceRef: standardized.sourceRef, standardizedSearchText: text } }
   })
+  if (generatedRelationsPath !== undefined && existsSync(generatedRelationsPath)) {
+    const { parseGeneratedComponentsGraph } = await import('../relations/generated-components-graph.js')
+    const graph = parseGeneratedComponentsGraph(JSON.parse(await readFile(generatedRelationsPath, 'utf8')))
+    const existingIds = new Set(entries.map(entry => entry.id))
+    const capsByImpl = new Map<string, typeof graph.capabilities>()
+    for (const cap of graph.capabilities) {
+      const list = capsByImpl.get(cap.implementationId) ?? []
+      list.push(cap)
+      capsByImpl.set(cap.implementationId, list)
+    }
+    for (const entry of graph.entries) {
+      if (existingIds.has(entry.id)) continue
+      const capabilities = (capsByImpl.get(entry.id) ?? []).map(cap => ({
+        domain: cap.domain,
+        subdomain: cap.subdomain,
+        task: cap.task,
+        inputs: cap.inputs,
+        outputs: cap.outputs,
+        database: cap.database,
+      }))
+      const standardized = {
+        name: entry.name,
+        description: entry.description,
+        tags: entry.tags,
+        sourceRef: `generated_components/${entry.inputFile}`,
+        capabilities,
+      }
+      const text = [
+        standardized.name,
+        standardized.description,
+        entry.targetId,
+        ...standardized.tags,
+        ...capabilities.flatMap(cap => [cap.domain, cap.subdomain, cap.task, ...cap.inputs.map(input => input.type), ...cap.outputs.map(output => output.type), ...cap.database]),
+      ].join(' ')
+      entries.push({
+        id: entry.id,
+        type: entry.type,
+        name: entry.name,
+        description: entry.description,
+        provider: 'user/added',
+        source: entry.source.repository,
+        installSource: `generated_components/${entry.specFile}`,
+        verification: 'runtime-tested',
+        installability: 'inspect',
+        requiresAllowUnreviewed: false,
+        categories: [...entry.tags],
+        score: 0,
+        standardized,
+        metadata: {
+          trust: 'formal',
+          generatedComponent: 'true',
+          paperNumber: String(entry.paperNumber),
+          targetId: entry.targetId,
+          revision: entry.source.revision,
+          specFile: `generated_components/${entry.specFile}`,
+          sourceRef: standardized.sourceRef,
+          standardizedSearchText: text,
+        },
+      })
+    }
+  }
   return { schema_version: 1, artifact: 'dsh-med-local-search-index', entries }
 }
 

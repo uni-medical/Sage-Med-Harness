@@ -140,7 +140,7 @@ export async function organizedDirectoryCommand(argv: string[]): Promise<void> {
     Object.assign(raw, next)
   }
   const action = parseDirectoryAgentAction(raw)
-  const tools = await createDirectoryAgentTools({...(view ? {view} : {}), ...(options.has('--material-manifest') ? {materialManifest: options.get('--material-manifest')!} : {}), ...(options.has('--material-root') ? {materialRoot: options.get('--material-root')!} : {})})
+  const tools = await createDirectoryAgentTools({includeGenerated: true, ...(view ? {view} : {}), ...(options.has('--material-manifest') ? {materialManifest: options.get('--material-manifest')!} : {}), ...(options.has('--material-root') ? {materialRoot: options.get('--material-root')!} : {})})
   try {
     const result=collectResults ? await collectNeighborResults(page=>tools.act(task,{...action,...page}),maximum) : await tools.act(task,action)
     process.stdout.write(JSON.stringify(result) + '\n')

@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import {dirname, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import type {CapabilityRecord, CapabilityRegistry} from './capability-registry.js'
+import {parseCapabilityRegistry, type CapabilityRecord, type CapabilityRegistry} from './capability-registry.js'
+import type {EntryHarness} from '../authoring/entry-harness.js'
 import {intakeHash, readIntakeFile} from '../entry/entry-intake-state.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
 
@@ -155,6 +156,13 @@ export function parseGeneratedComponentsGraph(raw: unknown): GeneratedComponents
   return graph
 }
 
+/** Load and validate the optional sibling generated_components/relations.json snapshot. */
+export async function loadGeneratedComponentsGraph(path = defaultGeneratedComponentsRelationsPath()): Promise<GeneratedComponentsGraph | undefined> {
+  const bytes = await readIntakeFile(path, true, maxGraphBytes)
+  if (!bytes) return undefined
+  return parseGeneratedComponentsGraph(JSON.parse(bytes.toString('utf8')))
+}
+
 /** Open the optional sibling generated_components/relations.json snapshot and verify targets against the official registry. */
 export async function openGeneratedComponentsGraph(registry: CapabilityRegistry, path = defaultGeneratedComponentsRelationsPath()) {
   const bytes = await readIntakeFile(path, true, maxGraphBytes)
@@ -184,4 +192,73 @@ export async function openGeneratedComponentsGraph(registry: CapabilityRegistry,
       }
     },
   }
+}
+
+/** Project read-only formal generated_components entries into a search registry view without touching userInventory or native digests. */
+export function withGeneratedComponents(registry: CapabilityRegistry, graph: GeneratedComponentsGraph, path = defaultGeneratedComponentsRelationsPath()): CapabilityRegistry {
+  if (!graph.entries.length) return registry
+  assert(!registry.generatedComponents, 'generated components projection already applied')
+  const existing = new Set(registry.implementations.map(row => row.id))
+  const addedEntries = graph.entries.filter(entry => !existing.has(entry.id))
+  if (!addedEntries.length) return registry
+  const addedIds = new Set(addedEntries.map(entry => entry.id))
+  const next = structuredClone(registry)
+  const existingCapIds = new Set(next.capabilities.map(cap => cap.id))
+  const capsByImpl = new Map<string, string[]>()
+  for (const cap of graph.capabilities) {
+    if (!addedIds.has(cap.implementationId)) continue
+    assert(!existingCapIds.has(cap.id), 'generated component capability ID collision')
+    existingCapIds.add(cap.id)
+    next.capabilities.push(structuredClone(cap))
+    const list = capsByImpl.get(cap.implementationId) ?? []
+    list.push(cap.id)
+    capsByImpl.set(cap.implementationId, list)
+  }
+  for (const entry of addedEntries) {
+    next.implementations.push({
+      ...(entry.harness ? {harness: entry.harness as unknown as EntryHarness} : {}),
+      id: entry.id,
+      semanticId: entry.stableId,
+      type: entry.type,
+      name: entry.name,
+      description: entry.description,
+      tags: [...entry.tags],
+      source: {...entry.source},
+      componentId: entry.stableId,
+      selection: entry.selection ?? null,
+      callable: false,
+      planned: false,
+      capabilities: capsByImpl.get(entry.id) ?? [],
+      generatedEntry: {
+        snapshotId: graph.snapshot.id,
+        paperNumber: entry.paperNumber,
+        targetId: entry.targetId,
+        version: entry.version,
+        specFile: `generated_components/${entry.specFile}`,
+        inputFile: `generated_components/${entry.inputFile}`,
+      },
+    })
+  }
+  next.generatedComponents = {
+    path,
+    digest: graph.digest,
+    snapshotId: graph.snapshot.id,
+    entryIds: addedEntries.map(entry => entry.id),
+    nativeDigest: snapshotDigest(registry),
+  }
+  return parseCapabilityRegistry(next)
+}
+
+/** Strip read-only generated_components nodes and verify the underlying registry digest is unchanged. */
+export function withoutGeneratedComponents(registry: CapabilityRegistry): CapabilityRegistry {
+  if (!registry.generatedComponents) return registry
+  const {generatedComponents, ...body} = registry
+  const ids = new Set(generatedComponents.entryIds)
+  const original = {
+    ...body,
+    implementations: body.implementations.filter(row => !ids.has(row.id)),
+    capabilities: body.capabilities.filter(cap => !ids.has(cap.implementationId)),
+  }
+  assert(snapshotDigest(original) === generatedComponents.nativeDigest, 'generated components base registry changed')
+  return original
 }
