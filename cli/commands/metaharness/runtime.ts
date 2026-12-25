@@ -23,8 +23,8 @@ import {runtimeDecisionGuidance, hostExecutionGuidance, retrievalReviewGuidance}
 import {decisionConflict, componentParticipation, installedMcpTool, hasRequiredRuntimeControl, stageComponents, unselectedMcpTools} from './participation.js'
 import {checkFieldRules, prepareFieldRules, type FieldRules} from './field-rules.js'
 
-const DSH_VERSION = '0.2.2-rc.2'
-const SUPPORTED_DSH_VERSION = /^0\.(?:2\.2(?:-(?:alpha\.[23]|rc\.[1-5]))?|2\.3-alpha\.[1-4]|3\.0-(?:alpha\.1|rc\.[12]))$/
+const DSH_VERSION = '0.3.0-rc.4'
+const SUPPORTED_DSH_VERSION = /^0\.(?:2\.2(?:-(?:alpha\.[23]|rc\.[1-5]))?|2\.3-alpha\.[1-4]|3\.0-(?:alpha\.1|rc\.[1-4]))$/
 export function isSupportedDshVersion(version: unknown): version is string {
   return typeof version === 'string' && SUPPORTED_DSH_VERSION.test(version)
 }
@@ -85,7 +85,7 @@ export async function runtimePaths(settings: Pick<HarnessSettings, 'runtime'>) {
   let pinnedVersion: string | undefined
   for (const name of ['dsh', 'dsh-sdk-client']) {
     const p = JSON.parse((await readIntakeFile(join(modules, '@deepseek-ai', name, 'package.json'), false, 100000))!.toString('utf8'))
-    assert(isSupportedDshVersion(p.version), 'Unsupported @deepseek-ai/' + name + ' version. Pin ' + DSH_VERSION + ' or 0.3.0-rc.2, for example.')
+    assert(isSupportedDshVersion(p.version), 'Unsupported @deepseek-ai/' + name + ' version. Pin ' + DSH_VERSION + ' or 0.3.0-rc.4, for example.')
     if (pinnedVersion === undefined) pinnedVersion = p.version
     else assert(p.version === pinnedVersion, 'runtime @deepseek-ai/dsh and @deepseek-ai/dsh-sdk-client versions must match')
   }

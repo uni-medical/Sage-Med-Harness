@@ -221,6 +221,6 @@ test('five failed Preset trial revisions keep their evidence and block further a
 })
 
 test('standalone runtime admits supported releases and rejects unknown next versions', () => {
-  for (const v of ['0.2.2-alpha.2','0.2.2-rc.5','0.2.3-alpha.4','0.3.0-alpha.1','0.3.0-rc.2']) assert.ok(isSupportedDshVersion(v), v)
-  for (const v of ['0.2.1-rc.5','0.2.3-alpha.5','0.3.0-rc.3','0.3.0','latest']) assert.equal(isSupportedDshVersion(v), false, v)
+  for (const v of ['0.2.2-alpha.2','0.2.2-rc.5','0.2.3-alpha.4','0.3.0-alpha.1','0.3.0-rc.2','0.3.0-rc.3','0.3.0-rc.4']) assert.ok(isSupportedDshVersion(v), v)
+  for (const v of ['0.2.1-rc.5','0.2.3-alpha.5','0.3.0-rc.5','0.3.0','latest']) assert.equal(isSupportedDshVersion(v), false, v)
 })

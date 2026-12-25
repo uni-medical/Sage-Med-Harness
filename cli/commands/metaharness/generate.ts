@@ -71,7 +71,7 @@ export async function generateHarness(options: {id: string; query: string; instr
   const selected = await resolveHarnessEntries(options.entries ?? [])
   const gaps = options.gaps ?? [], now = new Date().toISOString()
   const h: HarnessManifest = parseManifest({schemaVersion: 1, kind: 'dsh-med-metaharness', id, revision: 1, status: 'draft',
-    compatibility: {dshVersion: '0.2.2-rc.2', ...(selected.snapshot ? {inventorySnapshot:selected.snapshot} : {})},
+    compatibility: {dshVersion: '0.3.0-rc.4', ...(selected.snapshot ? {inventorySnapshot:selected.snapshot} : {})},
     task: {query, instructions: options.instructions ?? query}, ...placeEntries(selected.entries),
     dsh: {baseProfile: options.baseProfile ?? 'sdk', bundle: {name: '@local/' + id.replaceAll('_', '-'), version: '1.0.0'}, preset},
     launch: {mode: preset === null ? 'subprocess' : 'in-process', profile: 'med-' + id, providerName: 'med-' + id, toolName: 'med_' + id.replaceAll('-', '_'), deployment: null},

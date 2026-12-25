@@ -97,6 +97,33 @@ const policies: ReviewedPluginManifestPolicy[] = [
     ],
     sourceRecipe: creaitResearchModeSource,
   },
+  // DSH 0.3.0-rc.4 host-scoped policies (appended after 0.2.2-rc.2 to preserve legacy order).
+  // API-verified against deepseek-harness dsh-v0.3.0-rc.4 (22a53e17f6); pending live profile E2E per plugin.
+  {
+    ...searchBoostSource, id: 'search-boost-diagnostic-dsh-0.3.0-rc.4',
+    dshVersion: '0.3.0-rc.4', dependencies: [], sourceRecipe: searchBoostDiagnosticSource,
+  },
+  {
+    ...omdshSource, id: 'omdsh-deep-research-dsh-0.3.0-rc.4', dshVersion: '0.3.0-rc.4',
+    dependencies: omdshPeers.map(packageName => ({ field: 'peerDependencies', packageName, originalRange: '^0.0.1', versionPin: '0.3.0-rc.4' })),
+    sourceRecipe: omdshDeepResearchSource,
+  },
+  {
+    id: 'searxng-dsh-0.3.0-rc.4', repository: 'https://github.com/creait-nl/dsh-plugins',
+    revision: 'c6086194b046a24cdd782ddba46961151a1e5388', manifestSha256: 'bd33d1aa57d90a4f8d101dd716a3992022dfe035e26cd5c89a3e9238473e22e9',
+    packageName: '@creait/dsh-web-search-searxng', version: '0.1.0', dshVersion: '0.3.0-rc.4',
+    dependencies: [{ field: 'peerDependencies', packageName: '@deepseek-ai/dsh-web', originalRange: '^0.1.0-rc.7', versionPin: '0.3.0-rc.4' }],
+  },
+  {
+    id: 'creait-research-mode-dsh-0.3.0-rc.4', repository: 'https://github.com/creait-nl/dsh-plugins',
+    revision: 'c6086194b046a24cdd782ddba46961151a1e5388', manifestSha256: 'b6a317d526ec4b5396366e6b43d351bafd5d69b10e05ffa169915143f73bd213',
+    packageName: '@creait/dsh-research-mode', version: '0.2.0', dshVersion: '0.3.0-rc.4',
+    dependencies: [
+      { field: 'dependencies', packageName: '@deepseek-ai/dsh-settings', originalRange: '^0.1.0-rc.6', versionPin: null },
+      { field: 'peerDependencies', packageName: '@deepseek-ai/dsh-workflow', originalRange: '^0.1.0-rc.8', versionPin: '0.3.0-rc.4' },
+    ],
+    sourceRecipe: creaitResearchModeSource,
+  },
 ]
 
 export function reviewedPluginManifestPolicies(repository: string, revision: string, packageName: string): ReviewedPluginManifestPolicy[] {

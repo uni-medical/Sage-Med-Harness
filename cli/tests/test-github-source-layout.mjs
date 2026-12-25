@@ -210,6 +210,19 @@ test('OMDSH uses the calling agent workflow engine on the reviewed newer host', 
   assert.doesNotMatch(files[path], /ctx\.workflows/)
 })
 
+test('DSH 0.3.0-rc.4 policies coexist with 0.2.2-rc.2 policies and pin 0.3.0-rc.4 peers', () => {
+  const omdsh = reviewedPluginManifestPolicies('https://github.com/omdsh-dev/dsh-deep-research', 'c0b329e02cd0195f810a7c3608cb58701a7fe0f1', '@dsh-external/dsh-deep-research')
+  const omdshRc4 = omdsh.find(policy => policy.dshVersion === '0.3.0-rc.4')
+  assert.ok(omdshRc4)
+  assert.ok(omdshRc4.dependencies.every(dep => dep.versionPin === '0.3.0-rc.4'))
+  const searxngRc4 = reviewedPluginManifestPolicies('https://github.com/creait-nl/dsh-plugins', 'c6086194b046a24cdd782ddba46961151a1e5388', '@creait/dsh-web-search-searxng').find(policy => policy.dshVersion === '0.3.0-rc.4')
+  assert.equal(searxngRc4?.dependencies[0].versionPin, '0.3.0-rc.4')
+  const researchRc4 = reviewedPluginManifestPolicies('https://github.com/creait-nl/dsh-plugins', 'c6086194b046a24cdd782ddba46961151a1e5388', '@creait/dsh-research-mode').find(policy => policy.dshVersion === '0.3.0-rc.4')
+  assert.equal(researchRc4?.dependencies.find(dep => dep.packageName === '@deepseek-ai/dsh-workflow')?.versionPin, '0.3.0-rc.4')
+  const boostRc4 = reviewedPluginManifestPolicies('https://github.com/mr-remon219/dsh-search-boost', 'be1c151741dee5844daf75c3b4b93dbc6bb85c57', 'dsh-search-boost').find(policy => policy.dshVersion === '0.3.0-rc.4')
+  assert.ok(boostRc4?.sourceRecipe)
+})
+
 test('a staged DSH package uses a file locator while preserving safe Windows drive quoting', () => {
   assert.equal(dshPluginLocalSourceArgument('/qa/project', 'linux', 'package'), 'file:/qa/project')
   assert.equal(dshPluginLocalSourceArgument('C:\\QA space\\project', 'win32', 'package'), '"file:C:\\QA space\\project"')

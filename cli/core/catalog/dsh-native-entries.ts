@@ -64,7 +64,7 @@ export function nativeSourceFacts(root = packageRoot): NativeFacts | undefined {
   assert(Array.isArray(f.packages) && f.packages.length === 7 && new Set(f.packages.map(p => p.name)).size === 7, 'invalid native package scope')
   for (const p of f.packages) {
     const policy = nativePolicy[p.name]
-    assert(policy && mechanismPlugins[policy.role].includes(p.name) && p.version === '0.2.2-rc.2', 'unsupported native package')
+    assert(policy && mechanismPlugins[policy.role].includes(p.name) && (p.version === '0.2.2-rc.2' || p.version === '0.3.0-rc.4'), 'unsupported native package')
     assert(/^packages\/(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(p.sourcePath), 'invalid native source path')
     assert(Array.isArray(p.configurationKeys) && p.configurationKeys.every(k => /^[A-Za-z][A-Za-z0-9]*$/.test(k)), 'invalid native configuration description')
     assert(/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(p.integrity) && /^[a-f0-9]{64}$/.test(p.sha256), 'invalid native artifact digest')
